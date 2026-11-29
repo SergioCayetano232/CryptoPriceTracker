@@ -432,3 +432,43 @@ def test_rsi_de_cada_una_con_sus_cierres():
 )
 def test_zona_rsi(valor, sale):
     assert panel.zona_rsi(valor) == sale
+
+
+@pytest.mark.parametrize(
+    "ruta, sale",
+    [
+        ("/", "valor"),
+        ("/?orden=24h", "24h"),
+        ("/?tramo=30d&orden=ganancia", "ganancia"),
+        ("/?orden=nombre", "valor"),
+    ],
+)
+def test_orden_de_la_cartera(ruta, sale):
+    assert panel.orden(ruta) == sale
+
+
+def _filas_para_ordenar():
+    filas, _ = panel.filas_cartera(
+        [
+            Posicion("bitcoin", 0.1, 5000.0),  # vale 6000, gana un 20 %
+            Posicion("solana", 10, 500.0),  # vale 1000, gana un 100 %
+            Posicion("ethereum", 1),  # vale 3000, sin lo que costó
+        ],
+        {"bitcoin": 60000.0, "solana": 100.0, "ethereum": 3000.0},
+        {"bitcoin": 66000.0, "solana": 90.0},
+        {},
+    )
+    return filas
+
+
+@pytest.mark.parametrize(
+    "como, sale",
+    [
+        ("valor", ["bitcoin", "ethereum", "solana"]),
+        # ethereum no tiene precio de ayer: al final
+        ("24h", ["solana", "bitcoin", "ethereum"]),
+        ("ganancia", ["solana", "bitcoin", "ethereum"]),
+    ],
+)
+def test_ordenar_la_cartera(como, sale):
+    assert [f.coin_id for f in panel.ordenar(_filas_para_ordenar(), como)] == sale

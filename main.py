@@ -2212,7 +2212,9 @@ def _imprimir_resumen(precios: list[float], currency: str) -> None:
         print(f"  Variacion en el tramo mostrado: {variacion:+.2f}%")
 
 
-def datos_panel(config: Config, tramo: str = panel.TRAMO) -> panel.Panel:
+def datos_panel(
+    config: Config, tramo: str = panel.TRAMO, orden: str = panel.ORDENES[0]
+) -> panel.Panel:
     """Lo que sale en el panel, todo de la base de datos: no gasta consultas."""
     config = _con_cambios(config)
     horas = panel.TRAMOS[tramo]
@@ -2278,7 +2280,7 @@ def datos_panel(config: Config, tramo: str = panel.TRAMO) -> panel.Panel:
     ]
     return panel.Panel(
         config.vs_currency,
-        filas,
+        panel.ordenar(filas, orden),
         vigiladas_,
         panel.alertas(pendientes, precios, cartera.valor_total(posiciones, precios)),
         serie,
@@ -2305,6 +2307,7 @@ def datos_panel(config: Config, tramo: str = panel.TRAMO) -> panel.Panel:
         miedo_panel(time.time()),
         tramo,
         panel.recientes(ultimos, precios),
+        orden,
     )
 
 
@@ -2328,8 +2331,9 @@ def miedo_panel(ahora: float) -> miedo.Indice | None:
     return _miedo_panel["indice"]
 
 
-def pagina_panel(config: Config, tramo: str = panel.TRAMO) -> str:
-    datos = datos_panel(config, tramo)
+def pagina_panel(config: Config, ruta: str = "/") -> str:
+    """ruta es la dirección pedida: de ahí salen el tramo y el orden."""
+    datos = datos_panel(config, panel.tramo(ruta), panel.orden(ruta))
     ahora = datetime.now(timezone.utc)
     return panel_html.pagina(
         datos, ahora, panel.parado(datos.actualizado, ahora, config.check_interval)
@@ -2465,7 +2469,7 @@ def servir_panel(config: Config, puerto: int, red: bool = False) -> int:
                     cuerpo = json_panel(config).encode()
                     tipo = "application/json; charset=utf-8"
                 else:
-                    cuerpo = pagina_panel(config, panel.tramo(self.path)).encode()
+                    cuerpo = pagina_panel(config, self.path).encode()
                     tipo = "text/html; charset=utf-8"
             except database.DatabaseError as e:
                 logger.error("No se pudo montar el panel: %s", e)

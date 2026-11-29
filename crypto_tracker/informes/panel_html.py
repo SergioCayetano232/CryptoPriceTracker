@@ -12,6 +12,7 @@ from ..indicadores import miedo
 from ..mensajes.base import SIMBOLOS, _num, describir
 from .mes import MESES
 from .panel import (
+    ORDENES,
     PUNTOS_GRAFICA,
     TRAMOS,
     Alerta,
@@ -519,6 +520,19 @@ def _fila_total(p: Panel) -> str:
 </li>"""
 
 
+NOMBRES_ORDEN = {"valor": "Valor", "24h": "24 h", "ganancia": "Ganancia"}
+
+
+def _ordenes(elegido: str) -> str:
+    botones = "".join(
+        f'<button class="orden" type="button" data-orden="{o}" '
+        f'aria-pressed="{"true" if o == elegido else "false"}">'
+        f"{NOMBRES_ORDEN[o]}</button>"
+        for o in ORDENES
+    )
+    return f'<div class="ordenes" role="group" aria-label="Ordenar por">{botones}</div>'
+
+
 def _cartera(p: Panel) -> str:
     if not p.filas:
         return ""
@@ -534,7 +548,10 @@ def _cartera(p: Panel) -> str:
         nombres = ", ".join(_nombre(c) for c in p.faltan)
         faltan = f'<p class="nota">Sin precio guardado todavía: {nombres}.</p>'
     cuerpo = f'<ul class="lista lista--cartera">{filas}</ul>{faltan}'
-    return _tarjeta(f"Lo que tienes{_cuenta(len(p.filas))}", cuerpo, 2, "ancha")
+    # Con una sola no hay nada que ordenar.
+    junto = _ordenes(p.orden) if len(p.filas) > 1 else ""
+    titulo = f"Lo que tienes{_cuenta(len(p.filas))}"
+    return _tarjeta(titulo, cuerpo, 2, "ancha", junto)
 
 
 def _rsi(valor: float | None) -> str:
@@ -1089,14 +1106,14 @@ h2 {
   margin-bottom: 14px;
 }
 .tarjeta__cabeza h2 { margin: 0; }
-.tramos {
+.tramos, .ordenes {
   display: inline-flex;
   padding: 3px;
   border: 1px solid var(--borde);
   border-radius: var(--radio-chico);
   background: var(--cristal);
 }
-.tramo {
+.tramo, .orden {
   padding: 3px 10px;
   border: 0;
   border-radius: var(--radio-chico);
@@ -1111,13 +1128,16 @@ h2 {
   transition: background var(--rapido) var(--suave-curva),
     color var(--rapido) var(--suave-curva);
 }
-.tramo:hover { color: var(--texto); }
-.tramo[aria-pressed="true"] {
+.tramo:hover, .orden:hover { color: var(--texto); }
+.tramo[aria-pressed="true"], .orden[aria-pressed="true"] {
   background: var(--acento);
   color: var(--fondo);
   animation: aparece 300ms var(--muelle);
 }
-.tramo:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.tramo:focus-visible, .orden:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
 .h2__cuenta {
   display: inline-block;
   min-width: 1.6em;
@@ -1724,7 +1744,7 @@ code {
     print-color-adjust: exact;
   }
   body::after, .tarjeta::before, .cabecera::before,
-  .ojo, .copiar, .campana, .simulador, .repetir, .tramos {
+  .ojo, .copiar, .campana, .simulador, .repetir, .tramos, .ordenes {
     display: none;
   }
   .tarjeta, .cabecera {
@@ -1954,7 +1974,8 @@ JS = f"""
     else if (copiar) copiarResumen(copiar);
     else if (e.target.closest('.ojo')) alternar();
     else if (e.target.closest('.estado')) refrescar();
-    else if (e.target.closest('.tramo')) elegirTramo(e.target.closest('.tramo'));
+    else if (e.target.closest('.orden')) elegir(e.target.closest('.orden'), 'orden');
+    else if (e.target.closest('.tramo')) elegir(e.target.closest('.tramo'), 'tramo');
     else if (e.target.closest('.abrir')) abrir(e.target.closest('.abrir'));
     else if (!e.target.closest('a') && e.target.closest('.fila--abre')) {{
       abrir(e.target.closest('.fila--abre').querySelector('.abrir'));
@@ -1976,13 +1997,14 @@ JS = f"""
       if (abiertos[b.getAttribute('aria-controls')]) abrir(b, true);
     }});
   }}
-  // El tramo va en la dirección: así el refresco de cada minuto lo mantiene.
-  function elegirTramo(boton) {{
+  // El tramo y el orden van en la dirección: así el refresco de cada minuto
+  // los mantiene.
+  function elegir(boton, que) {{
     if (boton.getAttribute('aria-pressed') === 'true') return;
     var url = new URL(location.href);
-    url.searchParams.set('tramo', boton.dataset.tramo);
+    url.searchParams.set(que, boton.dataset[que]);
     history.replaceState(null, '', url);
-    document.querySelectorAll('.tramo').forEach(function (b) {{
+    boton.parentNode.querySelectorAll('button').forEach(function (b) {{
       b.setAttribute('aria-pressed', b === boton ? 'true' : 'false');
     }});
     refrescar();

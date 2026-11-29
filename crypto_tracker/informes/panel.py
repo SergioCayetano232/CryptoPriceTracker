@@ -26,6 +26,9 @@ RECIENTES = 5
 TRAMOS = {"24h": 24, "7d": 24 * 7, "30d": 24 * 30, "90d": 24 * 90}
 TRAMO = "7d"
 
+# Cómo se puede ordenar lo que tienes. Sin decir nada, por lo que vale.
+ORDENES = ("valor", "24h", "ganancia")
+
 # Para abrir el panel a la red de casa: más corta se adivina probando.
 MIN_CLAVE = 16
 
@@ -148,6 +151,7 @@ class Panel:
     miedo: Indice | None = None
     tramo: str = TRAMO
     recientes: list[Reciente] = field(default_factory=list)
+    orden: str = ORDENES[0]
 
     @property
     def total(self) -> float | None:
@@ -294,6 +298,22 @@ def zona_rsi(valor: float) -> str:
     if valor <= rsi_.SOBREVENTA:
         return "fria"
     return ""
+
+
+def orden(ruta: str) -> str:
+    """El ?orden= de la dirección, o por valor si no viene o no vale."""
+    pedido = parse_qs(urlsplit(ruta).query).get("orden", [""])[0]
+    return pedido if pedido in ORDENES else ORDENES[0]
+
+
+def ordenar(filas: list[Fila], como: str) -> list[Fila]:
+    """De más a menos. Las que no tienen el dato, al final y por valor."""
+
+    def clave(f: Fila) -> tuple[bool, float, float]:
+        dato = {"valor": f.valor, "24h": f.cambio_24h, "ganancia": f.porcentaje}[como]
+        return dato is None, -(dato or 0), -f.valor
+
+    return sorted(filas, key=clave)
 
 
 def tramo(ruta: str) -> str:

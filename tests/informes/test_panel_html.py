@@ -188,8 +188,8 @@ def test_al_imprimir_quita_los_botones():
 
     imprimir = html[html.index("@media print") :]
     assert (
-        ".ojo, .copiar, .campana, .simulador, .repetir, .tramos {\n    display: none;"
-        in imprimir
+        ".ojo, .copiar, .campana, .simulador, .repetir, .tramos, .ordenes {\n"
+        "    display: none;" in imprimir
     )
 
 
@@ -278,6 +278,25 @@ def test_lo_que_vigilo_con_su_rsi():
     assert 'pastilla--neutro pastilla--rsi">RSI 48<' in html
     # Sin días bastantes, sin pastilla.
     assert html.count('pastilla--rsi"') == 2
+
+
+def test_la_cartera_se_ordena_con_botones():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, 5000.0), Posicion("solana", 10, 500.0)],
+        {"bitcoin": 60000.0, "solana": 100.0},
+        {},
+        {},
+    )
+
+    html = pagina(_panel(filas=filas, orden="ganancia"), AHORA, parado=False)
+
+    assert 'aria-label="Ordenar por"' in html
+    assert 'data-orden="ganancia" aria-pressed="true">Ganancia<' in html
+    assert 'data-orden="valor" aria-pressed="false">Valor<' in html
+
+
+def test_con_una_sola_no_hay_que_ordenar():
+    assert 'aria-label="Ordenar por"' not in pagina(_panel(), AHORA, parado=False)
 
 
 def test_el_estado_es_un_boton_para_actualizar():
