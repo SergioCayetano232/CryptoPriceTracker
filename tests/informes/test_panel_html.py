@@ -299,6 +299,37 @@ def test_con_una_sola_no_hay_que_ordenar():
     assert 'aria-label="Ordenar por"' not in pagina(_panel(), AHORA, parado=False)
 
 
+def test_proximas_fechas_con_lo_que_falta():
+    from datetime import date
+
+    hoy = AHORA.astimezone().date()
+    fechas = [
+        panel.Fecha(hoy, "El resumen de la semana, a las 09:00", "🗓️"),
+        panel.Fecha(hoy + timedelta(days=1), "El resumen del mes, a las 09:00", "📆"),
+        panel.Fecha(date(2028, 4, 15), "El halving de bitcoin, más o menos", "⛏️"),
+    ]
+
+    html = pagina(_panel(fechas=fechas), AHORA, parado=False)
+
+    assert "Próximas fechas" in html
+    assert '<span class="num num--listo">Hoy</span>' in html
+    assert '<span class="num num--listo">Mañana</span>' in html
+    assert f"{(date(2028, 4, 15) - hoy).days}<small>días</small>" in html
+    assert "<small>15/04/2028</small>" in html
+    # Sin movimientos al lado, a todo el ancho.
+    assert 'class="tarjeta seccion tarjeta--ancha" style="--i:6"' in html
+
+
+def test_las_fechas_a_media_anchura_junto_a_los_movimientos():
+    recientes = [panel.Reciente("bitcoin", "compra", 0.01, 60000.0, AHORA, 1.0)]
+    fechas = [panel.Fecha(AHORA.date(), "Abre la campaña de la Renta", "🧾")]
+
+    html = pagina(_panel(recientes=recientes, fechas=fechas), AHORA, parado=False)
+
+    assert 'class="tarjeta seccion" style="--i:6"' in html
+    assert 'class="tarjeta seccion" style="--i:5"' in html
+
+
 def test_el_estado_es_un_boton_para_actualizar():
     html = pagina(_panel(), AHORA, parado=False)
 

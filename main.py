@@ -2308,6 +2308,11 @@ def datos_panel(
         tramo,
         panel.recientes(ultimos, precios),
         orden,
+        panel.proximas(
+            datetime.now(timezone.utc),
+            config.resumen_diario,
+            database.get_movimientos(config.database_path, None),
+        ),
     )
 
 

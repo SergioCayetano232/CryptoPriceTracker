@@ -14,7 +14,9 @@ sola cada minuto. Para usar otro puerto: `--panel 9000`. La cartera se puede
 ordenar por lo que vale, por cómo va en 24 h o por lo que ganas. Al pulsar una
 cripto de la cartera se abre su gráfica del tramo con tu precio medio, el
 máximo, el mínimo y lo que metiste. En lo que vigilas sale el RSI de 14 días de cada una,
-en naranja si está en sobrecompra y en morado si está en sobreventa.
+en naranja si está en sobrecompra y en morado si está en sobreventa. Abajo, las
+próximas fechas: los resúmenes que te tocan, la Renta, el halving y las compras
+que cumplen años en los próximos dos meses.
 
 ![El panel con una cartera de ejemplo](panel.jpg)
 

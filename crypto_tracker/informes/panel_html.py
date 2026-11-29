@@ -661,9 +661,35 @@ def _recientes(p: Panel) -> str:
     if not p.recientes:
         return ""
     filas = "".join(_reciente(r, p.moneda) for r in p.recientes)
-    cuerpo = f'<ul class="lista lista--recientes">{filas}</ul>'
-    # Ancha: al lado de las alertas y lo vigilado siempre quedaba un hueco.
-    return _tarjeta("Tus últimos movimientos", cuerpo, 5, "ancha")
+    cuerpo = f'<ul class="lista">{filas}</ul>'
+    return _tarjeta("Tus últimos movimientos", cuerpo, 5)
+
+
+def _falta(dia: date, hoy: date) -> str:
+    dias = (dia - hoy).days
+    if dias <= 1:
+        return f'<span class="num num--listo">{"Hoy" if dias <= 0 else "Mañana"}</span>'
+    return f'<span class="num">{dias}<small>días</small></span>'
+
+
+def _fechas(p: Panel, hoy: date) -> str:
+    if not p.fechas:
+        return ""
+    filas = "".join(
+        f"""
+<li class="fila fila--alerta">
+  <div class="fila__nombre">
+    <strong><span class="fecha__emoji" aria-hidden="true">{f.emoji}</span>
+      {escape(f.que)}</strong>
+    <small>{f.dia:%d/%m/%Y}</small>
+  </div>
+  {_falta(f.dia, hoy)}
+</li>"""
+        for f in p.fechas
+    )
+    # Sin movimientos al lado se quedaría sola a media anchura.
+    clase = "" if p.recientes else "ancha"
+    return _tarjeta("Próximas fechas", f'<ul class="lista">{filas}</ul>', 6, clase)
 
 
 def _titulo(p: Panel) -> str:
@@ -900,6 +926,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _vigiladas(p),
             _alertas(p),
             _recientes(p),
+            _fechas(p, ahora.astimezone().date()),
             _simulador(p),
         ]
     )
@@ -1493,12 +1520,7 @@ h2 {
 .tipo { font-size: 0.8em; margin-right: 2px; }
 .tipo--compra { color: var(--sube); }
 .tipo--venta { color: var(--baja); }
-.lista--recientes {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 40px;
-}
-.lista--recientes .fila:nth-child(2) { border-top: 0; }
+.fecha__emoji { margin-right: 4px; }
 
 @keyframes aparece {
   from { opacity: 0; transform: scale(0.96); }
@@ -1711,8 +1733,6 @@ code {
   .tarjeta, .cabecera { padding: 18px; }
   .fila { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
   .fila .mini { display: none; }
-  .lista--recientes { grid-template-columns: minmax(0, 1fr); }
-  .lista--recientes .fila:nth-child(2) { border-top: 1px solid var(--linea-fila); }
   .fila .peso { grid-column: 1 / -1; flex-direction: row; align-items: center; }
   .fila .peso__barra { flex: 1; }
   /* Por clase: contando spans fallaba cuando la mini es el "sin histórico". */

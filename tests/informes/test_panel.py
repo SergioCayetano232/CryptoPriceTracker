@@ -472,3 +472,84 @@ def _filas_para_ordenar():
 )
 def test_ordenar_la_cartera(como, sale):
     assert [f.coin_id for f in panel.ordenar(_filas_para_ordenar(), como)] == sale
+
+
+# --- las próximas fechas ---
+
+
+def _local(y, m, d, h=12):
+    from datetime import datetime as dt
+
+    return dt(y, m, d, h).astimezone()
+
+
+def _compra(y, m, d, coin_id="bitcoin"):
+    from datetime import datetime as dt
+
+    return Movimiento(
+        1, coin_id, "compra", 0.01, 600, None, dt(y, m, d, 12).astimezone()
+    )
+
+
+def test_fechas_sin_hora_de_resumen_ni_compras():
+    fechas = panel.proximas(_local(2026, 11, 29), None, [])
+
+    assert [f.que for f in fechas] == [
+        "Abre la campaña de la Renta",
+        "El halving de bitcoin, más o menos",
+    ]
+    assert fechas[0].dia.isoformat() == "2027-04-01"
+
+
+def test_fechas_con_los_resumenes_lo_mas_cerca_primero():
+    from datetime import time
+
+    # Domingo 29 a mediodía, con el resumen a las 9: el de la semana ya pasó.
+    fechas = panel.proximas(_local(2026, 11, 29), time(9), [])
+
+    assert [(f.dia.isoformat(), f.emoji) for f in fechas[:3]] == [
+        ("2026-12-01", "📆"),
+        ("2026-12-06", "🗓️"),
+        ("2027-01-01", "🎆"),
+    ]
+    assert fechas[0].que == "El resumen del mes, a las 09:00"
+
+
+def test_si_hoy_toca_y_aun_no_es_la_hora_sale_hoy():
+    from datetime import time
+
+    fechas = panel.proximas(_local(2026, 11, 29, 8), time(9), [])
+
+    assert fechas[0].dia.isoformat() == "2026-11-29"
+    assert fechas[0].emoji == "🗓️"
+
+
+def test_cumpleanos_de_las_compras_en_los_proximos_dos_meses():
+    compras = [
+        _compra(2025, 12, 10),  # cumple 1 año en 11 días
+        _compra(2024, 1, 15, "solana"),  # 3 años, en 47 días
+        _compra(2025, 6, 1),  # queda lejos
+        _compra(2026, 11, 1),  # aún no cumple nada
+    ]
+
+    fechas = panel.proximas(_local(2026, 11, 29), None, compras)
+    cumples = [f.que for f in fechas if f.emoji == "🎂"]
+
+    assert cumples == [
+        "Tu compra de Bitcoin cumple 1 año",
+        "Tu compra de Solana cumple 3 años",
+    ]
+
+
+def test_la_compra_de_un_29_de_febrero_cumple_el_28():
+    fechas = panel.proximas(_local(2027, 2, 20), None, [_compra(2024, 2, 29)])
+
+    assert [f.dia.isoformat() for f in fechas if f.emoji == "🎂"] == ["2027-02-28"]
+
+
+def test_como_mucho_cinco_fechas():
+    from datetime import time
+
+    compras = [_compra(2020, 12, d) for d in range(1, 10)]
+
+    assert len(panel.proximas(_local(2026, 11, 29), time(9), compras)) == panel.FECHAS

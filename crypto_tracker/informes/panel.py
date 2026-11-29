@@ -1,15 +1,17 @@
 """El panel web: lo que tienes, lo que vigilas y tus alertas, en una página."""
 
+import calendar
 import hashlib
 import hmac
 import json
 import os
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from urllib.parse import parse_qs, parse_qsl, urlsplit
 
 from ..avisos.avisados import Aviso
 from ..avisos.puntuales import CARTERA, Puntual
+from ..indicadores import halving
 from ..indicadores import rsi as rsi_
 from ..indicadores.miedo import Indice
 from ..inversion.movimientos import Movimiento
@@ -25,6 +27,10 @@ RECIENTES = 5
 # Lo que se puede ver en la gráfica, en horas. Sin decir nada, la semana.
 TRAMOS = {"24h": 24, "7d": 24 * 7, "30d": 24 * 30, "90d": 24 * 90}
 TRAMO = "7d"
+
+# Las fechas que salen como mucho, y hasta dónde se miran los cumpleaños.
+FECHAS = 5
+DIAS_CUMPLES = 60
 
 # Cómo se puede ordenar lo que tienes. Sin decir nada, por lo que vale.
 ORDENES = ("valor", "24h", "ganancia")
@@ -133,6 +139,13 @@ class Reciente:
 
 
 @dataclass(frozen=True)
+class Fecha:
+    dia: date
+    que: str
+    emoji: str
+
+
+@dataclass(frozen=True)
 class Panel:
     moneda: str
     filas: list[Fila]
@@ -152,6 +165,7 @@ class Panel:
     tramo: str = TRAMO
     recientes: list[Reciente] = field(default_factory=list)
     orden: str = ORDENES[0]
+    fechas: list[Fecha] = field(default_factory=list)
 
     @property
     def total(self) -> float | None:
@@ -298,6 +312,76 @@ def zona_rsi(valor: float) -> str:
     if valor <= rsi_.SOBREVENTA:
         return "fria"
     return ""
+
+
+def proximas(
+    ahora: datetime, hora: time | None, compras: list[Movimiento], n: int = FECHAS
+) -> list[Fecha]:
+    """Lo que viene, lo más cerca primero. hora es la del resumen; sin ella, no
+    hay resúmenes que esperar."""
+    local = ahora.astimezone()
+    hoy = local.date()
+    fechas = [
+        Fecha(
+            halving.calcular(hoy).siguiente, "El halving de bitcoin, más o menos", "⛏️"
+        )
+    ]
+
+    if hora is not None:
+        # Si hoy toca pero ya ha pasado la hora, el que viene es el siguiente.
+        pasada = local.time() >= hora
+        domingo = hoy + timedelta(days=(6 - hoy.weekday()) % 7)
+        if domingo == hoy and pasada:
+            domingo += timedelta(days=7)
+        uno = hoy if hoy.day == 1 and not pasada else _primero_del_mes(hoy)
+        enero = (
+            hoy
+            if (hoy.month, hoy.day) == (1, 1) and not pasada
+            else date(hoy.year + 1, 1, 1)
+        )
+        a_las = f"a las {hora:%H:%M}"
+        fechas += [
+            Fecha(domingo, f"El resumen de la semana, {a_las}", "🗓️"),
+            Fecha(uno, f"El resumen del mes, {a_las}", "📆"),
+            Fecha(enero, f"Tu año en cripto, {a_las}", "🎆"),
+        ]
+
+    abril = date(hoy.year, 4, 1)
+    fechas.append(
+        Fecha(
+            abril if hoy <= abril else date(hoy.year + 1, 4, 1),
+            "Abre la campaña de la Renta",
+            "🧾",
+        )
+    )
+
+    for m in compras:
+        if m.tipo != "compra":
+            continue
+        dia = _cumple(m.cuando.astimezone().date(), hoy)
+        años = dia.year - m.cuando.astimezone().year
+        if años >= 1 and (dia - hoy).days <= DIAS_CUMPLES:
+            nombre = m.coin_id.replace("-", " ").title()
+            texto = f"Tu compra de {nombre} cumple {años} año{'s' if años > 1 else ''}"
+            fechas.append(Fecha(dia, texto, "🎂"))
+
+    return sorted(fechas, key=lambda f: f.dia)[:n]
+
+
+def _primero_del_mes(hoy: date) -> date:
+    return date(hoy.year + hoy.month // 12, hoy.month % 12 + 1, 1)
+
+
+def _cumple(dia: date, hoy: date) -> date:
+    """El próximo cumpleaños de ese día, hoy incluido."""
+    este = _en_el_año(dia, hoy.year)
+    return este if este >= hoy else _en_el_año(dia, hoy.year + 1)
+
+
+def _en_el_año(dia: date, año: int) -> date:
+    # El 29 de febrero, el 28 los años que no son bisiestos.
+    ultimo = calendar.monthrange(año, dia.month)[1]
+    return date(año, dia.month, min(dia.day, ultimo))
 
 
 def orden(ruta: str) -> str:
