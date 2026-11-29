@@ -16,6 +16,7 @@ from crypto_tracker.inversion.movimientos import (
     interpretar_compra,
     interpretar_deshacer,
     interpretar_venta,
+    marcas,
     precio_medio,
     texto_cantidad,
     totales,
@@ -314,3 +315,40 @@ def test_compra_con_un_cero_de_menos():
 def test_descuadre_sin_precio_o_sin_cantidad():
     assert descuadre(0.01, 6000, None) is None
     assert descuadre(0, 6000, 60000) is None
+
+
+# --- las compras y ventas en la gráfica de /historico ---
+
+
+def _hecho(tipo, cantidad, coste, dia):
+    cuando = datetime(2026, 11, dia, 10, tzinfo=timezone.utc)
+    return Movimiento(1, "bitcoin", tipo, cantidad, coste, None, cuando)
+
+
+def test_marcas_con_el_precio_de_cada_una_y_en_orden():
+    lista = [_hecho("venta", 0.01, 700, 20), _hecho("compra", 0.02, 1200, 10)]
+
+    sale = marcas(lista, datetime(2026, 11, 1, tzinfo=timezone.utc))
+
+    assert [(c.day, round(p), t) for c, p, t in sale] == [
+        (10, 60000, "compra"),
+        (20, 70000, "venta"),
+    ]
+
+
+def test_marcas_deja_fuera_lo_de_antes_del_tramo():
+    lista = [_hecho("compra", 0.01, 600, 5), _hecho("compra", 0.01, 650, 25)]
+
+    sale = marcas(lista, datetime(2026, 11, 20, tzinfo=timezone.utc))
+
+    assert [c.day for c, _, _ in sale] == [25]
+
+
+def test_marcas_sin_coste_ni_recompensas():
+    lista = [
+        _hecho("compra", 0.01, None, 10),
+        _hecho("compra", 0.01, 0, 11),
+        _hecho("recompensa", 0.01, 600, 12),
+    ]
+
+    assert marcas(lista, datetime(2026, 11, 1, tzinfo=timezone.utc)) == []

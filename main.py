@@ -2009,7 +2009,10 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
         if en_velas:
             png = grafica.dibujar_velas(coin_id, lista, cada, config.vs_currency, horas)
         else:
-            png = grafica.dibujar(coin_id, serie, config.vs_currency, horas)
+            marcas, medio = _lo_tuyo(config, coin_id, serie[0][0])
+            png = grafica.dibujar(
+                coin_id, serie, config.vs_currency, horas, marcas=marcas, medio=medio
+            )
     except Exception as e:
         # Sin imagen no pasa nada: el texto ya lleva lo importante.
         logger.warning("Mando /historico sin imagen: %s", e)
@@ -2018,6 +2021,19 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
     return comandos.Foto(
         png, mensaje(con_linea=False), mensaje(con_linea=True), [[boton]]
     )
+
+
+def _lo_tuyo(
+    config: Config, coin_id: str, desde: datetime
+) -> tuple[list[tuple[datetime, float, str]], float | None]:
+    """Tus compras y ventas del tramo y tu precio medio, para la gráfica."""
+    try:
+        lista = database.get_movimientos(config.database_path, None, coin_id)
+    except database.DatabaseError as e:
+        logger.error("No se pudieron leer las compras para /historico: %s", e)
+        lista = []
+    posicion = movimientos.buscar(_con_cambios(config).cartera, coin_id)
+    return movimientos.marcas(lista, desde), movimientos.precio_medio(posicion)
 
 
 def _avisar_salud(config: Config, texto: str) -> bool:

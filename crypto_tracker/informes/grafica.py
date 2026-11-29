@@ -41,10 +41,13 @@ def dibujar(
     titulo: str | None = None,
     invertido: float | None = None,
     subtitulo: str | None = None,
+    marcas: list[tuple[datetime, float, str]] = (),
+    medio: float | None = None,
 ) -> bytes:
     """Devuelve el PNG de la serie, que va del precio mas viejo al de ahora.
 
     invertido dibuja una linea discontinua con lo que te costo, para la cartera.
+    marcas son tus compras y ventas del tramo, y medio tu precio medio.
     """
     # Import aqui dentro: si el servidor aun no tiene matplotlib, el bot sigue
     # funcionando y /historico manda texto como antes.
@@ -76,8 +79,10 @@ def dibujar(
     simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
 
     # Lo invertido tiene que verse aunque quede lejos: es justo lo que interesa.
-    alto = max(techo, invertido) if invertido else techo
-    bajo = min(suelo, invertido) if invertido else suelo
+    # Con tu precio medio y tus compras pasa lo mismo.
+    extra = [v for v in (invertido, medio) if v] + [p for _, p, _ in marcas]
+    alto = max([techo, *extra])
+    bajo = min([suelo, *extra])
 
     # Aire arriba y abajo para que las etiquetas del maximo y minimo quepan.
     margen = (alto - bajo) * 0.18 or abs(alto) * 0.01 or 1
@@ -105,6 +110,48 @@ def dibujar(
             textcoords="offset points",
             fontsize=8,
             color=SUAVE,
+        )
+
+    if medio:
+        ax.axhline(medio, color=SUAVE, linewidth=1, linestyle=(0, (4, 3)))
+        ax.annotate(
+            f"Tu precio medio {simbolo}{_num(medio)}",
+            (0, medio),
+            xycoords=("axes fraction", "data"),
+            xytext=(4, 4),
+            textcoords="offset points",
+            fontsize=8,
+            color=SUAVE,
+        )
+
+    for tipo, forma, tono, texto in (
+        ("compra", "^", VERDE, "Tus compras"),
+        ("venta", "v", ROJO, "Tus ventas"),
+    ):
+        puntos = [(c.astimezone(), p) for c, p, t in marcas if t == tipo]
+        if puntos:
+            ax.scatter(
+                [c for c, _ in puntos],
+                [p for _, p in puntos],
+                s=80,
+                marker=forma,
+                color=tono,
+                edgecolors=FONDO,
+                lw=1.5,
+                zorder=5,
+                label=texto,
+            )
+    if marcas:
+        # Sin leyenda nadie sabe que los triángulos son suyos.
+        fig.legend(
+            loc="lower right",
+            bbox_to_anchor=(0.95, 0.0),
+            ncol=2,
+            frameon=False,
+            fontsize=8,
+            labelcolor=SUAVE,
+            handletextpad=0.2,
+            columnspacing=1.2,
         )
 
     if techo != suelo:

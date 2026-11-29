@@ -182,6 +182,21 @@ def interpretar_recompensa(argumento: str) -> tuple[str, float, float | None]:
         ) from None
 
 
+def marcas(
+    lista: list[Movimiento], desde: datetime
+) -> list[tuple[datetime, float, str]]:
+    """Las compras y ventas desde esa fecha y a cuánto salió cada una."""
+    # Las que no dicen lo que costaron no tienen dónde ir en la gráfica.
+    return sorted(
+        (m.cuando, m.coste / m.cantidad, m.tipo)
+        for m in lista
+        if m.tipo in ("compra", "venta")
+        and m.coste
+        and m.cantidad > 0
+        and m.cuando >= desde
+    )
+
+
 def buscar(posiciones: tuple[Posicion, ...], coin_id: str) -> Posicion | None:
     return next((p for p in posiciones if p.coin_id == coin_id), None)
 

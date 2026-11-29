@@ -95,6 +95,18 @@ def test_sale_un_png_de_la_cartera_con_lo_invertido():
     assert png.startswith(b"\x89PNG")
 
 
+def test_con_tus_compras_ventas_y_precio_medio_lejos():
+    serie = _serie([60000.0, 61000.0, 62000.0])
+    marcas = [
+        (AHORA - timedelta(minutes=8), 45000.0, "compra"),
+        (AHORA - timedelta(minutes=3), 70000.0, "venta"),
+    ]
+
+    png = dibujar("bitcoin", serie, "eur", 24, marcas=marcas, medio=50000)
+
+    assert png.startswith(b"\x89PNG")
+
+
 def test_lo_invertido_lejos_de_la_serie_no_peta():
     assert dibujar("cartera", _serie([1.0, 2.0]), "eur", 24, invertido=1000).startswith(
         b"\x89PNG"
