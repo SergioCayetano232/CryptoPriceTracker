@@ -22,7 +22,8 @@ cumplen años en los próximos dos meses.
 ![El panel con una cartera de ejemplo](panel.jpg)
 
 *Las cifras son inventadas. Con 👁 o la tecla `O` se tapan las cantidades, y con
-📋 copias un resumen para mandarlo por WhatsApp.*
+📋 copias un resumen para mandarlo por WhatsApp. Con 🌗 o la tecla `T` pasas a
+claro, a oscuro o al del sistema, y se acuerda la próxima vez.*
 
 Solo lee lo que el bot ya ha guardado, así que no gasta consultas a CoinGecko y
 puede estar abierto a la vez que `--loop`. Si el bot lleva un rato sin guardar

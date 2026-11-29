@@ -188,7 +188,7 @@ def test_al_imprimir_quita_los_botones():
 
     imprimir = html[html.index("@media print") :]
     assert (
-        ".ojo, .copiar, .campana, .simulador, .repetir, .tramos, .ordenes {\n"
+        ".ojo, .copiar, .campana, .tema, .simulador, .repetir, .tramos, .ordenes {\n"
         "    display: none;" in imprimir
     )
 
@@ -349,6 +349,19 @@ def test_el_anillo_del_reparto_en_la_cabecera():
 
 def test_con_una_sola_no_hay_anillo():
     assert 'class="anillo"' not in pagina(_panel(), AHORA, parado=False)
+
+
+def test_el_boton_del_tema_y_el_oscuro_a_mano():
+    from crypto_tracker.informes.panel_html import CSS
+
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert '<button class="tema" type="button"' in html
+    assert "document.documentElement.dataset.tema = tema" in html
+    # Por el sistema, salvo con claro elegido; y a mano, sin mirar el sistema.
+    assert ':root:not([data-tema="claro"]) {\n  --fondo: #0d0b16;' in CSS
+    assert ':root[data-tema="oscuro"] {\n  --fondo: #0d0b16;' in CSS
+    assert "__OSCURO__" not in CSS
 
 
 def test_el_estado_es_un_boton_para_actualizar():

@@ -246,6 +246,7 @@ def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
       <span class="botones">
         <button class="campana" type="button" aria-pressed="false" hidden>🔕</button>
         {_copiar(p, ahora)}
+        <button class="tema" type="button" title="Claro u oscuro (T)">🌗</button>
         <button class="ojo" type="button" aria-pressed="false"
                 title="Ocultar cifras (O)">👁</button>
       </span>
@@ -1041,37 +1042,7 @@ CSS = """
   --lento: 700ms;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fondo: #0d0b16;
-    --mancha-1: #3b1f8f;
-    --mancha-2: #0b5c4f;
-    --mancha-3: #6b2a3c;
-    --texto: #ece9f6;
-    --suave: #9a94b4;
-    --cristal: rgba(28, 24, 44, 0.55);
-    --borde: rgba(255, 255, 255, 0.08);
-    --luz: rgba(255, 255, 255, 0.18);
-    --linea-fila: rgba(255, 255, 255, 0.07);
-    --acento: #a48bff;
-    --sube: #3fd6a0;
-    --sube-fondo: rgba(63, 214, 160, 0.14);
-    --baja: #ff6b81;
-    --baja-fondo: rgba(255, 107, 129, 0.14);
-    --neutro-fondo: rgba(154, 148, 180, 0.14);
-    --aviso: #ffb648;
-    --aviso-fondo: rgba(255, 182, 72, 0.14);
-    --acento-fondo: rgba(164, 139, 255, 0.16);
-    --reparto-1: #5b9cf0;
-    --reparto-2: #f58a5b;
-    --reparto-3: #3fd19a;
-    --reparto-4: #ffbe3d;
-    --reparto-5: #f29cbf;
-    --reparto-6: #3fb33f;
-    --reparto-otras: #6b7590;
-    --sombra: 0 14px 44px -10px rgba(0, 0, 0, 0.7);
-  }
-}
+__OSCURO__
 
 * { box-sizing: border-box; }
 
@@ -1093,8 +1064,11 @@ body {
 /* Con el índice de miedo, la mancha de arriba toma su color. */
 body.con-animo { --mancha-1: hsl(var(--animo) 85% 80%); }
 @media (prefers-color-scheme: dark) {
-  body.con-animo { --mancha-1: hsl(var(--animo) 55% 25%); }
+  :root:not([data-tema="claro"]) body.con-animo {
+    --mancha-1: hsl(var(--animo) 55% 25%);
+  }
 }
+:root[data-tema="oscuro"] body.con-animo { --mancha-1: hsl(var(--animo) 55% 25%); }
 
 .animo {
   display: flex;
@@ -1238,7 +1212,7 @@ h2 {
 }
 
 .cabecera__lado, .botones { display: inline-flex; align-items: center; gap: 10px; }
-.ojo, .copiar, .campana {
+.ojo, .copiar, .campana, .tema {
   display: inline-grid;
   place-items: center;
   width: 34px;
@@ -1252,14 +1226,17 @@ h2 {
   transition: transform var(--rapido) var(--muelle);
 }
 .campana[hidden] { display: none; }
-.ojo:hover, .copiar:hover, .campana:hover { transform: scale(1.08); }
-.ojo:active, .copiar:active, .campana:active { transform: scale(0.94); }
+.ojo:hover, .copiar:hover, .campana:hover, .tema:hover { transform: scale(1.08); }
+.ojo:active, .copiar:active, .campana:active, .tema:active {
+  transform: scale(0.94);
+}
 .temblor { animation: temblor 400ms var(--suave-curva); }
 @keyframes temblor {
   20%, 60% { transform: translateX(-3px); }
   40%, 80% { transform: translateX(3px); }
 }
-.ojo:focus-visible, .copiar:focus-visible, .campana:focus-visible {
+.ojo:focus-visible, .copiar:focus-visible, .campana:focus-visible,
+.tema:focus-visible {
   outline: 2px solid var(--acento);
   outline-offset: 2px;
 }
@@ -1856,7 +1833,7 @@ code {
     print-color-adjust: exact;
   }
   body::after, .tarjeta::before, .cabecera::before,
-  .ojo, .copiar, .campana, .simulador, .repetir, .tramos, .ordenes {
+  .ojo, .copiar, .campana, .tema, .simulador, .repetir, .tramos, .ordenes {
     display: none;
   }
   .tarjeta, .cabecera {
@@ -1879,14 +1856,62 @@ code {
 }
 """
 
-CSS = CSS.replace("__GRANO__", GRANO)
+# La paleta oscura, con su propia cuenta y no el claro al revés.
+OSCURO = """
+  --fondo: #0d0b16;
+  --mancha-1: #3b1f8f;
+  --mancha-2: #0b5c4f;
+  --mancha-3: #6b2a3c;
+  --texto: #ece9f6;
+  --suave: #9a94b4;
+  --cristal: rgba(28, 24, 44, 0.55);
+  --borde: rgba(255, 255, 255, 0.08);
+  --luz: rgba(255, 255, 255, 0.18);
+  --linea-fila: rgba(255, 255, 255, 0.07);
+  --acento: #a48bff;
+  --sube: #3fd6a0;
+  --sube-fondo: rgba(63, 214, 160, 0.14);
+  --baja: #ff6b81;
+  --baja-fondo: rgba(255, 107, 129, 0.14);
+  --neutro-fondo: rgba(154, 148, 180, 0.14);
+  --aviso: #ffb648;
+  --aviso-fondo: rgba(255, 182, 72, 0.14);
+  --acento-fondo: rgba(164, 139, 255, 0.16);
+  --reparto-1: #5b9cf0;
+  --reparto-2: #f58a5b;
+  --reparto-3: #3fd19a;
+  --reparto-4: #ffbe3d;
+  --reparto-5: #f29cbf;
+  --reparto-6: #3fb33f;
+  --reparto-otras: #6b7590;
+  --sombra: 0 14px 44px -10px rgba(0, 0, 0, 0.7);
+"""
+
+
+def con_tema(css: str) -> str:
+    """El oscuro va dos veces: por el sistema, salvo que hayas elegido claro con
+    el botón, y a mano aunque el sistema vaya en claro."""
+    return css.replace(
+        "__OSCURO__",
+        "@media (prefers-color-scheme: dark) {\n"
+        f':root:not([data-tema="claro"]) {{{OSCURO}}}\n}}\n'
+        f':root[data-tema="oscuro"] {{{OSCURO}  color-scheme: dark;\n}}\n'
+        ':root[data-tema="claro"] { color-scheme: light; }',
+    )
+
+
+CSS = con_tema(CSS.replace("__GRANO__", GRANO))
 
 CLAVE = "panel-oculto"
+TEMA = "panel-tema"
 
 # Va en el <head> para que al recargar no asomen las cifras antes de taparlas.
 ANTES = (
     f"if (localStorage.getItem('{CLAVE}') === '1') "
     "document.documentElement.classList.add('oculto');"
+    # El tema también aquí: si esperara al final, asomaría un instante el otro.
+    f"var tema = localStorage.getItem('{TEMA}');"
+    "if (tema) document.documentElement.dataset.tema = tema;"
     # La clave va también al manifiesto, para que la app instalada abra con ella.
     "if (location.search) document.querySelector('link[rel=manifest]').href = "
     "'manifest.webmanifest' + location.search;"
@@ -2070,6 +2095,41 @@ JS = f"""
     }});
   }}
   pintarCampana();
+  // Del sistema, claro y oscuro, por ese orden. El del sistema no se guarda.
+  var TEMAS = {{ '': ['🌗', 'el del sistema'], claro: ['☀️', 'claro'],
+    oscuro: ['🌙', 'oscuro'] }};
+  var colores = {{}};
+  document.querySelectorAll('meta[name=theme-color]').forEach(function (m) {{
+    colores[m.media] = m.content;
+  }});
+  function pintarTema() {{
+    var tema = document.documentElement.dataset.tema || '';
+    var boton = document.querySelector('.tema');
+    if (boton) {{
+      boton.textContent = TEMAS[tema][0];
+      boton.title = 'Tema: ' + TEMAS[tema][1] + ' (T)';
+    }}
+    // La barra del móvil, del color del tema elegido y no del sistema.
+    document.querySelectorAll('meta[name=theme-color]').forEach(function (m) {{
+      var media = tema ? '(prefers-color-scheme: ' +
+        (tema === 'claro' ? 'light' : 'dark') + ')' : m.media;
+      m.content = colores[media];
+    }});
+  }}
+  function cambiarTema() {{
+    var orden = ['', 'claro', 'oscuro'];
+    var ahora = document.documentElement.dataset.tema || '';
+    var tema = orden[(orden.indexOf(ahora) + 1) % orden.length];
+    if (tema) {{
+      document.documentElement.dataset.tema = tema;
+      localStorage.setItem('{TEMA}', tema);
+    }} else {{
+      delete document.documentElement.dataset.tema;
+      localStorage.removeItem('{TEMA}');
+    }}
+    pintarTema();
+  }}
+  pintarTema();
   function alternar() {{
     localStorage.setItem('{CLAVE}', oculto() ? '0' : '1');
     tapar();
@@ -2085,6 +2145,7 @@ JS = f"""
     if (boton) campana(boton);
     else if (copiar) copiarResumen(copiar);
     else if (e.target.closest('.ojo')) alternar();
+    else if (e.target.closest('.tema')) cambiarTema();
     else if (e.target.closest('.estado')) refrescar();
     else if (e.target.closest('.orden')) elegir(e.target.closest('.orden'), 'orden');
     else if (e.target.closest('.tramo')) elegir(e.target.closest('.tramo'), 'tramo');
@@ -2127,6 +2188,7 @@ JS = f"""
     var tecla = e.key.toLowerCase();
     if (tecla === 'r') refrescar();
     else if (tecla === 'o') alternar();
+    else if (tecla === 't') cambiarTema();
   }});
   tapar();
   // La gráfica se cambia entera en cada refresco: hay que volver a engancharla.
@@ -2258,6 +2320,7 @@ JS = f"""
         titulo = nuevo.title;
         enganchar();
         reabrir();
+        pintarTema();
         alFinal();
         simular();
         pintarCampana();
