@@ -83,7 +83,9 @@ CREATE TABLE IF NOT EXISTS alertas_puntuales (
     created_at TEXT    NOT NULL,
     caduca_at  TEXT,
     nota       TEXT,
-    condicion  TEXT
+    condicion  TEXT,
+    repite     INTEGER,
+    dormida    INTEGER
 );
 
 -- Lo que cambias por Telegram encima del WATCHLIST del .env. regla va con el
@@ -257,6 +259,9 @@ COLUMNAS_NUEVAS = [
     ("movimientos", "comision", "REAL"),
     ("alertas_puntuales", "condicion", "TEXT"),
     ("movimientos", "emocion", "TEXT"),
+    # Las de /alerta ... siempre. En las de antes quedan a NULL: una vez y se borran.
+    ("alertas_puntuales", "repite", "INTEGER"),
+    ("alertas_puntuales", "dormida", "INTEGER"),
 ]
 
 
@@ -1687,6 +1692,7 @@ def crear_puntual(
     caduca: datetime | None = None,
     nota: str | None = None,
     condicion: Condicion | None = None,
+    repite: bool = False,
 ) -> Puntual:
     ahora = datetime.now(timezone.utc).replace(microsecond=0)
     created_at = ahora.isoformat()
@@ -1696,7 +1702,7 @@ def crear_puntual(
         cursor = conn.execute(
             "INSERT INTO alertas_puntuales "
             "(coin_id, objetivo, sube, currency, created_at, caduca_at, nota, "
-            "condicion) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            "condicion, repite) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 coin_id,
                 objetivo,
@@ -1706,10 +1712,19 @@ def crear_puntual(
                 caduca_at,
                 nota,
                 guardada,
+                int(repite) if repite else None,
             ),
         )
     return Puntual(
-        cursor.lastrowid, coin_id, objetivo, sube, caduca, nota, ahora, condicion
+        cursor.lastrowid,
+        coin_id,
+        objetivo,
+        sube,
+        caduca,
+        nota,
+        ahora,
+        condicion,
+        repite,
     )
 
 
@@ -1718,7 +1733,8 @@ def get_puntuales(db_path: str, currency: str) -> list[Puntual]:
     with _connect(db_path) as conn:
         filas = conn.execute(
             "SELECT id, coin_id, objetivo, sube, caduca_at, nota, created_at, "
-            "condicion FROM alertas_puntuales WHERE currency = ? ORDER BY id",
+            "condicion, repite, dormida FROM alertas_puntuales "
+            "WHERE currency = ? ORDER BY id",
             (currency,),
         ).fetchall()
 
@@ -1732,6 +1748,8 @@ def get_puntuales(db_path: str, currency: str) -> list[Puntual]:
             f["nota"],
             datetime.fromisoformat(f["created_at"]),
             leer_condicion(f["condicion"]),
+            bool(f["repite"]),
+            bool(f["dormida"]),
         )
         for f in filas
     ]
@@ -1804,6 +1822,15 @@ def subir_puntual(db_path: str, alerta_id: int, objetivo: float) -> None:
         conn.execute(
             "UPDATE alertas_puntuales SET objetivo = ? WHERE id = ?",
             (objetivo, alerta_id),
+        )
+
+
+def dormir_puntual(db_path: str, alerta_id: int, dormida: bool) -> None:
+    """Una de "siempre" que ha saltado, o que vuelve a vigilar."""
+    with _connect(db_path) as conn:
+        conn.execute(
+            "UPDATE alertas_puntuales SET dormida = ? WHERE id = ?",
+            (int(dormida), alerta_id),
         )
 
 

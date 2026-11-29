@@ -567,3 +567,14 @@ def test_reparto_con_el_color_por_su_sitio_en_la_cartera():
         ("solana", 1),
     ]
     assert sum(t.peso for t in trozos) == pytest.approx(100)
+
+
+def test_las_alertas_dormidas_van_al_final():
+    lista = [
+        Puntual(1, "bitcoin", 70000, True, repite=True, dormida=True),
+        Puntual(2, "solana", 120, False),
+    ]
+
+    sale = panel.alertas(lista, {"bitcoin": 70100.0, "solana": 133.0}, None)
+
+    assert [a.id for a in sale] == [2, 1]

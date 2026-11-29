@@ -178,6 +178,13 @@ def _crear_alerta(config: Config, argumento: str) -> str:
     except condicion.CondicionError as e:
         return telegram.escape(str(e))
     argumento, otro = puntuales.separar_pareja(argumento)
+    argumento, siempre = puntuales.separar_siempre(argumento)
+    if otro and siempre:
+        # Al saltar una de la pareja se quita la otra: "siempre" no tendría sentido.
+        return (
+            "Una pareja no puede ir con «siempre». Pon dos alertas, cada una con "
+            f"«siempre». Así: {puntuales.EJEMPLO_SIEMPRE}"
+        )
     try:
         argumento, nota = puntuales.separar_nota(argumento)
         argumento, horas = puntuales.separar_caducidad(argumento)
@@ -266,6 +273,7 @@ def _crear_alerta(config: Config, argumento: str) -> str:
         puntuales.caducidad(datetime.now(timezone.utc), horas),
         nota,
         cond,
+        siempre,
     )
     logger.info("Alerta %d creada: %s a %s", alerta.id, coin_id, objetivo)
     return alerts.con_fuente(

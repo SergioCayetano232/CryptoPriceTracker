@@ -732,6 +732,56 @@ def test_base_de_datos_vieja_gana_la_columna_sin_perder_alertas(tmp_path):
     assert database.get_puntuales(ruta, "eur")[1].caduca is not None
 
 
+def _vieja_sin_repite(ruta):
+    """Una base de datos de antes de /alerta ... siempre, con una alerta puesta."""
+    import sqlite3
+
+    conn = sqlite3.connect(ruta)
+    conn.execute(
+        "CREATE TABLE alertas_puntuales (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+        "coin_id TEXT NOT NULL, objetivo REAL NOT NULL, sube INTEGER NOT NULL, "
+        "currency TEXT NOT NULL, created_at TEXT NOT NULL, caduca_at TEXT, "
+        "nota TEXT, condicion TEXT)"
+    )
+    conn.execute(
+        "INSERT INTO alertas_puntuales (coin_id, objetivo, sube, currency, created_at) "
+        "VALUES ('bitcoin', 70000, 1, 'eur', '2026-10-01T10:00:00+00:00')"
+    )
+    conn.commit()
+    conn.close()
+
+
+def test_sin_las_columnas_de_siempre_se_crean_solas_al_arrancar(tmp_path):
+    import sqlite3
+
+    ruta = str(tmp_path / "vieja.db")
+    _vieja_sin_repite(ruta)
+
+    database.init_db(ruta)
+    database.init_db(ruta)  # la segunda vez ya las tiene y no peta
+
+    conn = sqlite3.connect(ruta)
+    columnas = {f[1] for f in conn.execute("PRAGMA table_info(alertas_puntuales)")}
+    fila = conn.execute("SELECT repite, dormida FROM alertas_puntuales").fetchone()
+    conn.close()
+    assert {"repite", "dormida"} <= columnas
+    # La de antes se queda a NULL: ni repite ni está dormida.
+    assert fila == (None, None)
+    antigua = database.get_puntuales(ruta, "eur")[0]
+    assert (antigua.repite, antigua.dormida) == (False, False)
+
+
+def test_dormir_y_despertar_una_de_siempre(db):
+    a = database.crear_puntual(db, "bitcoin", 70000, True, "eur", repite=True)
+
+    database.dormir_puntual(db, a.id, True)
+    assert database.get_puntuales(db, "eur")[0].dormida is True
+
+    database.dormir_puntual(db, a.id, False)
+    leida = database.get_puntuales(db, "eur")[0]
+    assert (leida.repite, leida.dormida) == (True, False)
+
+
 # --- movimientos ---
 
 

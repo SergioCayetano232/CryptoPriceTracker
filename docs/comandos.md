@@ -110,6 +110,7 @@ Mientras está en modo `--loop` puedes escribirle al bot desde el móvil:
 | `/recordar lunes 50 btc` | Cada lunes, a la hora del resumen (o a las 9:00 si no tienes), te recuerda tu compra con el precio y lo que te dan los 50 €, y un botón ✅ que la apunta en la cartera. `/recordar` a secas, los que tienes; `/recordar btc no`, lo quita |
 | `/alerta bitcoin 70000` | Te avisa una vez cuando llegue a ese precio |
 | `/alerta bitcoin +10%` | Te avisa una vez cuando suba un 10% desde ahora |
+| `/alerta bitcoin 70000 siempre` | Te avisa cada vez que llegue, no solo la primera. Después de cada aviso espera a que se aleje un 1% para no repetirse si el precio baila alrededor; en `/alertas` sale con un 🔁. Vale con caducidad y nota detrás (`siempre 30d vender un poco`), pero no con la «o» de dos precios |
 | `/alerta bitcoin 70000 7d` | Lo mismo, pero si en 7 días no ha llegado se borra sola y te lo dice |
 | `/alerta bitcoin 70000 vender la mitad` | Con una nota detrás, que te sale en el aviso (también después del tramo) |
 | `/alerta btc 60000 si miedo<20` | Solo salta si además se cumple otra cosa: el índice de miedo (`miedo<20`, `miedo>75`) o el RSI de esa cripto (`rsi<30`, `rsi>70`). Si llega al precio antes, espera a que se cumpla lo otro, y en `/alertas` sale con un 🔗. También vale `y el miedo por debajo de 20`. Con la cartera, solo el miedo |

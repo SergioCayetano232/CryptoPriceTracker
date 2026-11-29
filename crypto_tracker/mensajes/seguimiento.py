@@ -12,7 +12,7 @@ from ..avisos.escalera import Escalera, EscaleraCompra
 from ..avisos.juntas import CORTA as CORTA_JUNTAS
 from ..avisos.juntas import EJEMPLO as EJEMPLO_JUNTAS
 from ..avisos.juntas import Medida, Pareja
-from ..avisos.puntuales import CARTERA, Puntual, ejemplo, progreso
+from ..avisos.puntuales import CARTERA, MARGEN, Puntual, ejemplo, progreso
 from ..avisos.recordar import Recordatorio
 from ..avisos.rezagada import EJEMPLO as EJEMPLO_REZAGADA
 from ..avisos.rezagada import Rezagada
@@ -674,6 +674,13 @@ def formatear_puntual(alerta: Puntual, precio: float, currency: str) -> str:
             f"Solo te aviso una vez, y si no llega, se borra el "
             f"{alerta.caduca.astimezone():%d/%m a las %H:%M}."
         )
+    if alerta.repite:
+        una_vez = (
+            "🔁 Te aviso cada vez que llegue. Después de un aviso espero a que se "
+            f"aleje un {_pct(MARGEN)}% para no repetirme."
+        )
+        if alerta.caduca:
+            una_vez += f" Se borra el {alerta.caduca.astimezone():%d/%m a las %H:%M}."
     if alerta.coin_id == CARTERA:
         texto = (
             f"🎯 Te aviso cuando <b>tu cartera</b> {verbo} a "
@@ -1062,9 +1069,13 @@ def formatear_puntuales(
         linea = (
             f"<code>{a.id}</code>  <b>{nombre}</b> {flecha} {simbolo}{_num(a.objetivo)}"
         )
+        if a.repite:
+            linea += "  🔁"
         if a.caduca:
             linea += f"  ⌛ {a.caduca.astimezone():%d/%m}"
         falta = _falta((precios or {}).get(a.coin_id), a)
+        if a.dormida:
+            falta = "ya avisó, vuelve a vigilar al alejarse"
         lineas.append(f"{linea}  <i>{falta}</i>" if falta else linea)
         hecho = progreso(a, (precios or {}).get(a.coin_id))
         if hecho is not None:

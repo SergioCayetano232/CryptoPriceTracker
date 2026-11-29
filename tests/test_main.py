@@ -1264,6 +1264,69 @@ def test_el_aviso_de_la_cartera_no_pide_maximos(config, enviados, monkeypatch):
     assert pedidas == []
 
 
+def test_las_alertas_de_antes_avisan_una_vez_y_se_borran(
+    tmp_path, config, enviados, monkeypatch
+):
+    from dataclasses import replace
+
+    from tests.nucleo.test_database import _vieja_sin_repite
+
+    ruta = str(tmp_path / "vieja.db")
+    _vieja_sin_repite(ruta)
+    database.init_db(ruta)
+    # Con el % de vigilar muy alto, los únicos avisos son los de la alerta.
+    config = replace(
+        config, database_path=ruta, watchlist=[Watch("bitcoin", percent=90)]
+    )
+    _maximos(monkeypatch, {})
+    precio = {"bitcoin": 71000.0}
+    monkeypatch.setattr(coingecko, "get_prices", lambda ids, cur: dict(precio))
+
+    estado = {"bitcoin": "%60000.0"}
+    estado, _ = main.ejecutar_ciclo(config, estado)
+    assert len(enviados) == 1
+    assert database.get_puntuales(ruta, "eur") == []
+
+    # Aunque baje y vuelva a subir, ya no está.
+    precio["bitcoin"] = 60000.0
+    estado, _ = main.ejecutar_ciclo(config, estado)
+    precio["bitcoin"] = 72000.0
+    main.ejecutar_ciclo(config, estado)
+    assert len(enviados) == 1
+
+
+def test_alerta_de_siempre_avisa_cada_vez_que_llega(config, enviados, monkeypatch):
+    _maximos(monkeypatch, {})
+    precio = {"bitcoin": 70500.0}
+    monkeypatch.setattr(coingecko, "get_prices", lambda ids, cur: dict(precio))
+    database.crear_puntual(
+        config.database_path, "bitcoin", 70000, True, "eur", repite=True
+    )
+    from dataclasses import replace
+
+    config = replace(config, watchlist=[Watch("bitcoin", percent=90)])
+
+    def ciclo(valor, estado):
+        precio["bitcoin"] = valor
+        return main.ejecutar_ciclo(config, estado)[0]
+
+    estado = ciclo(70500.0, {"bitcoin": "%70000.0"})
+    assert len(enviados) == 1
+    alerta = database.get_puntuales(config.database_path, "eur")[0]
+    assert alerta.dormida is True
+
+    # Bailando alrededor de 70.000 no repite.
+    estado = ciclo(69800.0, estado)
+    estado = ciclo(70400.0, estado)
+    assert len(enviados) == 1
+
+    # Se aleja un 1 %, despierta, y al volver a llegar avisa otra vez.
+    estado = ciclo(69000.0, estado)
+    assert database.get_puntuales(config.database_path, "eur")[0].dormida is False
+    ciclo(70100.0, estado)
+    assert len(enviados) == 2
+
+
 def test_las_respuestas_a_comandos_siempre_suenan(ahora_tranquilo, sonidos):
     # si le escribes es que estas despierto
     main.atender(ahora_tranquilo, _mensaje("/ayuda"))
@@ -1761,6 +1824,43 @@ def test_crear_alerta_con_coingecko_caido(config, enviados, monkeypatch):
 
     assert "No he podido" in enviados[0]
     assert database.get_puntuales(config.database_path, "eur") == []
+
+
+def test_crear_alerta_de_siempre(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 62500.0})
+
+    main.atender(config, _mensaje("/alerta btc 70000 siempre vender un poco"))
+
+    alerta = database.get_puntuales(config.database_path, "eur")[0]
+    assert (alerta.objetivo, alerta.repite, alerta.nota) == (
+        70000,
+        True,
+        "vender un poco",
+    )
+    assert "🔁 Te aviso cada vez que llegue" in enviados[0]
+    assert "se aleje un 1%" in enviados[0]
+
+
+def test_una_pareja_no_va_con_siempre(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 62500.0})
+
+    main.atender(config, _mensaje("/alerta btc 60000 o 80000 siempre"))
+
+    assert "no puede ir con «siempre»" in enviados[0]
+    assert database.get_puntuales(config.database_path, "eur") == []
+
+
+def test_alertas_marca_las_de_siempre_y_las_dormidas(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 70200.0})
+    a = database.crear_puntual(
+        config.database_path, "bitcoin", 70000, True, "eur", repite=True
+    )
+    database.dormir_puntual(config.database_path, a.id, True)
+
+    main.atender(config, _mensaje("/alertas"))
+
+    assert "€70.000,00  🔁" in enviados[0]
+    assert "ya avisó, vuelve a vigilar al alejarse" in enviados[0]
 
 
 def test_listar_y_quitar_alertas(config, enviados, monkeypatch):

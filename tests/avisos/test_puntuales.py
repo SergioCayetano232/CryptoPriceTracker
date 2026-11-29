@@ -22,6 +22,7 @@ from crypto_tracker.avisos.puntuales import (
     cerca,
     cumplidas,
     de_cripto,
+    despiertan,
     interpretar,
     interpretar_relativa,
     numero,
@@ -35,6 +36,7 @@ from crypto_tracker.avisos.puntuales import (
     separar_caducidad,
     separar_nota,
     separar_pareja,
+    separar_siempre,
     sube,
 )
 
@@ -487,3 +489,47 @@ def test_otras_de_pareja():
     assert otras_de_pareja([3], parejas) == []
     # Si saltaran las dos a la vez, no hay ninguna más que quitar.
     assert otras_de_pareja([1, 2], parejas) == []
+
+
+# --- las de "siempre" ---
+
+
+@pytest.mark.parametrize(
+    "argumento, sale",
+    [
+        ("bitcoin 70000 siempre", ("bitcoin 70000", True)),
+        ("bitcoin 70000 Siempre 7d vender", ("bitcoin 70000 7d vender", True)),
+        ("bitcoin 70000", ("bitcoin 70000", False)),
+        # en la nota es parte de la nota
+        ("bitcoin 70000 7d vender siempre", ("bitcoin 70000 7d vender siempre", False)),
+    ],
+)
+def test_separar_siempre(argumento, sale):
+    assert separar_siempre(argumento) == sale
+
+
+def test_una_dormida_no_salta_aunque_este_en_el_precio():
+    dormida = Puntual(1, "bitcoin", 70000, True, repite=True, dormida=True)
+
+    assert cumplidas([dormida], {"bitcoin": 71000}) == []
+
+
+@pytest.mark.parametrize(
+    "sube, precio, despierta",
+    [
+        (True, 69500, False),  # aún muy cerca
+        (True, 69300, True),  # un 1 % por debajo: vuelve a vigilar
+        (False, 70500, False),
+        (False, 70700, True),
+    ],
+)
+def test_despierta_al_alejarse_un_uno_por_ciento(sube, precio, despierta):
+    a = Puntual(1, "bitcoin", 70000, sube, repite=True, dormida=True)
+
+    assert (despiertan([a], {"bitcoin": precio}) == [a]) is despierta
+
+
+def test_las_despiertas_no_se_tocan():
+    a = Puntual(1, "bitcoin", 70000, True, repite=True)
+
+    assert despiertan([a], {"bitcoin": 50000}) == []

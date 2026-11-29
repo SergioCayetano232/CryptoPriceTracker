@@ -456,6 +456,7 @@ def ejecutar_ciclo(
 
     pendientes = subir_moviles(config, pendientes, con_cartera)
     pendientes = seguir_stops(config, pendientes)
+    pendientes = _despertar(config, pendientes, con_cartera)
     hechas = puntuales.cumplidas(pendientes, con_cartera)
     hechas, lecturas = _con_condicion(config, hechas)
     avisos += [
@@ -575,7 +576,9 @@ def ejecutar_ciclo(
         ),
     ):
         logger.info("Aviso enviado (%d): %s", len(avisos), cruzadas)
-        _borrar_puntuales(config, hechas + quitadas)
+        # Las de "siempre" no se van: se duermen hasta que el precio se aleje.
+        _borrar_puntuales(config, [h for h in hechas if not h.repite] + quitadas)
+        _dormir_alertas(config, [h for h in hechas if h.repite], True)
         _apuntar_avisos(config, avisos)
         sueltos.llegaron()
     else:
@@ -716,6 +719,29 @@ def _de_pareja(
         return []
     otras = puntuales.otras_de_pareja([h.id for h in hechas], parejas)
     return [p for p in pendientes if p.id in otras]
+
+
+def _despertar(
+    config: Config, pendientes: list[puntuales.Puntual], precios: dict[str, float]
+) -> list[puntuales.Puntual]:
+    """Las de "siempre" que ya se han alejado vuelven a vigilar."""
+    despiertas = puntuales.despiertan(pendientes, precios)
+    if not despiertas:
+        return pendientes
+    _dormir_alertas(config, despiertas, False)
+    ids = {a.id for a in despiertas}
+    return [replace(a, dormida=False) if a.id in ids else a for a in pendientes]
+
+
+def _dormir_alertas(
+    config: Config, alertas: list[puntuales.Puntual], dormida: bool
+) -> None:
+    for a in alertas:
+        try:
+            database.dormir_puntual(config.database_path, a.id, dormida)
+        except database.DatabaseError as e:
+            # Si no se duerme, avisa otra vez el siguiente ciclo. Mejor que perderla.
+            logger.error("No se pudo cambiar la alerta %d: %s", a.id, e)
 
 
 def _borrar_puntuales(config: Config, hechas: list[puntuales.Puntual]) -> None:

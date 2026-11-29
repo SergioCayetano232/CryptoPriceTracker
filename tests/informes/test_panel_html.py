@@ -364,6 +364,24 @@ def test_el_boton_del_tema_y_el_oscuro_a_mano():
     assert "__OSCURO__" not in CSS
 
 
+def test_una_alerta_dormida_no_dice_que_va_a_salir():
+    alertas = [
+        panel.Alerta(2, "solana", 120, False, 133.0),
+        panel.Alerta(1, "bitcoin", 70000, True, 70200.0, None, True, True),
+    ]
+
+    html = pagina(_panel(alertas=alertas), AHORA, parado=False)
+
+    # La más cerca es la que puede saltar, no la dormida.
+    assert html.count("la más cerca") == 1
+    cerca = html[html.index("fila--alerta fila--cerca") :]
+    assert "Solana" in cerca[: cerca.index("</li>")]
+
+    assert "Ya avisó<small>vuelve a vigilar al alejarse</small>" in html
+    assert "sale en el próximo aviso" not in html
+    assert 'title="Avisa cada vez">🔁' in html
+
+
 def test_el_estado_es_un_boton_para_actualizar():
     html = pagina(_panel(), AHORA, parado=False)
 

@@ -628,7 +628,12 @@ def _alerta(a: Alerta, moneda: str, cerca: bool = False) -> str:
     flecha = "↑" if a.sube else "↓"
     nombre = "Tu cartera" if a.coin_id == "cartera" else _nombre(a.coin_id)
     # Sin rojo ni verde: que falte un 5 % no es ni bueno ni malo.
-    if a.alcanzada:
+    if a.dormida:
+        falta = (
+            '<span class="num num--neutro">Ya avisó'
+            "<small>vuelve a vigilar al alejarse</small></span>"
+        )
+    elif a.alcanzada:
         falta = (
             '<span class="num num--listo">Ya está'
             "<small>sale en el próximo aviso</small></span>"
@@ -642,13 +647,16 @@ def _alerta(a: Alerta, moneda: str, cerca: bool = False) -> str:
         falta = '<span class="num num--neutro">—<small>sin precio</small></span>'
 
     nota = f"<small>📝 {escape(a.nota)}</small>" if a.nota else ""
+    siempre = (
+        ' <span class="siempre" title="Avisa cada vez">🔁</span>' if a.repite else ""
+    )
     clase = "fila fila--alerta fila--cerca" if cerca else "fila fila--alerta"
     aviso = ' · <span class="cerca">la más cerca</span>' if cerca else ""
     return f"""
 <li class="{clase}">
   <div class="fila__nombre">
     <strong>{nombre} <span class="flecha">{flecha}</span>
-      {_importe(a.objetivo, moneda)}</strong>
+      {_importe(a.objetivo, moneda)}{siempre}</strong>
     <small>#{a.id} · ahora {_importe(a.precio, moneda)}{aviso}</small>{nota}
   </div>
   {falta}
@@ -664,7 +672,11 @@ def _alertas(p: Panel) -> str:
     else:
         # Ya vienen ordenadas por lo que les falta. Las que ya han llegado tienen
         # su propio "Ya está", y con una sola no hay nada que comparar.
-        pendientes = [a for a in p.alertas if a.falta is not None and not a.alcanzada]
+        pendientes = [
+            a
+            for a in p.alertas
+            if a.falta is not None and not a.alcanzada and not a.dormida
+        ]
         cerca = pendientes[0] if len(p.alertas) > 1 and pendientes else None
         filas = "".join(_alerta(a, p.moneda, a is cerca) for a in p.alertas)
         cuerpo = f'<ul class="lista">{filas}</ul>'

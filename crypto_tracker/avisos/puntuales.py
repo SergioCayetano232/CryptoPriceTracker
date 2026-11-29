@@ -15,6 +15,11 @@ _MILES = re.compile(r"[1-9]\d{0,2}(\.\d{3})+")
 EJEMPLO = "/alerta bitcoin 70000"
 EJEMPLO_RELATIVA = "/alerta bitcoin +10%"
 EJEMPLO_PAREJA = "/alerta bitcoin 60000 o 80000"
+EJEMPLO_SIEMPRE = "/alerta bitcoin 70000 siempre"
+
+# Lo que tiene que alejarse una de "siempre", en %, para volver a vigilar. Sin
+# esto, con el precio bailando en 70.000 llegaría un aviso en cada ciclo.
+MARGEN = 1.0
 
 # Es para acordarte de por que la pusiste, no para escribir un diario.
 MAX_NOTA = 100
@@ -41,6 +46,8 @@ class Puntual:
     nota: str | None = None
     creada: datetime | None = None
     condicion: Condicion | None = None  # lo del miedo o el RSI; las de antes, sin
+    repite: bool = False  # las de "siempre": no se borran al saltar
+    dormida: bool = False  # ya saltó y espera a que el precio se aleje
 
 
 def separar_nota(argumento: str) -> tuple[str, str | None]:
@@ -85,6 +92,33 @@ def otras_de_pareja(saltan: list[int], parejas: dict[int, int]) -> list[int]:
     """Las que hay que quitar porque ha saltado su pareja."""
     otras = [parejas[i] for i in saltan if i in parejas]
     return [i for i in dict.fromkeys(otras) if i not in saltan]
+
+
+def separar_siempre(argumento: str) -> tuple[str, bool]:
+    """'bitcoin 70000 siempre 7d' -> ('bitcoin 70000 7d', True)."""
+    partes = argumento.split()
+    # Solo justo detrás del precio, como la «o»: en la nota es parte de la nota.
+    if len(partes) < 3 or partes[2].lower() != "siempre":
+        return argumento, False
+    return " ".join(partes[:2] + partes[3:]), True
+
+
+def despiertan(alertas: list[Puntual], precios: dict[str, float]) -> list[Puntual]:
+    """Las dormidas que ya se han alejado lo bastante para volver a vigilar."""
+    salen = []
+    for a in alertas:
+        precio = precios.get(a.coin_id)
+        if not a.dormida or precio is None:
+            continue
+        # Vuelve por el lado de donde venía: una de subir, cuando baja otra vez.
+        alejada = (
+            precio <= a.objetivo * (1 - MARGEN / 100)
+            if a.sube
+            else precio >= a.objetivo * (1 + MARGEN / 100)
+        )
+        if alejada:
+            salen.append(a)
+    return salen
 
 
 def separar_caducidad(argumento: str) -> tuple[str, float | None]:
@@ -230,7 +264,7 @@ def cumplidas(alertas: list[Puntual], precios: dict[str, float]) -> list[Puntual
     hechas = []
     for a in alertas:
         precio = precios.get(a.coin_id)
-        if precio is None:
+        if precio is None or a.dormida:
             continue
         if (a.sube and precio >= a.objetivo) or (not a.sube and precio <= a.objetivo):
             hechas.append(a)
@@ -261,8 +295,9 @@ def cerca(
     proximas = []
     for a in alertas:
         precio = precios.get(a.coin_id)
-        # Las que ya han llegado saltan solas en el siguiente ciclo.
-        if not precio or a in hechas:
+        # Las que ya han llegado saltan solas en el siguiente ciclo, y las
+        # dormidas están ahí mismo pero no van a saltar.
+        if not precio or a in hechas or a.dormida:
             continue
         falta = (a.objetivo - precio) / precio * 100
         if abs(falta) <= margen:

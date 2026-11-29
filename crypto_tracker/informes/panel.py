@@ -100,6 +100,8 @@ class Alerta:
     sube: bool
     precio: float | None
     nota: str | None = None
+    repite: bool = False
+    dormida: bool = False
 
     @property
     def falta(self) -> float | None:
@@ -111,7 +113,8 @@ class Alerta:
     @property
     def alcanzada(self) -> bool:
         # Pasa entre que llega al precio y el siguiente ciclo del bot la manda.
-        if not self.precio:
+        # Una dormida ya avisó: aunque esté en el precio, no va a salir otra vez.
+        if not self.precio or self.dormida:
             return False
         return (
             self.precio >= self.objetivo if self.sube else self.precio <= self.objetivo
@@ -265,11 +268,14 @@ def alertas(
             p.sube,
             valor_cartera if p.coin_id == CARTERA else precios.get(p.coin_id),
             p.nota,
+            p.repite,
+            p.dormida,
         )
         for p in puntuales
     ]
-    # Las que no tienen precio, al final: no se sabe lo que les falta.
-    return sorted(lista, key=lambda a: (a.falta is None, abs(a.falta or 0)))
+    # Las que no tienen precio, al final: no se sabe lo que les falta. Las
+    # dormidas, detrás de todas: no van a saltar.
+    return sorted(lista, key=lambda a: (a.dormida, a.falta is None, abs(a.falta or 0)))
 
 
 def recientes(
