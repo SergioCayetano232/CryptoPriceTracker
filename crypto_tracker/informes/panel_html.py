@@ -1916,6 +1916,8 @@ CSS = con_tema(CSS.replace("__GRANO__", GRANO))
 
 CLAVE = "panel-oculto"
 TEMA = "panel-tema"
+# Lo último que elegiste en los botones, para abrir igual la próxima vez.
+RECORDADOS = ("tramo", "orden")
 
 # Va en el <head> para que al recargar no asomen las cifras antes de taparlas.
 ANTES = (
@@ -1924,6 +1926,17 @@ ANTES = (
     # El tema también aquí: si esperara al final, asomaría un instante el otro.
     f"var tema = localStorage.getItem('{TEMA}');"
     "if (tema) document.documentElement.dataset.tema = tema;"
+    # El tramo y el orden van en la dirección. Si entras sin ellos (la app del
+    # móvil abre siempre igual), los pongo yo antes de que se vea nada; si la
+    # dirección ya los trae, mandan esos.
+    "(function () {"
+    "var url = new URL(location.href), falta = false;"
+    f"{list(RECORDADOS)}.forEach(function (k) {{"
+    "var v = localStorage.getItem('panel-' + k);"
+    "if (v && !url.searchParams.has(k)) { url.searchParams.set(k, v); falta = true; }"
+    "});"
+    "if (falta) location.replace(url);"
+    "})();"
     # La clave va también al manifiesto, para que la app instalada abra con ella.
     "if (location.search) document.querySelector('link[rel=manifest]').href = "
     "'manifest.webmanifest' + location.search;"
@@ -2189,6 +2202,7 @@ JS = f"""
     var url = new URL(location.href);
     url.searchParams.set(que, boton.dataset[que]);
     history.replaceState(null, '', url);
+    localStorage.setItem('panel-' + que, boton.dataset[que]);
     boton.parentNode.querySelectorAll('button').forEach(function (b) {{
       b.setAttribute('aria-pressed', b === boton ? 'true' : 'false');
     }});

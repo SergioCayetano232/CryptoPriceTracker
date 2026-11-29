@@ -382,6 +382,15 @@ def test_una_alerta_dormida_no_dice_que_va_a_salir():
     assert 'title="Avisa cada vez">🔁' in html
 
 
+def test_recuerda_el_tramo_y_el_orden():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    # Al elegir se guarda, y al entrar sin ellos en la dirección se ponen.
+    assert "localStorage.setItem('panel-' + que, boton.dataset[que]);" in html
+    assert "['tramo', 'orden'].forEach" in html
+    assert "if (falta) location.replace(url);" in html
+
+
 def test_el_estado_es_un_boton_para_actualizar():
     html = pagina(_panel(), AHORA, parado=False)
 
