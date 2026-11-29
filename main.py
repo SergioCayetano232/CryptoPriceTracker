@@ -2236,6 +2236,14 @@ def datos_panel(config: Config, tramo: str = panel.TRAMO) -> panel.Panel:
         lineas.setdefault(coin_id, []).append(precio)
 
     filas, faltan = panel.filas_cartera(posiciones, precios, antes, lineas)
+    # Pido de más: entre las últimas puede haber recompensas, que no salen.
+    ultimos = database.get_movimientos(config.database_path, 4 * panel.RECIENTES)
+    for m in ultimos:
+        # Una que ya vendiste entera no está en precios, pero puede salir aquí.
+        if m.coin_id not in precios:
+            precio = database.get_last_price(config.database_path, m.coin_id)
+            if precio is not None:
+                precios[m.coin_id] = precio
     serie = cartera.serie_valor(
         posiciones,
         database.get_series(
@@ -2283,6 +2291,7 @@ def datos_panel(config: Config, tramo: str = panel.TRAMO) -> panel.Panel:
         ),
         miedo_panel(time.time()),
         tramo,
+        panel.recientes(ultimos, precios),
     )
 
 

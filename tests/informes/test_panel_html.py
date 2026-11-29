@@ -210,6 +210,28 @@ def test_sin_precios_tambien_se_puede_cambiar_de_tramo():
     assert 'data-tramo="90d"' in html
 
 
+def test_ultimos_movimientos_con_el_color_de_cada_uno():
+    recientes = [
+        panel.Reciente("bitcoin", "venta", 0.01, 70000.0, AHORA, -10.0),
+        panel.Reciente("solana", "compra", 2, 100.0, AHORA, -5.0),
+    ]
+
+    html = pagina(_panel(recientes=recientes), AHORA, parado=False)
+
+    assert "Tus últimos movimientos" in html
+    assert "Venta de Bitcoin" in html
+    # Bajar después de vender es acertar: en verde.
+    assert 'num--sube">-10,00 %<small>desde que vendiste' in html
+    assert 'num--baja">-5,00 %<small>desde la compra' in html
+    assert '<span class="dinero">0,01</span> a' in html
+
+
+def test_sin_movimientos_no_sale_la_tarjeta():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert "Tus últimos movimientos" not in html
+
+
 def test_el_estado_es_un_boton_para_actualizar():
     html = pagina(_panel(), AHORA, parado=False)
 

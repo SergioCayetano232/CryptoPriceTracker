@@ -11,11 +11,15 @@ from urllib.parse import parse_qs, parse_qsl, urlsplit
 from ..avisos.avisados import Aviso
 from ..avisos.puntuales import CARTERA, Puntual
 from ..indicadores.miedo import Indice
+from ..inversion.movimientos import Movimiento
 from ..nucleo.config import Posicion, Watch
 
 # Más puntos que esto no se ven en pantalla y solo engordan la página.
 PUNTOS_GRAFICA = 160
 PUNTOS_MINI = 40
+
+# Los movimientos que salen en el panel: más ya es para /movimientos.
+RECIENTES = 5
 
 # Lo que se puede ver en la gráfica, en horas. Sin decir nada, la semana.
 TRAMOS = {"24h": 24, "7d": 24 * 7, "30d": 24 * 30, "90d": 24 * 90}
@@ -103,6 +107,18 @@ class Dia:
 
 
 @dataclass(frozen=True)
+class Reciente:
+    """Una compra o venta de las últimas, para el panel."""
+
+    coin_id: str
+    tipo: str  # "compra" o "venta"
+    cantidad: float
+    precio: float  # a cuánto salió cada una
+    cuando: datetime
+    cambio: float | None  # lo que se ha movido el precio desde entonces, en %
+
+
+@dataclass(frozen=True)
 class Panel:
     moneda: str
     filas: list[Fila]
@@ -120,6 +136,7 @@ class Panel:
     # El índice de miedo y codicia de hoy, para teñir el fondo.
     miedo: Indice | None = None
     tramo: str = TRAMO
+    recientes: list[Reciente] = field(default_factory=list)
 
     @property
     def total(self) -> float | None:
@@ -213,6 +230,28 @@ def alertas(
     ]
     # Las que no tienen precio, al final: no se sabe lo que les falta.
     return sorted(lista, key=lambda a: (a.falta is None, abs(a.falta or 0)))
+
+
+def recientes(
+    lista: list[Movimiento], precios: dict[str, float], n: int = RECIENTES
+) -> list[Reciente]:
+    """Las últimas compras y ventas con coste, la más nueva primero."""
+    # Las recompensas no las elegiste tú, y sin coste no hay con qué comparar.
+    salen = [
+        m for m in lista if m.tipo in ("compra", "venta") and m.coste and m.cantidad
+    ]
+    salen.sort(key=lambda m: m.cuando, reverse=True)
+    return [
+        Reciente(
+            m.coin_id,
+            m.tipo,
+            m.cantidad,
+            m.coste / m.cantidad,
+            m.cuando,
+            cambio(precios.get(m.coin_id), m.coste / m.cantidad),
+        )
+        for m in salen[:n]
+    ]
 
 
 def tramo(ruta: str) -> str:

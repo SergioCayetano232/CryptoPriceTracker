@@ -6,6 +6,7 @@ import pytest
 
 from crypto_tracker.avisos.puntuales import Puntual
 from crypto_tracker.informes import panel
+from crypto_tracker.inversion.movimientos import Movimiento
 from crypto_tracker.nucleo.config import Posicion
 
 AHORA = datetime(2026, 11, 20, 12, 0, tzinfo=timezone.utc)
@@ -354,3 +355,35 @@ def test_enlace_firmado_con_el_token_y_de_24_h():
 )
 def test_tramo_de_la_grafica(ruta, sale):
     assert panel.tramo(ruta) == sale
+
+
+def _hecho(tipo, cantidad, coste, horas, coin_id="bitcoin"):
+    return Movimiento(
+        1, coin_id, tipo, cantidad, coste, None, AHORA - timedelta(hours=horas)
+    )
+
+
+def test_recientes_la_mas_nueva_primero_y_con_lo_que_se_ha_movido():
+    lista = [
+        _hecho("compra", 0.01, 500, 48),
+        _hecho("venta", 0.01, 700, 2),
+    ]
+
+    sale = panel.recientes(lista, {"bitcoin": 60000.0})
+
+    assert [r.tipo for r in sale] == ["venta", "compra"]
+    assert sale[0].precio == pytest.approx(70000)
+    assert sale[0].cambio == pytest.approx(-14.2857, abs=1e-3)
+    assert sale[1].cambio == pytest.approx(20)
+
+
+def test_recientes_sin_recompensas_ni_sin_coste_y_como_mucho_cinco():
+    lista = [_hecho("compra", 0.01, 600, h) for h in range(8)]
+    lista += [_hecho("recompensa", 0.01, 600, 0), _hecho("compra", 0.01, None, 0)]
+
+    sale = panel.recientes(lista, {})
+
+    assert len(sale) == panel.RECIENTES
+    assert all(r.tipo == "compra" for r in sale)
+    # Sin precio de ahora no hay con qué comparar.
+    assert sale[0].cambio is None
