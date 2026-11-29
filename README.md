@@ -5,9 +5,7 @@
 Un bot de Telegram que te avisa cuando una cripto sube o baja de cierto punto.
 También lleva tu cartera, y lo manejas todo desde el móvil.
 
-<!-- Cuando exista docs/aviso.jpg, quita el comentario:
 <img src="docs/aviso.jpg" alt="Un aviso de precio en Telegram" width="320">
--->
 
 ![El panel web con una cartera de ejemplo](docs/panel.jpg)
 
