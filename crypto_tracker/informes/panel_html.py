@@ -26,6 +26,7 @@ from .panel import (
     hace,
     muestrear,
     trazo,
+    zona_rsi,
 )
 
 # Cada cuánto se refresca sola, en segundos. Los precios no cambian más rápido.
@@ -536,6 +537,15 @@ def _cartera(p: Panel) -> str:
     return _tarjeta(f"Lo que tienes{_cuenta(len(p.filas))}", cuerpo, 2, "ancha")
 
 
+def _rsi(valor: float | None) -> str:
+    if valor is None:
+        return ""
+    zona = zona_rsi(valor)
+    texto = {"caliente": " · sobrecompra", "fria": " · sobreventa"}.get(zona, "")
+    clase = f"pastilla pastilla--{zona or 'neutro'} pastilla--rsi"
+    return f'<span class="{clase}">RSI {valor:.0f}{texto}</span>'
+
+
 def _vigilada(v: Vigilada, moneda: str) -> str:
     tono = _tono(v.cambio_24h)
     return f"""
@@ -543,6 +553,7 @@ def _vigilada(v: Vigilada, moneda: str) -> str:
   <div class="fila__nombre">
     <strong>{_enlace(v.coin_id)}</strong>
     <small>{escape(describir(v.watch, moneda))}</small>
+    {_rsi(v.rsi)}
   </div>
   {_mini(v.linea, tono)}
   <span class="num" data-k="p-{escape(v.coin_id)}">{_importe(v.precio, moneda)}
@@ -931,6 +942,8 @@ CSS = """
   --baja-fondo: rgba(224, 68, 90, 0.12);
   --neutro-fondo: rgba(108, 102, 132, 0.12);
   --aviso: #d48a00;
+  --aviso-fondo: rgba(212, 138, 0, 0.13);
+  --acento-fondo: rgba(109, 74, 255, 0.12);
   --sombra: 0 10px 40px -12px rgba(52, 32, 120, 0.25);
   --radio: 22px;
   --radio-chico: 999px;
@@ -959,6 +972,8 @@ CSS = """
     --baja-fondo: rgba(255, 107, 129, 0.14);
     --neutro-fondo: rgba(154, 148, 180, 0.14);
     --aviso: #ffb648;
+    --aviso-fondo: rgba(255, 182, 72, 0.14);
+    --acento-fondo: rgba(164, 139, 255, 0.16);
     --sombra: 0 14px 44px -10px rgba(0, 0, 0, 0.7);
   }
 }
@@ -1228,6 +1243,14 @@ h2 {
 .pastilla--sube { color: var(--sube); background: var(--sube-fondo); }
 .pastilla--baja { color: var(--baja); background: var(--baja-fondo); }
 .pastilla--neutro { color: var(--suave); background: var(--neutro-fondo); }
+.pastilla--caliente { color: var(--aviso); background: var(--aviso-fondo); }
+.pastilla--fria { color: var(--acento); background: var(--acento-fondo); }
+.pastilla--rsi {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 1px 8px;
+  font-size: 11px;
+}
 
 .total, .num, .pastilla, .pico__cifra, .grafica__fechas, .fila small {
   font-variant-numeric: tabular-nums;

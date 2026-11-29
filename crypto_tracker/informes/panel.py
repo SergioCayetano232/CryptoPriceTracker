@@ -10,6 +10,7 @@ from urllib.parse import parse_qs, parse_qsl, urlsplit
 
 from ..avisos.avisados import Aviso
 from ..avisos.puntuales import CARTERA, Puntual
+from ..indicadores import rsi as rsi_
 from ..indicadores.miedo import Indice
 from ..inversion.movimientos import Movimiento
 from ..nucleo.config import Posicion, Watch
@@ -78,6 +79,7 @@ class Vigilada:
     precio: float | None
     cambio_24h: float | None
     linea: list[float] = field(default_factory=list)
+    rsi: float | None = None  # el de 14 días; None sin días suficientes
 
 
 @dataclass(frozen=True)
@@ -270,6 +272,28 @@ def recientes(
         )
         for m in salen[:n]
     ]
+
+
+def rsis(cierres: list[tuple[date, str, float]]) -> dict[str, float]:
+    """El RSI de cada una con los cierres de cada día. Sin días bastantes, no sale."""
+    por_cripto: dict[str, list[tuple[date, float]]] = {}
+    for dia, coin_id, precio in cierres:
+        por_cripto.setdefault(coin_id, []).append((dia, precio))
+    salen = {}
+    for coin_id, dias in por_cripto.items():
+        r = rsi_.calcular(dias)
+        if r is not None:
+            salen[coin_id] = r.valor
+    return salen
+
+
+def zona_rsi(valor: float) -> str:
+    """'caliente' en sobrecompra, 'fria' en sobreventa y '' entre medias."""
+    if valor >= rsi_.SOBRECOMPRA:
+        return "caliente"
+    if valor <= rsi_.SOBREVENTA:
+        return "fria"
+    return ""
 
 
 def tramo(ruta: str) -> str:

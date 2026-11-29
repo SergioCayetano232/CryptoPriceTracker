@@ -411,3 +411,24 @@ def test_detalle_sin_lo_que_costo():
     assert filas[0].larga == []
     assert filas[0].medio is None
     assert panel.escala_detalle([1.0, 3.0], None) == (1.0, 3.0)
+
+
+def test_rsi_de_cada_una_con_sus_cierres():
+    from datetime import date
+
+    hoy = date(2026, 11, 20)
+    # 20 días seguidos subiendo: RSI a tope. Solana con tres días no llega.
+    cierres = [(hoy - timedelta(days=20 - i), "bitcoin", 100.0 + i) for i in range(21)]
+    cierres += [(hoy - timedelta(days=i), "solana", 50.0) for i in range(3)]
+
+    sale = panel.rsis(cierres)
+
+    assert sale == {"bitcoin": 100.0}
+
+
+@pytest.mark.parametrize(
+    "valor, sale",
+    [(75, "caliente"), (70, "caliente"), (50, ""), (30, "fria"), (12, "fria")],
+)
+def test_zona_rsi(valor, sale):
+    assert panel.zona_rsi(valor) == sale

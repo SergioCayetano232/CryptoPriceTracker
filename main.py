@@ -59,7 +59,7 @@ from crypto_tracker.curiosidades import (
     tarot,
     whitepaper,
 )
-from crypto_tracker.indicadores import halving, maximo, miedo, velas
+from crypto_tracker.indicadores import halving, maximo, miedo, rsi, velas
 from crypto_tracker.informes import grafica, icono_app, panel, panel_html
 from crypto_tracker.inversion import cartera, importar, movimientos
 from crypto_tracker.nucleo import (
@@ -2256,6 +2256,15 @@ def datos_panel(config: Config, tramo: str = panel.TRAMO) -> panel.Panel:
             if precio is not None:
                 precios[m.coin_id] = precio
     serie = cartera.serie_valor(posiciones, del_tramo)
+    # Con los cierres de cada día: los precios de 90 días, en cada refresco, pesan.
+    rsis = panel.rsis(
+        database.cierres_diarios(
+            config.database_path,
+            [w.coin_id for w in config.watchlist],
+            rsi.HORAS // 24,
+            config.vs_currency,
+        )
+    )
     vigiladas_ = [
         panel.Vigilada(
             w.coin_id,
@@ -2263,6 +2272,7 @@ def datos_panel(config: Config, tramo: str = panel.TRAMO) -> panel.Panel:
             precios.get(w.coin_id),
             panel.cambio(precios.get(w.coin_id), antes.get(w.coin_id)),
             panel.muestrear(lineas.get(w.coin_id, []), panel.PUNTOS_MINI),
+            rsis.get(w.coin_id),
         )
         for w in config.watchlist
     ]

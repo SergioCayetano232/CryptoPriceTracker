@@ -265,6 +265,21 @@ def test_detalle_sin_coste_ni_precios_del_tramo():
     assert "Tu precio medio" not in html
 
 
+def test_lo_que_vigilo_con_su_rsi():
+    vigiladas = [
+        panel.Vigilada("bitcoin", Watch("bitcoin", percent=5), 60000.0, 1.0, rsi=74.6),
+        panel.Vigilada("solana", Watch("solana", percent=5), 150.0, 1.0, rsi=48.0),
+        panel.Vigilada("ethereum", Watch("ethereum", percent=5), 3000.0, 1.0),
+    ]
+
+    html = pagina(_panel(vigiladas=vigiladas), AHORA, parado=False)
+
+    assert 'pastilla--caliente pastilla--rsi">RSI 75 · sobrecompra<' in html
+    assert 'pastilla--neutro pastilla--rsi">RSI 48<' in html
+    # Sin días bastantes, sin pastilla.
+    assert html.count('pastilla--rsi"') == 2
+
+
 def test_el_estado_es_un_boton_para_actualizar():
     html = pagina(_panel(), AHORA, parado=False)
 

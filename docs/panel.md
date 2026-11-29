@@ -12,7 +12,8 @@ ventas con lo que se ha movido el precio desde entonces, lo que vigilas y las
 alertas que tienes puestas, ordenadas por lo poco que les falta. Se actualiza
 sola cada minuto. Para usar otro puerto: `--panel 9000`. Al pulsar una cripto
 de la cartera se abre su gráfica del tramo con tu precio medio, el máximo, el
-mínimo y lo que metiste.
+mínimo y lo que metiste. En lo que vigilas sale el RSI de 14 días de cada una,
+en naranja si está en sobrecompra y en morado si está en sobreventa.
 
 ![El panel con una cartera de ejemplo](panel.jpg)
 
