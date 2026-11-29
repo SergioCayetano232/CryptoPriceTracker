@@ -2034,10 +2034,18 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
         boton = ("🕯️ En velas", f"{comando} velas")
 
     try:
+        marcas, medio = _lo_tuyo(config, coin_id, serie[0][0])
         if en_velas:
-            png = grafica.dibujar_velas(coin_id, lista, cada, config.vs_currency, horas)
+            png = grafica.dibujar_velas(
+                coin_id,
+                lista,
+                cada,
+                config.vs_currency,
+                horas,
+                marcas=marcas,
+                medio=medio,
+            )
         else:
-            marcas, medio = _lo_tuyo(config, coin_id, serie[0][0])
             png = grafica.dibujar(
                 coin_id, serie, config.vs_currency, horas, marcas=marcas, medio=medio
             )

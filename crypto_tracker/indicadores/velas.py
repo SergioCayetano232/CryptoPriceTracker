@@ -49,3 +49,12 @@ def agrupar(serie: list[tuple[datetime, float]], cada: int) -> list[Vela]:
         Vela(inicio, p[0], max(p), min(p), p[-1])
         for inicio, p in sorted(grupos.items())
     ]
+
+
+def donde(velas: list[Vela], cada: int, cuando: datetime) -> int | None:
+    """En qué vela cae ese momento, por su sitio en la lista. None si en ninguna."""
+    local = cuando.astimezone()
+    for i, v in enumerate(velas):
+        if v.inicio <= local < v.inicio + timedelta(hours=cada):
+            return i
+    return None

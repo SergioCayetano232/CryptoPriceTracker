@@ -10,6 +10,7 @@ from crypto_tracker.informes.grafica import (
     _formato_eje,
     _margen_eje,
     dibujar,
+    dibujar_velas,
 )
 
 AHORA = datetime(2026, 9, 29, 12, 0, tzinfo=timezone.utc)
@@ -103,6 +104,23 @@ def test_con_tus_compras_ventas_y_precio_medio_lejos():
     ]
 
     png = dibujar("bitcoin", serie, "eur", 24, marcas=marcas, medio=50000)
+
+    assert png.startswith(b"\x89PNG")
+
+
+def test_velas_con_tus_compras_y_las_de_fuera_del_tramo():
+    from crypto_tracker.indicadores.velas import Vela
+
+    velas = [
+        Vela(AHORA - timedelta(hours=h), 100.0, 110.0, 95.0, 105.0)
+        for h in range(10, 0, -1)
+    ]
+    marcas = [
+        (AHORA - timedelta(hours=5, minutes=30), 80.0, "compra"),  # lejos: amplía
+        (AHORA - timedelta(days=30), 50.0, "venta"),  # fuera: no sale
+    ]
+
+    png = dibujar_velas("bitcoin", velas, 1, "eur", 10, marcas=marcas, medio=90.0)
 
     assert png.startswith(b"\x89PNG")
 

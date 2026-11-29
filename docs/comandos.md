@@ -128,7 +128,7 @@ Mientras está en modo `--loop` puedes escribirle al bot desde el móvil:
 | `/vigilar` | Lo que está vigilando y cómo, con un ✖ en cada una para dejarla |
 | `/vigilar solana %5` | Añade una cripto, o cambia cómo vigila una que ya estaba |
 | `/dejar solana` | Deja de vigilarla (`/dejar sol eth` varias a la vez) |
-| `/historico bitcoin` | Imagen con la gráfica de las últimas 24 h, máximo y mínimo. Si la tienes, salen tus compras (▲) y ventas (▼) de ese tramo y tu precio medio en discontinua |
+| `/historico bitcoin` | Imagen con la gráfica de las últimas 24 h, máximo y mínimo. Si la tienes, salen tus compras (▲) y ventas (▼) de ese tramo y tu precio medio en discontinua, también en velas |
 | `/historico bitcoin 7d` | Lo mismo, del tramo que digas (`12h`, `7d`, `30d`...) |
 | `/historico` | Sin decir cuál, la primera que vigilas (también `/historico 7d`) |
 | `/historico bitcoin 7d velas` | En velas: cada una con la apertura, el máximo, el mínimo y el cierre de su rato (1 hora hasta 48 h, 4 horas hasta 10 días y 1 día en adelante), verde si cerró por encima de donde abrió. Las velas van seguidas aunque falten días por medio. Debajo de cada gráfica hay un botón para pasar de línea a velas y al revés |

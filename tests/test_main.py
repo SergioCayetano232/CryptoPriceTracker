@@ -395,7 +395,7 @@ def test_historico_en_velas(config, fotos_con_botones, monkeypatch):
     monkeypatch.setattr(
         grafica,
         "dibujar_velas",
-        lambda *a: dibujadas.append(a) or original(*a),
+        lambda *a, **kw: dibujadas.append(a) or original(*a, **kw),
     )
 
     main.atender(config, _mensaje("/historico velas btc"))

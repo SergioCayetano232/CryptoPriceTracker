@@ -9,6 +9,7 @@ from ..indicadores.calendario import Mes, semanas
 from ..indicadores.correlacion import Matriz
 from ..indicadores.mapa import Mapa, repartir
 from ..indicadores.velas import Vela
+from ..indicadores.velas import donde as donde_vela
 from ..inversion.reparto import OTRAS, Trozo
 from ..nucleo.periodo import nombre as nombre_periodo
 from ..nucleo.simbolos import de_id
@@ -112,47 +113,7 @@ def dibujar(
             color=SUAVE,
         )
 
-    if medio:
-        ax.axhline(medio, color=SUAVE, linewidth=1, linestyle=(0, (4, 3)))
-        ax.annotate(
-            f"Tu precio medio {simbolo}{_num(medio)}",
-            (0, medio),
-            xycoords=("axes fraction", "data"),
-            xytext=(4, 4),
-            textcoords="offset points",
-            fontsize=8,
-            color=SUAVE,
-        )
-
-    for tipo, forma, tono, texto in (
-        ("compra", "^", VERDE, "Tus compras"),
-        ("venta", "v", ROJO, "Tus ventas"),
-    ):
-        puntos = [(c.astimezone(), p) for c, p, t in marcas if t == tipo]
-        if puntos:
-            ax.scatter(
-                [c for c, _ in puntos],
-                [p for _, p in puntos],
-                s=80,
-                marker=forma,
-                color=tono,
-                edgecolors=FONDO,
-                lw=1.5,
-                zorder=5,
-                label=texto,
-            )
-    if marcas:
-        # Sin leyenda nadie sabe que los triángulos son suyos.
-        fig.legend(
-            loc="lower right",
-            bbox_to_anchor=(0.95, 0.0),
-            ncol=2,
-            frameon=False,
-            fontsize=8,
-            labelcolor=SUAVE,
-            handletextpad=0.2,
-            columnspacing=1.2,
-        )
+    _lo_tuyo(fig, ax, [(c.astimezone(), p, t) for c, p, t in marcas], medio, simbolo)
 
     if techo != suelo:
         tramo = (fechas[-1] - fechas[0]).total_seconds()
@@ -198,6 +159,51 @@ def dibujar(
     return salida.getvalue()
 
 
+def _lo_tuyo(fig, ax, marcas: list, medio: float | None, simbolo: str) -> None:
+    """Tus compras y ventas (en x lo que use la gráfica) y tu precio medio."""
+    if medio:
+        ax.axhline(medio, color=SUAVE, linewidth=1, linestyle=(0, (4, 3)))
+        ax.annotate(
+            f"Tu precio medio {simbolo}{_num(medio)}",
+            (0, medio),
+            xycoords=("axes fraction", "data"),
+            xytext=(4, 4),
+            textcoords="offset points",
+            fontsize=8,
+            color=SUAVE,
+        )
+
+    for tipo, forma, tono, texto in (
+        ("compra", "^", VERDE, "Tus compras"),
+        ("venta", "v", ROJO, "Tus ventas"),
+    ):
+        puntos = [(x, p) for x, p, t in marcas if t == tipo]
+        if puntos:
+            ax.scatter(
+                [x for x, _ in puntos],
+                [p for _, p in puntos],
+                s=80,
+                marker=forma,
+                color=tono,
+                edgecolors=FONDO,
+                lw=1.5,
+                zorder=5,
+                label=texto,
+            )
+    if marcas:
+        # Sin leyenda nadie sabe que los triángulos son suyos.
+        fig.legend(
+            loc="lower right",
+            bbox_to_anchor=(0.95, 0.0),
+            ncol=2,
+            frameon=False,
+            fontsize=8,
+            labelcolor=SUAVE,
+            handletextpad=0.2,
+            columnspacing=1.2,
+        )
+
+
 def _cabecera(fig, nombre: str, periodo: str, precio: str, detalle: str, color: str):
     """El nombre y el tramo a la izquierda; el precio y el % a la derecha."""
     fig.text(0.08, 0.89, nombre, fontsize=16, weight="bold", color=TEXTO)
@@ -207,7 +213,13 @@ def _cabecera(fig, nombre: str, periodo: str, precio: str, detalle: str, color: 
 
 
 def dibujar_velas(
-    coin_id: str, velas: list[Vela], cada: int, currency: str, horas: float
+    coin_id: str,
+    velas: list[Vela],
+    cada: int,
+    currency: str,
+    horas: float,
+    marcas: list[tuple[datetime, float, str]] = (),
+    medio: float | None = None,
 ) -> bytes:
     """Como dibujar(), pero en velas: verde si cerró por encima de donde abrió."""
     try:
@@ -222,8 +234,14 @@ def dibujar_velas(
         raise GraficaError("No hay velas que dibujar")
 
     primero, ahora = velas[0].apertura, velas[-1].cierre
-    techo = max(v.alto for v in velas)
-    suelo = min(v.bajo for v in velas)
+    # Las velas van una detrás de otra: cada compra va en la vela de su momento.
+    tuyas = [
+        (x, p, t) for c, p, t in marcas if (x := donde_vela(velas, cada, c)) is not None
+    ]
+    # Lo tuyo tiene que verse aunque quede lejos, como en la de línea.
+    extra = ([medio] if medio else []) + [p for _, p, _ in tuyas]
+    techo = max([v.alto for v in velas] + extra)
+    suelo = min([v.bajo for v in velas] + extra)
     variacion = (ahora - primero) / primero * 100 if primero else 0.0
     color = VERDE if ahora >= primero else ROJO
     simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
@@ -251,6 +269,7 @@ def dibujar_velas(
             linewidth=0,
             zorder=3,
         )
+    _lo_tuyo(fig, ax, tuyas, medio, simbolo)
 
     for lado in ("top", "right", "left"):
         ax.spines[lado].set_visible(False)
@@ -259,10 +278,8 @@ def dibujar_velas(
     ax.set_axisbelow(True)
     ax.tick_params(colors=SUAVE, labelsize=8, length=0, pad=6)
     ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: _eje(v)))
-    marcas = list(range(0, len(velas), max(1, round(len(velas) / 6))))
-    ax.set_xticks(
-        marcas, [velas[i].inicio.strftime(_formato_eje(horas)) for i in marcas]
-    )
+    ticks = list(range(0, len(velas), max(1, round(len(velas) / 6))))
+    ax.set_xticks(ticks, [velas[i].inicio.strftime(_formato_eje(horas)) for i in ticks])
     ax.set_xlim(-0.7, len(velas) - 0.3)
 
     tramo = "1 hora" if cada == 1 else "1 día" if cada == 24 else f"{cada} horas"

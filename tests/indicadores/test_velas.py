@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from crypto_tracker.indicadores.velas import Vela, agrupar, pedidas, tamaño
+from crypto_tracker.indicadores.velas import Vela, agrupar, donde, pedidas, tamaño
 
 AQUI = datetime(2026, 11, 20, 0, 0).astimezone()
 
@@ -71,3 +71,16 @@ def test_agrupar_por_dias_en_la_hora_de_aqui():
 
 def test_agrupar_nada():
     assert agrupar([], 1) == []
+
+
+def test_donde_cae_cada_momento():
+    # Velas de 4 horas a las 00, 04 y 12: entre las 08 y las 12 no hubo precios.
+    velas = [Vela(_a(h), 1, 1, 1, 1) for h in (0, 4, 12)]
+
+    assert donde(velas, 4, _a(0)) == 0
+    assert donde(velas, 4, _a(3, 59)) == 0
+    assert donde(velas, 4, _a(5)) == 1
+    assert donde(velas, 4, _a(13)) == 2
+    # En el hueco o fuera del tramo, en ninguna.
+    assert donde(velas, 4, _a(9)) is None
+    assert donde(velas, 4, _a(-1)) is None
