@@ -10,7 +10,9 @@ Abre <http://127.0.0.1:8000> y verás la cartera, una gráfica de los últimos 7
 días (con botones para verla de 24 h, 30 o 90 días), tus últimas compras y
 ventas con lo que se ha movido el precio desde entonces, lo que vigilas y las
 alertas que tienes puestas, ordenadas por lo poco que les falta. Se actualiza
-sola cada minuto. Para usar otro puerto: `--panel 9000`.
+sola cada minuto. Para usar otro puerto: `--panel 9000`. Al pulsar una cripto
+de la cartera se abre su gráfica del tramo con tu precio medio, el máximo, el
+mínimo y lo que metiste.
 
 ![El panel con una cartera de ejemplo](panel.jpg)
 

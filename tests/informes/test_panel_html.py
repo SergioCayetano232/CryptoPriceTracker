@@ -232,6 +232,39 @@ def test_sin_movimientos_no_sale_la_tarjeta():
     assert "Tus últimos movimientos" not in html
 
 
+def test_cada_cripto_trae_su_detalle_cerrado():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, 5000.0)],
+        {"bitcoin": 60000.0},
+        {},
+        {},
+        {"bitcoin": [58000.0, 62000.0, 60000.0]},
+    )
+
+    html = pagina(_panel(filas=filas, tramo="30d"), AHORA, parado=False)
+
+    assert 'aria-expanded="false" aria-controls="d-bitcoin"' in html
+    assert '<li class="detalle-cripto" id="d-bitcoin" hidden>' in html
+    assert "<dt>Tu precio medio</dt><dd>€50.000,00</dd>" in html
+    assert '<dd class="num--sube">+20,00 %</dd>' in html
+    assert (
+        "<dt>Máximo</dt><dd>€62.000,00</dd><small>en los últimos 30 días</small>"
+        in html
+    )
+    assert 'class="detalle__medio"' in html
+
+
+def test_detalle_sin_coste_ni_precios_del_tramo():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1)], {"bitcoin": 60000.0}, {}, {}
+    )
+
+    html = pagina(_panel(filas=filas), AHORA, parado=False)
+
+    assert "Aún no hay precios de este tramo." in html
+    assert "Tu precio medio" not in html
+
+
 def test_el_estado_es_un_boton_para_actualizar():
     html = pagina(_panel(), AHORA, parado=False)
 

@@ -387,3 +387,27 @@ def test_recientes_sin_recompensas_ni_sin_coste_y_como_mucho_cinco():
     assert all(r.tipo == "compra" for r in sale)
     # Sin precio de ahora no hay con qué comparar.
     assert sale[0].cambio is None
+
+
+def test_detalle_con_la_serie_del_tramo_y_el_precio_medio():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, 5000.0)],
+        {"bitcoin": 60000.0},
+        {},
+        {},
+        {"bitcoin": [58000.0, 61000.0, 60000.0]},
+    )
+
+    assert filas[0].larga == [58000.0, 61000.0, 60000.0]
+    assert filas[0].medio == 50000
+    assert panel.escala_detalle(filas[0].larga, filas[0].medio) == (50000, 61000)
+
+
+def test_detalle_sin_lo_que_costo():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1)], {"bitcoin": 60000.0}, {}, {}
+    )
+
+    assert filas[0].larga == []
+    assert filas[0].medio is None
+    assert panel.escala_detalle([1.0, 3.0], None) == (1.0, 3.0)

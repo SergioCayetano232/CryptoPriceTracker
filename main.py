@@ -2237,7 +2237,16 @@ def datos_panel(config: Config, tramo: str = panel.TRAMO) -> panel.Panel:
     ):
         lineas.setdefault(coin_id, []).append(precio)
 
-    filas, faltan = panel.filas_cartera(posiciones, precios, antes, lineas)
+    del_tramo = database.get_series(
+        config.database_path,
+        [p.coin_id for p in posiciones],
+        horas,
+        config.vs_currency,
+    )
+    largas: dict[str, list[float]] = {}
+    for _, coin_id, precio in del_tramo:
+        largas.setdefault(coin_id, []).append(precio)
+    filas, faltan = panel.filas_cartera(posiciones, precios, antes, lineas, largas)
     # Pido de más: entre las últimas puede haber recompensas, que no salen.
     ultimos = database.get_movimientos(config.database_path, 4 * panel.RECIENTES)
     for m in ultimos:
@@ -2246,15 +2255,7 @@ def datos_panel(config: Config, tramo: str = panel.TRAMO) -> panel.Panel:
             precio = database.get_last_price(config.database_path, m.coin_id)
             if precio is not None:
                 precios[m.coin_id] = precio
-    serie = cartera.serie_valor(
-        posiciones,
-        database.get_series(
-            config.database_path,
-            [p.coin_id for p in posiciones],
-            horas,
-            config.vs_currency,
-        ),
-    )
+    serie = cartera.serie_valor(posiciones, del_tramo)
     vigiladas_ = [
         panel.Vigilada(
             w.coin_id,

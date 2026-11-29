@@ -22,6 +22,7 @@ from .panel import (
     Vigilada,
     cambio,
     en_bitcoin,
+    escala_detalle,
     hace,
     muestrear,
     trazo,
@@ -409,6 +410,62 @@ def _grafica(p: Panel) -> str:
     return _tarjeta(titulo, cuerpo, 1, "grafica", tramos)
 
 
+DETALLE_ALTO = 120
+
+
+def _celda(que: str, cifra: str, nota: str, tono: str) -> str:
+    clase = f' class="num--{tono}"' if tono else ""
+    debajo = f"<small>{nota}</small>" if nota else ""
+    return f"<div><dt>{que}</dt><dd{clase}>{cifra}</dd>{debajo}</div>"
+
+
+def _detalle(f: Fila, moneda: str, tramo: str) -> str:
+    """Lo que se abre debajo de la fila al pulsarla."""
+    id_ = f"d-{escape(f.coin_id)}"
+    medio = f.medio
+    if len(f.larga) >= 2:
+        escala = escala_detalle(f.larga, medio)
+        linea = trazo(f.larga, ANCHO, DETALLE_ALTO, escala)
+        raya = ""
+        if medio:
+            y = _altura(medio, escala) * DETALLE_ALTO / 100
+            raya = (
+                f'<line class="detalle__medio" x1="0" x2="{ANCHO}" y1="{y:.1f}" '
+                f'y2="{y:.1f}" vector-effect="non-scaling-stroke"/>'
+            )
+        grafica = f"""
+  <svg class="detalle__grafica detalle__grafica--{_tono(f.larga[-1] - f.larga[0])}"
+       viewBox="0 0 {ANCHO} {DETALLE_ALTO}" preserveAspectRatio="none" role="img"
+       aria-label="El precio de {_nombre(f.coin_id)} {tramo}">
+    {raya}
+    <path d="{linea}" vector-effect="non-scaling-stroke"/>
+  </svg>"""
+    else:
+        grafica = '<p class="vacio">Aún no hay precios de este tramo.</p>'
+
+    # (qué es, la cifra, una nota debajo, el tono)
+    datos: list[tuple[str, str, str, str]] = []
+    if medio:
+        frente = cambio(f.precio, medio)
+        datos += [
+            ("Tu precio medio", _importe(medio, moneda), "la raya de la gráfica", ""),
+            ("Ahora, frente a él", _pct(frente), "", _tono(frente)),
+        ]
+    if f.larga:
+        datos += [
+            ("Máximo", _importe(max(f.larga), moneda), tramo, ""),
+            ("Mínimo", _importe(min(f.larga), moneda), tramo, ""),
+        ]
+    if f.invertido is not None:
+        datos.append(("Metiste", _dinero(f.invertido, moneda), "", ""))
+    celdas = "".join(_celda(*d) for d in datos)
+    return f"""
+<li class="detalle-cripto" id="{id_}" hidden>
+  {grafica}
+  <dl class="detalle__datos">{celdas}</dl>
+</li>"""
+
+
 def _fila(f: Fila, moneda: str) -> str:
     tono = _tono(f.porcentaje)
     ganancia = (
@@ -417,10 +474,13 @@ def _fila(f: Fila, moneda: str) -> str:
         if f.ganancia is not None
         else '<span class="num num--neutro ganancia">—<small>sin coste</small></span>'
     )
+    id_ = f"d-{escape(f.coin_id)}"
     return f"""
-<li class="fila">
+<li class="fila fila--abre" data-abre="{id_}">
   <div class="fila__nombre">
-    <strong>{_enlace(f.coin_id)}</strong>
+    <strong>{_enlace(f.coin_id)}<button class="abrir" type="button"
+      aria-expanded="false" aria-controls="{id_}"
+      aria-label="Ver el detalle de {_nombre(f.coin_id)}"></button></strong>
     <small><span class="dinero">{_cantidad(f.cantidad)}</span> ·
       {_importe(f.precio, moneda)}</small>
   </div>
@@ -461,7 +521,10 @@ def _fila_total(p: Panel) -> str:
 def _cartera(p: Panel) -> str:
     if not p.filas:
         return ""
-    filas = "".join(_fila(f, p.moneda) for f in p.filas)
+    tramo = TITULOS_TRAMO[p.tramo].replace("Los", "en los").replace("Las", "en las")
+    filas = "".join(
+        _fila(f, p.moneda) + _detalle(f, p.moneda, tramo.lower()) for f in p.filas
+    )
     # Con una sola cripto el total sería la misma fila repetida.
     if len(p.filas) > 1:
         filas += _fila_total(p)
@@ -1335,6 +1398,55 @@ h2 {
 .cerca { color: var(--acento); font-weight: 600; white-space: nowrap; }
 .fila--corta { grid-template-columns: minmax(0, 1fr) 80px 8.5em; }
 .fila--alerta { grid-template-columns: minmax(0, 1fr) auto; }
+.fila--abre { cursor: pointer; }
+.abrir {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radio-chico);
+  background: var(--neutro-fondo);
+  color: var(--suave);
+  vertical-align: -3px;
+  cursor: pointer;
+  transition: transform var(--rapido) var(--muelle), color var(--rapido);
+}
+.abrir::before { content: "▾"; font-size: 13px; line-height: 1; }
+.abrir[aria-expanded="true"] { transform: rotate(180deg); color: var(--acento); }
+.fila--abre:hover .abrir { color: var(--acento); }
+.abrir:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.detalle-cripto {
+  padding: 4px 0 18px;
+  animation: aparece 450ms var(--muelle) both;
+}
+.detalle-cripto[hidden] { display: none; }
+.detalle__grafica { display: block; width: 100%; height: 120px; overflow: visible; }
+.detalle__grafica path { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.detalle__grafica--sube path { stroke: var(--sube); }
+.detalle__grafica--baja path { stroke: var(--baja); }
+.detalle__grafica--neutro path { stroke: var(--acento); }
+.detalle__medio { stroke: var(--suave); stroke-width: 1; stroke-dasharray: 5 4; }
+.detalle__datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 14px 0 0;
+}
+.detalle__datos div {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--neutro-fondo);
+}
+.detalle__datos dt { font-size: 12px; color: var(--suave); }
+.detalle__datos dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.detalle__datos small { font-size: 11px; color: var(--suave); }
 .tipo { font-size: 0.8em; margin-right: 2px; }
 .tipo--compra { color: var(--sube); }
 .tipo--venta { color: var(--baja); }
@@ -1820,7 +1932,27 @@ JS = f"""
     else if (e.target.closest('.ojo')) alternar();
     else if (e.target.closest('.estado')) refrescar();
     else if (e.target.closest('.tramo')) elegirTramo(e.target.closest('.tramo'));
+    else if (e.target.closest('.abrir')) abrir(e.target.closest('.abrir'));
+    else if (!e.target.closest('a') && e.target.closest('.fila--abre')) {{
+      abrir(e.target.closest('.fila--abre').querySelector('.abrir'));
+    }}
   }});
+  // Lo abierto se recuerda: si no, el refresco de cada minuto lo cerraría.
+  var abiertos = {{}};
+  function abrir(boton, abierto) {{
+    var detalle = document.getElementById(boton.getAttribute('aria-controls'));
+    if (!detalle) return;
+    if (abierto === undefined) abierto = detalle.hidden;
+    detalle.hidden = !abierto;
+    boton.setAttribute('aria-expanded', abierto ? 'true' : 'false');
+    if (abierto) abiertos[detalle.id] = true;
+    else delete abiertos[detalle.id];
+  }}
+  function reabrir() {{
+    document.querySelectorAll('.abrir').forEach(function (b) {{
+      if (abiertos[b.getAttribute('aria-controls')]) abrir(b, true);
+    }});
+  }}
   // El tramo va en la dirección: así el refresco de cada minuto lo mantiene.
   function elegirTramo(boton) {{
     if (boton.getAttribute('aria-pressed') === 'true') return;
@@ -1968,6 +2100,7 @@ JS = f"""
         document.body.style.cssText = nuevo.body.style.cssText;
         titulo = nuevo.title;
         enganchar();
+        reabrir();
         alFinal();
         simular();
         pintarCampana();

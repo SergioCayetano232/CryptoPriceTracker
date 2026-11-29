@@ -50,6 +50,15 @@ class Fila:
     cambio_24h: float | None
     peso: float
     linea: list[float] = field(default_factory=list)
+    # El precio en el tramo de la gráfica, para el detalle al pulsarla.
+    larga: list[float] = field(default_factory=list)
+
+    @property
+    def medio(self) -> float | None:
+        """A cuánto te salió cada una."""
+        if not self.invertido or not self.cantidad:
+            return None
+        return self.invertido / self.cantidad
 
     @property
     def ganancia(self) -> float | None:
@@ -184,6 +193,7 @@ def filas_cartera(
     precios: dict[str, float],
     antes: dict[str, float],
     lineas: dict[str, list[float]],
+    largas: dict[str, list[float]] | None = None,
 ) -> tuple[list[Fila], list[str]]:
     """Las de la cartera, de la que más vale a la que menos, y las sin precio."""
     con_precio = [p for p in posiciones if precios.get(p.coin_id) is not None]
@@ -200,10 +210,18 @@ def filas_cartera(
             cambio(precios[p.coin_id], antes.get(p.coin_id)),
             p.cantidad * precios[p.coin_id] / total * 100 if total else 0.0,
             muestrear(lineas.get(p.coin_id, []), PUNTOS_MINI),
+            muestrear((largas or {}).get(p.coin_id, []), PUNTOS_GRAFICA),
         )
         for p in con_precio
     ]
     return sorted(filas, key=lambda f: f.valor, reverse=True), faltan
+
+
+def escala_detalle(larga: list[float], medio: float | None) -> tuple[float, float]:
+    """(suelo, techo) de la gráfica del detalle, con tu precio medio dentro."""
+    # Es justo lo que interesa ver, aunque quede lejos y aplaste la línea.
+    valores = larga + ([medio] if medio else [])
+    return min(valores), max(valores)
 
 
 def total_antes(posiciones: list[Posicion], antes: dict[str, float]) -> float | None:
