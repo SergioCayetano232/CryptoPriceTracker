@@ -977,6 +977,48 @@ def con_bajon(config):
     return config
 
 
+@pytest.fixture
+def con_hito(config):
+    from dataclasses import replace
+
+    return replace(config, cartera=(Posicion("bitcoin", 0.1, 4000.0),))
+
+
+def test_hito_la_primera_vez_no_avisa_y_luego_si(con_hito, enviados):
+    main.revisar_hito(con_hito, 7300.0, set())
+    assert enviados == []
+
+    main.revisar_hito(con_hito, 10250.0, set())
+    assert len(enviados) == 1
+    assert "pasa por primera vez de €10.000</b>" in enviados[0]
+    assert "Metiste €4.000,00, vas +€6.250,00" in enviados[0]
+    assert "La siguiente, €20.000" in enviados[0]
+
+
+def test_hito_no_repite_al_bajar_y_volver(con_hito, enviados):
+    main.revisar_hito(con_hito, 9000.0, set())
+    main.revisar_hito(con_hito, 10100.0, set())
+    main.revisar_hito(con_hito, 9800.0, set())
+    main.revisar_hito(con_hito, 10300.0, set())
+
+    assert len(enviados) == 1
+
+
+def test_hito_callado_se_apunta_sin_avisar(con_hito, enviados):
+    main.revisar_hito(con_hito, 9000.0, set())
+    main.revisar_hito(con_hito, 10100.0, {"cartera"})
+    main.revisar_hito(con_hito, 10200.0, set())
+
+    assert enviados == []
+
+
+def test_hito_sin_cartera_no_hace_nada(config, enviados):
+    main.revisar_hito(config, 50000.0, set())
+    main.revisar_hito(config, 150000.0, set())
+
+    assert enviados == []
+
+
 def test_bajon_avisa(con_bajon, enviados):
     main.revisar_bajon(con_bajon, 750.0, set())
 

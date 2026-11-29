@@ -177,6 +177,8 @@ HORA_RESUMEN = "hora_resumen"
 # Las horas sin sonido puestas con /dormir, encima de HORAS_TRANQUILAS. Vacío es nunca.
 HORAS_DORMIR = "horas_dormir"
 BAJON = "bajon_cartera"
+# La cifra redonda más alta que ya pasó la cartera. Sin fila, aún no se ha mirado.
+HITO = "hito_cartera"
 # Lo que te permites comprar al mes, puesto con /limite. Sin fila, sin límite.
 LIMITE_COMPRAS = "limite_compras"
 # La cripto de la que ya se avisó que pesaba demasiado. Sin fila, de ninguna.
@@ -877,6 +879,22 @@ def guardar_bajon(db_path: str, record: datetime, escalon: int) -> None:
         conn.execute(
             "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
             (BAJON, f"{record.isoformat()}|{escalon}"),
+        )
+
+
+def ultimo_hito(db_path: str) -> float | None:
+    with _connect(db_path) as conn:
+        fila = conn.execute(
+            "SELECT valor FROM ajustes WHERE clave = ?", (HITO,)
+        ).fetchone()
+    return float(fila["valor"]) if fila else None
+
+
+def guardar_hito(db_path: str, hito: float) -> None:
+    with _connect(db_path) as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
+            (HITO, repr(hito)),
         )
 
 

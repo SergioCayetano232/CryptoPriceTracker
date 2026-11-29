@@ -150,6 +150,7 @@ from ..mensajes.cartera import (
     formatear_estable,
     formatear_ganancias,
     formatear_historico,
+    formatear_hito,
     formatear_hodl,
     formatear_hoy,
     formatear_ideal,

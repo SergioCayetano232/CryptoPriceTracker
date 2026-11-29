@@ -60,6 +60,7 @@ crypto_tracker/
     escalera.py         vender por tramos al subir o comprar al bajar, para /escalera
     estables.py         cuándo una estable se sale de su dólar
     extremos.py         los máximos y mínimos de los últimos días
+    hito.py             la primera vez que la cartera pasa de 1.000, 5.000, 10.000...
     juntas.py           avisa cuando dos que iban a la vez se separan, para /juntas
     perdido.py          lo que ha pasado mientras el bot estaba callado, para contártelo al volver
     proximo.py          a qué precio salta el siguiente aviso

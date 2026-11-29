@@ -22,6 +22,7 @@ from ..avisos import (
     cruce,
     direccion,
     estables,
+    hito,
     juntas,
     puntuales,
     rezagada,
@@ -115,6 +116,44 @@ def revisar_bajon(
 
     if not _avisar(config, texto, sueltos, apuntar):
         logger.error("No se pudo avisar de la caída de la cartera")
+
+
+def revisar_hito(
+    config: Config,
+    valor: float | None,
+    calladas: set[str],
+    sueltos: buzon.Buzon | None = None,
+) -> None:
+    """Avisa la primera vez que la cartera pasa de 1.000, 2.000, 5.000..."""
+    if valor is None or not config.cartera:
+        return
+    try:
+        avisado = database.ultimo_hito(config.database_path)
+    except database.DatabaseError as e:
+        logger.error("No se pudo leer el último hito de la cartera: %s", e)
+        return
+
+    nuevo, apuntar_ = hito.toca(valor, avisado)
+    if apuntar_ is None:
+        return
+
+    def apuntar() -> None:
+        try:
+            database.guardar_hito(config.database_path, apuntar_)
+        except database.DatabaseError as e:
+            logger.error("No se pudo apuntar el hito de la cartera: %s", e)
+
+    # Callado, lo apunto igual: una felicitación con días de retraso no pega.
+    if nuevo is None or puntuales.CARTERA in calladas or _silenciado(config):
+        apuntar()
+        return
+
+    costes = [p.invertido for p in config.cartera]
+    invertido = None if None in costes else sum(costes)
+    texto = alerts.formatear_hito(nuevo, valor, invertido, config.vs_currency)
+    logger.info("Hito de la cartera: %s", nuevo)
+    if not _avisar(config, texto, sueltos, apuntar):
+        logger.error("No se pudo avisar del hito de la cartera")
 
 
 def revisar_concentracion(

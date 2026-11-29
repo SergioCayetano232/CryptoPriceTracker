@@ -292,6 +292,7 @@ from crypto_tracker.respuestas.revisiones import (
     revisar_equilibrio,
     revisar_estables,
     revisar_funding,
+    revisar_hito,
     revisar_ideal,
     revisar_juntas,
     revisar_longshort,
@@ -498,6 +499,7 @@ def ejecutar_ciclo(
     # Si saltan cinco a la vez, mejor un mensaje que cinco notificaciones.
     sueltos = buzon.Buzon()
     revisar_bajon(config, valor, calladas, sueltos)
+    revisar_hito(config, valor, calladas, sueltos)
     revisar_concentracion(config, precios, calladas, sueltos)
     revisar_ideal(config, precios, calladas, sueltos)
     revisar_equilibrio(config, precios, calladas, sueltos)

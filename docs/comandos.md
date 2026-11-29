@@ -521,6 +521,10 @@ récord, el mismo de `/record`. Si sigue bajando, vuelve a avisar al 40%, al
 60%... pero no en cada ciclo. Cuando marca un récord nuevo, empieza de cero.
 Con `/mute cartera 1d` lo callas; si al volver sigue igual de abajo, te llega.
 
+**Enterarte cuando tu cartera pasa de una cifra redonda:** no hay que poner nada.
+La primera vez que pasa de 100, 200, 500, 1.000, 2.000, 5.000... te llega un 🎉.
+Si baja y vuelve a pasarla no repite, y lo que ya tenías al arrancar no cuenta.
+
 **Enterarte si una sola cripto se come la cartera:**
 
 ```

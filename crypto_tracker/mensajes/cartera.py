@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 from ..avisos.concentracion import Concentracion
 from ..avisos.cruce import ARRIBA, CORTA, LARGA, Cruce
 from ..avisos.estables import Desvio
+from ..avisos.hito import siguiente as siguiente_hito
 from ..avisos.volumen import Volumen
 from ..hacienda.compensar import Compensacion
 from ..hacienda.impuestos import Impuestos
@@ -503,6 +504,29 @@ def formatear_bajon(r: Record, escalon: int, porcentaje: float, currency: str) -
         f"El siguiente aviso, al {_pct((escalon + 1) * porcentaje)}%</i>",
     ]
     return "\n".join(texto)
+
+
+def formatear_hito(
+    hito: float, valor: float, invertido: float | None, currency: str
+) -> str:
+    """El aviso de la primera vez que la cartera pasa de una cifra redonda."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    texto = [
+        f"🎉 <b>Tu cartera pasa por primera vez de {simbolo}{_redonda(hito)}</b>",
+        f"Ahora vale <b>{simbolo}{_num(valor)}</b>",
+    ]
+    if invertido:
+        ganancia = valor - invertido
+        texto.append(
+            f"Metiste {simbolo}{_num(invertido)}, vas {_ganancia(ganancia, simbolo)}"
+        )
+    texto.append(f"<i>La siguiente, {simbolo}{_redonda(siguiente_hito(hito))}</i>")
+    return "\n".join(texto)
+
+
+def _redonda(cifra: float) -> str:
+    # Sin céntimos: «10.000,00» le quita la gracia a una cifra redonda.
+    return _es(f"{cifra:,.0f}")
 
 
 def formatear_concentracion(c: Concentracion) -> str:
