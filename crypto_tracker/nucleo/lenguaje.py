@@ -14,7 +14,9 @@ _NUMERO = r"(?P<numero>\d[\d.,]*(?: ?(?:k|mil))?)(?: ?(?:€|eur|euros|\$|dolare
 _PCT = r"(?:un |el )?(?P<pct>\d[\d.,]*) ?(?:%|por ciento)"
 
 _ALERTA = re.compile(
-    rf"^(?:avisame|aviseme|avisa(?:me)?|dime) (?:si|cuando) {_CRIPTO} "
+    r"^(?:avisame|aviseme|avisa(?:me)?|dime) "
+    r"(?:(?P<siempre>siempre (?:que|si|cuando)|cada vez que)|si|cuando) "
+    rf"{_CRIPTO} "
     r"(?:se )?(?P<verbo>baj[ae]|cae|caiga|sub[ae]|lleg(?:a|ue)|pas[ae]|super[ae]|este?)"
     rf"(?: (?:de|a|por|hasta|por encima de|por debajo de|los|las))* "
     rf"(?:{_PCT}|{_NUMERO})$"
@@ -69,6 +71,8 @@ def entender(texto: str) -> tuple[str, str] | None:
 
     if m := _ALERTA.match(frase):
         cripto = m["cripto"]
+        # Detrás del precio y delante de la condición, como lo pide /alerta.
+        cola = (" siempre" if m["siempre"] else "") + cola
         if m["pct"]:
             # "sube un 10%" es desde lo de ahora; "llega a un 10%" no se sabe.
             if m["verbo"] not in (*BAJA, *SUBE):

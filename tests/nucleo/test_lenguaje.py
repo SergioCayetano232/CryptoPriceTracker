@@ -27,6 +27,10 @@ def test_normalizar():
         ("avísame si eth cae un 7,5 %", ("alerta", "eth -7,5%")),
         ("avísame si mi cartera baja de 5000", ("alerta", "cartera 5000")),
         ("avísame si eth llega a un 10%", None),  # ¿subiendo o bajando?
+        ("avísame siempre que btc llegue a 70000", ("alerta", "btc 70000 siempre")),
+        ("avísame cada vez que eth baje de 3000", ("alerta", "eth 3000 siempre")),
+        ("avísame siempre si sol sube un 5%", ("alerta", "sol +5% siempre")),
+        ("dime siempre cuando btc pase de 100k", ("alerta", "btc 100k siempre")),
         ("¿cuánto vale btc?", ("precio", "btc")),
         ("a cuánto está el ethereum ahora", ("precio", "ethereum")),
         ("precio de sol", ("precio", "sol")),
@@ -66,6 +70,10 @@ def test_interpretar_pasa_las_frases():
         (
             "avísame cuando eth suba un 10% y el RSI esté por encima de 70",
             ("alerta", "eth +10% si rsi>70"),
+        ),
+        (
+            "avísame siempre que btc baje de 60000 y el miedo esté por debajo de 20",
+            ("alerta", "btc 60000 siempre si miedo<20"),
         ),
     ],
 )

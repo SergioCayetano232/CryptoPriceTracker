@@ -1841,6 +1841,20 @@ def test_crear_alerta_de_siempre(config, enviados, monkeypatch):
     assert "se aleje un 1%" in enviados[0]
 
 
+def test_alerta_de_siempre_con_una_frase(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 62500.0})
+
+    main.atender(config, _mensaje("Avísame siempre que btc llegue a 70.000"))
+
+    alerta = database.get_puntuales(config.database_path, "eur")[0]
+    assert (alerta.coin_id, alerta.objetivo, alerta.repite) == (
+        "bitcoin",
+        70000,
+        True,
+    )
+    assert "🔁 Te aviso cada vez que llegue" in enviados[0]
+
+
 def test_una_pareja_no_va_con_siempre(config, enviados, monkeypatch):
     _precio(monkeypatch, {"bitcoin": 62500.0})
 
