@@ -9,6 +9,7 @@ from .. import version
 from ..avisos.recordar import DIAS
 from ..hacienda import impuestos
 from ..indicadores import miedo
+from ..inversion.reparto import OTRAS
 from ..mensajes.base import SIMBOLOS, _num, describir
 from .mes import MESES
 from .panel import (
@@ -168,6 +169,36 @@ def _copiar(p: Panel, ahora: datetime) -> str:
     )
 
 
+def _anillo(p: Panel) -> str:
+    """El reparto de la cartera en un anillo, con la leyenda al lado."""
+    # Con una sola el anillo entero no cuenta nada.
+    if len(p.reparto) < 2:
+        return ""
+    trozos, leyenda, hecho = [], [], 0.0
+    for t in p.reparto:
+        color = "otras" if t.color is None else t.color + 1
+        nombre = "Otras" if t.coin_id == OTRAS else _nombre(t.coin_id)
+        # r=15.915 da una vuelta de 100: así el % es directamente el trazo.
+        trozos.append(
+            f'<circle r="15.915" cx="21" cy="21" style="--c:var(--reparto-{color})" '
+            f'stroke-dasharray="{t.peso:.2f} {100 - t.peso:.2f}" '
+            f'stroke-dashoffset="{25 - hecho:.2f}">'
+            f"<title>{nombre}: {_pct(t.peso, signo=False)}</title></circle>"
+        )
+        leyenda.append(
+            f'<li style="--c:var(--reparto-{color})"><span>{nombre}</span>'
+            f"<b>{_pct(t.peso, signo=False)}</b></li>"
+        )
+        hecho += t.peso
+    return f"""
+  <div class="anillo">
+    <svg viewBox="0 0 42 42" role="img" aria-label="Qué parte es cada una">
+      {"".join(trozos)}
+    </svg>
+    <ul class="anillo__leyenda">{"".join(leyenda)}</ul>
+  </div>"""
+
+
 def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
     estado = "parado" if parado else "vivo"
     cuando = _cuando(p, ahora)
@@ -220,10 +251,15 @@ def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
       </span>
     </span>
   </div>
+  <div class="cabecera__cuerpo">
+    <div>
   <p class="etiqueta">Tu cartera</p>
   {grande}
   {detalle}
   {_animo(p)}
+    </div>
+    {_anillo(p)}
+  </div>
 </header>"""
 
 
@@ -988,6 +1024,14 @@ CSS = """
   --aviso: #d48a00;
   --aviso-fondo: rgba(212, 138, 0, 0.13);
   --acento-fondo: rgba(109, 74, 255, 0.12);
+  /* Los de /reparto, comprobados para daltonismo; el gris es «Otras». */
+  --reparto-1: #2a78d6;
+  --reparto-2: #eb6834;
+  --reparto-3: #1baf7a;
+  --reparto-4: #eda100;
+  --reparto-5: #e87ba4;
+  --reparto-6: #008300;
+  --reparto-otras: #94a3b8;
   --sombra: 0 10px 40px -12px rgba(52, 32, 120, 0.25);
   --radio: 22px;
   --radio-chico: 999px;
@@ -1018,6 +1062,13 @@ CSS = """
     --aviso: #ffb648;
     --aviso-fondo: rgba(255, 182, 72, 0.14);
     --acento-fondo: rgba(164, 139, 255, 0.16);
+    --reparto-1: #5b9cf0;
+    --reparto-2: #f58a5b;
+    --reparto-3: #3fd19a;
+    --reparto-4: #ffbe3d;
+    --reparto-5: #f29cbf;
+    --reparto-6: #3fb33f;
+    --reparto-otras: #6b7590;
     --sombra: 0 14px 44px -10px rgba(0, 0, 0, 0.7);
   }
 }
@@ -1269,6 +1320,47 @@ h2 {
 }
 
 .total--vacio { color: var(--suave); }
+
+.cabecera__cuerpo {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 32px;
+  flex-wrap: wrap;
+}
+.anillo { display: flex; align-items: center; gap: 18px; }
+.anillo svg { width: 112px; height: 112px; flex: none; }
+.anillo circle {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 6;
+  animation: trozo var(--lento) var(--suave-curva) both 200ms;
+}
+@keyframes trozo { from { stroke-dasharray: 0 100; } }
+.recargado .anillo circle { animation: none; }
+.anillo__leyenda {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.anillo__leyenda li {
+  display: grid;
+  grid-template-columns: 10px auto auto;
+  align-items: center;
+  gap: 8px;
+}
+.anillo__leyenda li::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--c);
+}
+.anillo__leyenda span { color: var(--suave); }
+.anillo__leyenda b { font-variant-numeric: tabular-nums; text-align: right; }
 
 .detalle {
   display: flex;

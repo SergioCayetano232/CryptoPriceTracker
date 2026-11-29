@@ -330,6 +330,27 @@ def test_las_fechas_a_media_anchura_junto_a_los_movimientos():
     assert 'class="tarjeta seccion" style="--i:5"' in html
 
 
+def test_el_anillo_del_reparto_en_la_cabecera():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, 5000.0), Posicion("solana", 10, 500.0)],
+        {"bitcoin": 60000.0, "solana": 200.0},
+        {},
+        {},
+    )
+    reparto = panel.reparto(filas, ["bitcoin", "solana"])
+
+    html = pagina(_panel(filas=filas, reparto=reparto), AHORA, parado=False)
+
+    # 6000 y 2000: tres cuartos y un cuarto.
+    assert 'stroke-dasharray="75.00 25.00" stroke-dashoffset="25.00"' in html
+    assert 'stroke-dasharray="25.00 75.00" stroke-dashoffset="-50.00"' in html
+    assert '<li style="--c:var(--reparto-2)"><span>Solana</span><b>25,0 %</b>' in html
+
+
+def test_con_una_sola_no_hay_anillo():
+    assert 'class="anillo"' not in pagina(_panel(), AHORA, parado=False)
+
+
 def test_el_estado_es_un_boton_para_actualizar():
     html = pagina(_panel(), AHORA, parado=False)
 

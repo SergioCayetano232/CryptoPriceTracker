@@ -2313,6 +2313,7 @@ def datos_panel(
             config.resumen_diario,
             database.get_movimientos(config.database_path, None),
         ),
+        panel.reparto(filas, [p.coin_id for p in posiciones]),
     )
 
 

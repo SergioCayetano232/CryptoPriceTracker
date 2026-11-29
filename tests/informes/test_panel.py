@@ -553,3 +553,17 @@ def test_como_mucho_cinco_fechas():
     compras = [_compra(2020, 12, d) for d in range(1, 10)]
 
     assert len(panel.proximas(_local(2026, 11, 29), time(9), compras)) == panel.FECHAS
+
+
+def test_reparto_con_el_color_por_su_sitio_en_la_cartera():
+    filas = panel.ordenar(_filas_para_ordenar(), "ganancia")
+
+    trozos = panel.reparto(filas, ["bitcoin", "solana", "ethereum"])
+
+    # De más a menos, pero bitcoin es el color 0 por ir primero en la cartera.
+    assert [(t.coin_id, t.color) for t in trozos] == [
+        ("bitcoin", 0),
+        ("ethereum", 2),
+        ("solana", 1),
+    ]
+    assert sum(t.peso for t in trozos) == pytest.approx(100)

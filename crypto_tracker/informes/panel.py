@@ -14,6 +14,7 @@ from ..avisos.puntuales import CARTERA, Puntual
 from ..indicadores import halving
 from ..indicadores import rsi as rsi_
 from ..indicadores.miedo import Indice
+from ..inversion import reparto as reparto_
 from ..inversion.movimientos import Movimiento
 from ..nucleo.config import Posicion, Watch
 
@@ -166,6 +167,7 @@ class Panel:
     recientes: list[Reciente] = field(default_factory=list)
     orden: str = ORDENES[0]
     fechas: list[Fecha] = field(default_factory=list)
+    reparto: list[reparto_.Trozo] = field(default_factory=list)
 
     @property
     def total(self) -> float | None:
@@ -382,6 +384,16 @@ def _en_el_año(dia: date, año: int) -> date:
     # El 29 de febrero, el 28 los años que no son bisiestos.
     ultimo = calendar.monthrange(año, dia.month)[1]
     return date(año, dia.month, min(dia.day, ultimo))
+
+
+def reparto(filas: list[Fila], cartera: list[str]) -> list[reparto_.Trozo]:
+    """Los trozos del anillo, como los de /reparto.
+
+    cartera es el orden de la cartera: fija el color de cada una, ordenes como
+    ordenes la tabla."""
+    sitio = {c: i for i, c in enumerate(cartera)}
+    en_orden = sorted(filas, key=lambda f: sitio.get(f.coin_id, len(sitio)))
+    return reparto_.trozos(en_orden)
 
 
 def orden(ruta: str) -> str:
