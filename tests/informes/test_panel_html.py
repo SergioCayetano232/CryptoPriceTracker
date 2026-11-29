@@ -188,9 +188,26 @@ def test_al_imprimir_quita_los_botones():
 
     imprimir = html[html.index("@media print") :]
     assert (
-        ".ojo, .copiar, .campana, .simulador, .repetir {\n    display: none;"
+        ".ojo, .copiar, .campana, .simulador, .repetir, .tramos {\n    display: none;"
         in imprimir
     )
+
+
+def test_la_grafica_dice_su_tramo_y_marca_el_boton():
+    serie = [(AHORA - timedelta(days=d), 6000.0 + d) for d in (30, 15, 0)]
+
+    html = pagina(_panel(serie=serie, tramo="30d"), AHORA, parado=False)
+
+    assert "Los últimos 30 días" in html
+    assert 'data-tramo="30d" aria-pressed="true">30 d<' in html
+    assert 'data-tramo="7d" aria-pressed="false">7 d<' in html
+
+
+def test_sin_precios_tambien_se_puede_cambiar_de_tramo():
+    html = pagina(_panel(tramo="24h"), AHORA, parado=False)
+
+    assert "Las últimas 24 h" in html
+    assert 'data-tramo="90d"' in html
 
 
 def test_el_estado_es_un_boton_para_actualizar():

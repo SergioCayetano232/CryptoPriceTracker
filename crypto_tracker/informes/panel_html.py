@@ -13,6 +13,7 @@ from ..mensajes.base import SIMBOLOS, _num, describir
 from .mes import MESES
 from .panel import (
     PUNTOS_GRAFICA,
+    TRAMOS,
     Alerta,
     Dia,
     Fila,
@@ -322,13 +323,33 @@ def _leyenda(valores: list[float], btc: list[float], desde, moneda: str) -> str:
     )
 
 
+TITULOS_TRAMO = {
+    "24h": "Las últimas 24 h",
+    "7d": "Los últimos 7 días",
+    "30d": "Los últimos 30 días",
+    "90d": "Los últimos 90 días",
+}
+
+
+def _tramos(elegido: str) -> str:
+    botones = "".join(
+        f'<button class="tramo" type="button" data-tramo="{t}" '
+        f'aria-pressed="{"true" if t == elegido else "false"}">'
+        f"{t[:-1]} {t[-1]}</button>"
+        for t in TRAMOS
+    )
+    return f'<div class="tramos" role="group" aria-label="Tramo">{botones}</div>'
+
+
 def _grafica(p: Panel) -> str:
+    titulo = TITULOS_TRAMO[p.tramo]
+    tramos = _tramos(p.tramo)
     if len(p.serie) < 2:
         cuerpo = (
             '<p class="vacio">Aún no hay precios suficientes para dibujarla. '
             "Vuelve cuando el bot lleve un rato guardando.</p>"
         )
-        return _tarjeta("Los últimos 7 días", cuerpo, 1, "grafica")
+        return _tarjeta(titulo, cuerpo, 1, "grafica", tramos)
 
     puntos = muestrear(p.serie, PUNTOS_GRAFICA)
     valores = [v for _, v in puntos]
@@ -380,13 +401,11 @@ def _grafica(p: Panel) -> str:
   </div>
   {leyenda}
 </div>"""
-    semana = cambio(p.serie[-1][1], p.serie[0][1])
-    titulo = "Los últimos 7 días"
-    if semana is not None:
-        titulo += (
-            f' · <span class="h2__cambio num--{_tono(semana)}">{_pct(semana)}</span>'
-        )
-    return _tarjeta(titulo, cuerpo, 1, "grafica")
+    en_el_tramo = cambio(p.serie[-1][1], p.serie[0][1])
+    if en_el_tramo is not None:
+        tono = _tono(en_el_tramo)
+        titulo += f' · <span class="h2__cambio num--{tono}">{_pct(en_el_tramo)}</span>'
+    return _tarjeta(titulo, cuerpo, 1, "grafica", tramos)
 
 
 def _fila(f: Fila, moneda: str) -> str:
@@ -566,11 +585,19 @@ def _cuenta(n: int) -> str:
     return f' <span class="h2__cuenta">{n}</span>' if n else ""
 
 
-def _tarjeta(titulo: str, cuerpo: str, orden: int, clase: str = "") -> str:
+def _tarjeta(
+    titulo: str, cuerpo: str, orden: int, clase: str = "", junto: str = ""
+) -> str:
+    """junto va a la derecha del título, como los botones del tramo."""
     extra = f" tarjeta--{clase}" if clase else ""
+    cabeza = (
+        f'<div class="tarjeta__cabeza"><h2>{titulo}</h2>{junto}</div>'
+        if junto
+        else f"<h2>{titulo}</h2>"
+    )
     return f"""
 <section class="tarjeta seccion{extra}" style="--i:{orden}">
-  <h2>{titulo}</h2>
+  {cabeza}
   {cuerpo}
 </section>"""
 
@@ -941,6 +968,44 @@ h2 {
   color: var(--suave);
 }
 .h2__cambio { font-weight: 700; }
+.tarjeta__cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.tarjeta__cabeza h2 { margin: 0; }
+.tramos {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-chico);
+  background: var(--cristal);
+}
+.tramo {
+  padding: 3px 10px;
+  border: 0;
+  border-radius: var(--radio-chico);
+  background: none;
+  color: var(--suave);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--rapido) var(--suave-curva),
+    color var(--rapido) var(--suave-curva);
+}
+.tramo:hover { color: var(--texto); }
+.tramo[aria-pressed="true"] {
+  background: var(--acento);
+  color: var(--fondo);
+  animation: aparece 300ms var(--muelle);
+}
+.tramo:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 .h2__cuenta {
   display: inline-block;
   min-width: 1.6em;
@@ -1479,7 +1544,7 @@ code {
     print-color-adjust: exact;
   }
   body::after, .tarjeta::before, .cabecera::before,
-  .ojo, .copiar, .campana, .simulador, .repetir {
+  .ojo, .copiar, .campana, .simulador, .repetir, .tramos {
     display: none;
   }
   .tarjeta, .cabecera {
@@ -1709,7 +1774,19 @@ JS = f"""
     else if (copiar) copiarResumen(copiar);
     else if (e.target.closest('.ojo')) alternar();
     else if (e.target.closest('.estado')) refrescar();
+    else if (e.target.closest('.tramo')) elegirTramo(e.target.closest('.tramo'));
   }});
+  // El tramo va en la dirección: así el refresco de cada minuto lo mantiene.
+  function elegirTramo(boton) {{
+    if (boton.getAttribute('aria-pressed') === 'true') return;
+    var url = new URL(location.href);
+    url.searchParams.set('tramo', boton.dataset.tramo);
+    history.replaceState(null, '', url);
+    document.querySelectorAll('.tramo').forEach(function (b) {{
+      b.setAttribute('aria-pressed', b === boton ? 'true' : 'false');
+    }});
+    refrescar();
+  }}
   document.addEventListener('keydown', function (e) {{
     // Con Cmd o Ctrl es del navegador: Cmd+R tiene que seguir recargando.
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;

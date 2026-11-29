@@ -7,7 +7,7 @@
 python main.py --panel
 ```
 Abre <http://127.0.0.1:8000> y verás la cartera, una gráfica de los últimos 7
-días, lo que vigilas y las alertas que tienes puestas, ordenadas por lo poco que
+días (con botones para verla de 24 h, 30 o 90 días), lo que vigilas y las alertas que tienes puestas, ordenadas por lo poco que
 les falta. Se actualiza sola cada minuto. Para usar otro puerto:
 `--panel 9000`.
 

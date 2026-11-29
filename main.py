@@ -2210,9 +2210,10 @@ def _imprimir_resumen(precios: list[float], currency: str) -> None:
         print(f"  Variacion en el tramo mostrado: {variacion:+.2f}%")
 
 
-def datos_panel(config: Config) -> panel.Panel:
+def datos_panel(config: Config, tramo: str = panel.TRAMO) -> panel.Panel:
     """Lo que sale en el panel, todo de la base de datos: no gasta consultas."""
     config = _con_cambios(config)
+    horas = panel.TRAMOS[tramo]
     posiciones = list(config.cartera)
     pendientes = database.get_puntuales(config.database_path, config.vs_currency)
     ids = [p.coin_id for p in posiciones] + [w.coin_id for w in config.watchlist]
@@ -2240,7 +2241,7 @@ def datos_panel(config: Config) -> panel.Panel:
         database.get_series(
             config.database_path,
             [p.coin_id for p in posiciones],
-            24 * 7,
+            horas,
             config.vs_currency,
         ),
     )
@@ -2267,7 +2268,7 @@ def datos_panel(config: Config) -> panel.Panel:
         [
             (cuando, precio)
             for cuando, _, precio in database.get_series(
-                config.database_path, ["bitcoin"], 24 * 7, config.vs_currency
+                config.database_path, ["bitcoin"], horas, config.vs_currency
             )
         ],
         panel.dias_cartera(
@@ -2281,6 +2282,7 @@ def datos_panel(config: Config) -> panel.Panel:
             date.today(),
         ),
         miedo_panel(time.time()),
+        tramo,
     )
 
 
@@ -2304,8 +2306,8 @@ def miedo_panel(ahora: float) -> miedo.Indice | None:
     return _miedo_panel["indice"]
 
 
-def pagina_panel(config: Config) -> str:
-    datos = datos_panel(config)
+def pagina_panel(config: Config, tramo: str = panel.TRAMO) -> str:
+    datos = datos_panel(config, tramo)
     ahora = datetime.now(timezone.utc)
     return panel_html.pagina(
         datos, ahora, panel.parado(datos.actualizado, ahora, config.check_interval)
@@ -2441,7 +2443,7 @@ def servir_panel(config: Config, puerto: int, red: bool = False) -> int:
                     cuerpo = json_panel(config).encode()
                     tipo = "application/json; charset=utf-8"
                 else:
-                    cuerpo = pagina_panel(config).encode()
+                    cuerpo = pagina_panel(config, panel.tramo(self.path)).encode()
                     tipo = "text/html; charset=utf-8"
             except database.DatabaseError as e:
                 logger.error("No se pudo montar el panel: %s", e)

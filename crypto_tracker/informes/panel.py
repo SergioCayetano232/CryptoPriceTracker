@@ -17,6 +17,10 @@ from ..nucleo.config import Posicion, Watch
 PUNTOS_GRAFICA = 160
 PUNTOS_MINI = 40
 
+# Lo que se puede ver en la gráfica, en horas. Sin decir nada, la semana.
+TRAMOS = {"24h": 24, "7d": 24 * 7, "30d": 24 * 30, "90d": 24 * 90}
+TRAMO = "7d"
+
 # Para abrir el panel a la red de casa: más corta se adivina probando.
 MIN_CLAVE = 16
 
@@ -110,11 +114,12 @@ class Panel:
     total_antes: float | None = None
     # El último aviso mandado de cada cripto, para los avisos del navegador.
     avisos: dict[str, Aviso] = field(default_factory=dict)
-    # El precio de bitcoin en esos 7 días, para la línea de "todo en bitcoin".
+    # El precio de bitcoin en el mismo tramo, para la línea de "todo en bitcoin".
     serie_btc: list[tuple[datetime, float]] = field(default_factory=list)
     calendario: list[Dia] = field(default_factory=list)
     # El índice de miedo y codicia de hoy, para teñir el fondo.
     miedo: Indice | None = None
+    tramo: str = TRAMO
 
     @property
     def total(self) -> float | None:
@@ -208,6 +213,12 @@ def alertas(
     ]
     # Las que no tienen precio, al final: no se sabe lo que les falta.
     return sorted(lista, key=lambda a: (a.falta is None, abs(a.falta or 0)))
+
+
+def tramo(ruta: str) -> str:
+    """El ?tramo= de la dirección. Si no viene o no es uno de los que hay, 7d."""
+    pedido = parse_qs(urlsplit(ruta).query).get("tramo", [""])[0]
+    return pedido if pedido in TRAMOS else TRAMO
 
 
 def clave_panel() -> str:

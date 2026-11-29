@@ -339,3 +339,18 @@ def test_enlace_firmado_con_el_token_y_de_24_h():
     assert not panel.sesion_valida(ruta, secreto, 1000 + panel.VIDA_ENLACE, "pase")
     # Con otro bot, o sea otro token, no vale.
     assert not panel.sesion_valida(ruta, panel.secreto_enlaces("otro"), 1000, "pase")
+
+
+@pytest.mark.parametrize(
+    "ruta, sale",
+    [
+        ("/", "7d"),
+        ("/?tramo=30d", "30d"),
+        ("/?clave=abc&tramo=24h", "24h"),
+        ("/app/panel?sesion=1.x&tramo=90d", "90d"),
+        ("/?tramo=1y", "7d"),
+        ("/?tramo=", "7d"),
+    ],
+)
+def test_tramo_de_la_grafica(ruta, sale):
+    assert panel.tramo(ruta) == sale
