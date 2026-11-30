@@ -901,6 +901,16 @@ def test_las_casillas_del_calendario_llevan_su_dato_para_tocarlas():
     assert "function verDia(" in html
 
 
+def test_la_tecla_de_interrogacion_abre_los_atajos():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert '<dialog class="atajos"' in html
+    assert "<dt><kbd>R</kbd></dt><dd>Actualizar ahora</dd>" in html
+    assert "else if (tecla === '?') atajos();" in html
+    # Fuera de <main>, o el refresco de cada minuto la cerraría.
+    assert html.index('<dialog class="atajos"') > html.index("</main>")
+
+
 def test_siempre_lleva_lo_de_coingecko():
     # El plan gratis pide citarles junto a los datos.
     assert "Price data by CoinGecko" in pagina(_panel(), AHORA, parado=False)

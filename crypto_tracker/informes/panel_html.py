@@ -1076,6 +1076,20 @@ def _simulador(p: Panel) -> str:
 </section>"""
 
 
+# Fuera de <main>: el refresco de cada minuto lo cerraría.
+ATAJOS = """
+<dialog class="atajos" aria-labelledby="atajos-titulo">
+  <h2 id="atajos-titulo">Atajos de teclado</h2>
+  <dl>
+    <dt><kbd>R</kbd></dt><dd>Actualizar ahora</dd>
+    <dt><kbd>O</kbd></dt><dd>Ocultar o enseñar las cifras</dd>
+    <dt><kbd>T</kbd></dt><dd>Claro, oscuro o el del sistema</dd>
+    <dt><kbd>?</kbd></dt><dd>Esta ayuda</dd>
+    <dt><kbd>Esc</kbd></dt><dd>Cerrarla</dd>
+  </dl>
+</dialog>"""
+
+
 def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
     contenido = "".join(
         [
@@ -1114,7 +1128,10 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
 <footer class="pie">
   CryptoPriceTracker {escape(version.numero() or "")} · se actualiza sola cada minuto ·
   <a href="https://www.coingecko.com">Price data by CoinGecko</a>
+  <span class="pie__atajos"> · <button class="ver-atajos" type="button">atajos
+    <kbd>?</kbd></button></span>
 </footer>
+{ATAJOS}
 <script>{JS}</script>
 </body>
 </html>"""
@@ -1888,6 +1905,58 @@ code {
 }
 
 .pie a { color: inherit; text-underline-offset: 3px; }
+.ver-atajos {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ver-atajos:hover { color: var(--acento); }
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--borde);
+  border-bottom-width: 2px;
+  background: var(--neutro-fondo);
+  font-family: inherit;
+  font-size: 0.92em;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+}
+.atajos {
+  width: min(360px, calc(100% - 32px));
+  padding: 22px 24px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--cristal);
+  color: var(--texto);
+  box-shadow: var(--sombra);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+}
+.atajos[open] { animation: aparece 260ms var(--muelle); }
+/* Se enfoca sola al abrirse y no tiene nada que pulsar: el anillo sobra. */
+.atajos:focus { outline: none; }
+.atajos::backdrop { background: rgba(10, 8, 20, 0.35); }
+.atajos h2 { margin: 0 0 14px; }
+.atajos dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 14px;
+  align-items: center;
+  margin: 0;
+}
+.atajos dd { margin: 0; color: var(--suave); }
+.atajos dt { text-align: right; }
+/* En el móvil no hay teclado: el enlace no llevaría a nada útil. */
+@media (hover: none) {
+  .pie__atajos { display: none; }
+}
 .pie a:hover { color: var(--acento); }
 
 .cal__intro { margin: -6px 0 14px; }
@@ -2429,12 +2498,22 @@ JS = f"""
     else if (e.target.closest('.orden')) elegir(e.target.closest('.orden'), 'orden');
     else if (e.target.closest('.tramo')) elegir(e.target.closest('.tramo'), 'tramo');
     else if (e.target.closest('.abrir')) abrir(e.target.closest('.abrir'));
+    else if (e.target.closest('.ver-atajos')) atajos();
     else if (e.target.closest('.cal__dia[data-dia]')) {{
       verDia(e.target.closest('.cal__dia[data-dia]'));
     }}
     else if (!e.target.closest('a') && e.target.closest('.fila--abre')) {{
       abrir(e.target.closest('.fila--abre').querySelector('.abrir'));
     }}
+  }});
+  function atajos() {{
+    var d = document.querySelector('.atajos');
+    if (d.open) d.close();
+    else d.showModal();
+  }}
+  // Un clic fuera de la caja (en el fondo oscuro) también la cierra.
+  document.querySelector('.atajos').addEventListener('click', function (e) {{
+    if (e.target === e.currentTarget) e.currentTarget.close();
   }});
   function verDia(casilla) {{
     var dato = document.querySelector('.cal__dato');
@@ -2492,6 +2571,7 @@ JS = f"""
     if (tecla === 'r') refrescar();
     else if (tecla === 'o') alternar();
     else if (tecla === 't') cambiarTema();
+    else if (tecla === '?') atajos();
   }});
   tapar();
   // La gráfica se cambia entera en cada refresco: hay que volver a engancharla.
