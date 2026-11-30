@@ -753,6 +753,46 @@ def test_sin_siguiente_aviso_no_sale_la_linea():
     assert 'class="proximo"' not in pagina(_panel(vigiladas=[v]), AHORA, parado=False)
 
 
+def _con_record(maximo, ahora):
+    from crypto_tracker.inversion.record import Record
+
+    desde = datetime(2026, 9, 1, tzinfo=timezone.utc)
+    cuando = datetime(2026, 10, 12, 12, tzinfo=timezone.utc)
+    return Record(maximo, cuando, ahora, desde)
+
+
+def test_la_cabecera_dice_lo_lejos_que_esta_del_record():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, 5000.0)], {"bitcoin": 60000.0}, {}, {}
+    )
+
+    html = pagina(
+        _panel(filas=filas, record=_con_record(8000.0, 6000.0)), AHORA, parado=False
+    )
+
+    assert (
+        'A -25,00 % de su récord, <span class="dinero">€8.000,00</span> el 12/10'
+        in html
+    )
+    assert 'style="width:75.0%"' in html
+
+
+def test_la_cabecera_en_record():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, 5000.0)], {"bitcoin": 60000.0}, {}, {}
+    )
+
+    html = pagina(
+        _panel(filas=filas, record=_con_record(6000.0, 6000.0)), AHORA, parado=False
+    )
+
+    assert "En su récord: nunca ha valido tanto" in html
+
+
+def test_sin_record_no_sale_la_linea():
+    assert 'class="record"' not in pagina(_panel(), AHORA, parado=False)
+
+
 def test_siempre_lleva_lo_de_coingecko():
     # El plan gratis pide citarles junto a los datos.
     assert "Price data by CoinGecko" in pagina(_panel(), AHORA, parado=False)

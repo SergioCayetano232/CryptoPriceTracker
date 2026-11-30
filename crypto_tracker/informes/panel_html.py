@@ -257,6 +257,7 @@ def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
   <p class="etiqueta">Tu cartera</p>
   {grande}
   {detalle}
+  {_record(p)}
   {_animo(p)}
     </div>
     {_anillo(p)}
@@ -268,6 +269,28 @@ def matiz(valor: int) -> int:
     """El tono del fondo: de rojo con miedo extremo (0) a verde con codicia
     extrema (100), pasando por el ámbar."""
     return round(valor * 1.4)
+
+
+def _record(p: Panel) -> str:
+    r = p.record
+    # Si acaba de empezar a guardar, el récord es de hace un rato y no dice nada.
+    if r is None or p.total is None:
+        return ""
+    if r.en_record:
+        texto = "En su récord: nunca ha valido tanto"
+    else:
+        texto = (
+            f"A {_pct(r.caida)} de su récord, "
+            f"{_dinero(r.maximo, p.moneda)} el {r.cuando.astimezone():%d/%m}"
+        )
+    lleva = min(100.0, r.ahora / r.maximo * 100) if r.maximo > 0 else 0
+    return (
+        f'<div class="record" title="Lo máximo que ha valido desde el '
+        f'{r.desde.astimezone():%d/%m/%Y}">'
+        f'<p class="record__texto">🏔️ {texto}</p>'
+        f'<span class="record__barra"><span style="width:{lleva:.1f}%"></span></span>'
+        "</div>"
+    )
 
 
 def _animo(p: Panel) -> str:
@@ -1372,6 +1395,31 @@ h2 {
 }
 
 .detalle__nota { color: var(--suave); font-size: 13px; margin-right: 8px; }
+
+.record { margin: 14px 0 0; max-width: 340px; }
+.record__texto {
+  margin: 0 0 6px;
+  color: var(--suave);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.record__barra {
+  display: block;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--linea-fila);
+  overflow: hidden;
+}
+.record__barra span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--acento), var(--sube));
+  transform-origin: left;
+  animation: crece 900ms var(--suave-curva) both 300ms;
+}
+@keyframes crece { from { transform: scaleX(0); } }
+.recargado .record__barra span { animation: none; }
 
 .pastilla {
   padding: 4px 11px;

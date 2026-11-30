@@ -12842,6 +12842,7 @@ def test_panel_con_lo_guardado(config, monkeypatch):
     assert [v.coin_id for v in datos.vigiladas] == ["bitcoin"]
     assert datos.alertas[0].precio == 60000.0
     assert datos.actualizado is not None
+    assert datos.record.maximo == 6000.0
 
 
 def test_panel_con_el_siguiente_aviso(config):

@@ -15,6 +15,7 @@ from ..avisos.puntuales import CARTERA, Puntual
 from ..indicadores import halving
 from ..indicadores import rsi as rsi_
 from ..indicadores.miedo import Indice
+from ..inversion import record as record_
 from ..inversion import reparto as reparto_
 from ..inversion.movimientos import Movimiento
 from ..nucleo.config import Posicion, Watch
@@ -175,6 +176,7 @@ class Panel:
     orden: str = ORDENES[0]
     fechas: list[Fecha] = field(default_factory=list)
     reparto: list[reparto_.Trozo] = field(default_factory=list)
+    record: record_.Record | None = None
 
     @property
     def total(self) -> float | None:
@@ -216,6 +218,16 @@ def siguiente_aviso(
     if precio is None or (watch.percent is None and watch.step is None):
         return None, None
     return proximo.objetivos(watch, referencia, precio)
+
+
+def record(
+    serie: list[tuple[datetime, float]], total: float | None, ahora: datetime
+) -> record_.Record | None:
+    """Lo máximo que ha valido la cartera, contando lo que vale en este momento."""
+    # Lo último guardado puede ir un ciclo por detrás del total de arriba.
+    if total is not None:
+        serie = [*serie, (ahora, total)]
+    return record_.calcular(serie)
 
 
 def muestrear(valores: list, n: int) -> list:

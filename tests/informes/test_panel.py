@@ -603,3 +603,26 @@ def test_siguiente_aviso_sin_precio_o_recien_puesta():
 
     assert panel.siguiente_aviso(w, "%60000.0", None) == (None, None)
     assert panel.siguiente_aviso(w, None, 60000.0) == (None, None)
+
+
+def test_record_cuenta_lo_que_vale_ahora():
+    serie = [(AHORA - timedelta(days=2), 1000.0), (AHORA - timedelta(days=1), 1500.0)]
+
+    r = panel.record(serie, 1200.0, AHORA)
+
+    assert r.maximo == 1500.0
+    assert r.ahora == 1200.0
+    assert r.caida == pytest.approx(-20.0)
+
+
+def test_record_si_ahora_vale_mas_que_nunca():
+    serie = [(AHORA - timedelta(days=1), 1000.0)]
+
+    r = panel.record(serie, 1100.0, AHORA)
+
+    assert r.en_record
+    assert r.cuando == AHORA
+
+
+def test_record_sin_serie():
+    assert panel.record([], 1000.0, AHORA) is None
