@@ -2301,6 +2301,11 @@ def datos_panel(
             config.vs_currency,
         )
     )
+    try:
+        estado = database.load_state(config.database_path)
+    except database.DatabaseError as e:
+        logger.debug("Sin el próximo aviso en el panel: %s", e)
+        estado = {}
     vigiladas_ = [
         panel.Vigilada(
             w.coin_id,
@@ -2309,6 +2314,7 @@ def datos_panel(
             panel.cambio(precios.get(w.coin_id), antes.get(w.coin_id)),
             panel.muestrear(lineas.get(w.coin_id, []), panel.PUNTOS_MINI),
             rsis.get(w.coin_id),
+            *panel.siguiente_aviso(w, estado.get(w.coin_id), precios.get(w.coin_id)),
         )
         for w in config.watchlist
     ]

@@ -12844,6 +12844,16 @@ def test_panel_con_lo_guardado(config, monkeypatch):
     assert datos.actualizado is not None
 
 
+def test_panel_con_el_siguiente_aviso(config):
+    # La config de los tests vigila bitcoin al 5 %.
+    database.save_prices(config.database_path, {"bitcoin": 61000.0}, "eur")
+    database.save_state(config.database_path, {"bitcoin": "%60000.0"})
+
+    [v] = [v for v in main.datos_panel(config).vigiladas if v.coin_id == "bitcoin"]
+
+    assert (v.arriba, v.abajo) == (63000.0, 57000.0)
+
+
 def test_panel_recien_instalado(config):
     html = main.pagina_panel(config)
 

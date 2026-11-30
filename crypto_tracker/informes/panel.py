@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from urllib.parse import parse_qs, parse_qsl, urlsplit
 
+from ..avisos import proximo
 from ..avisos.avisados import Aviso
 from ..avisos.puntuales import CARTERA, Puntual
 from ..indicadores import halving
@@ -90,6 +91,9 @@ class Vigilada:
     cambio_24h: float | None
     linea: list[float] = field(default_factory=list)
     rsi: float | None = None  # el de 14 días; None sin días suficientes
+    # Dónde salta el siguiente aviso, por arriba y por abajo.
+    arriba: float | None = None
+    abajo: float | None = None
 
 
 @dataclass(frozen=True)
@@ -203,6 +207,15 @@ def cambio(ahora: float | None, antes: float | None) -> float | None:
     if ahora is None or not antes:
         return None
     return (ahora / antes - 1) * 100
+
+
+def siguiente_aviso(
+    watch: Watch, referencia: str | None, precio: float | None
+) -> tuple[float | None, float | None]:
+    # Con un mínimo o un máximo fijos ya lo dice la regla: repetirlo sobra.
+    if precio is None or (watch.percent is None and watch.step is None):
+        return None, None
+    return proximo.objetivos(watch, referencia, precio)
 
 
 def muestrear(valores: list, n: int) -> list:

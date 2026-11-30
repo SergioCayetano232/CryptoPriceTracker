@@ -7,7 +7,7 @@ import pytest
 from crypto_tracker.avisos.puntuales import Puntual
 from crypto_tracker.informes import panel
 from crypto_tracker.inversion.movimientos import Movimiento
-from crypto_tracker.nucleo.config import Posicion
+from crypto_tracker.nucleo.config import Posicion, Watch
 
 AHORA = datetime(2026, 11, 20, 12, 0, tzinfo=timezone.utc)
 
@@ -578,3 +578,28 @@ def test_las_alertas_dormidas_van_al_final():
     sale = panel.alertas(lista, {"bitcoin": 70100.0, "solana": 133.0}, None)
 
     assert [a.id for a in sale] == [2, 1]
+
+
+def test_siguiente_aviso_por_porcentaje():
+    w = Watch("bitcoin", percent=5)
+
+    assert panel.siguiente_aviso(w, "%60000.0", 61000.0) == (63000.0, 57000.0)
+
+
+def test_siguiente_aviso_por_escalones():
+    w = Watch("bitcoin", step=1000)
+
+    assert panel.siguiente_aviso(w, "60000", 60400.0) == (61000.0, 60000.0)
+
+
+def test_siguiente_aviso_no_repite_lo_que_dice_la_regla():
+    w = Watch("bitcoin", min_price=50000, max_price=70000)
+
+    assert panel.siguiente_aviso(w, None, 60000.0) == (None, None)
+
+
+def test_siguiente_aviso_sin_precio_o_recien_puesta():
+    w = Watch("bitcoin", percent=5)
+
+    assert panel.siguiente_aviso(w, "%60000.0", None) == (None, None)
+    assert panel.siguiente_aviso(w, None, 60000.0) == (None, None)

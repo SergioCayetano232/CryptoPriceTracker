@@ -732,6 +732,27 @@ def test_vigiladas_con_su_regla():
     assert "+2,50 %" in html
 
 
+def test_lo_que_vigilo_dice_donde_salta_el_siguiente_aviso():
+    v = panel.Vigilada(
+        "bitcoin",
+        Watch("bitcoin", percent=5),
+        61000.0,
+        1.0,
+        arriba=63000.0,
+        abajo=57000.0,
+    )
+
+    html = pagina(_panel(vigiladas=[v]), AHORA, parado=False)
+
+    assert "avisa en <span>↑ €63.000,00</span> · <span>↓ €57.000,00</span>" in html
+
+
+def test_sin_siguiente_aviso_no_sale_la_linea():
+    v = panel.Vigilada("bitcoin", Watch("bitcoin", percent=5), 61000.0, 1.0)
+
+    assert 'class="proximo"' not in pagina(_panel(vigiladas=[v]), AHORA, parado=False)
+
+
 def test_siempre_lleva_lo_de_coingecko():
     # El plan gratis pide citarles junto a los datos.
     assert "Price data by CoinGecko" in pagina(_panel(), AHORA, parado=False)

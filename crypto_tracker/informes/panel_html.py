@@ -600,6 +600,17 @@ def _rsi(valor: float | None) -> str:
     return f'<span class="{clase}">RSI {valor:.0f}{texto}</span>'
 
 
+def _proximo(v: Vigilada, moneda: str) -> str:
+    lados = []
+    if v.arriba is not None:
+        lados.append(f"<span>↑ {_importe(v.arriba, moneda)}</span>")
+    if v.abajo is not None:
+        lados.append(f"<span>↓ {_importe(v.abajo, moneda)}</span>")
+    if not lados:
+        return ""
+    return f'<small class="proximo">avisa en {" · ".join(lados)}</small>'
+
+
 def _vigilada(v: Vigilada, moneda: str) -> str:
     tono = _tono(v.cambio_24h)
     return f"""
@@ -607,6 +618,7 @@ def _vigilada(v: Vigilada, moneda: str) -> str:
   <div class="fila__nombre">
     <strong>{_enlace(v.coin_id)}</strong>
     <small>{escape(describir(v.watch, moneda))}</small>
+    {_proximo(v, moneda)}
     {_rsi(v.rsi)}
   </div>
   {_mini(v.linea, tono)}
@@ -1619,6 +1631,9 @@ h2 {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.fila__nombre small.proximo { font-variant-numeric: tabular-nums; }
+.proximo span { white-space: nowrap; }
 
 .flecha { color: var(--acento); }
 
