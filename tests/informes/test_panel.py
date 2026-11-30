@@ -635,3 +635,27 @@ def test_sin_precio_de_ayer_no_hay_dinero_24h():
     )
 
     assert panel.Panel("eur", filas, [], [], [], AHORA).dinero_24h is None
+
+
+def _vig(coin_id, cambio):
+    return panel.Vigilada(coin_id, Watch(coin_id, percent=5), 100.0, cambio)
+
+
+def test_la_que_mas_sube_y_la_que_mas_baja():
+    lista = [_vig("bitcoin", 1.2), _vig("solana", -4.0), _vig("ethereum", 3.5)]
+
+    assert panel.extremos_24h(lista) == ("ethereum", "solana")
+
+
+def test_si_todas_suben_ninguna_baja():
+    lista = [_vig("bitcoin", 1.2), _vig("ethereum", 3.5)]
+
+    assert panel.extremos_24h(lista) == ("ethereum", None)
+
+
+def test_con_una_o_sin_cambio_no_se_marca_nada():
+    assert panel.extremos_24h([_vig("bitcoin", 2.0)]) == (None, None)
+    assert panel.extremos_24h([_vig("bitcoin", 2.0), _vig("solana", None)]) == (
+        None,
+        None,
+    )

@@ -25,6 +25,7 @@ from .panel import (
     cambio,
     en_bitcoin,
     escala_detalle,
+    extremos_24h,
     hace,
     muestrear,
     trazo,
@@ -636,12 +637,12 @@ def _proximo(v: Vigilada, moneda: str) -> str:
     return f'<small class="proximo">avisa en {" · ".join(lados)}</small>'
 
 
-def _vigilada(v: Vigilada, moneda: str) -> str:
+def _vigilada(v: Vigilada, moneda: str, marca: str = "") -> str:
     tono = _tono(v.cambio_24h)
     return f"""
 <li class="fila fila--corta">
   <div class="fila__nombre">
-    <strong>{_enlace(v.coin_id)}</strong>
+    <strong>{_enlace(v.coin_id)}{marca}</strong>
     <small>{escape(describir(v.watch, moneda))}</small>
     {_proximo(v, moneda)}
     {_rsi(v.rsi)}
@@ -656,7 +657,16 @@ def _vigiladas(p: Panel) -> str:
     if not p.vigiladas:
         cuerpo = '<p class="vacio">No vigilas ninguna. Prueba con /vigilar btc 5%</p>'
     else:
-        filas = "".join(_vigilada(v, p.moneda) for v in p.vigiladas)
+        alta, baja = extremos_24h(p.vigiladas)
+        marcas = {
+            alta: ' <span class="pastilla pastilla--sube pastilla--marca">'
+            "▲ la que más sube</span>",
+            baja: ' <span class="pastilla pastilla--baja pastilla--marca">'
+            "▼ la que más baja</span>",
+        }
+        filas = "".join(
+            _vigilada(v, p.moneda, marcas.get(v.coin_id, "")) for v in p.vigiladas
+        )
         cuerpo = f'<ul class="lista">{filas}</ul>'
     return _tarjeta(f"Lo que vigilo{_cuenta(len(p.vigiladas))}", cuerpo, 3)
 
@@ -1497,6 +1507,14 @@ h2 {
 .pastilla--neutro { color: var(--suave); background: var(--neutro-fondo); }
 .pastilla--caliente { color: var(--aviso); background: var(--aviso-fondo); }
 .pastilla--fria { color: var(--acento); background: var(--acento-fondo); }
+.pastilla--marca {
+  margin-left: 6px;
+  padding: 1px 7px;
+  font-size: 10.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  vertical-align: 1px;
+}
 .pastilla--rsi {
   align-self: flex-start;
   margin-top: 4px;

@@ -851,6 +851,24 @@ def test_sin_limite_ni_movimientos_no_sale_la_tarjeta():
     assert 'class="limite' not in html
 
 
+def test_lo_que_vigilo_marca_la_que_mas_sube_y_la_que_mas_baja():
+    vigiladas = [
+        panel.Vigilada("bitcoin", Watch("bitcoin", percent=5), 60000.0, 1.0),
+        panel.Vigilada("solana", Watch("solana", percent=5), 150.0, -3.0),
+        panel.Vigilada("ethereum", Watch("ethereum", percent=5), 3000.0, 2.0),
+    ]
+
+    html = pagina(_panel(vigiladas=vigiladas), AHORA, parado=False)
+
+    assert html.count("la que más sube") == 1
+    assert html.count("la que más baja") == 1
+    sube = html.index("la que más sube")
+    assert html.rfind("Ethereum", 0, sube) > html.rfind("Bitcoin", 0, sube)
+    assert html.rfind("Ethereum", 0, sube) > html.rfind("Solana", 0, sube)
+    baja = html.index("la que más baja")
+    assert html.rfind("Solana", 0, baja) > html.rfind("Bitcoin", 0, baja)
+
+
 def test_siempre_lleva_lo_de_coingecko():
     # El plan gratis pide citarles junto a los datos.
     assert "Price data by CoinGecko" in pagina(_panel(), AHORA, parado=False)

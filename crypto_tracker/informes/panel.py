@@ -239,6 +239,21 @@ def record(
     return record_.calcular(serie)
 
 
+def extremos_24h(vigiladas: list[Vigilada]) -> tuple[str | None, str | None]:
+    """(la que más sube, la que más baja) en 24 h, para marcarlas en el panel."""
+    con = [v for v in vigiladas if v.cambio_24h is not None]
+    # Con una sola no hay nada que comparar.
+    if len(con) < 2:
+        return None, None
+    alta = max(con, key=lambda v: v.cambio_24h)
+    baja = min(con, key=lambda v: v.cambio_24h)
+    # Si todas suben, la que menos sube no "baja": no la marco.
+    return (
+        alta.coin_id if alta.cambio_24h > 0 else None,
+        baja.coin_id if baja.cambio_24h < 0 else None,
+    )
+
+
 def muestrear(valores: list, n: int) -> list:
     """Como mucho n, repartidos, y siempre con el último: es el de ahora."""
     if len(valores) <= n:
