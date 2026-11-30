@@ -924,6 +924,34 @@ def test_sin_movimientos_no_hay_csv():
     assert 'class="descargar"' not in pagina(_panel(), AHORA, parado=False)
 
 
+def test_la_mini_de_la_cartera_lleva_el_precio_medio():
+    # 0,1 BTC por 5.000: sale a 50.000, entre lo más bajo y lo más alto del día.
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, 5000.0)],
+        {"bitcoin": 60000.0},
+        {},
+        {"bitcoin": [40000.0, 60000.0]},
+    )
+
+    html = pagina(_panel(filas=filas), AHORA, parado=False)
+
+    assert 'class="mini__medio mini__medio--dentro" d="M0,14.0 H100"' in html
+    assert "<title>Tu precio medio: €50.000,00</title>" in html
+
+
+def test_el_medio_por_debajo_del_dia_va_al_borde():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, 5000.0)],
+        {"bitcoin": 60000.0},
+        {},
+        {"bitcoin": [58000.0, 60000.0]},
+    )
+
+    html = pagina(_panel(filas=filas), AHORA, parado=False)
+
+    assert 'mini__medio--abajo" d="M0,27.0 H100"' in html
+
+
 def test_siempre_lleva_lo_de_coingecko():
     # El plan gratis pide citarles junto a los datos.
     assert "Price data by CoinGecko" in pagina(_panel(), AHORA, parado=False)

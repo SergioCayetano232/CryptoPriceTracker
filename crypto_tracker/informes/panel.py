@@ -646,6 +646,23 @@ def dias_cartera(
     return dias
 
 
+def posicion_medio(linea: list[float], medio: float | None) -> tuple[float, str] | None:
+    """Dónde cae tu precio medio en la mini: (altura de 0 arriba a 1 abajo, zona).
+
+    zona es "dentro", "arriba" o "abajo". Fuera del rango se pega al borde: si
+    estirara la escala para que cupiera, la línea del día se quedaría plana."""
+    if medio is None or len(linea) < 2:
+        return None
+    suelo, techo = min(linea), max(linea)
+    if medio > techo:
+        return 0.0, "arriba"
+    if medio < suelo:
+        return 1.0, "abajo"
+    if techo == suelo:
+        return 0.5, "dentro"
+    return 1 - (medio - suelo) / (techo - suelo), "dentro"
+
+
 def trazo(
     valores: list[float],
     ancho: float,

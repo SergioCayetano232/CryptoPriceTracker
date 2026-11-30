@@ -28,6 +28,7 @@ from .panel import (
     extremos_24h,
     hace,
     muestrear,
+    posicion_medio,
     trazo,
     zona_rsi,
 )
@@ -87,7 +88,26 @@ def _cantidad(valor: float) -> str:
     return texto.replace(",", "@").replace(".", ",").replace("@", ".")
 
 
-def _mini(linea: list[float], tono: str) -> str:
+def _medio_mini(f: Fila, moneda: str) -> str:
+    donde = posicion_medio(f.linea, f.medio)
+    if donde is None:
+        return ""
+    altura, zona = donde
+    # Pegada al borde del todo, la mitad del trazo quedaría fuera del dibujo.
+    y = min(max(altura * MINI_ALTO, 1), MINI_ALTO - 1)
+    texto = {
+        "dentro": "Tu precio medio",
+        "arriba": "Tu precio medio, por encima de todo el día",
+        "abajo": "Tu precio medio, por debajo de todo el día",
+    }[zona]
+    return (
+        f'<path class="mini__medio mini__medio--{zona}" d="M0,{y:.1f} H{MINI_ANCHO}" '
+        f'vector-effect="non-scaling-stroke"><title>{texto}: '
+        f"{_importe(f.medio, moneda)}</title></path>"
+    )
+
+
+def _mini(linea: list[float], tono: str, extra: str = "") -> str:
     d = trazo(linea, MINI_ANCHO, MINI_ALTO)
     if not d:
         # Una raya punteada en vez del texto: repetido en cada fila ensuciaba.
@@ -99,7 +119,7 @@ def _mini(linea: list[float], tono: str) -> str:
         )
     return (
         f'<svg class="mini mini--{tono}" viewBox="0 0 {MINI_ANCHO} {MINI_ALTO}" '
-        f'preserveAspectRatio="none" aria-hidden="true">'
+        f'preserveAspectRatio="none" aria-hidden="true">{extra}'
         f'<path d="{d}" vector-effect="non-scaling-stroke"/></svg>'
     )
 
@@ -578,7 +598,7 @@ def _fila(f: Fila, moneda: str) -> str:
     <small><span class="dinero">{_cantidad(f.cantidad)}</span> ·
       {_importe(f.precio, moneda)}</small>
   </div>
-  {_mini(f.linea, _tono(f.cambio_24h))}
+  {_mini(f.linea, _tono(f.cambio_24h), _medio_mini(f, moneda))}
   <span class="num" data-k="v-{escape(f.coin_id)}">{_dinero(f.valor, moneda)}
     <small class="num--{_tono(f.cambio_24h)}">{_pct(f.cambio_24h)} 24 h</small></span>
   {ganancia}
@@ -1841,6 +1861,14 @@ h2 {
 .mini--baja path { stroke: var(--baja); }
 .mini--neutro path { stroke: var(--acento); }
 .mini--vacia path { stroke: var(--suave); stroke-dasharray: 3 4; opacity: 0.5; }
+.mini .mini__medio {
+  stroke: var(--suave);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+  opacity: 0.8;
+}
+/* Fuera del día va pegada al borde: más tenue, que no parezca que lo toca. */
+.mini .mini__medio--arriba, .mini .mini__medio--abajo { opacity: 0.4; }
 
 .peso { display: flex; flex-direction: column; gap: 4px; }
 .peso small { color: var(--suave); font-size: 12px; text-align: right; }

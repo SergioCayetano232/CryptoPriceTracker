@@ -659,3 +659,17 @@ def test_con_una_o_sin_cambio_no_se_marca_nada():
         None,
         None,
     )
+
+
+def test_posicion_del_medio_en_la_mini():
+    linea = [100.0, 120.0, 110.0]
+
+    assert panel.posicion_medio(linea, 110.0) == (0.5, "dentro")
+    assert panel.posicion_medio(linea, 150.0) == (0.0, "arriba")
+    assert panel.posicion_medio(linea, 80.0) == (1.0, "abajo")
+
+
+def test_posicion_del_medio_sin_coste_o_sin_linea():
+    assert panel.posicion_medio([100.0, 120.0], None) is None
+    assert panel.posicion_medio([100.0], 100.0) is None
+    assert panel.posicion_medio([100.0, 100.0], 100.0) == (0.5, "dentro")

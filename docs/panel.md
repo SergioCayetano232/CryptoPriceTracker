@@ -13,7 +13,8 @@ movido el precio desde entonces (con ⬇ CSV te las bajas todas), lo que vigilas
 puestas, ordenadas por lo poco que les falta. Se actualiza sola cada minuto. En el móvil, al bajar,
 el total se queda en una barra arriba. En el calendario día a día, al tocar
 un día ves lo que valía la cartera y cuánto se movió.
-Para usar otro puerto: `--panel 9000`. La cartera se puede ordenar por lo que
+Para usar otro puerto: `--panel 9000`. En la minigráfica de cada cripto, una raya
+punteada marca tu precio medio. La cartera se puede ordenar por lo que
 vale, por cómo va en 24 h o por lo que ganas. Junto al total,
 lo que ha cambiado en 24 h, en dinero y en %. Debajo del
 total, lo lejos que está del récord de la cartera, con una barra. Al pulsar una cripto de la cartera
