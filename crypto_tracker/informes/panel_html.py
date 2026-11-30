@@ -740,13 +740,38 @@ def _reciente(r: Reciente, moneda: str) -> str:
 </li>"""
 
 
+def _limite(p: Panel) -> str:
+    li = p.limite
+    if li is None:
+        return ""
+    if li.pasado:
+        tono, queda = "baja", f"te has pasado {_dinero(-li.falta, p.moneda)}"
+    elif li.cerca:
+        tono, queda = "aviso", f"te quedan {_dinero(li.falta, p.moneda)}"
+    else:
+        tono, queda = "sube", f"te quedan {_dinero(li.falta, p.moneda)}"
+    # Con cero, _importe saca cuatro decimales como a los precios pequeños.
+    lleva = "nada" if not li.gastado else _dinero(li.gastado, p.moneda)
+    return f"""
+<div class="limite limite--{tono}">
+  <p><strong>Compras de este mes</strong>
+    <span>{lleva} de {_dinero(li.limite, p.moneda)}</span></p>
+  <span class="limite__barra"><span style="width:{min(li.hecho, 100):.1f}%">
+  </span></span>
+  <small>{queda}</small>
+</div>"""
+
+
 def _recientes(p: Panel) -> str:
-    # Sin movimientos no la saco: el que no usa /compra no la echa de menos.
-    if not p.recientes:
+    # Sin movimientos ni límite no la saco: el que no usa /compra no la echa de menos.
+    if not p.recientes and p.limite is None:
         return ""
     filas = "".join(_reciente(r, p.moneda) for r in p.recientes)
-    cuerpo = f'<ul class="lista">{filas}</ul>'
-    return _tarjeta("Tus últimos movimientos", cuerpo, 5)
+    lista = f'<ul class="lista">{filas}</ul>' if filas else ""
+    if p.recientes:
+        return _tarjeta("Tus últimos movimientos", _limite(p) + lista, 5)
+    # Solo con el límite es muy corta: que no se estire a lo alto de las fechas.
+    return _tarjeta("Tus compras", _limite(p), 5, "corta")
 
 
 def _falta(dia: date, hoy: date) -> str:
@@ -772,7 +797,7 @@ def _fechas(p: Panel, hoy: date) -> str:
         for f in p.fechas
     )
     # Sin movimientos al lado se quedaría sola a media anchura.
-    clase = "" if p.recientes else "ancha"
+    clase = "" if p.recientes or p.limite else "ancha"
     return _tarjeta("Próximas fechas", f'<ul class="lista">{filas}</ul>', 6, clase)
 
 
@@ -1420,6 +1445,43 @@ h2 {
 }
 @keyframes crece { from { transform: scaleX(0); } }
 .recargado .record__barra span { animation: none; }
+
+.tarjeta--corta { align-self: start; }
+.limite { padding: 4px 0 14px; border-bottom: 1px solid var(--linea-fila); }
+.limite:last-child { border-bottom: 0; padding-bottom: 0; }
+.limite p {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+.limite p span { font-weight: 600; }
+.limite small {
+  display: block;
+  margin-top: 6px;
+  color: var(--suave);
+  font-size: 12.5px;
+}
+.limite__barra {
+  display: block;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--linea-fila);
+  overflow: hidden;
+}
+.limite__barra span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transform-origin: left;
+  animation: crece 900ms var(--suave-curva) both 300ms;
+}
+.limite--sube .limite__barra span { background: var(--sube); }
+.limite--aviso .limite__barra span { background: var(--aviso); }
+.limite--baja .limite__barra span { background: var(--baja); }
+.limite--baja small { color: var(--baja); }
+.recargado .limite__barra span { animation: none; }
 
 .pastilla {
   padding: 4px 11px;

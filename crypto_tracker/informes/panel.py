@@ -15,6 +15,7 @@ from ..avisos.puntuales import CARTERA, Puntual
 from ..indicadores import halving
 from ..indicadores import rsi as rsi_
 from ..indicadores.miedo import Indice
+from ..inversion import limite as limite_
 from ..inversion import record as record_
 from ..inversion import reparto as reparto_
 from ..inversion.movimientos import Movimiento
@@ -177,6 +178,8 @@ class Panel:
     fechas: list[Fecha] = field(default_factory=list)
     reparto: list[reparto_.Trozo] = field(default_factory=list)
     record: record_.Record | None = None
+    # El de /limite con lo comprado este mes; None si no tienes.
+    limite: limite_.Limite | None = None
 
     @property
     def total(self) -> float | None:

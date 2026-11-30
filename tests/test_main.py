@@ -12843,6 +12843,13 @@ def test_panel_con_lo_guardado(config, monkeypatch):
     assert datos.alertas[0].precio == 60000.0
     assert datos.actualizado is not None
     assert datos.record.maximo == 6000.0
+    assert datos.limite is None
+
+
+def test_panel_con_el_limite_del_mes(config):
+    database.guardar_limite_compras(config.database_path, 300.0)
+
+    assert main.datos_panel(config).limite.limite == 300.0
 
 
 def test_panel_con_el_siguiente_aviso(config):

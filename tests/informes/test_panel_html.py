@@ -793,6 +793,52 @@ def test_sin_record_no_sale_la_linea():
     assert 'class="record"' not in pagina(_panel(), AHORA, parado=False)
 
 
+def test_el_limite_del_mes_con_su_barra():
+    from crypto_tracker.inversion.limite import Limite
+
+    html = pagina(_panel(limite=Limite(300.0, 120.0)), AHORA, parado=False)
+
+    assert "Tus compras" in html
+    assert '<span class="dinero">€120,00</span> de <span class="dinero">€300,00' in html
+    assert 'style="width:40.0%"' in html
+    assert "limite--sube" in html
+    assert 'te quedan <span class="dinero">€180,00' in html
+
+
+def test_el_limite_pasado_va_en_rojo_y_la_barra_no_se_sale():
+    from crypto_tracker.inversion.limite import Limite
+
+    html = pagina(_panel(limite=Limite(300.0, 450.0)), AHORA, parado=False)
+
+    assert "limite--baja" in html
+    assert 'style="width:100.0%"' in html
+    assert 'te has pasado <span class="dinero">€150,00' in html
+
+
+def test_cerca_del_limite_en_naranja():
+    from crypto_tracker.inversion.limite import Limite
+
+    assert "limite--aviso" in pagina(
+        _panel(limite=Limite(300.0, 270.0)), AHORA, parado=False
+    )
+
+
+def test_sin_compras_este_mes_dice_nada():
+    from crypto_tracker.inversion.limite import Limite
+
+    html = pagina(_panel(limite=Limite(300.0, 0.0)), AHORA, parado=False)
+
+    assert 'nada de <span class="dinero">€300,00' in html
+    assert "tarjeta--corta" in html
+
+
+def test_sin_limite_ni_movimientos_no_sale_la_tarjeta():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert "Tus compras" not in html
+    assert 'class="limite' not in html
+
+
 def test_siempre_lleva_lo_de_coingecko():
     # El plan gratis pide citarles junto a los datos.
     assert "Price data by CoinGecko" in pagina(_panel(), AHORA, parado=False)

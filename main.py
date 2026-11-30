@@ -61,7 +61,7 @@ from crypto_tracker.curiosidades import (
 )
 from crypto_tracker.indicadores import halving, maximo, miedo, rsi, velas
 from crypto_tracker.informes import grafica, icono_app, panel, panel_html
-from crypto_tracker.inversion import cartera, importar, movimientos, record
+from crypto_tracker.inversion import cartera, importar, limite, movimientos, record
 from crypto_tracker.nucleo import (
     ajustes,
     binance,
@@ -2291,6 +2291,8 @@ def datos_panel(
             precio = database.get_last_price(config.database_path, m.coin_id)
             if precio is not None:
                 precios[m.coin_id] = precio
+    todos = database.get_movimientos(config.database_path, None)
+    tope = database.limite_compras(config.database_path)
     serie = cartera.serie_valor(posiciones, del_tramo)
     # Con los cierres de cada día: los precios de 90 días, en cada refresco, pesan.
     rsis = panel.rsis(
@@ -2351,7 +2353,7 @@ def datos_panel(
         panel.proximas(
             datetime.now(timezone.utc),
             config.resumen_diario,
-            database.get_movimientos(config.database_path, None),
+            todos,
         ),
         panel.reparto(filas, [p.coin_id for p in posiciones]),
         panel.record(
@@ -2367,6 +2369,9 @@ def datos_panel(
             cartera.valor_total(posiciones, precios),
             datetime.now(timezone.utc),
         ),
+        None
+        if tope is None
+        else limite.Limite(tope, limite.gastado(todos, date.today())),
     )
 
 
