@@ -872,6 +872,20 @@ def test_lo_que_vigilo_marca_la_que_mas_sube_y_la_que_mas_baja():
     assert html.rfind("Solana", 0, baja) > html.rfind("Bitcoin", 0, baja)
 
 
+def test_la_barra_fija_del_movil_lleva_el_total():
+    html = pagina(_panel(total_antes=5000.0), AHORA, parado=False)
+
+    assert '<div class="fija" aria-hidden="true">' in html
+    assert '<strong><span class="dinero">€6.000,00</span></strong>' in html
+    assert "addEventListener('scroll', verFija" in html
+
+
+def test_sin_cartera_no_hay_barra_fija():
+    html = pagina(_panel(filas=[]), AHORA, parado=False)
+
+    assert '<div class="fija"' not in html
+
+
 def test_siempre_lleva_lo_de_coingecko():
     # El plan gratis pide citarles junto a los datos.
     assert "Price data by CoinGecko" in pagina(_panel(), AHORA, parado=False)

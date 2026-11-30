@@ -268,6 +268,24 @@ def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
 </header>"""
 
 
+def _fija(p: Panel) -> str:
+    """La barra de arriba del móvil, con el total, para cuando la cabecera se va."""
+    if p.total is None:
+        return ""
+    cambio_ = (
+        f'<span class="pastilla pastilla--{_tono(p.cambio_24h)}">'
+        f"{_pct(p.cambio_24h)}</span>"
+        if p.cambio_24h is not None
+        else ""
+    )
+    return (
+        '<div class="fija" aria-hidden="true">'
+        f'<span class="fija__que">Tu cartera</span>'
+        f"<strong>{_dinero(p.total, p.moneda)}</strong>"
+        f"{cambio_}</div>"
+    )
+
+
 def matiz(valor: int) -> int:
     """El tono del fondo: de rojo con miedo extremo (0) a verde con codicia
     extrema (100), pasando por el ámbar."""
@@ -1051,6 +1069,7 @@ def _simulador(p: Panel) -> str:
 def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
     contenido = "".join(
         [
+            _fija(p),
             _cabecera(p, ahora, parado),
             _grafica(p),
             _cartera(p),
@@ -1982,7 +2001,34 @@ code {
 .sim__volver:hover { color: var(--acento); }
 .sim__volver:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 
+.fija { display: none; }
+
 @media screen and (max-width: 760px) {
+  /* Al bajar, la cabecera se va y con ella el total: esta barra lo deja a mano. */
+  .fija {
+    position: fixed;
+    z-index: 5;
+    top: calc(8px + env(safe-area-inset-top));
+    left: 12px;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    border-radius: var(--radio-chico);
+    background: var(--cristal);
+    border: 1px solid var(--borde);
+    box-shadow: var(--sombra);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    font-variant-numeric: tabular-nums;
+    transform: translateY(calc(-100% - 20px - env(safe-area-inset-top)));
+    transition: transform 380ms var(--suave-curva);
+  }
+  .fija__que { color: var(--suave); font-size: 13px; }
+  .fija strong { font-size: 17px; margin-right: auto; }
+  .fija .pastilla { padding: 2px 9px; font-size: 13px; }
+  .fija--ver { transform: none; }
   /* Con tres botones al lado el estado se quedaba en tres líneas: los botones
      suben a la fila del nombre y el estado baja a todo lo ancho. */
   .cabecera__lado { display: contents; }
@@ -2470,6 +2516,15 @@ JS = f"""
     }});
   }}
   alFinal();
+  // Se mira en cada scroll y no con IntersectionObserver: el refresco cambia
+  // la cabecera entera y habría que volver a engancharlo.
+  function verFija() {{
+    var fija = document.querySelector('.fija');
+    var cabecera = document.querySelector('.cabecera');
+    if (!fija || !cabecera) return;
+    fija.classList.toggle('fija--ver', cabecera.getBoundingClientRect().bottom < 0);
+  }}
+  addEventListener('scroll', verFija, {{ passive: true }});
   // Solo al abrir: en cada refresco contaría desde cero y marearía.
   function contar() {{
     var el = document.querySelector('.total .dinero');
@@ -2528,6 +2583,7 @@ JS = f"""
         reabrir();
         pintarTema();
         alFinal();
+        verFija();
         simular();
         pintarCampana();
         avisarNuevos();

@@ -10,7 +10,8 @@ Abre <http://127.0.0.1:8000> y verás la cartera con su reparto en un anillo (lo
 colores de `/reparto`), una gráfica de los últimos 7 días (con botones para
 verla de 24 h, 30 o 90 días), tus últimas compras y ventas con lo que se ha
 movido el precio desde entonces, lo que vigilas y las alertas que tienes
-puestas, ordenadas por lo poco que les falta. Se actualiza sola cada minuto.
+puestas, ordenadas por lo poco que les falta. Se actualiza sola cada minuto. En el móvil, al bajar,
+el total se queda en una barra arriba.
 Para usar otro puerto: `--panel 9000`. La cartera se puede ordenar por lo que
 vale, por cómo va en 24 h o por lo que ganas. Junto al total,
 lo que ha cambiado en 24 h, en dinero y en %. Debajo del
