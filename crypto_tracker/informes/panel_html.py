@@ -918,7 +918,7 @@ def nivel(cambio: float | None) -> str:
     return f"{'sube' if cambio > 0 else 'baja'}-{fuerza}"
 
 
-def _casilla(d: Dia, hoy: date) -> str:
+def _casilla(d: Dia, hoy: date, moneda: str) -> str:
     if d.dia > hoy:
         return '<span class="cal__dia cal__dia--futuro"></span>'
     # Sin la cifra en euros: el 👁 no llega a los title y esto se ve con el ratón.
@@ -929,7 +929,16 @@ def _casilla(d: Dia, hoy: date) -> str:
     clase = f"cal__dia cal__dia--{nivel(d.cambio)}"
     if d.dia == hoy:
         clase += " cal__dia--hoy"
-    return f'<span class="{clase}" title="{texto}"></span>'
+    if d.valor is None:
+        return f'<span class="{clase}" title="{texto}"></span>'
+    # Al tocarla se ve abajo con la cifra, que el JS tapa si toca: en el móvil
+    # no hay title que valga.
+    cambio_ = _pct(d.cambio) if d.cambio is not None else "primer día"
+    return (
+        f'<span class="{clase}" title="{texto}" data-dia="{cuando}" '
+        f'data-valor="{escape(_importe(d.valor, moneda))}" data-cambio="{cambio_}" '
+        f'data-tono="{_tono(d.cambio)}"></span>'
+    )
 
 
 def _calendario(p: Panel, hoy: date) -> str:
@@ -941,7 +950,7 @@ def _calendario(p: Panel, hoy: date) -> str:
         for i, d in enumerate(p.calendario)
         if d.dia.day == 1 or i == 0
     )
-    casillas = "".join(_casilla(d, hoy) for d in p.calendario)
+    casillas = "".join(_casilla(d, hoy, p.moneda) for d in p.calendario)
     con_dato = [d for d in p.calendario if d.cambio is not None]
     resumen = (
         '<p class="cal__resumen">Aún no hay dos días seguidos con el precio de '
@@ -971,6 +980,7 @@ def _calendario(p: Panel, hoy: date) -> str:
     <div class="cal__rejilla">{casillas}</div>
   </div>
 </div>
+<p class="cal__dato" hidden></p>
 <div class="cal__pie">
   {resumen}
   <p class="cal__escala"><span>baja</span>
@@ -1947,6 +1957,19 @@ code {
   color: var(--suave);
 }
 .cal__pie p { margin: 0; }
+.cal__dia[data-dia] { cursor: pointer; }
+.cal__dia--elegido { outline: 2px solid var(--acento); outline-offset: 1px; }
+.cal__dato {
+  display: inline-block;
+  margin: 12px 0 0;
+  padding: 5px 12px;
+  border-radius: var(--radio-chico);
+  background: var(--neutro-fondo);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  animation: aparece 260ms var(--muelle);
+}
+.cal__dato[hidden] { display: none; }
 .cal__escala { --casilla: 11px; display: inline-flex; align-items: center; gap: 3px; }
 .cal__escala span:first-child { margin-right: 4px; }
 .cal__escala span:last-child { margin-left: 4px; }
@@ -2272,6 +2295,11 @@ JS = f"""
       el.textContent = si ? '•••' : el.dataset.v;
     }});
     document.title = si ? '••• · CryptoPriceTracker' : titulo;
+    var dia = document.querySelector('.cal__dia--elegido');
+    if (dia) {{
+      dia.classList.remove('cal__dia--elegido');
+      verDia(dia);
+    }}
     var ojo = document.querySelector('.ojo');
     if (ojo) {{
       ojo.setAttribute('aria-pressed', si);
@@ -2401,10 +2429,33 @@ JS = f"""
     else if (e.target.closest('.orden')) elegir(e.target.closest('.orden'), 'orden');
     else if (e.target.closest('.tramo')) elegir(e.target.closest('.tramo'), 'tramo');
     else if (e.target.closest('.abrir')) abrir(e.target.closest('.abrir'));
+    else if (e.target.closest('.cal__dia[data-dia]')) {{
+      verDia(e.target.closest('.cal__dia[data-dia]'));
+    }}
     else if (!e.target.closest('a') && e.target.closest('.fila--abre')) {{
       abrir(e.target.closest('.fila--abre').querySelector('.abrir'));
     }}
   }});
+  function verDia(casilla) {{
+    var dato = document.querySelector('.cal__dato');
+    var antes = document.querySelector('.cal__dia--elegido');
+    if (antes) antes.classList.remove('cal__dia--elegido');
+    // Tocar la misma otra vez la cierra.
+    if (antes === casilla) {{
+      dato.hidden = true;
+      return;
+    }}
+    casilla.classList.add('cal__dia--elegido');
+    var d = casilla.dataset;
+    dato.innerHTML = '';
+    var b = document.createElement('b');
+    b.textContent = d.dia;
+    var cambio = document.createElement('span');
+    cambio.className = 'num--' + d.tono;
+    cambio.textContent = d.cambio;
+    dato.append(b, ' · valía ', oculto() ? '•••' : d.valor, ' · ', cambio);
+    dato.hidden = false;
+  }}
   // Lo abierto se recuerda: si no, el refresco de cada minuto lo cerraría.
   var abiertos = {{}};
   function abrir(boton, abierto) {{

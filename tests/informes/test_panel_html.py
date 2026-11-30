@@ -886,6 +886,21 @@ def test_sin_cartera_no_hay_barra_fija():
     assert '<div class="fija"' not in html
 
 
+def test_las_casillas_del_calendario_llevan_su_dato_para_tocarlas():
+    hoy = AHORA.date()
+    dias = [
+        panel.Dia(hoy - timedelta(days=1), 5000.0, None),
+        panel.Dia(hoy, 5100.0, 2.0),
+    ]
+
+    html = pagina(_panel(calendario=dias), AHORA, parado=False)
+
+    assert 'data-valor="€5.100,00" data-cambio="+2,00 %" data-tono="sube"' in html
+    assert 'data-cambio="primer día"' in html
+    assert '<p class="cal__dato" hidden></p>' in html
+    assert "function verDia(" in html
+
+
 def test_siempre_lleva_lo_de_coingecko():
     # El plan gratis pide citarles junto a los datos.
     assert "Price data by CoinGecko" in pagina(_panel(), AHORA, parado=False)
