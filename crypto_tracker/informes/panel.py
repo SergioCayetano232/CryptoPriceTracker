@@ -207,6 +207,12 @@ class Panel:
     def cambio_24h(self) -> float | None:
         return cambio(self.total, self.total_antes)
 
+    @property
+    def dinero_24h(self) -> float | None:
+        if self.total is None or self.total_antes is None:
+            return None
+        return self.total - self.total_antes
+
 
 def cambio(ahora: float | None, antes: float | None) -> float | None:
     if ahora is None or not antes:

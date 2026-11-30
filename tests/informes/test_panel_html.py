@@ -41,6 +41,18 @@ def test_el_total_sale_en_la_pestana():
     assert "<title>€6.000,00 · +20,00 %</title>" in html
 
 
+def test_lo_de_24_h_tambien_en_dinero():
+    html = pagina(_panel(total_antes=6400.0), AHORA, parado=False)
+
+    assert 'data-k="cambio"><span class="dinero">-€400,00</span> · -6,25 %' in html
+
+
+def test_lo_de_24_h_en_dinero_lleva_el_mas():
+    html = pagina(_panel(total_antes=5000.0), AHORA, parado=False)
+
+    assert 'data-k="cambio">+<span class="dinero">€1.000,00</span> · +20,00 %' in html
+
+
 def test_la_pestana_sin_24h_lleva_solo_el_total():
     html = pagina(_panel(), AHORA, parado=False)
 

@@ -12,7 +12,8 @@ verla de 24 h, 30 o 90 días), tus últimas compras y ventas con lo que se ha
 movido el precio desde entonces, lo que vigilas y las alertas que tienes
 puestas, ordenadas por lo poco que les falta. Se actualiza sola cada minuto.
 Para usar otro puerto: `--panel 9000`. La cartera se puede ordenar por lo que
-vale, por cómo va en 24 h o por lo que ganas. Debajo del
+vale, por cómo va en 24 h o por lo que ganas. Junto al total,
+lo que ha cambiado en 24 h, en dinero y en %. Debajo del
 total, lo lejos que está del récord de la cartera, con una barra. Al pulsar una cripto de la cartera
 se abre su gráfica del tramo con tu precio medio, el máximo, el mínimo y lo que
 metiste. En lo que vigilas sale el RSI de 14 días de cada una, en naranja si

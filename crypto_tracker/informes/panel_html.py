@@ -227,9 +227,11 @@ def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
             )
         if p.cambio_24h is not None:
             t = _tono(p.cambio_24h)
+            # Al lado del +0,96 % quedaba raro sin signo; el menos ya lo pone _importe.
+            mas = "+" if (p.dinero_24h or 0) > 0 else ""
             partes.append(
                 f'<span class="pastilla pastilla--{t}" data-k="cambio">'
-                f"{_pct(p.cambio_24h)}</span>"
+                f"{mas}{_dinero(p.dinero_24h, p.moneda)} · {_pct(p.cambio_24h)}</span>"
                 '<span class="detalle__nota">en 24 h</span>'
             )
         detalle = f'<p class="detalle">{"".join(partes)}</p>' if partes else ""

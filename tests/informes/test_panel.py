@@ -76,6 +76,7 @@ def test_totales_del_panel():
     assert p.ganancia == 1000.0
     assert p.porcentaje == pytest.approx(100 / 6)
     assert p.cambio_24h == pytest.approx(100 / 6)
+    assert p.dinero_24h == 1000.0
 
 
 def test_panel_sin_cartera():
@@ -626,3 +627,11 @@ def test_record_si_ahora_vale_mas_que_nunca():
 
 def test_record_sin_serie():
     assert panel.record([], 1000.0, AHORA) is None
+
+
+def test_sin_precio_de_ayer_no_hay_dinero_24h():
+    filas, _ = panel.filas_cartera(
+        _cartera(), {"bitcoin": 60000.0, "solana": 100.0}, {}, {}
+    )
+
+    assert panel.Panel("eur", filas, [], [], [], AHORA).dinero_24h is None
