@@ -408,13 +408,24 @@ def _tramos(elegido: str) -> str:
     return f'<div class="tramos" role="group" aria-label="Tramo">{botones}</div>'
 
 
+# Una línea cualquiera que sube y baja, para la gráfica sin datos.
+SILUETA = "M0,120 C60,100 90,135 150,110 S240,60 300,85 S390,130 450,90 S540,40 600,60"
+
+
 def _grafica(p: Panel) -> str:
     titulo = TITULOS_TRAMO[p.tramo]
     tramos = _tramos(p.tramo)
     if len(p.serie) < 2:
+        # La silueta ocupa lo mismo que la gráfica: cuando llegan datos, no salta.
         cuerpo = (
-            '<p class="vacio">Aún no hay precios suficientes para dibujarla. '
-            "Vuelve cuando el bot lleve un rato guardando.</p>"
+            '<div class="esqueleto">'
+            f'<svg viewBox="0 0 {ANCHO} {ALTO}" preserveAspectRatio="none" '
+            f'aria-hidden="true"><path class="esqueleto__area" d="{SILUETA} '
+            f'L{ANCHO},{ALTO} L0,{ALTO} Z"/><path class="esqueleto__linea" '
+            f'd="{SILUETA}" vector-effect="non-scaling-stroke"/></svg>'
+            '<p class="vacio esqueleto__texto">Aún no hay precios suficientes '
+            "para dibujarla. Vuelve cuando el bot lleve un rato guardando.</p>"
+            "</div>"
         )
         return _tarjeta(titulo, cuerpo, 1, "grafica", tramos)
 
@@ -1798,6 +1809,30 @@ h2 {
 }
 
 .vacio, .nota { margin: 0; color: var(--suave); }
+
+.esqueleto { position: relative; padding: 26px 0; }
+.esqueleto svg { display: block; width: 100%; height: 200px; }
+.esqueleto__linea {
+  fill: none;
+  stroke: var(--suave);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 2 9;
+  opacity: 0.45;
+}
+.esqueleto__area { fill: var(--suave); opacity: 0.07; }
+/* Respira despacio, como algo que está cargando. Un brillo que cruzara se veía
+   como un rectángulo gris en oscuro. */
+.esqueleto svg { animation: respira 1.8s ease-in-out infinite alternate; }
+@keyframes respira { from { opacity: 0.45; } }
+.esqueleto__texto {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 24px;
+  text-align: center;
+}
 .nota { margin-top: 10px; font-size: 13px; }
 
 code {

@@ -702,6 +702,9 @@ def test_grafica_con_pocos_datos():
     html = pagina(_panel(), AHORA, parado=False)
 
     assert "Aún no hay precios suficientes" in html
+    # Con su silueta, del mismo alto que la gráfica de verdad.
+    assert 'class="esqueleto"' in html
+    assert 'class="esqueleto__linea"' in html
 
 
 def test_grafica_con_datos():
