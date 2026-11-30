@@ -911,6 +911,19 @@ def test_la_tecla_de_interrogacion_abre_los_atajos():
     assert html.index('<dialog class="atajos"') > html.index("</main>")
 
 
+def test_con_movimientos_se_puede_bajar_el_csv():
+    r = panel.Reciente("bitcoin", "compra", 0.1, 50000.0, AHORA, 2.0)
+
+    html = pagina(_panel(recientes=[r]), AHORA, parado=False)
+
+    assert '<a class="descargar" href="movimientos.csv" download' in html
+    assert "'movimientos.csv' + location.search" in html
+
+
+def test_sin_movimientos_no_hay_csv():
+    assert 'class="descargar"' not in pagina(_panel(), AHORA, parado=False)
+
+
 def test_siempre_lleva_lo_de_coingecko():
     # El plan gratis pide citarles junto a los datos.
     assert "Price data by CoinGecko" in pagina(_panel(), AHORA, parado=False)

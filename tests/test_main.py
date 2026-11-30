@@ -12936,7 +12936,7 @@ def test_panel_en_la_red_pide_la_clave(config, monkeypatch):
     try:
         # Con --red escucha en todas las tarjetas, no solo en este ordenador.
         assert servidor["host"] == "0.0.0.0"
-        for ruta in ("/", "/api.json", "/api.json?clave=otra"):
+        for ruta in ("/", "/api.json", "/api.json?clave=otra", "/movimientos.csv"):
             with pytest.raises(urllib.error.HTTPError) as e:
                 urllib.request.urlopen(base + ruta)
             assert e.value.code == 403
@@ -12945,6 +12945,8 @@ def test_panel_en_la_red_pide_la_clave(config, monkeypatch):
             assert "criptos" in json.loads(r.read())
         with urllib.request.urlopen(f"{base}/?clave={clave}") as r:
             assert "CryptoPriceTracker" in r.read().decode()
+        with urllib.request.urlopen(f"{base}/movimientos.csv?clave={clave}") as r:
+            assert r.headers["Content-Type"].startswith("text/csv")
         # Para instalarlo como app: no dicen nada de tu cartera, van sin clave.
         with urllib.request.urlopen(base + "/manifest.webmanifest") as r:
             assert r.headers["Content-Type"] == "application/manifest+json"
@@ -12974,6 +12976,10 @@ def test_panel_local_da_el_json_sin_clave(config, monkeypatch):
         assert servidor["host"] == "127.0.0.1"
         with urllib.request.urlopen(base + "/api.json") as r:
             assert json.loads(r.read())["criptos"] == []
+        with urllib.request.urlopen(base + "/movimientos.csv") as r:
+            assert r.headers["Content-Type"].startswith("text/csv")
+            assert "attachment" in r.headers["Content-Disposition"]
+            assert r.read().decode("utf-8-sig").startswith("fecha;tipo;cripto")
     finally:
         servidor["este"].shutdown()
         hilo.join()
@@ -12999,7 +13005,13 @@ def test_panel_desde_telegram_solo_para_ti(config, monkeypatch):
         with urllib.request.urlopen(base + "/app") as r:
             assert "telegram-web-app.js" in r.read().decode()
         # Por un túnel todo llega como local: sin clave, lo de siempre se cierra.
-        for ruta in ("/", "/api.json", "/app/panel", "/app/panel?sesion=1.mal"):
+        for ruta in (
+            "/",
+            "/api.json",
+            "/app/panel",
+            "/app/panel?sesion=1.mal",
+            "/app/movimientos.csv",
+        ):
             with pytest.raises(urllib.error.HTTPError) as e:
                 urllib.request.urlopen(base + ruta)
             assert e.value.code == 403
@@ -13012,6 +13024,8 @@ def test_panel_desde_telegram_solo_para_ti(config, monkeypatch):
             pase = json.loads(r.read())["sesion"]
         with urllib.request.urlopen(f"{base}/app/panel?sesion={pase}") as r:
             assert "CryptoPriceTracker" in r.read().decode()
+        with urllib.request.urlopen(f"{base}/app/movimientos.csv?sesion={pase}") as r:
+            assert r.headers["Content-Type"].startswith("text/csv")
         # Desde /app/panel los enlaces relativos piden /app/...
         with urllib.request.urlopen(base + "/app/icono-180.png") as r:
             assert r.headers["Content-Type"] == "image/png"

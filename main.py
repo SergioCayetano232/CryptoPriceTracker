@@ -60,7 +60,7 @@ from crypto_tracker.curiosidades import (
     whitepaper,
 )
 from crypto_tracker.indicadores import halving, maximo, miedo, rsi, velas
-from crypto_tracker.informes import grafica, icono_app, panel, panel_html
+from crypto_tracker.informes import exportar, grafica, icono_app, panel, panel_html
 from crypto_tracker.inversion import cartera, importar, limite, movimientos, record
 from crypto_tracker.nucleo import (
     ajustes,
@@ -2486,6 +2486,15 @@ def servir_panel(config: Config, puerto: int, red: bool = False) -> int:
             if ruta == "/ver":
                 self._enlace()
                 return
+            if ruta.removeprefix("/app") == "/movimientos.csv":
+                # Desde Telegram no hay clave: vale la sesión que dio /app/entrar.
+                desde_app = app and panel.sesion_valida(self.path, secreto, time.time())
+                con_clave = clave and panel.acceso(self.path, clave)
+                if cerrado and not (con_clave or desde_app):
+                    self.send_error(403, "Falta la clave del panel")
+                    return
+                self._movimientos()
+                return
             if ruta not in ("/", "/api.json"):
                 self.send_error(404)
                 return
@@ -2541,10 +2550,27 @@ def servir_panel(config: Config, puerto: int, red: bool = False) -> int:
                 return
             self._mandar(cuerpo, tipo)
 
-        def _mandar(self, cuerpo: bytes, tipo: str) -> None:
+        def _movimientos(self) -> None:
+            try:
+                lista = database.get_movimientos(config.database_path, None)
+            except database.DatabaseError as e:
+                logger.error("No se pudo sacar el CSV del panel: %s", e)
+                self.send_error(500, "No se pudo leer la base de datos")
+                return
+            self._mandar(
+                exportar.movimientos_a_csv(lista, config.vs_currency),
+                "text/csv; charset=utf-8",
+                exportar.nombre_movimientos(date.today()),
+            )
+
+        def _mandar(self, cuerpo: bytes, tipo: str, archivo: str = "") -> None:
             self.send_response(200)
             self.send_header("Content-Type", tipo)
             self.send_header("Cache-Control", "no-store")
+            if archivo:
+                self.send_header(
+                    "Content-Disposition", f'attachment; filename="{archivo}"'
+                )
             self.end_headers()
             self.wfile.write(cuerpo)
 

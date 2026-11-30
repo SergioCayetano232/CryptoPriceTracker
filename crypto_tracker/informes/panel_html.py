@@ -810,7 +810,12 @@ def _recientes(p: Panel) -> str:
     filas = "".join(_reciente(r, p.moneda) for r in p.recientes)
     lista = f'<ul class="lista">{filas}</ul>' if filas else ""
     if p.recientes:
-        return _tarjeta("Tus últimos movimientos", _limite(p) + lista, 5)
+        # El href lo completa el JS al pulsar: tiene que llevar la clave o la sesión.
+        csv = (
+            '<a class="descargar" href="movimientos.csv" download '
+            'title="Todas tus compras y ventas, para Excel">⬇ CSV</a>'
+        )
+        return _tarjeta("Tus últimos movimientos", _limite(p) + lista, 5, junto=csv)
     # Solo con el límite es muy corta: que no se estire a lo alto de las fechas.
     return _tarjeta("Tus compras", _limite(p), 5, "corta")
 
@@ -1905,6 +1910,18 @@ code {
 }
 
 .pie a { color: inherit; text-underline-offset: 3px; }
+.descargar {
+  padding: 4px 11px;
+  border-radius: var(--radio-chico);
+  background: var(--neutro-fondo);
+  color: var(--suave);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 160ms, background 160ms;
+}
+.descargar:hover { color: var(--acento); background: var(--acento-fondo); }
+.descargar:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 .ver-atajos {
   padding: 0;
   border: 0;
@@ -2498,6 +2515,9 @@ JS = f"""
     else if (e.target.closest('.orden')) elegir(e.target.closest('.orden'), 'orden');
     else if (e.target.closest('.tramo')) elegir(e.target.closest('.tramo'), 'tramo');
     else if (e.target.closest('.abrir')) abrir(e.target.closest('.abrir'));
+    else if (e.target.closest('.descargar')) {{
+      e.target.closest('.descargar').href = 'movimientos.csv' + location.search;
+    }}
     else if (e.target.closest('.ver-atajos')) atajos();
     else if (e.target.closest('.cal__dia[data-dia]')) {{
       verDia(e.target.closest('.cal__dia[data-dia]'));
