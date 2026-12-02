@@ -13,7 +13,8 @@ movido el precio desde entonces y su nota, si le pusiste (con ⬇ CSV te las baj
 comisiones), lo que vigilas y las alertas que tienes
 puestas, ordenadas por lo poco que les falta. Se actualiza sola cada minuto. En el móvil, al bajar,
 el total se queda en una barra arriba. En el calendario día a día, al tocar
-un día ves lo que valía la cartera y cuánto se movió.
+un día ves lo que valía la cartera y cuánto se movió, y debajo
+la racha de días seguidos en verde o en rojo.
 Para usar otro puerto: `--panel 9000`. En la minigráfica de cada cripto, una raya
 punteada marca tu precio medio. La cartera se puede ordenar por lo que
 vale, por cómo va en 24 h o por lo que ganas. Junto al total,

@@ -753,3 +753,42 @@ def test_recientes_con_su_nota():
 
     assert sale[0].nota == "aprovechando la bajada"
     assert sale[1].nota is None
+
+
+def _dias(*cambios):
+    from datetime import date
+
+    inicio = date(2026, 11, 2)
+    # "-" es un día sin valor: los que aún no han llegado de esta semana.
+    return [
+        panel.Dia(
+            inicio + timedelta(days=i), *((None, None) if c == "-" else (100.0, c))
+        )
+        for i, c in enumerate(cambios)
+    ]
+
+
+def test_racha_de_ahora_y_la_mas_larga_en_verde():
+    # 1 verde, 3 verdes, 1 rojo, 2 verdes, y lo que falta de la semana
+    dias = _dias(1.0, -1.0, 2.0, 1.0, 0.5, -0.3, 1.0, 2.0, "-", "-")
+
+    ahora, larga = panel.rachas(dias, 0.05)
+
+    assert (ahora.dias, ahora.sube) == (2, True)
+    assert larga.dias == 3
+    assert larga.desde.isoformat() == "2026-11-04"
+    assert larga.hasta.isoformat() == "2026-11-06"
+
+
+def test_racha_un_dia_plano_la_corta():
+    ahora, larga = panel.rachas(_dias(1.0, 1.0, 0.01, -1.0, -2.0), 0.05)
+
+    assert (ahora.dias, ahora.sube) == (2, False)
+    assert larga.dias == 2
+
+
+def test_racha_sin_datos_o_sin_verdes():
+    assert panel.rachas([], 0.05) == (None, None)
+    ahora, larga = panel.rachas(_dias(None, -1.0), 0.05)
+    assert (ahora.dias, ahora.sube) == (1, False)
+    assert larga is None

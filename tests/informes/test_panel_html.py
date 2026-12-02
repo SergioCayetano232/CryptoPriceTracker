@@ -1060,3 +1060,35 @@ def test_la_nota_del_movimiento_debajo():
 
     assert "<small>📝 &lt;para el piso&gt;</small>" in html
     assert html.count("📝") == 1
+
+
+def _calendario(*cambios):
+    from datetime import date
+
+    inicio = date(2026, 11, 2)
+    return [
+        panel.Dia(inicio + timedelta(days=i), 100.0, c) for i, c in enumerate(cambios)
+    ]
+
+
+def test_la_racha_de_ahora_y_la_mejor_en_el_calendario():
+    dias = _calendario(None, 1.0, 1.0, 1.0, -1.0, 2.0, 1.0)
+    html = pagina(_panel(calendario=dias), AHORA, parado=False)
+
+    assert "🔥 Lleva <b" in html
+    assert "2 días seguidos en verde</b>" in html
+    assert "🏆 la mejor racha, 3 en verde, del 03/11 al 05/11" in html
+
+
+def test_en_rojo_y_sin_mejor_racha_que_contar():
+    html = pagina(_panel(calendario=_calendario(None, 1.0, -1.0, -2.0)), AHORA, False)
+
+    assert "🧊 Lleva" in html
+    assert "2 días seguidos en rojo" in html
+    assert "la mejor racha" not in html
+
+
+def test_sin_racha_no_sale_la_linea():
+    html = pagina(_panel(calendario=_calendario(None, 1.0, -1.0)), AHORA, False)
+
+    assert '<p class="cal__racha">' not in html

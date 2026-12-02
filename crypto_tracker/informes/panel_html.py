@@ -31,6 +31,7 @@ from .panel import (
     hace,
     muestrear,
     posicion_medio,
+    rachas,
     trazo,
     zona_rsi,
 )
@@ -1013,6 +1014,27 @@ def _casilla(d: Dia, hoy: date, moneda: str) -> str:
     )
 
 
+def _racha(dias: list[Dia]) -> str:
+    ahora, larga = rachas(dias, IGUAL)
+    partes = []
+    # Un día solo no es una racha.
+    if ahora is not None and ahora.dias >= 2:
+        color = "verde" if ahora.sube else "rojo"
+        partes.append(
+            f'{"🔥" if ahora.sube else "🧊"} Lleva <b class="num--'
+            f'{"sube" if ahora.sube else "baja"}">{ahora.dias} días seguidos en '
+            f"{color}</b>"
+        )
+    if larga is not None and larga.dias >= 2 and larga != ahora:
+        partes.append(
+            f"🏆 la mejor racha, {larga.dias} en verde, del {larga.desde:%d/%m} "
+            f"al {larga.hasta:%d/%m}"
+        )
+    if not partes:
+        return ""
+    return f'<p class="cal__racha">{" · ".join(partes)}</p>'
+
+
 def _calendario(p: Panel, hoy: date) -> str:
     if not p.calendario:
         return ""
@@ -1039,6 +1061,7 @@ def _calendario(p: Panel, hoy: date) -> str:
             f" · mejor el {mejor.dia:%d/%m}, {_pct(mejor.cambio)}"
             f" · peor el {peor.dia:%d/%m}, {_pct(peor.cambio)}</p>"
         )
+    resumen = f"<div>{resumen}{_racha(p.calendario)}</div>"
     primero = next(d.dia for d in p.calendario if d.valor is not None)
     titulo = "Tu año, día a día" if (hoy - primero).days > 300 else "Día a día"
     cuerpo = f"""
@@ -2132,6 +2155,8 @@ kbd {
   color: var(--suave);
 }
 .cal__pie p { margin: 0; }
+.cal__pie .cal__racha { margin-top: 4px; color: var(--texto); }
+.cal__racha b { font-weight: 650; }
 .cal__dia[data-dia] { cursor: pointer; }
 .cal__dia--elegido { outline: 2px solid var(--acento); outline-offset: 1px; }
 .cal__dato {

@@ -685,6 +685,38 @@ def dias_cartera(
     return dias
 
 
+@dataclass(frozen=True)
+class Racha:
+    """Días seguidos en verde o en rojo."""
+
+    dias: int
+    sube: bool
+    desde: date
+    hasta: date
+
+
+def rachas(dias: list[Dia], igual: float) -> tuple[Racha | None, Racha | None]:
+    """La de ahora y la más larga en verde. Un día plano o sin dato corta la racha."""
+    tramos: list[Racha | None] = []
+    for d in dias:
+        if d.cambio is None or abs(d.cambio) < igual:
+            # Los días que faltan de esta semana no cuentan: aún no han llegado.
+            if d.valor is not None or d.cambio is not None:
+                tramos.append(None)
+            continue
+        sube = d.cambio > 0
+        ultima = tramos[-1] if tramos else None
+        if ultima is not None and ultima.sube == sube:
+            tramos[-1] = Racha(ultima.dias + 1, sube, ultima.desde, d.dia)
+        else:
+            tramos.append(Racha(1, sube, d.dia, d.dia))
+    ahora = tramos[-1] if tramos else None
+    verdes = [t for t in tramos if t is not None and t.sube]
+    # Con empate, la más reciente: es la que recuerdas.
+    larga = max(reversed(verdes), key=lambda t: t.dias, default=None)
+    return ahora, larga
+
+
 def posicion_medio(linea: list[float], medio: float | None) -> tuple[float, str] | None:
     """Dónde cae tu precio medio en la mini: (altura de 0 arriba a 1 abajo, zona).
 
