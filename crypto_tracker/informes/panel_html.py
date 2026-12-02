@@ -255,7 +255,16 @@ def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
                 f"{mas}{_dinero(p.dinero_24h, p.moneda)} · {_pct(p.cambio_24h)}</span>"
                 '<span class="detalle__nota">en 24 h</span>'
             )
-        detalle = f'<p class="detalle">{"".join(partes)}</p>' if partes else ""
+        if p.realizada is not None:
+            mas = "+" if p.realizada > 0 else ""
+            partes.append(
+                f'<span class="pastilla pastilla--{_tono(p.realizada)}" '
+                f'data-k="realizada">{mas}{_dinero(p.realizada, p.moneda)}</span>'
+                '<span class="detalle__nota">con lo vendido</span>'
+            )
+        # Cada pastilla con su texto: si no, en el móvil el texto baja solo.
+        pares = "".join(f'<span class="detalle__par">{x}</span>' for x in partes)
+        detalle = f'<p class="detalle">{pares}</p>' if partes else ""
 
     return f"""
 <header class="cabecera seccion" style="--i:0" data-avisos="{avisos}">
@@ -1514,6 +1523,7 @@ h2 {
 }
 
 .detalle__nota { color: var(--suave); font-size: 13px; margin-right: 8px; }
+.detalle__par { display: inline-flex; align-items: center; gap: 10px; }
 
 .record { margin: 14px 0 0; max-width: 340px; }
 .record__texto {

@@ -2372,6 +2372,7 @@ def datos_panel(
         None
         if tope is None
         else limite.Limite(tope, limite.gastado(todos, date.today())),
+        realizada=panel.realizada(todos),
     )
 
 

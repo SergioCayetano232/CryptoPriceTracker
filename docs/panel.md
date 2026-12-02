@@ -16,7 +16,8 @@ un día ves lo que valía la cartera y cuánto se movió.
 Para usar otro puerto: `--panel 9000`. En la minigráfica de cada cripto, una raya
 punteada marca tu precio medio. La cartera se puede ordenar por lo que
 vale, por cómo va en 24 h o por lo que ganas. Junto al total,
-lo que ha cambiado en 24 h, en dinero y en %. Debajo del
+lo que ha cambiado en 24 h, en dinero y en %, y lo que has ganado con lo
+que ya vendiste. Debajo del
 total, lo lejos que está del récord de la cartera, con una barra. Al pulsar una cripto de la cartera
 se abre su gráfica del tramo con tu precio medio, el máximo, el mínimo y lo que
 metiste. En lo que vigilas sale el RSI de 14 días de cada una, en naranja si

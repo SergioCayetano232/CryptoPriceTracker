@@ -975,3 +975,17 @@ def test_en_el_movil_la_ganancia_va_a_la_derecha_aunque_no_haya_mini():
     assert 'class="num num--sube ganancia"><span class="dinero">€1.000,00' in html
     assert ".lista--cartera .fila > .ganancia { grid-column: 2; }" in html
     assert "nth-of-type" not in html
+
+
+def test_lo_ganado_con_lo_vendido_junto_al_total():
+    html = pagina(_panel(realizada=400.0), AHORA, parado=False)
+
+    assert 'data-k="realizada">+<span class="dinero">' in html
+    assert "con lo vendido" in html
+    assert "pastilla--sube" in html
+
+
+def test_sin_ventas_no_sale_lo_vendido():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert "con lo vendido" not in html

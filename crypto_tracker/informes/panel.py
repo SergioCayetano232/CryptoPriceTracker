@@ -15,6 +15,7 @@ from ..avisos.puntuales import CARTERA, Puntual
 from ..indicadores import halving
 from ..indicadores import rsi as rsi_
 from ..indicadores.miedo import Indice
+from ..inversion import ganancias as ganancias_
 from ..inversion import limite as limite_
 from ..inversion import record as record_
 from ..inversion import reparto as reparto_
@@ -180,6 +181,8 @@ class Panel:
     record: record_.Record | None = None
     # El de /limite con lo comprado este mes; None si no tienes.
     limite: limite_.Limite | None = None
+    # Lo ganado con lo que ya vendiste; None si no has vendido nada que se pueda contar.
+    realizada: float | None = None
 
     @property
     def total(self) -> float | None:
@@ -252,6 +255,13 @@ def extremos_24h(vigiladas: list[Vigilada]) -> tuple[str | None, str | None]:
         alta.coin_id if alta.cambio_24h > 0 else None,
         baja.coin_id if baja.cambio_24h < 0 else None,
     )
+
+
+def realizada(movimientos: list[Movimiento]) -> float | None:
+    ventas = [m for m in movimientos if m.tipo == "venta"]
+    g = ganancias_.calcular(ventas)
+    # Sin ninguna venta con lo que costó, un 0 € engañaría: no es que no ganaras.
+    return g.total if g.por_cripto else None
 
 
 def muestrear(valores: list, n: int) -> list:

@@ -673,3 +673,27 @@ def test_posicion_del_medio_sin_coste_o_sin_linea():
     assert panel.posicion_medio([100.0, 120.0], None) is None
     assert panel.posicion_medio([100.0], 100.0) is None
     assert panel.posicion_medio([100.0, 100.0], 100.0) == (0.5, "dentro")
+
+
+def _venta(cantidad, cobrado, antes, coin_id="bitcoin"):
+    return Movimiento(1, coin_id, "venta", cantidad, cobrado, antes, AHORA)
+
+
+def test_realizada_suma_lo_ganado_en_cada_venta():
+    lista = [
+        _venta(0.05, 3000, Posicion("bitcoin", 0.1, 5000.0)),
+        _venta(5, 400, Posicion("solana", 10, 1000.0), "solana"),
+        _hecho("compra", 0.01, 500, 2),
+    ]
+
+    # 3000 - 2500 de bitcoin y 400 - 500 de solana
+    assert panel.realizada(lista) == pytest.approx(400.0)
+
+
+def test_realizada_sin_ventas_que_contar_es_none():
+    assert panel.realizada([]) is None
+    assert panel.realizada([_hecho("compra", 0.01, 500, 2)]) is None
+    # De antes de apuntar a cuánto vendías: no se sabe lo que dio.
+    assert (
+        panel.realizada([_venta(0.05, None, Posicion("bitcoin", 0.1, 5000.0))]) is None
+    )
