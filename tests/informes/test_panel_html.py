@@ -1092,3 +1092,17 @@ def test_sin_racha_no_sale_la_linea():
     html = pagina(_panel(calendario=_calendario(None, 1.0, -1.0)), AHORA, False)
 
     assert '<p class="cal__racha">' not in html
+
+
+def test_la_dominancia_de_bitcoin_en_la_cabecera():
+    html = pagina(_panel(dominio=panel.Dominio(57.34, 0.4)), AHORA, parado=False)
+
+    assert "Bitcoin: 57,3 % del mercado" in html
+    assert '<span class="num--sube">+0,4</span> en 24 h' in html
+
+
+def test_la_dominancia_sin_la_de_ayer_y_sin_fotos():
+    html = pagina(_panel(dominio=panel.Dominio(57.3, None)), AHORA, parado=False)
+    assert "del mercado</span></p>" in html
+
+    assert "del mercado" not in pagina(_panel(), AHORA, parado=False)

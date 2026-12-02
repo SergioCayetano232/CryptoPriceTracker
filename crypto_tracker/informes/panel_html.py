@@ -295,6 +295,7 @@ def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
   {detalle}
   {_record(p)}
   {_animo(p)}
+  {_dominio(p)}
     </div>
     {_anillo(p)}
   </div>
@@ -355,6 +356,23 @@ def _animo(p: Panel) -> str:
         '<p class="animo" title="Índice de miedo y codicia de alternative.me">'
         f'<span class="animo__punto"></span>Mercado: {emoji} {escape(nombre)} · '
         f"{p.miedo.valor}/100</p>"
+    )
+
+
+def _dominio(p: Panel) -> str:
+    d = p.dominio
+    if d is None:
+        return ""
+    # En puntos y no en %: de 57 a 58 es un punto, no un 1,75 %.
+    cambio_ = ""
+    if d.cambio is not None:
+        puntos = f"{d.cambio:+.1f}".replace(".", ",")
+        cambio_ = f' · <span class="num--{_tono(d.cambio)}">{puntos}</span> en 24 h'
+    return (
+        '<p class="animo" title="La parte de todo el mercado cripto que es bitcoin">'
+        '<span class="animo__punto animo__punto--btc"></span>'
+        f"<span>Bitcoin: {_pct(d.bitcoin, signo=False)} del mercado"
+        f"{cambio_}</span></p>"
     )
 
 
@@ -1330,6 +1348,8 @@ body.con-animo { --mancha-1: hsl(var(--animo) 85% 80%); }
   border-radius: 50%;
   background: hsl(var(--animo) 75% 48%);
 }
+.animo__punto--btc { background: var(--aviso); }
+.animo + .animo { margin-top: 6px; }
 
 /* El grano: sin él, el degradado parece de plantilla. */
 body::after {

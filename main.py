@@ -2375,7 +2375,20 @@ def datos_panel(
         realizada=panel.realizada(todos),
         comisiones=panel.comisiones(todos, date.today().year),
         hodl=panel.hodl(posiciones, todos, date.today()),
+        dominio=dominio_panel(config),
     )
+
+
+def dominio_panel(config: Config) -> panel.Dominio | None:
+    # La foto es del mercado: la de un invitado está en el archivo del dueño.
+    try:
+        fotos = database.get_dominancia(
+            config.archivo_dueño or config.database_path, 72
+        )
+    except database.DatabaseError as e:
+        logger.debug("Sin la dominancia en el panel: %s", e)
+        return None
+    return panel.dominio(fotos, datetime.now(timezone.utc))
 
 
 # El índice cambia una vez al día: con preguntar cada hora sobra.

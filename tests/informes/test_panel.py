@@ -792,3 +792,29 @@ def test_racha_sin_datos_o_sin_verdes():
     ahora, larga = panel.rachas(_dias(None, -1.0), 0.05)
     assert (ahora.dias, ahora.sube) == (1, False)
     assert larga is None
+
+
+def _foto(horas, bitcoin):
+    from crypto_tracker.indicadores.dominancia import Foto
+
+    return Foto(AHORA - timedelta(hours=horas), bitcoin, None, None)
+
+
+def test_dominio_con_lo_que_ha_cambiado_desde_ayer():
+    d = panel.dominio([_foto(30, 56.9), _foto(5, 57.3)], AHORA)
+
+    assert d.bitcoin == 57.3
+    assert d.cambio == pytest.approx(0.4)
+
+
+def test_dominio_sin_la_de_ayer_no_hay_cambio():
+    d = panel.dominio([_foto(5, 57.3)], AHORA)
+
+    assert d.bitcoin == 57.3
+    assert d.cambio is None
+
+
+def test_dominio_vieja_o_sin_fotos_no_sale():
+    assert panel.dominio([], AHORA) is None
+    # Una de hace dos días ya no es la de hoy.
+    assert panel.dominio([_foto(48, 57.3)], AHORA) is None

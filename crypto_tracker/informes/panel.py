@@ -12,6 +12,7 @@ from urllib.parse import parse_qs, parse_qsl, urlsplit
 from ..avisos import proximo
 from ..avisos.avisados import Aviso
 from ..avisos.puntuales import CARTERA, Puntual
+from ..indicadores import dominancia as dominancia_
 from ..indicadores import halving
 from ..indicadores import rsi as rsi_
 from ..indicadores.miedo import Indice
@@ -161,6 +162,14 @@ class Fecha:
 
 
 @dataclass(frozen=True)
+class Dominio:
+    """Qué parte del mercado es bitcoin."""
+
+    bitcoin: float  # en %
+    cambio: float | None  # en puntos, desde la foto del día antes
+
+
+@dataclass(frozen=True)
 class Panel:
     moneda: str
     filas: list[Fila]
@@ -191,6 +200,7 @@ class Panel:
     comisiones: comisiones_.Comisiones | None = None
     # Desde cuándo no vendes cada una, para su detalle.
     hodl: dict[str, hodl_.Hodl] = field(default_factory=dict)
+    dominio: Dominio | None = None
 
     @property
     def total(self) -> float | None:
@@ -277,6 +287,20 @@ def comisiones(
 ) -> comisiones_.Comisiones | None:
     c = comisiones_.calcular(movimientos, año)
     return c if c.con else None
+
+
+# Se apunta una foto al día: con más de un día y medio, el bot no la está guardando.
+VIDA_DOMINIO = timedelta(hours=36)
+
+
+def dominio(fotos: list[dominancia_.Foto], ahora: datetime) -> Dominio | None:
+    if not fotos or ahora - fotos[-1].cuando > VIDA_DOMINIO:
+        return None
+    ultima = fotos[-1]
+    antes = dominancia_.hace(fotos[:-1], ultima.cuando, 1)
+    return Dominio(
+        ultima.bitcoin, None if antes is None else ultima.bitcoin - antes.bitcoin
+    )
 
 
 def hodl(
