@@ -276,7 +276,7 @@ def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
     <span class="cabecera__lado">
       <button class="estado estado--{estado}" type="button"
               title="Actualizar ahora (R)">
-        <span class="estado__punto"></span>{aviso}
+        <span class="estado__anillo"><span class="estado__punto"></span></span>{aviso}
       </button>
       <span class="botones">
         <button class="lupa" type="button" title="Buscar una cripto (/)">🔍</button>
@@ -1560,6 +1560,41 @@ h2 {
 }
 
 .estado--parado .estado__punto { background: var(--aviso); animation: none; }
+
+/* Lo que falta para el siguiente refresco: se vacía en un minuto y se vuelve a
+   llenar al refrescar. El JS mueve --queda de 1 a 0. */
+@property --queda {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+.estado__anillo {
+  --queda: 1;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  transition: --queda 1s linear;
+}
+.estado__anillo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--sube) calc(var(--queda) * 360deg), var(--linea-fila) 0
+  );
+  -webkit-mask: radial-gradient(circle, transparent 5.5px, #000 6px);
+  mask: radial-gradient(circle, transparent 5.5px, #000 6px);
+  opacity: 0.55;
+}
+.estado--parado .estado__anillo::before {
+  background: conic-gradient(
+    var(--aviso) calc(var(--queda) * 360deg), var(--linea-fila) 0
+  );
+}
 .estado__texto time { cursor: help; }
 .estado__hora { display: none; }
 @media (hover: none) {
@@ -3044,6 +3079,16 @@ JS = f"""
     return mapa;
   }}
   var ultimo = Date.now();
+  function cuenta() {{
+    var anillo = document.querySelector('.estado__anillo');
+    if (!anillo) return;
+    var queda = Math.max(0, 1 - (Date.now() - ultimo) / cada);
+    anillo.style.setProperty('--queda', queda.toFixed(3));
+    anillo.parentNode.title = queda > 0
+      ? 'Actualizar ahora (R) · sola en ' + Math.ceil(queda * cada / 1000) + ' s'
+      : 'Actualizar ahora (R)';
+  }}
+  setInterval(cuenta, 1000);
   function refrescar() {{
     var estado = document.querySelector('.estado');
     // Un segundo toque mientras carga no lanza otra petición.

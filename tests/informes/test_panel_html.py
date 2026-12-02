@@ -1134,3 +1134,13 @@ def test_cada_fila_lleva_su_precio_para_el_destello():
     assert 'data-pk="v-ethereum" data-cotiza="3000.5"' in html
     # Sin precio no hay con qué comparar.
     assert 'data-pk="v-solana">' in html
+
+
+def test_el_punto_del_estado_va_dentro_del_anillo_de_la_cuenta_atras():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert (
+        '<span class="estado__anillo"><span class="estado__punto"></span></span>'
+        in html
+    )
+    assert "@property --queda" in html
