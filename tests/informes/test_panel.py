@@ -742,3 +742,14 @@ def test_hodl_de_cada_una_por_su_id():
 
 def test_hodl_sin_movimientos_no_sabe_desde_cuando():
     assert panel.hodl([Posicion("bitcoin", 0.1, 5000.0)], [], AHORA.date()) == {}
+
+
+def test_recientes_con_su_nota():
+    con = Movimiento(
+        1, "bitcoin", "compra", 0.01, 500, None, AHORA, nota="aprovechando la bajada"
+    )
+
+    sale = panel.recientes([con, _hecho("venta", 0.01, 700, 2)], {})
+
+    assert sale[0].nota == "aprovechando la bajada"
+    assert sale[1].nota is None

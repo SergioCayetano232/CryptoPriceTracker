@@ -9,7 +9,7 @@ python main.py --panel
 Abre <http://127.0.0.1:8000> y verás la cartera con su reparto en un anillo (los
 colores de `/reparto`), una gráfica de los últimos 7 días (con botones para
 verla de 24 h, 30 o 90 días), tus últimas compras y ventas con lo que se ha
-movido el precio desde entonces (con ⬇ CSV te las bajas todas, y debajo lo que llevas este año en
+movido el precio desde entonces y su nota, si le pusiste (con ⬇ CSV te las bajas todas, y debajo lo que llevas este año en
 comisiones), lo que vigilas y las alertas que tienes
 puestas, ordenadas por lo poco que les falta. Se actualiza sola cada minuto. En el móvil, al bajar,
 el total se queda en una barra arriba. En el calendario día a día, al tocar

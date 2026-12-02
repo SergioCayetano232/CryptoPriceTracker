@@ -1049,3 +1049,14 @@ def test_sin_vender_desde_una_venta_y_con_minimo():
 
     assert "más de 1 día<" in html
     assert "desde la venta del" in html
+
+
+def test_la_nota_del_movimiento_debajo():
+    con = panel.Reciente(
+        "bitcoin", "compra", 0.01, 60000.0, AHORA, 1.0, "<para el piso>"
+    )
+    sin = panel.Reciente("bitcoin", "venta", 0.01, 60000.0, AHORA, 1.0)
+    html = pagina(_panel(recientes=[con, sin]), AHORA, parado=False)
+
+    assert "<small>📝 &lt;para el piso&gt;</small>" in html
+    assert html.count("📝") == 1

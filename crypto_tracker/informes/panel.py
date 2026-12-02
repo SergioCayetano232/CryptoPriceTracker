@@ -150,6 +150,7 @@ class Reciente:
     precio: float  # a cuánto salió cada una
     cuando: datetime
     cambio: float | None  # lo que se ha movido el precio desde entonces, en %
+    nota: str | None = None  # el porqué; las de antes no la tienen
 
 
 @dataclass(frozen=True)
@@ -381,6 +382,7 @@ def recientes(
             m.coste / m.cantidad,
             m.cuando,
             cambio(precios.get(m.coin_id), m.coste / m.cantidad),
+            m.nota,
         )
         for m in salen[:n]
     ]

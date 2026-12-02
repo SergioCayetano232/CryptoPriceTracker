@@ -819,13 +819,14 @@ def _reciente(r: Reciente, moneda: str) -> str:
         if r.cambio is not None
         else '<span class="num num--neutro">—<small>sin precio</small></span>'
     )
+    nota = f"<small>📝 {escape(r.nota)}</small>" if r.nota else ""
     return f"""
 <li class="fila fila--alerta">
   <div class="fila__nombre">
     <strong><span class="tipo tipo--{r.tipo}">{"▲" if compra else "▼"}</span>
       {"Compra" if compra else "Venta"} de {_nombre(r.coin_id)}</strong>
     <small><span class="dinero">{_cantidad(r.cantidad)}</span> a
-      {_importe(r.precio, moneda)} · {r.cuando.astimezone():%d/%m}</small>
+      {_importe(r.precio, moneda)} · {r.cuando.astimezone():%d/%m}</small>{nota}
   </div>
   {cambio_}
 </li>"""
