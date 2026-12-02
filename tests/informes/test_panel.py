@@ -818,3 +818,18 @@ def test_dominio_vieja_o_sin_fotos_no_sale():
     assert panel.dominio([], AHORA) is None
     # Una de hace dos días ya no es la de hoy.
     assert panel.dominio([_foto(48, 57.3)], AHORA) is None
+
+
+def test_desde_la_primera_compra():
+    vieja = Movimiento(
+        1, "bitcoin", "compra", 0.01, 500, None, AHORA - timedelta(days=79)
+    )
+    venta = _hecho("venta", 0.01, 700, 24 * 100)
+
+    assert panel.desde([venta, vieja, _hecho("compra", 0.01, 500, 2)]) == (
+        (AHORA - timedelta(days=79)).astimezone().date()
+    )
+
+
+def test_desde_sin_compras():
+    assert panel.desde([]) is None

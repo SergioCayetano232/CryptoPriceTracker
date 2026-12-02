@@ -2376,6 +2376,7 @@ def datos_panel(
         comisiones=panel.comisiones(todos, date.today().year),
         hodl=panel.hodl(posiciones, todos, date.today()),
         dominio=dominio_panel(config),
+        desde=panel.desde(todos),
     )
 
 

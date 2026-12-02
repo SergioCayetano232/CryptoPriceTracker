@@ -20,6 +20,7 @@ from ..inversion import comisiones as comisiones_
 from ..inversion import ganancias as ganancias_
 from ..inversion import hodl as hodl_
 from ..inversion import limite as limite_
+from ..inversion import primera as primera_
 from ..inversion import record as record_
 from ..inversion import reparto as reparto_
 from ..inversion.movimientos import Movimiento
@@ -201,6 +202,8 @@ class Panel:
     # Desde cuándo no vendes cada una, para su detalle.
     hodl: dict[str, hodl_.Hodl] = field(default_factory=dict)
     dominio: Dominio | None = None
+    # El día de tu primera compra; None si no has apuntado ninguna.
+    desde: date | None = None
 
     @property
     def total(self) -> float | None:
@@ -301,6 +304,11 @@ def dominio(fotos: list[dominancia_.Foto], ahora: datetime) -> Dominio | None:
     return Dominio(
         ultima.bitcoin, None if antes is None else ultima.bitcoin - antes.bitcoin
     )
+
+
+def desde(movimientos: list[Movimiento]) -> date | None:
+    compra = primera_.buscar(movimientos)
+    return None if compra is None else compra.cuando.astimezone().date()
 
 
 def hodl(

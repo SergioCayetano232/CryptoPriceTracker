@@ -1212,6 +1212,19 @@ BUSCADOR = """
 </div>"""
 
 
+def _desde(p: Panel, hoy: date) -> str:
+    if p.desde is None:
+        return ""
+    dias = (hoy - p.desde).days
+    if dias < 1:
+        return '<p class="pie__desde">🌱 Invirtiendo desde hoy</p>'
+    cuantos = f"{dias:,}".replace(",", ".") + (" día" if dias == 1 else " días")
+    return (
+        f'<p class="pie__desde">🌱 Invirtiendo desde el {p.desde:%d/%m/%Y}: '
+        f"<b>{cuantos}</b></p>"
+    )
+
+
 def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
     contenido = "".join(
         [
@@ -1248,6 +1261,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
 <body{_fondo(p)}>
 <main class="panel">{contenido}</main>
 <footer class="pie">
+  {_desde(p, ahora.astimezone().date())}
   CryptoPriceTracker {escape(version.numero() or "")} · se actualiza sola cada minuto ·
   <a href="https://www.coingecko.com">Price data by CoinGecko</a>
   <span class="pie__atajos"> · <button class="ver-atajos" type="button">atajos
@@ -2042,6 +2056,8 @@ code {
 }
 
 .pie a { color: inherit; text-underline-offset: 3px; }
+.pie__desde { margin: 0 0 6px; font-variant-numeric: tabular-nums; }
+.pie__desde b { color: var(--texto); }
 .descargar {
   padding: 4px 11px;
   border-radius: var(--radio-chico);

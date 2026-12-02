@@ -1106,3 +1106,18 @@ def test_la_dominancia_sin_la_de_ayer_y_sin_fotos():
     assert "del mercado</span></p>" in html
 
     assert "del mercado" not in pagina(_panel(), AHORA, parado=False)
+
+
+def test_los_dias_invirtiendo_en_el_pie():
+    from datetime import date
+
+    html = pagina(_panel(desde=date(2023, 11, 20)), AHORA, parado=False)
+
+    assert "🌱 Invirtiendo desde el 20/11/2023: <b>1.096 días</b>" in html
+
+
+def test_invirtiendo_desde_hoy_y_sin_compras():
+    html = pagina(_panel(desde=AHORA.astimezone().date()), AHORA, parado=False)
+    assert "🌱 Invirtiendo desde hoy" in html
+
+    assert "Invirtiendo" not in pagina(_panel(), AHORA, parado=False)
