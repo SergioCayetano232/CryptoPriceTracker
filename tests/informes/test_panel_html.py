@@ -989,3 +989,21 @@ def test_sin_ventas_no_sale_lo_vendido():
     html = pagina(_panel(), AHORA, parado=False)
 
     assert "con lo vendido" not in html
+
+
+def test_cada_fila_lleva_lo_que_encuentra_el_buscador():
+    alerta = panel.Alerta(1, "solana", 200.0, True, 150.0)
+    vigilada = panel.Vigilada("ethereum", Watch("ethereum", percent=5), 3000.0, 1.0)
+    html = pagina(_panel(alertas=[alerta], vigiladas=[vigilada]), AHORA, parado=False)
+
+    assert 'data-busca="bitcoin btc"' in html
+    assert 'data-busca="ethereum eth"' in html
+    assert 'data-busca="solana sol"' in html
+
+
+def test_el_buscador_y_su_atajo():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert 'class="buscador" role="search" hidden' in html
+    assert 'class="lupa"' in html
+    assert "<kbd>/</kbd></dt><dd>Buscar una cripto" in html

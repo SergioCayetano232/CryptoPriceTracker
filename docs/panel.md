@@ -32,7 +32,8 @@ cumplen años en los próximos dos meses.
 
 *Las cifras son inventadas. Con 👁 o la tecla `O` se tapan las cantidades, y con
 📋 copias un resumen para mandarlo por WhatsApp. Con 🌗 o la tecla `T` pasas a
-claro, a oscuro o al del sistema, y se acuerda la próxima vez. Con `?` ves todos
+claro, a oscuro o al del sistema, y se acuerda la próxima vez. Con 🔍 o la tecla `/` buscas una cripto en la
+cartera, en lo que vigilas y en las alertas. Con `?` ves todos
 los atajos. El tramo de la
 gráfica y el orden de la cartera también: la app del móvil abre como la dejaste.*
 

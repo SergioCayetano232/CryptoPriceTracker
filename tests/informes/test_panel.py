@@ -697,3 +697,10 @@ def test_realizada_sin_ventas_que_contar_es_none():
     assert (
         panel.realizada([_venta(0.05, None, Posicion("bitcoin", 0.1, 5000.0))]) is None
     )
+
+
+def test_busca_por_nombre_y_por_simbolo():
+    assert panel.busca("bitcoin") == "bitcoin btc"
+    assert panel.busca("shiba-inu") == "shiba inu shib"
+    # Una que no está entre las conocidas, solo por su nombre.
+    assert panel.busca("una-rara") == "una rara"

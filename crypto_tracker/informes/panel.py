@@ -21,6 +21,7 @@ from ..inversion import record as record_
 from ..inversion import reparto as reparto_
 from ..inversion.movimientos import Movimiento
 from ..nucleo.config import Posicion, Watch
+from ..nucleo.simbolos import de_id
 
 # Más puntos que esto no se ven en pantalla y solo engordan la página.
 PUNTOS_GRAFICA = 160
@@ -262,6 +263,12 @@ def realizada(movimientos: list[Movimiento]) -> float | None:
     g = ganancias_.calcular(ventas)
     # Sin ninguna venta con lo que costó, un 0 € engañaría: no es que no ganaras.
     return g.total if g.por_cripto else None
+
+
+def busca(coin_id: str) -> str:
+    """Lo que encuentra el buscador del panel: el nombre y el símbolo."""
+    simbolo = (de_id(coin_id) or "").lower()
+    return f"{coin_id.replace('-', ' ')} {simbolo}".strip()
 
 
 def muestrear(valores: list, n: int) -> list:

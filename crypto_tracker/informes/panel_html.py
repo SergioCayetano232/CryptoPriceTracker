@@ -22,6 +22,7 @@ from .panel import (
     Panel,
     Reciente,
     Vigilada,
+    busca,
     cambio,
     en_bitcoin,
     escala_detalle,
@@ -276,6 +277,7 @@ def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
         <span class="estado__punto"></span>{aviso}
       </button>
       <span class="botones">
+        <button class="lupa" type="button" title="Buscar una cripto (/)">🔍</button>
         <button class="campana" type="button" aria-pressed="false" hidden>🔕</button>
         {_copiar(p, ahora)}
         <button class="tema" type="button" title="Claro u oscuro (T)">🌗</button>
@@ -599,7 +601,8 @@ def _fila(f: Fila, moneda: str) -> str:
     )
     id_ = f"d-{escape(f.coin_id)}"
     return f"""
-<li class="fila fila--abre" data-abre="{id_}">
+<li class="fila fila--abre" data-abre="{id_}"
+    data-busca="{escape(busca(f.coin_id))}">
   <div class="fila__nombre">
     <strong>{_enlace(f.coin_id)}<button class="abrir" type="button"
       aria-expanded="false" aria-controls="{id_}"
@@ -698,7 +701,7 @@ def _proximo(v: Vigilada, moneda: str) -> str:
 def _vigilada(v: Vigilada, moneda: str, marca: str = "") -> str:
     tono = _tono(v.cambio_24h)
     return f"""
-<li class="fila fila--corta">
+<li class="fila fila--corta" data-busca="{escape(busca(v.coin_id))}">
   <div class="fila__nombre">
     <strong>{_enlace(v.coin_id)}{marca}</strong>
     <small>{escape(describir(v.watch, moneda))}</small>
@@ -758,7 +761,7 @@ def _alerta(a: Alerta, moneda: str, cerca: bool = False) -> str:
     clase = "fila fila--alerta fila--cerca" if cerca else "fila fila--alerta"
     aviso = ' · <span class="cerca">la más cerca</span>' if cerca else ""
     return f"""
-<li class="{clase}">
+<li class="{clase}" data-busca="{escape(busca(a.coin_id))}">
   <div class="fila__nombre">
     <strong>{nombre} <span class="flecha">{flecha}</span>
       {_importe(a.objetivo, moneda)}{siempre}</strong>
@@ -1118,10 +1121,19 @@ ATAJOS = """
     <dt><kbd>R</kbd></dt><dd>Actualizar ahora</dd>
     <dt><kbd>O</kbd></dt><dd>Ocultar o enseñar las cifras</dd>
     <dt><kbd>T</kbd></dt><dd>Claro, oscuro o el del sistema</dd>
+    <dt><kbd>/</kbd></dt><dd>Buscar una cripto</dd>
     <dt><kbd>?</kbd></dt><dd>Esta ayuda</dd>
-    <dt><kbd>Esc</kbd></dt><dd>Cerrarla</dd>
+    <dt><kbd>Esc</kbd></dt><dd>Cerrarla, o dejar de buscar</dd>
   </dl>
 </dialog>"""
+
+# También fuera de <main>, para que el refresco no borre lo que estás escribiendo.
+BUSCADOR = """
+<div class="buscador" role="search" hidden>
+  <input type="search" placeholder="Buscar una cripto" aria-label="Buscar una cripto"
+         autocomplete="off" spellcheck="false" enterkeyhint="search">
+  <span class="buscador__cuenta" aria-live="polite"></span>
+</div>"""
 
 
 def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
@@ -1166,6 +1178,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
     <kbd>?</kbd></button></span>
 </footer>
 {ATAJOS}
+{BUSCADOR}
 <script>{JS}</script>
 </body>
 </html>"""
@@ -1387,7 +1400,7 @@ h2 {
 }
 
 .cabecera__lado, .botones { display: inline-flex; align-items: center; gap: 10px; }
-.ojo, .copiar, .campana, .tema {
+.ojo, .copiar, .campana, .tema, .lupa {
   display: inline-grid;
   place-items: center;
   width: 34px;
@@ -1401,8 +1414,10 @@ h2 {
   transition: transform var(--rapido) var(--muelle);
 }
 .campana[hidden] { display: none; }
-.ojo:hover, .copiar:hover, .campana:hover, .tema:hover { transform: scale(1.08); }
-.ojo:active, .copiar:active, .campana:active, .tema:active {
+.ojo:hover, .copiar:hover, .campana:hover, .tema:hover, .lupa:hover {
+  transform: scale(1.08);
+}
+.ojo:active, .copiar:active, .campana:active, .tema:active, .lupa:active {
   transform: scale(0.94);
 }
 .temblor { animation: temblor 400ms var(--suave-curva); }
@@ -1411,7 +1426,7 @@ h2 {
   40%, 80% { transform: translateX(3px); }
 }
 .ojo:focus-visible, .copiar:focus-visible, .campana:focus-visible,
-.tema:focus-visible {
+.tema:focus-visible, .lupa:focus-visible {
   outline: 2px solid var(--acento);
   outline-offset: 2px;
 }
@@ -1765,7 +1780,7 @@ h2 {
 
 .recargado .fila { animation: none; }
 
-.fila:first-child { border-top: 0; }
+.fila:first-child, .fila--primera { border-top: 0; }
 
 .fila--total { border-top: 2px solid var(--linea-fila); }
 .fila--total strong { font-weight: 750; }
@@ -2233,6 +2248,49 @@ kbd {
   }
 }
 
+.buscador {
+  position: fixed;
+  z-index: 6;
+  top: calc(14px + env(safe-area-inset-top));
+  left: 50%;
+  width: min(420px, calc(100% - 24px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 18px;
+  border-radius: var(--radio-chico);
+  background: var(--cristal);
+  border: 1px solid var(--borde);
+  box-shadow: var(--sombra);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  transform: translateX(-50%);
+  animation: baja 320ms var(--muelle);
+}
+.buscador[hidden] { display: none; }
+/* A 16 px: con menos, Safari del iPhone hace zoom al escribir. */
+.buscador input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+.buscador__cuenta {
+  color: var(--suave);
+  font-size: 13px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+@keyframes baja {
+  from { opacity: 0; transform: translate(-50%, -14px); }
+}
+/* Lo que no encaja con la búsqueda. Clase y no hidden: el detalle ya usa hidden. */
+.fuera { display: none !important; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation: none !important;
@@ -2548,6 +2606,7 @@ JS = f"""
     if (boton) campana(boton);
     else if (copiar) copiarResumen(copiar);
     else if (e.target.closest('.ojo')) alternar();
+    else if (e.target.closest('.lupa')) buscar();
     else if (e.target.closest('.tema')) cambiarTema();
     else if (e.target.closest('.estado')) refrescar();
     else if (e.target.closest('.orden')) elegir(e.target.closest('.orden'), 'orden');
@@ -2622,9 +2681,63 @@ JS = f"""
     }});
     refrescar();
   }}
+  var buscador = document.querySelector('.buscador');
+  var caja = buscador.querySelector('input');
+  function sinAcentos(texto) {{
+    return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().trim();
+  }}
+  function filtrar() {{
+    var q = sinAcentos(caja.value);
+    var hay = 0;
+    document.querySelectorAll('[data-busca]').forEach(function (el) {{
+      var fuera = q !== '' && el.dataset.busca.indexOf(q) === -1;
+      el.classList.toggle('fuera', fuera);
+      if (!fuera) hay++;
+      // El detalle de la cartera va en otro li, justo debajo: se va con su fila.
+      var detalle = el.dataset.abre && document.getElementById(el.dataset.abre);
+      if (detalle) detalle.classList.toggle('fuera', fuera);
+    }});
+    document.querySelectorAll('.fila--total').forEach(function (el) {{
+      el.classList.toggle('fuera', q !== '');
+    }});
+    // Sin esto, la primera que queda lleva encima la raya de las que se han ido.
+    document.querySelectorAll('.lista').forEach(function (lista) {{
+      var primera = lista.querySelector('.fila:not(.fuera)');
+      lista.querySelectorAll('.fila--primera').forEach(function (el) {{
+        if (el !== primera) el.classList.remove('fila--primera');
+      }});
+      if (primera) primera.classList.add('fila--primera');
+    }});
+    buscador.querySelector('.buscador__cuenta').textContent =
+      q === '' ? '' : hay === 0 ? 'ninguna' : hay === 1 ? '1 fila' : hay + ' filas';
+  }}
+  function buscar() {{
+    buscador.hidden = false;
+    caja.focus();
+    caja.select();
+  }}
+  function dejarDeBuscar() {{
+    caja.value = '';
+    filtrar();
+    buscador.hidden = true;
+  }}
+  caja.addEventListener('input', filtrar);
+  caja.addEventListener('keydown', function (e) {{
+    if (e.key === 'Escape') dejarDeBuscar();
+  }});
   document.addEventListener('keydown', function (e) {{
     // Con Cmd o Ctrl es del navegador: Cmd+R tiene que seguir recargando.
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    // Escribiendo «tron» en el buscador, la t no puede cambiar el tema.
+    if (e.target === caja) return;
+    if (e.key === '/') {{
+      // Si no, Firefox abre su búsqueda rápida.
+      e.preventDefault();
+      buscar();
+      return;
+    }}
+    if (e.key === 'Escape' && !buscador.hidden) dejarDeBuscar();
     var tecla = e.key.toLowerCase();
     if (tecla === 'r') refrescar();
     else if (tecla === 'o') alternar();
@@ -2770,6 +2883,7 @@ JS = f"""
         titulo = nuevo.title;
         enganchar();
         reabrir();
+        filtrar();
         pintarTema();
         alFinal();
         verFija();
