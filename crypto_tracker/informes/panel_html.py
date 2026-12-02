@@ -2066,6 +2066,12 @@ code {
   box-shadow: inset 3px 0 var(--baja);
 }
 @keyframes destello { from { opacity: 1; } }
+/* Encima de las demás mientras se mueve: si no, se esconde detrás de la de abajo. */
+.deslizando {
+  position: relative;
+  z-index: 1;
+  transition: transform 520ms var(--muelle);
+}
 
 @keyframes latido {
   30% { transform: scale(1.06); color: var(--acento); }
@@ -2994,6 +3000,42 @@ JS = f"""
       el.classList.add(nuevo > viejo ? 'destello--sube' : 'destello--baja');
     }});
   }}
+  // Al cambiar el orden, cada fila sale de donde estaba y se desliza a su sitio
+  // nuevo, en vez de saltar.
+  function posiciones() {{
+    var mapa = {{}};
+    document.querySelectorAll('.lista--cartera > li').forEach(function (el) {{
+      var k = el.dataset.pk || el.id;
+      if (k) mapa[k] = el.getBoundingClientRect().top;
+    }});
+    return mapa;
+  }}
+  function deslizar(antes) {{
+    // En el refresco de cada minuto, si el orden es el mismo, no se mueve nada:
+    // que la cabecera crezca una línea no es motivo para que bailen las filas.
+    var ahora = posiciones();
+    if (Object.keys(ahora).join() === Object.keys(antes).join()) return;
+    var mover = [];
+    document.querySelectorAll('.lista--cartera > li').forEach(function (el) {{
+      var k = el.dataset.pk || el.id;
+      var dy = k in antes ? antes[k] - el.getBoundingClientRect().top : 0;
+      if (Math.abs(dy) < 1) return;
+      el.style.transition = 'none';
+      el.style.transform = 'translateY(' + dy + 'px)';
+      mover.push(el);
+    }});
+    if (!mover.length) return;
+    // Lee el layout para que el navegador se entere del punto de partida.
+    document.body.offsetHeight;
+    mover.forEach(function (el) {{
+      el.classList.add('deslizando');
+      el.style.transition = '';
+      el.style.transform = '';
+      el.addEventListener('transitionend', function () {{
+        el.classList.remove('deslizando');
+      }}, {{ once: true }});
+    }});
+  }}
   function cifras(raiz) {{
     var mapa = {{}};
     raiz.querySelectorAll('[data-k]').forEach(function (el) {{
@@ -3014,6 +3056,7 @@ JS = f"""
         var nuevo = new DOMParser().parseFromString(html, 'text/html');
         var antes = cifras(document);
         var antesPrecios = precios();
+        var antesSitio = posiciones();
         document.documentElement.classList.add('recargado');
         document.querySelector('main').replaceWith(nuevo.querySelector('main'));
         // El fondo va en body, que no se cambia: el tono del día, a mano.
@@ -3024,6 +3067,7 @@ JS = f"""
         reabrir();
         filtrar();
         destellar(antesPrecios);
+        deslizar(antesSitio);
         pintarTema();
         alFinal();
         verFija();
