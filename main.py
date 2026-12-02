@@ -2373,6 +2373,7 @@ def datos_panel(
         if tope is None
         else limite.Limite(tope, limite.gastado(todos, date.today())),
         realizada=panel.realizada(todos),
+        comisiones=panel.comisiones(todos, date.today().year),
     )
 
 

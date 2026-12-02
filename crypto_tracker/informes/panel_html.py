@@ -835,7 +835,22 @@ def _limite(p: Panel) -> str:
 </div>"""
 
 
-def _recientes(p: Panel) -> str:
+def _comisiones(p: Panel, año: int) -> str:
+    c = p.comisiones
+    if c is None:
+        return ""
+    sobre = (
+        f", el {_pct(c.porcentaje, signo=False)} de lo que has movido"
+        if c.porcentaje is not None
+        else ""
+    )
+    return (
+        f'<p class="nota comisiones">🧾 En {año} llevas '
+        f"<b>{_dinero(c.total, p.moneda)}</b> en comisiones{sobre}.</p>"
+    )
+
+
+def _recientes(p: Panel, año: int) -> str:
     # Sin movimientos ni límite no la saco: el que no usa /compra no la echa de menos.
     if not p.recientes and p.limite is None:
         return ""
@@ -847,7 +862,8 @@ def _recientes(p: Panel) -> str:
             '<a class="descargar" href="movimientos.csv" download '
             'title="Todas tus compras y ventas, para Excel">⬇ CSV</a>'
         )
-        return _tarjeta("Tus últimos movimientos", _limite(p) + lista, 5, junto=csv)
+        cuerpo = _limite(p) + lista + _comisiones(p, año)
+        return _tarjeta("Tus últimos movimientos", cuerpo, 5, junto=csv)
     # Solo con el límite es muy corta: que no se estire a lo alto de las fechas.
     return _tarjeta("Tus compras", _limite(p), 5, "corta")
 
@@ -1146,7 +1162,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _calendario(p, ahora.astimezone().date()),
             _vigiladas(p),
             _alertas(p),
-            _recientes(p),
+            _recientes(p, ahora.astimezone().year),
             _fechas(p, ahora.astimezone().date()),
             _simulador(p),
         ]
@@ -1938,6 +1954,7 @@ h2 {
   text-align: center;
 }
 .nota { margin-top: 10px; font-size: 13px; }
+.comisiones b { color: var(--texto); font-variant-numeric: tabular-nums; }
 
 code {
   font-size: 0.92em;

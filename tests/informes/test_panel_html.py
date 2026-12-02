@@ -1007,3 +1007,21 @@ def test_el_buscador_y_su_atajo():
     assert 'class="buscador" role="search" hidden' in html
     assert 'class="lupa"' in html
     assert "<kbd>/</kbd></dt><dd>Buscar una cripto" in html
+
+
+def test_las_comisiones_del_año_debajo_de_los_movimientos():
+    from crypto_tracker.inversion.comisiones import Comisiones
+
+    reciente = panel.Reciente("bitcoin", "compra", 0.01, 60000.0, AHORA, 1.0)
+    c = Comisiones(7.5, 3000.0, 2, 0, {2026: 7.5}, {"bitcoin": 7.5})
+    html = pagina(_panel(recientes=[reciente], comisiones=c), AHORA, parado=False)
+
+    assert "🧾 En 2026 llevas" in html
+    assert "en comisiones, el 0,2 % de lo que has movido." in html
+
+
+def test_sin_comisiones_apuntadas_no_sale_la_linea():
+    reciente = panel.Reciente("bitcoin", "compra", 0.01, 60000.0, AHORA, 1.0)
+    html = pagina(_panel(recientes=[reciente]), AHORA, parado=False)
+
+    assert "en comisiones" not in html

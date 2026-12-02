@@ -704,3 +704,25 @@ def test_busca_por_nombre_y_por_simbolo():
     assert panel.busca("shiba-inu") == "shiba inu shib"
     # Una que no está entre las conocidas, solo por su nombre.
     assert panel.busca("una-rara") == "una rara"
+
+
+def _con_comision(comision, cuando, tipo="compra"):
+    return Movimiento(1, "bitcoin", tipo, 0.01, 600, None, cuando, comision=comision)
+
+
+def test_comisiones_solo_las_de_este_año():
+    lista = [
+        _con_comision(1.5, AHORA),
+        _con_comision(0.5, AHORA - timedelta(days=3), "venta"),
+        _con_comision(9.0, AHORA - timedelta(days=400)),
+    ]
+
+    c = panel.comisiones(lista, 2026)
+
+    assert c.total == pytest.approx(2.0)
+    assert c.con == 2
+
+
+def test_sin_comisiones_apuntadas_no_hay_nada_que_enseñar():
+    assert panel.comisiones([], 2026) is None
+    assert panel.comisiones([_con_comision(None, AHORA)], 2026) is None

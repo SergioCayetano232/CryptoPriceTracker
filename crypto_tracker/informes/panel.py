@@ -15,6 +15,7 @@ from ..avisos.puntuales import CARTERA, Puntual
 from ..indicadores import halving
 from ..indicadores import rsi as rsi_
 from ..indicadores.miedo import Indice
+from ..inversion import comisiones as comisiones_
 from ..inversion import ganancias as ganancias_
 from ..inversion import limite as limite_
 from ..inversion import record as record_
@@ -184,6 +185,8 @@ class Panel:
     limite: limite_.Limite | None = None
     # Lo ganado con lo que ya vendiste; None si no has vendido nada que se pueda contar.
     realizada: float | None = None
+    # Las de este año; None si no has apuntado ninguna.
+    comisiones: comisiones_.Comisiones | None = None
 
     @property
     def total(self) -> float | None:
@@ -263,6 +266,13 @@ def realizada(movimientos: list[Movimiento]) -> float | None:
     g = ganancias_.calcular(ventas)
     # Sin ninguna venta con lo que costó, un 0 € engañaría: no es que no ganaras.
     return g.total if g.por_cripto else None
+
+
+def comisiones(
+    movimientos: list[Movimiento], año: int
+) -> comisiones_.Comisiones | None:
+    c = comisiones_.calcular(movimientos, año)
+    return c if c.con else None
 
 
 def busca(coin_id: str) -> str:
