@@ -1121,3 +1121,16 @@ def test_invirtiendo_desde_hoy_y_sin_compras():
     assert "🌱 Invirtiendo desde hoy" in html
 
     assert "Invirtiendo" not in pagina(_panel(), AHORA, parado=False)
+
+
+def test_cada_fila_lleva_su_precio_para_el_destello():
+    vigiladas = [
+        panel.Vigilada("ethereum", Watch("ethereum", percent=5), 3000.5, 1.0),
+        panel.Vigilada("solana", Watch("solana", percent=5), None, None),
+    ]
+    html = pagina(_panel(vigiladas=vigiladas), AHORA, parado=False)
+
+    assert 'data-pk="c-bitcoin"\n    data-cotiza="60000.0"' in html
+    assert 'data-pk="v-ethereum" data-cotiza="3000.5"' in html
+    # Sin precio no hay con qué comparar.
+    assert 'data-pk="v-solana">' in html

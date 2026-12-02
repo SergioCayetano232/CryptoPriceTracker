@@ -637,7 +637,8 @@ def _fila(f: Fila, moneda: str) -> str:
     id_ = f"d-{escape(f.coin_id)}"
     return f"""
 <li class="fila fila--abre" data-abre="{id_}"
-    data-busca="{escape(busca(f.coin_id))}">
+    data-busca="{escape(busca(f.coin_id))}" data-pk="c-{escape(f.coin_id)}"
+    data-cotiza="{f.precio}">
   <div class="fila__nombre">
     <strong>{_enlace(f.coin_id)}<button class="abrir" type="button"
       aria-expanded="false" aria-controls="{id_}"
@@ -737,8 +738,10 @@ def _proximo(v: Vigilada, moneda: str) -> str:
 
 def _vigilada(v: Vigilada, moneda: str, marca: str = "") -> str:
     tono = _tono(v.cambio_24h)
+    precio = "" if v.precio is None else f' data-cotiza="{v.precio}"'
     return f"""
-<li class="fila fila--corta" data-busca="{escape(busca(v.coin_id))}">
+<li class="fila fila--corta" data-busca="{escape(busca(v.coin_id))}"
+    data-pk="v-{escape(v.coin_id)}"{precio}>
   <div class="fila__nombre">
     <strong>{_enlace(v.coin_id)}{marca}</strong>
     <small>{escape(describir(v.watch, moneda))}</small>
@@ -2042,6 +2045,28 @@ code {
 /* Cuando cambia una cifra al refrescar. */
 .latido { animation: latido 900ms var(--muelle); }
 
+/* La fila entera se tiñe un momento del color hacia el que se ha movido. Con
+   .recargado delante, que es cuando se refresca. */
+.destello--sube, .destello--baja { position: relative; isolation: isolate; }
+/* Por fuera de la fila, como la alerta más cerca: pegado al texto quedaba mal. */
+.recargado .fila.destello--sube::before, .recargado .fila.destello--baja::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 -12px;
+  border-radius: 14px;
+  background: var(--sube-fondo);
+  box-shadow: inset 3px 0 var(--sube);
+  opacity: 0;
+  pointer-events: none;
+  animation: destello 1600ms var(--suave-curva);
+}
+.recargado .fila.destello--baja::before {
+  background: var(--baja-fondo);
+  box-shadow: inset 3px 0 var(--baja);
+}
+@keyframes destello { from { opacity: 1; } }
+
 @keyframes latido {
   30% { transform: scale(1.06); color: var(--acento); }
 }
@@ -2953,6 +2978,22 @@ JS = f"""
     paso();
   }}
   contar();
+  // El precio de cada fila antes de refrescar, para ver hacia dónde se ha movido.
+  function precios() {{
+    var mapa = {{}};
+    document.querySelectorAll('[data-cotiza]').forEach(function (el) {{
+      mapa[el.dataset.pk] = parseFloat(el.dataset.cotiza);
+    }});
+    return mapa;
+  }}
+  function destellar(antes) {{
+    document.querySelectorAll('[data-cotiza]').forEach(function (el) {{
+      var viejo = antes[el.dataset.pk];
+      var nuevo = parseFloat(el.dataset.cotiza);
+      if (viejo === undefined || nuevo === viejo) return;
+      el.classList.add(nuevo > viejo ? 'destello--sube' : 'destello--baja');
+    }});
+  }}
   function cifras(raiz) {{
     var mapa = {{}};
     raiz.querySelectorAll('[data-k]').forEach(function (el) {{
@@ -2972,6 +3013,7 @@ JS = f"""
       .then(function (html) {{
         var nuevo = new DOMParser().parseFromString(html, 'text/html');
         var antes = cifras(document);
+        var antesPrecios = precios();
         document.documentElement.classList.add('recargado');
         document.querySelector('main').replaceWith(nuevo.querySelector('main'));
         // El fondo va en body, que no se cambia: el tono del día, a mano.
@@ -2981,6 +3023,7 @@ JS = f"""
         enganchar();
         reabrir();
         filtrar();
+        destellar(antesPrecios);
         pintarTema();
         alFinal();
         verFija();
