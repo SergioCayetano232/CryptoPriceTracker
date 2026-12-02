@@ -9,6 +9,7 @@ from .. import version
 from ..avisos.recordar import DIAS
 from ..hacienda import impuestos
 from ..indicadores import miedo
+from ..inversion.hodl import Hodl
 from ..inversion.reparto import OTRAS
 from ..mensajes.base import SIMBOLOS, _num, describir
 from .mes import MESES
@@ -544,7 +545,7 @@ def _celda(que: str, cifra: str, nota: str, tono: str) -> str:
     return f"<div><dt>{que}</dt><dd{clase}>{cifra}</dd>{debajo}</div>"
 
 
-def _detalle(f: Fila, moneda: str, tramo: str) -> str:
+def _detalle(f: Fila, moneda: str, tramo: str, h: Hodl | None, hoy: date) -> str:
     """Lo que se abre debajo de la fila al pulsarla."""
     id_ = f"d-{escape(f.coin_id)}"
     medio = f.medio
@@ -583,12 +584,27 @@ def _detalle(f: Fila, moneda: str, tramo: str) -> str:
         ]
     if f.invertido is not None:
         datos.append(("Metiste", _dinero(f.invertido, moneda), "", ""))
+    if h is not None:
+        datos.append(_sin_vender(h, hoy))
     celdas = "".join(_celda(*d) for d in datos)
     return f"""
 <li class="detalle-cripto" id="{id_}" hidden>
   {grafica}
   <dl class="detalle__datos">{celdas}</dl>
 </li>"""
+
+
+def _sin_vender(h: Hodl, hoy: date) -> tuple[str, str, str, str]:
+    dias = h.dias(hoy)
+    # Si ya la tenías en el .env antes de apuntar compras, llevas más de lo que sale.
+    cifra = f"{'más de ' if h.minimo else ''}{dias} {'día' if dias == 1 else 'días'}"
+    desde = "la venta" if h.venta else "la compra"
+    return (
+        "Sin vender",
+        cifra,
+        f"desde {desde} del {h.desde.astimezone():%d/%m/%y}",
+        "",
+    )
 
 
 def _fila(f: Fila, moneda: str) -> str:
@@ -657,12 +673,14 @@ def _ordenes(elegido: str) -> str:
     return f'<div class="ordenes" role="group" aria-label="Ordenar por">{botones}</div>'
 
 
-def _cartera(p: Panel) -> str:
+def _cartera(p: Panel, hoy: date) -> str:
     if not p.filas:
         return ""
     tramo = TITULOS_TRAMO[p.tramo].replace("Los", "en los").replace("Las", "en las")
     filas = "".join(
-        _fila(f, p.moneda) + _detalle(f, p.moneda, tramo.lower()) for f in p.filas
+        _fila(f, p.moneda)
+        + _detalle(f, p.moneda, tramo.lower(), p.hodl.get(f.coin_id), hoy)
+        for f in p.filas
     )
     # Con una sola cripto el total sería la misma fila repetida.
     if len(p.filas) > 1:
@@ -1158,7 +1176,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _fija(p),
             _cabecera(p, ahora, parado),
             _grafica(p),
-            _cartera(p),
+            _cartera(p, ahora.astimezone().date()),
             _calendario(p, ahora.astimezone().date()),
             _vigiladas(p),
             _alertas(p),

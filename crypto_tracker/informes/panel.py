@@ -17,6 +17,7 @@ from ..indicadores import rsi as rsi_
 from ..indicadores.miedo import Indice
 from ..inversion import comisiones as comisiones_
 from ..inversion import ganancias as ganancias_
+from ..inversion import hodl as hodl_
 from ..inversion import limite as limite_
 from ..inversion import record as record_
 from ..inversion import reparto as reparto_
@@ -187,6 +188,8 @@ class Panel:
     realizada: float | None = None
     # Las de este año; None si no has apuntado ninguna.
     comisiones: comisiones_.Comisiones | None = None
+    # Desde cuándo no vendes cada una, para su detalle.
+    hodl: dict[str, hodl_.Hodl] = field(default_factory=dict)
 
     @property
     def total(self) -> float | None:
@@ -273,6 +276,13 @@ def comisiones(
 ) -> comisiones_.Comisiones | None:
     c = comisiones_.calcular(movimientos, año)
     return c if c.con else None
+
+
+def hodl(
+    posiciones: list[Posicion], movimientos: list[Movimiento], hoy: date
+) -> dict[str, hodl_.Hodl]:
+    lista, _ = hodl_.calcular(posiciones, movimientos, hoy)
+    return {h.coin_id: h for h in lista}
 
 
 def busca(coin_id: str) -> str:

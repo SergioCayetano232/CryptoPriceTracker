@@ -726,3 +726,19 @@ def test_comisiones_solo_las_de_este_año():
 def test_sin_comisiones_apuntadas_no_hay_nada_que_enseñar():
     assert panel.comisiones([], 2026) is None
     assert panel.comisiones([_con_comision(None, AHORA)], 2026) is None
+
+
+def test_hodl_de_cada_una_por_su_id():
+    compra = Movimiento(
+        1, "bitcoin", "compra", 0.1, 5000, None, AHORA - timedelta(days=40)
+    )
+
+    sale = panel.hodl([Posicion("bitcoin", 0.1, 5000.0)], [compra], AHORA.date())
+
+    assert list(sale) == ["bitcoin"]
+    assert sale["bitcoin"].dias(AHORA.date()) == 40
+    assert not sale["bitcoin"].venta
+
+
+def test_hodl_sin_movimientos_no_sabe_desde_cuando():
+    assert panel.hodl([Posicion("bitcoin", 0.1, 5000.0)], [], AHORA.date()) == {}

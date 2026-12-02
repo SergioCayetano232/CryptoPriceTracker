@@ -2374,6 +2374,7 @@ def datos_panel(
         else limite.Limite(tope, limite.gastado(todos, date.today())),
         realizada=panel.realizada(todos),
         comisiones=panel.comisiones(todos, date.today().year),
+        hodl=panel.hodl(posiciones, todos, date.today()),
     )
 
 

@@ -1025,3 +1025,27 @@ def test_sin_comisiones_apuntadas_no_sale_la_linea():
     html = pagina(_panel(recientes=[reciente]), AHORA, parado=False)
 
     assert "en comisiones" not in html
+
+
+def test_el_detalle_dice_los_dias_sin_vender():
+    from crypto_tracker.inversion.hodl import Hodl
+
+    desde = AHORA - timedelta(days=40)
+    html = pagina(
+        _panel(hodl={"bitcoin": Hodl("bitcoin", desde, False)}), AHORA, parado=False
+    )
+
+    assert "<dt>Sin vender</dt>" in html
+    assert "40 días" in html
+    assert f"desde la compra del {desde.astimezone():%d/%m/%y}" in html
+
+
+def test_sin_vender_desde_una_venta_y_con_minimo():
+    from crypto_tracker.inversion.hodl import Hodl
+
+    desde = AHORA - timedelta(days=1)
+    h = Hodl("bitcoin", desde, True, minimo=True)
+    html = pagina(_panel(hodl={"bitcoin": h}), AHORA, parado=False)
+
+    assert "más de 1 día<" in html
+    assert "desde la venta del" in html

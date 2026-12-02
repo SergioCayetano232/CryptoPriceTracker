@@ -20,8 +20,8 @@ vale, por cómo va en 24 h o por lo que ganas. Junto al total,
 lo que ha cambiado en 24 h, en dinero y en %, y lo que has ganado con lo
 que ya vendiste. Debajo del
 total, lo lejos que está del récord de la cartera, con una barra. Al pulsar una cripto de la cartera
-se abre su gráfica del tramo con tu precio medio, el máximo, el mínimo y lo que
-metiste. En lo que vigilas sale el RSI de 14 días de cada una, en naranja si
+se abre su gráfica del tramo con tu precio medio, el máximo, el mínimo, lo que
+metiste y los días que llevas sin vender. En lo que vigilas sale el RSI de 14 días de cada una, en naranja si
 está en sobrecompra y en morado si está en sobreventa. Debajo de cada una, a qué precio
 saltará el siguiente aviso, por arriba y por abajo. La que más sube en 24 h y la
 que más baja llevan su marca. Si tienes un `/limite`, lo comprado
