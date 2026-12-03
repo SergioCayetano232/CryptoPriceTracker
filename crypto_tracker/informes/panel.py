@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from urllib.parse import parse_qs, parse_qsl, urlsplit
 
-from ..avisos import proximo
+from ..avisos import proximo, recordar
 from ..avisos.avisados import Aviso
 from ..avisos.puntuales import CARTERA, Puntual
 from ..indicadores import dominancia as dominancia_
@@ -24,6 +24,7 @@ from ..inversion import primera as primera_
 from ..inversion import record as record_
 from ..inversion import reparto as reparto_
 from ..inversion.movimientos import Movimiento
+from ..mensajes.base import SIMBOLOS, _num
 from ..nucleo.config import Posicion, Watch
 from ..nucleo.simbolos import de_id
 
@@ -443,7 +444,12 @@ def zona_rsi(valor: float) -> str:
 
 
 def proximas(
-    ahora: datetime, hora: time | None, compras: list[Movimiento], n: int = FECHAS
+    ahora: datetime,
+    hora: time | None,
+    compras: list[Movimiento],
+    n: int = FECHAS,
+    recordatorios: list[recordar.Recordatorio] = (),
+    moneda: str = "eur",
 ) -> list[Fecha]:
     """Lo que viene, lo más cerca primero. hora es la del resumen; sin ella, no
     hay resúmenes que esperar."""
@@ -493,7 +499,25 @@ def proximas(
             texto = f"Tu compra de {nombre} cumple {años} año{'s' if años > 1 else ''}"
             fechas.append(Fecha(dia, texto, "🎂"))
 
+    simbolo = SIMBOLOS.get(moneda, moneda.upper() + " ")
+    for r in recordatorios:
+        dia = _siguiente_compra(r, local, hora)
+        nombre = r.coin_id.replace("-", " ").title()
+        texto = f"Tus {simbolo}{_num(r.importe)} de {nombre} de cada {r.nombre_dia}"
+        fechas.append(Fecha(dia, texto, "🛒"))
+
     return sorted(fechas, key=lambda f: f.dia)[:n]
+
+
+def _siguiente_compra(
+    r: recordar.Recordatorio, local: datetime, hora: time | None
+) -> date:
+    hoy = local.date()
+    dia = hoy + timedelta(days=(r.dia - hoy.weekday()) % 7)
+    # Si hoy ya te lo mandé (o se pasó la hora), el siguiente es la semana que viene.
+    if dia == hoy and (r.ultimo == hoy or local.time() >= (hora or recordar.HORA)):
+        dia += timedelta(days=7)
+    return dia
 
 
 def _primero_del_mes(hoy: date) -> date:

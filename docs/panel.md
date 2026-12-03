@@ -31,8 +31,8 @@ está en sobrecompra y en morado si está en sobreventa. Debajo de cada una, a q
 saltará el siguiente aviso, por arriba y por abajo. La que más sube en 24 h y la
 que más baja llevan su marca. Si tienes un `/limite`, lo comprado
 este mes sale con una barra que se pone naranja al acercarte y roja al pasarte. Abajo, las próximas
-fechas: los resúmenes que te tocan, la Renta, el halving y las compras que
-cumplen años en los próximos dos meses. En el pie, los días que llevas invirtiendo desde
+fechas: los resúmenes que te tocan, la Renta, el halving, tus compras de
+`/recordar` y las compras que cumplen años en los próximos dos meses. En el pie, los días que llevas invirtiendo desde
 tu primera compra.
 
 ![El panel con una cartera de ejemplo](panel.jpg)

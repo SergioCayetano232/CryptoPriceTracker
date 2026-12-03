@@ -2354,6 +2354,8 @@ def datos_panel(
             datetime.now(timezone.utc),
             config.resumen_diario,
             todos,
+            recordatorios=database.get_recordatorios(config.database_path),
+            moneda=config.vs_currency,
         ),
         panel.reparto(filas, [p.coin_id for p in posiciones]),
         panel.record(

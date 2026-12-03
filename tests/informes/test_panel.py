@@ -548,6 +548,42 @@ def test_la_compra_de_un_29_de_febrero_cumple_el_28():
     assert [f.dia.isoformat() for f in fechas if f.emoji == "🎂"] == ["2027-02-28"]
 
 
+def test_las_compras_de_recordar_salen_el_dia_que_tocan():
+    from crypto_tracker.avisos.recordar import Recordatorio
+
+    # Domingo 29: el lunes es mañana y el jueves, el 3.
+    lista = [Recordatorio("bitcoin", 0, 50), Recordatorio("solana", 3, 20.5)]
+    fechas = panel.proximas(_local(2026, 11, 29), None, [], recordatorios=lista)
+    compras = [(f.dia.isoformat(), f.que) for f in fechas if f.emoji == "🛒"]
+
+    assert compras == [
+        ("2026-11-30", "Tus €50,00 de Bitcoin de cada lunes"),
+        ("2026-12-03", "Tus €20,50 de Solana de cada jueves"),
+    ]
+
+
+def test_la_compra_de_hoy_pasa_a_la_semana_que_viene_si_ya_se_mando():
+    from datetime import date, time
+
+    from crypto_tracker.avisos.recordar import Recordatorio
+
+    domingo = Recordatorio("bitcoin", 6, 50)
+    mandado = Recordatorio("bitcoin", 6, 50, ultimo=date(2026, 11, 29))
+
+    def dia(r, hora, h):
+        fechas = panel.proximas(
+            _local(2026, 11, 29, h), hora, [], recordatorios=[r], moneda="usd"
+        )
+        return next(f.dia.isoformat() for f in fechas if f.emoji == "🛒")
+
+    assert dia(domingo, time(10), 9) == "2026-11-29"
+    assert dia(domingo, time(10), 11) == "2026-12-06"
+    # Sin /horario, a las 9 de recordar.HORA.
+    assert dia(domingo, None, 8) == "2026-11-29"
+    assert dia(domingo, None, 9) == "2026-12-06"
+    assert dia(mandado, time(23), 9) == "2026-12-06"
+
+
 def test_como_mucho_cinco_fechas():
     from datetime import time
 
