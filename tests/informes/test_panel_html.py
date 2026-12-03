@@ -359,6 +359,50 @@ def test_el_anillo_del_reparto_en_la_cabecera():
     assert '<li style="--c:var(--reparto-2)"><span>Solana</span><b>25,0 %</b>' in html
 
 
+def test_el_ideal_por_dentro_del_anillo_y_en_la_leyenda():
+    from crypto_tracker.inversion.ideal import Ideal
+
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, 5000.0), Posicion("solana", 10, 500.0)],
+        {"bitcoin": 60000.0, "solana": 200.0},
+        {},
+        {},
+    )
+    reparto = panel.reparto(filas, ["bitcoin", "solana"])
+    suyo = Ideal({"bitcoin": 70, "cardano": 30}, margen=10)
+    objetivos = panel.objetivos(filas, reparto, suyo, [])
+
+    html = pagina(
+        _panel(filas=filas, reparto=reparto, objetivos=objetivos), AHORA, parado=False
+    )
+
+    assert 'class="anillo anillo--ideal"' in html
+    # Bitcoin 75 frente a 70, dentro del margen; solana no la quieres.
+    assert "<b>75,0 %</b><i>→ 70,0 %</i>" in html
+    assert '<b>25,0 %</b><i class="anillo__fuera">→ 0,0 %</i>' in html
+    assert '<li class="anillo__falta" style="--c:var(--reparto-otras)">' in html
+    assert 'stroke-dasharray="70.00 30.00" stroke-dashoffset="25.00"' in html
+    assert 'stroke-dasharray="30.00 70.00" stroke-dashoffset="-45.00"' in html
+    # El 0 % de solana no pinta nada en el aro.
+    assert html.count('class="anillo__ideal"') == 2
+
+
+def test_sin_ideal_el_anillo_queda_como_estaba():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, 5000.0), Posicion("solana", 10, 500.0)],
+        {"bitcoin": 60000.0, "solana": 200.0},
+        {},
+        {},
+    )
+    reparto = panel.reparto(filas, ["bitcoin", "solana"])
+
+    html = pagina(_panel(filas=filas, reparto=reparto), AHORA, parado=False)
+
+    assert 'class="anillo"' in html
+    assert 'class="anillo__nota"' not in html
+    assert "<i>" not in html.split('class="anillo"')[1].split("</ul>")[0]
+
+
 def test_con_una_sola_no_hay_anillo():
     assert 'class="anillo"' not in pagina(_panel(), AHORA, parado=False)
 

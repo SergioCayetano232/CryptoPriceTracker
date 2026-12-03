@@ -20,6 +20,7 @@ from .panel import (
     Alerta,
     Dia,
     Fila,
+    Objetivo,
     Panel,
     Reciente,
     Vigilada,
@@ -199,6 +200,7 @@ def _anillo(p: Panel) -> str:
     if len(p.reparto) < 2:
         return ""
     trozos, leyenda, hecho = [], [], 0.0
+    objetivo = {o.coin_id: o for o in p.objetivos}
     for t in p.reparto:
         color = "otras" if t.color is None else t.color + 1
         nombre = "Otras" if t.coin_id == OTRAS else _nombre(t.coin_id)
@@ -211,16 +213,66 @@ def _anillo(p: Panel) -> str:
         )
         leyenda.append(
             f'<li style="--c:var(--reparto-{color})"><span>{nombre}</span>'
-            f"<b>{_pct(t.peso, signo=False)}</b></li>"
+            f"<b>{_pct(t.peso, signo=False)}</b>"
+            f"{_quieres(objetivo.get(t.coin_id), p.objetivos)}</li>"
         )
         hecho += t.peso
+    # Las que quieres y no tienen trozo: sin ellas no cuadra el aro de dentro.
+    for o in p.objetivos:
+        if o.color is None:
+            leyenda.append(
+                '<li class="anillo__falta" style="--c:var(--reparto-otras)">'
+                f"<span>{_nombre(o.coin_id)}</span>"
+                f"<b>{_pct(o.peso, signo=False)}</b>{_quieres(o, p.objetivos)}</li>"
+            )
     return f"""
-  <div class="anillo">
+  <div class="anillo{" anillo--ideal" if p.objetivos else ""}">
     <svg viewBox="0 0 42 42" role="img" aria-label="Qué parte es cada una">
-      {"".join(trozos)}
+      {"".join(trozos)}{_aro_ideal(p.objetivos)}
     </svg>
-    <ul class="anillo__leyenda">{"".join(leyenda)}</ul>
+    {_leyenda_ideal("".join(leyenda), p.objetivos)}
   </div>"""
+
+
+def _leyenda_ideal(leyenda: str, objetivos: list[Objetivo]) -> str:
+    lista = f'<ul class="anillo__leyenda">{leyenda}</ul>'
+    if not objetivos:
+        return lista
+    return (
+        f'<div>{lista}<small class="anillo__nota">→ lo que quieres con /ideal, '
+        "y por dentro el aro fino</small></div>"
+    )
+
+
+def _quieres(o: Objetivo | None, todos: list[Objetivo]) -> str:
+    if not todos:
+        return ""
+    # Otras junta varias: su objetivo no sería de ninguna.
+    if o is None:
+        return "<i></i>"
+    clase = ' class="anillo__fuera"' if o.fuera else ""
+    return f"<i{clase}>→ {_pct(o.objetivo, signo=False)}</i>"
+
+
+def _aro_ideal(objetivos: list[Objetivo]) -> str:
+    """El reparto de /ideal en un aro fino por dentro, con los mismos colores."""
+    if not objetivos:
+        return ""
+    aro, hecho = [], 0.0
+    for o in objetivos:
+        if o.objetivo <= 0:
+            continue
+        color = "otras" if o.color is None else o.color + 1
+        aro.append(
+            f'<circle class="anillo__ideal" r="10.5" cx="21" cy="21" pathLength="100" '
+            f'style="--c:var(--reparto-{color})" '
+            f'stroke-dasharray="{o.objetivo:.2f} {100 - o.objetivo:.2f}" '
+            f'stroke-dashoffset="{25 - hecho:.2f}">'
+            f"<title>{_nombre(o.coin_id)}: quieres "
+            f"{_pct(o.objetivo, signo=False)}</title></circle>"
+        )
+        hecho += o.objetivo
+    return "".join(aro)
 
 
 def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
@@ -1658,6 +1710,27 @@ h2 {
 }
 .anillo__leyenda span { color: var(--suave); }
 .anillo__leyenda b { font-variant-numeric: tabular-nums; text-align: right; }
+.anillo .anillo__ideal { stroke-width: 2.4; }
+.anillo--ideal .anillo__leyenda li { grid-template-columns: 10px auto auto auto; }
+.anillo__leyenda i {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--suave);
+}
+.anillo__leyenda .anillo__fuera { color: var(--aviso); font-weight: 600; }
+/* No tiene trozo fuera, solo en el aro de dentro: el cuadro va hueco. */
+.anillo__leyenda .anillo__falta::before {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--c);
+}
+.anillo__nota {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--suave);
+}
 
 .detalle {
   display: flex;
@@ -2329,6 +2402,10 @@ kbd {
 .fija { display: none; }
 
 @media screen and (max-width: 760px) {
+  /* Con lo de /ideal la leyenda lleva una columna más y no cabe al lado. */
+  .anillo--ideal svg { width: 84px; height: 84px; }
+  .anillo--ideal { gap: 12px; }
+  .anillo--ideal .anillo__leyenda li { gap: 6px; }
   /* Al bajar, la cabecera se va y con ella el total: esta barra lo deja a mano. */
   .fija {
     position: fixed;

@@ -19,10 +19,12 @@ from ..indicadores.miedo import Indice
 from ..inversion import comisiones as comisiones_
 from ..inversion import ganancias as ganancias_
 from ..inversion import hodl as hodl_
+from ..inversion import ideal as ideal_
 from ..inversion import limite as limite_
 from ..inversion import primera as primera_
 from ..inversion import record as record_
 from ..inversion import reparto as reparto_
+from ..inversion.cartera import Valor
 from ..inversion.movimientos import Movimiento
 from ..mensajes.base import SIMBOLOS, _num
 from ..nucleo.config import Posicion, Watch
@@ -205,6 +207,8 @@ class Panel:
     dominio: Dominio | None = None
     # El día de tu primera compra; None si no has apuntado ninguna.
     desde: date | None = None
+    # Lo de /ideal junto al anillo; vacío si no tienes.
+    objetivos: list["Objetivo"] = field(default_factory=list)
 
     @property
     def total(self) -> float | None:
@@ -544,6 +548,45 @@ def reparto(filas: list[Fila], cartera: list[str]) -> list[reparto_.Trozo]:
     sitio = {c: i for i, c in enumerate(cartera)}
     en_orden = sorted(filas, key=lambda f: sitio.get(f.coin_id, len(sitio)))
     return reparto_.trozos(en_orden)
+
+
+@dataclass(frozen=True)
+class Objetivo:
+    coin_id: str
+    peso: float  # el % que es ahora
+    objetivo: float  # el % de /ideal
+    color: int | None  # el de su trozo; None si no tiene trozo propio
+    fuera: bool  # se sale del margen de /ideal
+
+
+def objetivos(
+    filas: list[Fila],
+    trozos: list[reparto_.Trozo],
+    suyo: ideal_.Ideal | None,
+    faltan: list[str],
+) -> list[Objetivo]:
+    """Las del anillo en su orden y detrás las que quieres sin trozo propio."""
+    # Sin el precio de una, las demás pesarían de más: mejor no enseñar nada.
+    if suyo is None or faltan or len(trozos) < 2:
+        return []
+    partes = {
+        p.coin_id: p
+        for p in ideal_.partes([Valor(f.coin_id, f.valor) for f in filas], suyo.reparto)
+    }
+    color = {t.coin_id: t.color for t in trozos if t.coin_id != reparto_.OTRAS}
+    sin_trozo = sorted(
+        (c for c in suyo.reparto if c not in color), key=lambda c: -suyo.reparto[c]
+    )
+    return [
+        Objetivo(
+            c,
+            partes[c].peso,
+            partes[c].objetivo,
+            color.get(c),
+            abs(partes[c].puntos) >= suyo.margen,
+        )
+        for c in [*color, *sin_trozo]
+    ]
 
 
 def orden(ruta: str) -> str:

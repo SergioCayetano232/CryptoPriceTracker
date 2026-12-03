@@ -61,7 +61,14 @@ from crypto_tracker.curiosidades import (
 )
 from crypto_tracker.indicadores import halving, maximo, miedo, rsi, velas
 from crypto_tracker.informes import exportar, grafica, icono_app, panel, panel_html
-from crypto_tracker.inversion import cartera, importar, limite, movimientos, record
+from crypto_tracker.inversion import (
+    cartera,
+    ideal,
+    importar,
+    limite,
+    movimientos,
+    record,
+)
 from crypto_tracker.nucleo import (
     ajustes,
     binance,
@@ -2283,6 +2290,7 @@ def datos_panel(
     for _, coin_id, precio in del_tramo:
         largas.setdefault(coin_id, []).append(precio)
     filas, faltan = panel.filas_cartera(posiciones, precios, antes, lineas, largas)
+    trozos = panel.reparto(filas, [p.coin_id for p in posiciones])
     # Pido de más: entre las últimas puede haber recompensas, que no salen.
     ultimos = database.get_movimientos(config.database_path, 4 * panel.RECIENTES)
     for m in ultimos:
@@ -2357,7 +2365,7 @@ def datos_panel(
             recordatorios=database.get_recordatorios(config.database_path),
             moneda=config.vs_currency,
         ),
-        panel.reparto(filas, [p.coin_id for p in posiciones]),
+        trozos,
         panel.record(
             cartera.serie_valor(
                 posiciones,
@@ -2379,6 +2387,12 @@ def datos_panel(
         hodl=panel.hodl(posiciones, todos, date.today()),
         dominio=dominio_panel(config),
         desde=panel.desde(todos),
+        objetivos=panel.objetivos(
+            filas,
+            trozos,
+            ideal.de_texto(database.reparto_ideal(config.database_path)),
+            faltan,
+        ),
     )
 
 

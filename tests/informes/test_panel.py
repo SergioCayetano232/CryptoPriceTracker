@@ -606,6 +606,58 @@ def test_reparto_con_el_color_por_su_sitio_en_la_cartera():
     assert sum(t.peso for t in trozos) == pytest.approx(100)
 
 
+def _con_ideal():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, 5000.0), Posicion("solana", 10, 500.0)],
+        {"bitcoin": 60000.0, "solana": 200.0},
+        {},
+        {},
+    )
+    return filas, panel.reparto(filas, ["bitcoin", "solana"])
+
+
+def test_objetivos_del_ideal_en_el_orden_del_anillo():
+    from crypto_tracker.inversion.ideal import Ideal
+
+    filas, trozos = _con_ideal()
+    suyo = Ideal({"solana": 30, "bitcoin": 50, "cardano": 20}, margen=5)
+
+    lista = panel.objetivos(filas, trozos, suyo, [])
+
+    # A solana le faltan 5 puntos, justo el margen: ya cuenta como fuera.
+    assert [(o.coin_id, o.objetivo, o.color, o.fuera) for o in lista] == [
+        ("bitcoin", 50, 0, True),
+        ("solana", 30, 1, True),
+        ("cardano", 20, None, True),
+    ]
+    assert lista[0].peso == pytest.approx(75)
+    assert lista[2].peso == 0
+
+
+def test_lo_que_no_esta_en_el_ideal_se_quiere_a_cero():
+    from crypto_tracker.inversion.ideal import Ideal
+
+    filas, trozos = _con_ideal()
+
+    lista = panel.objetivos(filas, trozos, Ideal({"bitcoin": 80}, margen=10), [])
+
+    assert [(o.coin_id, o.objetivo, o.fuera) for o in lista] == [
+        ("bitcoin", 80, False),
+        ("solana", 0, True),
+    ]
+
+
+def test_sin_ideal_o_sin_algun_precio_no_hay_objetivos():
+    from crypto_tracker.inversion.ideal import Ideal
+
+    filas, trozos = _con_ideal()
+    suyo = Ideal({"bitcoin": 50, "solana": 50})
+
+    assert panel.objetivos(filas, trozos, None, []) == []
+    assert panel.objetivos(filas, trozos, suyo, ["cardano"]) == []
+    assert panel.objetivos(filas[:1], trozos[:1], suyo, []) == []
+
+
 def test_las_alertas_dormidas_van_al_final():
     lista = [
         Puntual(1, "bitcoin", 70000, True, repite=True, dormida=True),
