@@ -2531,6 +2531,13 @@ kbd {
 /* Lo que no encaja con la búsqueda. Clase y no hidden: el detalle ya usa hidden. */
 .fuera { display: none !important; }
 
+/* El círculo lo pone cambiarTema(); sin esto, encima iría el fundido de serie. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation: none !important;
@@ -2817,7 +2824,28 @@ JS = f"""
       m.content = colores[media];
     }});
   }}
-  function cambiarTema() {{
+  function cambiarTema(boton) {{
+    var quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!document.startViewTransition || quieto) return ponerTema();
+    // Con la T también sale del botón, aunque no lo hayas tocado.
+    var b = (boton || document.querySelector('.tema')).getBoundingClientRect();
+    var x = b.left + b.width / 2;
+    var y = b.top + b.height / 2;
+    var r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    var raiz = getComputedStyle(document.documentElement);
+    document.startViewTransition(ponerTema).ready.then(function () {{
+      var en = 'px at ' + x + 'px ' + y + 'px)';
+      document.documentElement.animate(
+        {{ clipPath: ['circle(0' + en, 'circle(' + r + en] }},
+        {{
+          duration: parseFloat(raiz.getPropertyValue('--lento')) || 700,
+          easing: raiz.getPropertyValue('--suave-curva'),
+          pseudoElement: '::view-transition-new(root)'
+        }}
+      );
+    }}).catch(function () {{}});
+  }}
+  function ponerTema() {{
     var orden = ['', 'claro', 'oscuro'];
     var ahora = document.documentElement.dataset.tema || '';
     var tema = orden[(orden.indexOf(ahora) + 1) % orden.length];
@@ -2847,7 +2875,7 @@ JS = f"""
     else if (copiar) copiarResumen(copiar);
     else if (e.target.closest('.ojo')) alternar();
     else if (e.target.closest('.lupa')) buscar();
-    else if (e.target.closest('.tema')) cambiarTema();
+    else if (e.target.closest('.tema')) cambiarTema(e.target.closest('.tema'));
     else if (e.target.closest('.estado')) refrescar();
     else if (e.target.closest('.orden')) elegir(e.target.closest('.orden'), 'orden');
     else if (e.target.closest('.tramo')) elegir(e.target.closest('.tramo'), 'tramo');

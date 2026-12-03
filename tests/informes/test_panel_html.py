@@ -403,6 +403,18 @@ def test_sin_ideal_el_anillo_queda_como_estaba():
     assert "<i>" not in html.split('class="anillo"')[1].split("</ul>")[0]
 
 
+def test_el_tema_cambia_en_un_circulo_que_sale_del_boton():
+    from crypto_tracker.informes.panel_html import CSS
+
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert "document.startViewTransition(ponerTema)" in html
+    assert "pseudoElement: '::view-transition-new(root)'" in html
+    # Sin la API o con el movimiento reducido, de golpe como antes.
+    assert "if (!document.startViewTransition || quieto) return ponerTema();" in html
+    assert "::view-transition-new(root) {\n  animation: none;" in CSS
+
+
 def test_con_una_sola_no_hay_anillo():
     assert 'class="anillo"' not in pagina(_panel(), AHORA, parado=False)
 
