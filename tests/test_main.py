@@ -1012,6 +1012,38 @@ def test_hito_callado_se_apunta_sin_avisar(con_hito, enviados):
     assert enviados == []
 
 
+def test_meta_avisa_una_vez_al_llegar(con_hito, enviados):
+    database.guardar_meta(con_hito.database_path, "10000.0|0")
+
+    main.revisar_meta(con_hito, 9900.0, set())
+    assert enviados == []
+
+    main.revisar_meta(con_hito, 10050.0, set())
+    main.revisar_meta(con_hito, 9000.0, set())
+    main.revisar_meta(con_hito, 11000.0, set())
+
+    assert len(enviados) == 1
+    assert "¡Meta cumplida! Tu cartera llega a €10.000,00</b>" in enviados[0]
+    assert "Ahora vale <b>€10.050,00</b>" in enviados[0]
+    assert database.meta(con_hito.database_path) == "10000.0|1"
+
+
+def test_meta_callada_espera_al_unmute(con_hito, enviados):
+    database.guardar_meta(con_hito.database_path, "10000.0|0")
+
+    main.revisar_meta(con_hito, 10100.0, {"cartera"})
+    assert enviados == []
+
+    main.revisar_meta(con_hito, 10200.0, set())
+    assert len(enviados) == 1
+
+
+def test_meta_sin_guardar_no_hace_nada(con_hito, enviados):
+    main.revisar_meta(con_hito, 99999.0, set())
+
+    assert enviados == []
+
+
 def test_hito_sin_cartera_no_hace_nada(config, enviados):
     main.revisar_hito(config, 50000.0, set())
     main.revisar_hito(config, 150000.0, set())
@@ -9159,6 +9191,44 @@ def test_meta(config, enviados, monkeypatch):
     assert "Vale €2.000,00" in enviados[0]
     assert "Te faltan <b>€8.000,00</b>" in enviados[0]
     assert "+400.00%" in enviados[0]
+
+
+def test_meta_se_guarda_y_a_secas_la_ensena(config, enviados):
+    from dataclasses import replace
+
+    config = replace(config, cartera=(Posicion("bitcoin", 0.02),))
+    _precio_de(config, "bitcoin", 100000.0, 5)
+
+    main.atender(config, _mensaje("/meta 10k"))
+    main.atender(config, _mensaje("/meta"))
+
+    assert "Te aviso cuando llegue. Para quitarla: /meta no" in enviados[0]
+    assert database.meta(config.database_path) == "10000.0|0"
+    assert "Te faltan <b>€8.000,00</b>" in enviados[1]
+    assert "Te aviso cuando llegue" in enviados[1]
+
+
+def test_meta_que_ya_tienes_no_avisa(config, enviados):
+    from dataclasses import replace
+
+    config = replace(config, cartera=(Posicion("bitcoin", 0.02),))
+    _precio_de(config, "bitcoin", 100000.0, 5)
+
+    main.atender(config, _mensaje("/meta 1000"))
+
+    assert "Ya está" in enviados[0]
+    assert "Ya la tienes, así que no te aviso" in enviados[0]
+    assert database.meta(config.database_path) == "1000.0|1"
+
+
+def test_meta_no_la_quita(config, enviados):
+    main.atender(config, _mensaje("/meta no"))
+    database.guardar_meta(config.database_path, "10000.0|0")
+    main.atender(config, _mensaje("/meta no"))
+
+    assert "No tenías ninguna meta puesta" in enviados[0]
+    assert enviados[1] == "Hecho, quitada tu meta."
+    assert database.meta(config.database_path) is None
 
 
 def test_meta_mal_escrita(config, enviados):

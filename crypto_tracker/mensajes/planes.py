@@ -250,6 +250,23 @@ def formatear_meta(m: Meta, currency: str) -> str:
     return "\n".join(texto)
 
 
+def pie_meta(guardada: bool) -> str:
+    """Lo de debajo de /meta: si te aviso o si ya llegaste."""
+    if guardada:
+        return "\n\n🔔 Te aviso cuando llegue. Para quitarla: /meta no"
+    return "\n\n<i>Ya la tienes, así que no te aviso. Ponte otra más alta.</i>"
+
+
+def formatear_aviso_meta(cifra: float, valor: float, currency: str) -> str:
+    """El aviso de que la cartera ha llegado a tu /meta."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    return (
+        f"🏁 <b>¡Meta cumplida! Tu cartera llega a {simbolo}{_num(cifra)}</b>\n"
+        f"Ahora vale <b>{simbolo}{_num(valor)}</b>\n"
+        "<i>¿La siguiente? /meta y la cifra</i>"
+    )
+
+
 def formatear_hubiera(
     cantidad: float,
     coin_id: str,

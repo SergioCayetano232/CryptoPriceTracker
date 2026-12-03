@@ -209,6 +209,8 @@ class Panel:
     desde: date | None = None
     # Lo de /ideal junto al anillo; vacío si no tienes.
     objetivos: list["Objetivo"] = field(default_factory=list)
+    # La cifra de /meta; None si no tienes.
+    meta: float | None = None
 
     @property
     def total(self) -> float | None:

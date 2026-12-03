@@ -31,7 +31,7 @@ from ..avisos import (
 )
 from ..hacienda import modelo721
 from ..indicadores import comisionred, funding, longshort, rsi, volatilidad
-from ..inversion import cartera, equilibrio, ideal, record
+from ..inversion import cartera, equilibrio, ideal, meta, record
 from ..nucleo import coingecko, database, telegram
 from ..nucleo.config import Config
 from .base import (
@@ -154,6 +154,39 @@ def revisar_hito(
     logger.info("Hito de la cartera: %s", nuevo)
     if not _avisar(config, texto, sueltos, apuntar):
         logger.error("No se pudo avisar del hito de la cartera")
+
+
+def revisar_meta(
+    config: Config,
+    valor: float | None,
+    calladas: set[str],
+    sueltos: buzon.Buzon | None = None,
+) -> None:
+    """Avisa una vez cuando la cartera llega a la cifra de /meta."""
+    if valor is None or not config.cartera:
+        return
+    try:
+        guardada = meta.de_texto(database.meta(config.database_path))
+    except database.DatabaseError as e:
+        logger.error("No se pudo leer la meta: %s", e)
+        return
+    if not meta.toca(valor, guardada):
+        return
+    # Al revés que el hito: la meta la pusiste tú. Con /mute espera, no se pierde.
+    if puntuales.CARTERA in calladas or _silenciado(config):
+        return
+
+    def apuntar() -> None:
+        try:
+            texto = meta.a_texto(replace(guardada, avisada=True))
+            database.guardar_meta(config.database_path, texto)
+        except database.DatabaseError as e:
+            logger.error("No se pudo apuntar el aviso de la meta: %s", e)
+
+    texto = alerts.formatear_aviso_meta(guardada.cifra, valor, config.vs_currency)
+    logger.info("Meta de la cartera cumplida: %s", guardada.cifra)
+    if not _avisar(config, texto, sueltos, apuntar):
+        logger.error("No se pudo avisar de la meta")
 
 
 def revisar_concentracion(

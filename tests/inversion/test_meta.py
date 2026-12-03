@@ -61,3 +61,47 @@ def test_formatear_ya_llegaste():
 
     assert "🎉 Ya está: vale €12.000,00, €2.000,00 por encima" in texto
     assert "faltan" not in texto
+
+
+def test_guardada_ida_y_vuelta():
+    from crypto_tracker.inversion.meta import Guardada, a_texto, de_texto
+
+    for g in (Guardada(10000.0), Guardada(2500.5, avisada=True)):
+        assert de_texto(a_texto(g)) == g
+    assert de_texto(None) is None
+    assert de_texto("roto") is None
+    assert de_texto("mucho|0") is None
+
+
+def test_avisa_una_vez_al_llegar():
+    from dataclasses import replace
+
+    from crypto_tracker.inversion.meta import nueva, toca
+
+    g = nueva(10000, 9000)
+
+    assert not toca(9999, g)
+    assert toca(10000, g)
+    assert not toca(12000, replace(g, avisada=True))
+    assert not toca(12000, None)
+
+
+def test_si_ya_estas_por_encima_no_avisa():
+    from crypto_tracker.inversion.meta import nueva, toca
+
+    assert nueva(10000, 10500).avisada
+    assert not toca(11000, nueva(10000, 10500))
+
+
+@pytest.mark.parametrize("argumento", ["no", " NO ", "quitar", "off"])
+def test_para_quitar(argumento):
+    from crypto_tracker.inversion.meta import para_quitar
+
+    assert para_quitar(argumento)
+
+
+def test_una_cifra_no_es_para_quitar():
+    from crypto_tracker.inversion.meta import para_quitar
+
+    assert not para_quitar("10000")
+    assert not para_quitar("")

@@ -198,6 +198,8 @@ NOTA_HERENCIA = "*nota"
 # El reparto de /ideal, en JSON, y si ya se avisó de que la cartera se alejó.
 IDEAL = "reparto_ideal"
 IDEAL_AVISADO = "reparto_ideal_avisado"
+# La cifra de /meta y si ya se avisó de que llegaste, como 'cifra|avisada'.
+META = "meta"
 # A cuántos sat/vB avisar de que mover bitcoin está barato. Sin fila, sin aviso.
 AVISO_COMISIONRED = "aviso_comisionred"
 # Lo de /tendencias avisa, en JSON. Sin fila, no está puesto.
@@ -941,6 +943,27 @@ def guardar_reparto_ideal(db_path: str, texto: str | None) -> None:
         conn.execute(
             "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
             (IDEAL, texto),
+        )
+
+
+def meta(db_path: str) -> str | None:
+    """Lo guardado con /meta, tal cual. None si no hay."""
+    with _connect(db_path) as conn:
+        fila = conn.execute(
+            "SELECT valor FROM ajustes WHERE clave = ?", (META,)
+        ).fetchone()
+    return fila["valor"] if fila else None
+
+
+def guardar_meta(db_path: str, texto: str | None) -> None:
+    """None la quita."""
+    with _connect(db_path) as conn:
+        if texto is None:
+            conn.execute("DELETE FROM ajustes WHERE clave = ?", (META,))
+            return
+        conn.execute(
+            "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
+            (META, texto),
         )
 
 

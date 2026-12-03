@@ -66,6 +66,7 @@ from crypto_tracker.inversion import (
     ideal,
     importar,
     limite,
+    meta,
     movimientos,
     record,
 )
@@ -303,6 +304,7 @@ from crypto_tracker.respuestas.revisiones import (
     revisar_ideal,
     revisar_juntas,
     revisar_longshort,
+    revisar_meta,
     revisar_rezagadas,
     revisar_rsi,
     revisar_salvo,
@@ -508,6 +510,7 @@ def ejecutar_ciclo(
     sueltos = buzon.Buzon()
     revisar_bajon(config, valor, calladas, sueltos)
     revisar_hito(config, valor, calladas, sueltos)
+    revisar_meta(config, valor, calladas, sueltos)
     revisar_concentracion(config, precios, calladas, sueltos)
     revisar_ideal(config, precios, calladas, sueltos)
     revisar_equilibrio(config, precios, calladas, sueltos)
@@ -2393,6 +2396,7 @@ def datos_panel(
             ideal.de_texto(database.reparto_ideal(config.database_path)),
             faltan,
         ),
+        meta=meta_panel(config),
     )
 
 
@@ -2406,6 +2410,15 @@ def dominio_panel(config: Config) -> panel.Dominio | None:
         logger.debug("Sin la dominancia en el panel: %s", e)
         return None
     return panel.dominio(fotos, datetime.now(timezone.utc))
+
+
+def meta_panel(config: Config) -> float | None:
+    try:
+        guardada = meta.de_texto(database.meta(config.database_path))
+    except database.DatabaseError as e:
+        logger.debug("Sin la meta en el panel: %s", e)
+        return None
+    return None if guardada is None else guardada.cifra
 
 
 # El índice cambia una vez al día: con preguntar cada hora sobra.

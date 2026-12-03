@@ -985,6 +985,17 @@ def test_reparto_ideal(db):
     assert database.reparto_ideal(db) is None
 
 
+def test_meta_guardada(db):
+    assert database.meta(db) is None
+
+    database.guardar_meta(db, "10000.0|0")
+    database.guardar_meta(db, "20000.0|1")
+    assert database.meta(db) == "20000.0|1"
+
+    database.guardar_meta(db, None)
+    assert database.meta(db) is None
+
+
 def test_un_reparto_nuevo_olvida_el_aviso_del_anterior(db):
     database.guardar_reparto_ideal(db, "uno")
     database.marcar_ideal_avisado(db, True)

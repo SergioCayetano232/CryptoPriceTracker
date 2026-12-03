@@ -903,16 +903,31 @@ def _mitad(config: Config) -> str | comandos.ConBotones:
 
 
 def _meta(config: Config, argumento: str) -> str:
-    try:
-        cifra = meta.interpretar(argumento)
-    except meta.MetaError as e:
-        return telegram.escape(str(e))
+    if meta.para_quitar(argumento):
+        if database.meta(config.database_path) is None:
+            return f"No tenías ninguna meta puesta. Para ponerla: {meta.EJEMPLO}"
+        database.guardar_meta(config.database_path, None)
+        return "Hecho, quitada tu meta."
+    guardada = meta.de_texto(database.meta(config.database_path))
+    # A secas, la que tienes puesta; si no hay, el error de siempre.
+    if not argumento.strip() and guardada is not None:
+        cifra = guardada.cifra
+    else:
+        try:
+            cifra = meta.interpretar(argumento)
+        except meta.MetaError as e:
+            return telegram.escape(str(e))
     valor = _valor_guardado(config)
     if isinstance(valor, str):
         return valor
     if valor <= 0:
         return "Tu cartera ahora mismo vale 0, así que no hay por dónde empezar."
-    return alerts.formatear_meta(meta.Meta(valor, cifra), config.vs_currency)
+    texto = alerts.formatear_meta(meta.Meta(valor, cifra), config.vs_currency)
+    if not argumento.strip():
+        return texto if guardada.avisada else texto + alerts.pie_meta(True)
+    nueva = meta.nueva(cifra, valor)
+    database.guardar_meta(config.database_path, meta.a_texto(nueva))
+    return texto + alerts.pie_meta(not nueva.avisada)
 
 
 def _objetivo(config: Config, argumento: str) -> str:

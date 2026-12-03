@@ -10,6 +10,7 @@ from ..avisos.recordar import DIAS
 from ..hacienda import impuestos
 from ..indicadores import miedo
 from ..inversion.hodl import Hodl
+from ..inversion.meta import Meta
 from ..inversion.reparto import OTRAS
 from ..mensajes.base import SIMBOLOS, _num, describir
 from .mes import MESES
@@ -346,6 +347,7 @@ def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
   {grande}
   {detalle}
   {_record(p)}
+  {_meta(p)}
   {_animo(p)}
   {_dominio(p)}
     </div>
@@ -396,6 +398,23 @@ def _record(p: Panel) -> str:
         f'{r.desde.astimezone():%d/%m/%Y}">'
         f'<p class="record__texto">🏔️ {texto}</p>'
         f'<span class="record__barra"><span style="width:{lleva:.1f}%"></span></span>'
+        "</div>"
+    )
+
+
+def _meta(p: Panel) -> str:
+    if p.meta is None or not p.total:
+        return ""
+    m = Meta(p.total, p.meta)
+    cifra = _dinero(m.meta, p.moneda)
+    if m.falta <= 0:
+        texto = f"Meta de {cifra} cumplida"
+    else:
+        texto = f"Hacia {cifra}: faltan {_dinero(m.falta, p.moneda)}"
+    return (
+        '<div class="record record--meta" title="La de /meta">'
+        f'<p class="record__texto">🏁 {texto} · {m.hecho:.0f} %</p>'
+        f'<span class="record__barra"><span style="width:{m.hecho:.1f}%"></span></span>'
         "</div>"
     )
 
@@ -1767,6 +1786,10 @@ h2 {
 }
 @keyframes crece { from { transform: scaleX(0); } }
 .recargado .record__barra span { animation: none; }
+.record--meta { margin-top: 10px; }
+.record--meta .record__barra span {
+  background: linear-gradient(90deg, var(--aviso), var(--sube));
+}
 
 .tarjeta--corta { align-self: start; }
 .limite { padding: 4px 0 14px; border-bottom: 1px solid var(--linea-fila); }

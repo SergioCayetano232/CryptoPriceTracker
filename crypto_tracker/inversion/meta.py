@@ -1,10 +1,12 @@
-"""/meta: cuánto tiene que subir tu cartera para llegar a una cifra."""
+"""/meta: cuánto le falta a tu cartera para una cifra, y el aviso al llegar."""
 
 from dataclasses import dataclass
 
 from ..avisos.puntuales import numero
 
 EJEMPLO = "/meta 10000"
+
+QUITAR = frozenset({"no", "quitar", "off", "nunca"})
 
 
 class MetaError(Exception):
@@ -43,3 +45,37 @@ def interpretar(argumento: str) -> float:
     if meta is None or meta <= 0:
         raise MetaError(f"'{partes[0]}' no es una cifra. Ej: {EJEMPLO}")
     return meta
+
+
+@dataclass(frozen=True)
+class Guardada:
+    cifra: float
+    avisada: bool = False
+
+
+def para_quitar(argumento: str) -> bool:
+    return argumento.strip().lower() in QUITAR
+
+
+def nueva(cifra: float, valor: float) -> Guardada:
+    # Si ya estás por encima, no tiene gracia avisarte en el siguiente ciclo.
+    return Guardada(cifra, avisada=valor >= cifra)
+
+
+def toca(valor: float, guardada: Guardada | None) -> bool:
+    return guardada is not None and not guardada.avisada and valor >= guardada.cifra
+
+
+def a_texto(g: Guardada) -> str:
+    """Como va en la tabla de ajustes: 'cifra|avisada'."""
+    return f"{g.cifra!r}|{int(g.avisada)}"
+
+
+def de_texto(texto: str | None) -> Guardada | None:
+    if not texto:
+        return None
+    try:
+        cifra, avisada = texto.split("|")
+        return Guardada(float(cifra), avisada == "1")
+    except ValueError:
+        return None

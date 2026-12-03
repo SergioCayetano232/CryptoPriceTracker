@@ -415,6 +415,28 @@ def test_el_tema_cambia_en_un_circulo_que_sale_del_boton():
     assert "::view-transition-new(root) {\n  animation: none;" in CSS
 
 
+def test_la_barra_de_la_meta_bajo_el_total():
+    html = pagina(_panel(meta=10000.0), AHORA, parado=False)
+
+    # La cartera de _panel vale 6.000.
+    assert (
+        '🏁 Hacia <span class="dinero">€10.000,00</span>: faltan '
+        '<span class="dinero">€4.000,00</span> · 60 %'
+    ) in html
+    assert '<span style="width:60.0%"></span>' in html
+
+
+def test_la_meta_cumplida_llena_la_barra():
+    html = pagina(_panel(meta=5000.0), AHORA, parado=False)
+
+    assert '🏁 Meta de <span class="dinero">€5.000,00</span> cumplida · 100 %' in html
+    assert '<span style="width:100.0%"></span>' in html
+
+
+def test_sin_meta_no_hay_barra():
+    assert 'class="record record--meta"' not in pagina(_panel(), AHORA, parado=False)
+
+
 def test_con_una_sola_no_hay_anillo():
     assert 'class="anillo"' not in pagina(_panel(), AHORA, parado=False)
 

@@ -275,6 +275,7 @@ from ..mensajes.mercado import (
 from ..mensajes.planes import (
     _cifras,
     formatear_apy,
+    formatear_aviso_meta,
     formatear_dca,
     formatear_hubiera,
     formatear_limite,
@@ -284,6 +285,7 @@ from ..mensajes.planes import (
     formatear_posicion,
     formatear_promediar,
     linea_limite,
+    pie_meta,
 )
 from ..mensajes.ratos import (
     _un,
