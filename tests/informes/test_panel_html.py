@@ -746,7 +746,8 @@ def test_sin_cartera_explica_como_ponerla():
 
     assert "Sin cartera" in html
     assert "/compra" in html
-    assert "Lo que tienes" not in html
+    # La tarjeta sale igual, vacía y con lo que hay que hacer.
+    assert 'class="vacia"' in html
 
 
 def test_avisa_si_el_bot_esta_parado():
@@ -1381,3 +1382,18 @@ def test_el_anillo_y_su_leyenda_van_enlazados():
     assert '<circle r="15.915" cx="21" cy="21" data-trozo="1"' in html
     assert '<li data-trozo="1" tabindex="0"' in html
     assert '<span class="anillo__centro" aria-hidden="true"></span>' in html
+
+
+def test_sin_cartera_explica_como_empezar():
+    html = pagina(_panel(filas=[]), AHORA, parado=False)
+
+    assert 'class="vacia__dibujo"' in html
+    assert "<code>/compra bitcoin 0.01 600</code>" in html
+    assert "<code>/importar</code>" in html
+
+
+def test_con_cartera_sin_precios_dice_que_espera():
+    html = pagina(_panel(filas=[], faltan=["solana"]), AHORA, parado=False)
+
+    assert "Tienes Solana, pero el bot aún no ha guardado su precio." in html
+    assert "<code>/compra bitcoin 0.01 600</code>" not in html

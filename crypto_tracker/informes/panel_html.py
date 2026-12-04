@@ -885,9 +885,45 @@ def _ordenes(elegido: str) -> str:
     return f'<div class="ordenes" role="group" aria-label="Ordenar por">{botones}</div>'
 
 
+# Una cartera con dos monedas, a trazo: la del vacío de la cartera.
+DIBUJO_VACIO = (
+    '<svg class="vacia__dibujo" viewBox="0 0 120 90" aria-hidden="true">'
+    '<rect x="14" y="26" width="84" height="54" rx="10"/>'
+    '<path d="M14 40 H98 M76 53 h22 v14 h-22 a7 7 0 0 1 0 -14 Z"/>'
+    '<circle class="vacia__moneda" cx="58" cy="18" r="11"/>'
+    '<circle class="vacia__moneda vacia__moneda--2" cx="86" cy="12" r="8"/>'
+    "</svg>"
+)
+
+
+def _cartera_vacia(p: Panel) -> str:
+    if p.faltan:
+        # Hay cartera, pero el bot aún no ha guardado precios de ninguna.
+        nombres = ", ".join(_nombre(c) for c in p.faltan)
+        texto = (
+            f"<p>Tienes {nombres}, pero el bot aún no ha guardado su precio. "
+            "En cuanto lo haga, saldrá aquí.</p>"
+        )
+    else:
+        texto = (
+            "<p>Aquí verás lo que vale cada cripto, lo que ganas y su gráfica. "
+            "Para empezar, escríbele al bot:</p>"
+            '<ul class="vacia__pasos">'
+            "<li><code>/compra bitcoin 0.01 600</code><span>lo que compraste y "
+            "lo que pagaste</span></li>"
+            "<li><code>/venta bitcoin 0.005 350</code><span>cuando vendas, y lo "
+            "que te dieron</span></li>"
+            "<li><code>/importar</code><span>y le mandas el CSV de Binance o "
+            "Kraken</span></li>"
+            "</ul>"
+        )
+    cuerpo = f'<div class="vacia">{DIBUJO_VACIO}<div>{texto}</div></div>'
+    return _tarjeta("Lo que tienes", cuerpo, 2, "ancha", clave="cartera")
+
+
 def _cartera(p: Panel, hoy: date) -> str:
     if not p.filas:
-        return ""
+        return _cartera_vacia(p)
     tramo = TITULOS_TRAMO[p.tramo].replace("Los", "en los").replace("Las", "en las")
     filas = "".join(
         _fila(f, p.moneda)
@@ -2494,6 +2530,39 @@ h2 {
 
 .vacio, .nota { margin: 0; color: var(--suave); }
 
+.vacia { display: flex; align-items: center; gap: 24px; color: var(--suave); }
+.vacia p { margin: 0 0 10px; }
+.vacia__dibujo {
+  width: 120px;
+  flex: none;
+  fill: none;
+  stroke: var(--acento);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.vacia__moneda {
+  fill: var(--acento-fondo);
+  animation: flotar 3.2s var(--suave-curva) infinite alternate;
+}
+.vacia__moneda--2 { animation-delay: -1.6s; }
+@keyframes flotar { to { transform: translateY(-5px); } }
+.vacia__pasos { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.vacia__pasos li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.vacia__pasos code {
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--acento-fondo);
+  color: var(--texto);
+  font-size: 13px;
+}
+.vacia__pasos span { font-size: 13px; }
+
 .esqueleto { position: relative; padding: 26px 0; }
 .esqueleto svg { display: block; width: 100%; height: 200px; }
 .esqueleto__linea {
@@ -2818,6 +2887,8 @@ kbd {
 @keyframes girar { to { transform: rotate(360deg); } }
 
 @media screen and (max-width: 760px) {
+  .vacia { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .vacia__dibujo { width: 90px; }
   /* Con lo de /ideal la leyenda lleva una columna más y no cabe al lado. */
   .anillo--ideal svg { width: 84px; height: 84px; }
   .anillo--ideal { gap: 12px; }

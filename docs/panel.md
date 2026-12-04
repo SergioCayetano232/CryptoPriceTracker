@@ -48,7 +48,7 @@ gráfica, el orden de la cartera, los colores y las plegadas también se recuerd
 
 Solo lee lo que el bot ya ha guardado, así que no gasta consultas a CoinGecko y
 puede estar abierto a la vez que `--loop`. Si el bot lleva un rato sin guardar
-precios, el panel te lo dice arriba. Solo se abre desde el mismo ordenador:
+precios, el panel te lo dice arriba, y si aún no has apuntado nada, la tarjeta de la cartera te dice cómo empezar. Solo se abre desde el mismo ordenador:
 enseña tu cartera y no pide contraseña.
 
 **En el móvil, con un widget:** pon en el `.env` una `PANEL_CLAVE` de al menos
