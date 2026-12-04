@@ -962,6 +962,24 @@ def _comisiones(p: Panel, año: int) -> str:
     )
 
 
+def _hacienda(p: Panel, año: int) -> str:
+    h = p.hacienda
+    if h is None:
+        return ""
+    if h.ganancia > 0:
+        cuenta = (
+            f"<b>+{_dinero(h.ganancia, p.moneda)}</b> de ganancia: a Hacienda le "
+            f"tocarían unos <b>{_dinero(h.total, p.moneda)}</b>"
+        )
+    else:
+        cuenta = f"<b>{_dinero(h.ganancia, p.moneda)}</b>: por ahora no le tocaría nada"
+    sin = f" Sin contar {h.sin_datos} sin lo que cobraste." if h.sin_datos else ""
+    return (
+        f'<p class="nota comisiones">🏛️ Con lo vendido en {año} llevas '
+        f"{cuenta}.{sin}</p>"
+    )
+
+
 def _recientes(p: Panel, año: int) -> str:
     # Sin movimientos ni límite no la saco: el que no usa /compra no la echa de menos.
     if not p.recientes and p.limite is None:
@@ -974,7 +992,7 @@ def _recientes(p: Panel, año: int) -> str:
             '<a class="descargar" href="movimientos.csv" download '
             'title="Todas tus compras y ventas, para Excel">⬇ CSV</a>'
         )
-        cuerpo = _limite(p) + lista + _comisiones(p, año)
+        cuerpo = _limite(p) + lista + _comisiones(p, año) + _hacienda(p, año)
         return _tarjeta("Tus últimos movimientos", cuerpo, 5, junto=csv)
     # Solo con el límite es muy corta: que no se estire a lo alto de las fechas.
     return _tarjeta("Tus compras", _limite(p), 5, "corta")

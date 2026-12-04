@@ -1222,3 +1222,27 @@ def test_el_punto_del_estado_va_dentro_del_anillo_de_la_cuenta_atras():
         in html
     )
     assert "@property --queda" in html
+
+
+def test_lo_de_hacienda_debajo_de_los_movimientos():
+    from crypto_tracker.hacienda.impuestos import Impuestos
+
+    reciente = panel.Reciente("bitcoin", "venta", 0.05, 60000.0, AHORA, 1.0)
+    h = Impuestos(2026, 500.0, [(19, 500.0, 95.0)], 1, 2)
+    html = pagina(_panel(recientes=[reciente], hacienda=h), AHORA, parado=False)
+
+    assert "🏛️ Con lo vendido en 2026 llevas" in html
+    assert '<b>+<span class="dinero">€500,00</span></b> de ganancia' in html
+    assert 'tocarían unos <b><span class="dinero">€95,00</span></b>' in html
+    assert "Sin contar 1 sin lo que cobraste." in html
+
+
+def test_perdiendo_hacienda_no_se_lleva_nada():
+    from crypto_tracker.hacienda.impuestos import Impuestos
+
+    reciente = panel.Reciente("bitcoin", "venta", 0.05, 60000.0, AHORA, 1.0)
+    h = Impuestos(2026, -200.0, [], 0, 1)
+    html = pagina(_panel(recientes=[reciente], hacienda=h), AHORA, parado=False)
+
+    assert "-€200,00</span></b>: por ahora no le tocaría nada." in html
+    assert "Sin contar" not in html

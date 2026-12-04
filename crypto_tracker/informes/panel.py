@@ -12,6 +12,7 @@ from urllib.parse import parse_qs, parse_qsl, urlsplit
 from ..avisos import proximo, recordar
 from ..avisos.avisados import Aviso
 from ..avisos.puntuales import CARTERA, Puntual
+from ..hacienda import impuestos as impuestos_
 from ..indicadores import dominancia as dominancia_
 from ..indicadores import halving
 from ..indicadores import rsi as rsi_
@@ -211,6 +212,8 @@ class Panel:
     objetivos: list["Objetivo"] = field(default_factory=list)
     # La cifra de /meta; None si no tienes.
     meta: float | None = None
+    # Lo de /impuestos de este año; None sin ventas o en otra moneda que el euro.
+    hacienda: impuestos_.Impuestos | None = None
 
     @property
     def total(self) -> float | None:
@@ -297,6 +300,17 @@ def comisiones(
 ) -> comisiones_.Comisiones | None:
     c = comisiones_.calcular(movimientos, año)
     return c if c.con else None
+
+
+def hacienda(
+    movimientos: list[Movimiento], año: int, moneda: str
+) -> impuestos_.Impuestos | None:
+    # Los tramos son en euros: con dólares la cuota saldría mal.
+    if moneda != "eur":
+        return None
+    i = impuestos_.calcular(movimientos, año)
+    # Si ninguna venta se puede contar, un 0 € parecería que no ganaste nada.
+    return i if i.ventas > i.sin_datos else None
 
 
 # Se apunta una foto al día: con más de un día y medio, el bot no la está guardando.

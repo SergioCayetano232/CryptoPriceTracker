@@ -921,3 +921,34 @@ def test_desde_la_primera_compra():
 
 def test_desde_sin_compras():
     assert panel.desde([]) is None
+
+
+def test_hacienda_cuenta_las_ventas_de_este_año():
+    lista = [
+        _venta(0.05, 3000, Posicion("bitcoin", 0.1, 5000.0)),
+        Movimiento(
+            2,
+            "solana",
+            "venta",
+            5,
+            900,
+            Posicion("solana", 10, 1000.0),
+            AHORA - timedelta(days=400),
+        ),
+    ]
+
+    h = panel.hacienda(lista, 2026, "eur")
+
+    # 3000 - 2500; la de solana es del año pasado
+    assert h.ganancia == pytest.approx(500.0)
+    assert h.total == pytest.approx(95.0)
+
+
+def test_hacienda_sin_ventas_que_contar_o_en_dolares_es_none():
+    vendida = _venta(0.05, 3000, Posicion("bitcoin", 0.1, 5000.0))
+
+    assert panel.hacienda([], 2026, "eur") is None
+    assert panel.hacienda([vendida], 2026, "usd") is None
+    assert panel.hacienda([vendida], 2025, "eur") is None
+    sin_cobro = _venta(0.05, None, Posicion("bitcoin", 0.1, 5000.0))
+    assert panel.hacienda([sin_cobro], 2026, "eur") is None

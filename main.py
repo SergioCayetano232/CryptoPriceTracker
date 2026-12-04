@@ -2397,6 +2397,7 @@ def datos_panel(
             faltan,
         ),
         meta=meta_panel(config),
+        hacienda=panel.hacienda(todos, date.today().year, config.vs_currency),
     )
 
 
