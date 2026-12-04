@@ -1335,3 +1335,19 @@ def test_en_el_movil_el_resumen_se_comparte():
 
     assert "navigator.share({ text: texto })" in html
     assert "(pointer: coarse)" in html
+
+
+def test_la_barra_de_saltos_del_movil():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert '<nav class="saltos" aria-label="Ir a">' in html
+    assert 'href="#t-cartera" data-salto="cartera"' in html
+    # Sin próximas fechas, esa tarjeta no está y no hay a dónde saltar.
+    assert 'data-salto="fechas"' not in html
+
+
+def test_sin_cartera_no_hay_salto_a_ella():
+    html = pagina(_panel(filas=[]), AHORA, parado=False)
+
+    assert 'data-salto="cartera"' not in html
+    assert 'data-salto="alertas"' in html

@@ -380,6 +380,24 @@ def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
 </header>"""
 
 
+def _saltos(p: Panel) -> str:
+    """La barra de abajo del móvil, para ir a cada tarjeta sin bajar a dedo."""
+    saltos = [
+        ("grafica", "📈", "Gráfica", True),
+        ("cartera", "💼", "Cartera", bool(p.filas)),
+        ("vigilo", "🔭", "Vigilo", True),
+        ("alertas", "🔔", "Alertas", True),
+        ("fechas", "📅", "Fechas", bool(p.fechas)),
+    ]
+    enlaces = "".join(
+        f'<a href="#t-{clave}" data-salto="{clave}"><span aria-hidden="true">'
+        f"{emoji}</span>{texto}</a>"
+        for clave, emoji, texto, hay in saltos
+        if hay
+    )
+    return f'<nav class="saltos" aria-label="Ir a">{enlaces}</nav>'
+
+
 def _fija(p: Panel) -> str:
     """La barra de arriba del móvil, con el total, para cuando la cabecera se va."""
     if p.total is None:
@@ -1490,6 +1508,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
 {ATAJOS}
 {BUSCADOR}
 <div class="tirar" aria-hidden="true"><span>↻</span></div>
+{_saltos(p)}
 <script>{JS}</script>
 </body>
 </html>"""
@@ -2684,6 +2703,7 @@ kbd {
 .sim__volver:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 
 .fija { display: none; }
+.saltos { display: none; }
 
 .tirar {
   position: fixed;
@@ -2717,6 +2737,42 @@ kbd {
   .anillo--ideal svg { width: 84px; height: 84px; }
   .anillo--ideal { gap: 12px; }
   .anillo--ideal .anillo__leyenda li { gap: 6px; }
+  .saltos {
+    position: fixed;
+    z-index: 5;
+    left: 12px;
+    right: 12px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    display: flex;
+    justify-content: space-around;
+    padding: 6px;
+    border-radius: var(--radio-chico);
+    background: var(--cristal);
+    border: 1px solid var(--borde);
+    box-shadow: var(--sombra);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    animation: aparece-abajo var(--lento) var(--suave-curva) both 600ms;
+  }
+  .saltos a {
+    display: grid;
+    justify-items: center;
+    gap: 1px;
+    flex: 1;
+    padding: 4px 0;
+    border-radius: var(--radio-chico);
+    color: var(--suave);
+    font-size: 10.5px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color var(--rapido), background var(--rapido);
+  }
+  .saltos span { font-size: 17px; line-height: 1.2; }
+  .saltos a.saltos--aqui { color: var(--acento); background: var(--acento-fondo); }
+  /* Que la barra no tape el final ni lo de arriba al saltar. */
+  .pie { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .tarjeta { scroll-margin-top: 76px; }
+  @keyframes aparece-abajo { from { transform: translateY(140%); } }
   /* Al bajar, la cabecera se va y con ella el total: esta barra lo deja a mano. */
   .fija {
     position: fixed;
@@ -3218,6 +3274,8 @@ JS = f"""
       return;
     }}
     if (e.target.closest('.plegar')) return plegar(e.target.closest('.tarjeta'));
+    var salto = e.target.closest('[data-salto]');
+    if (salto) return saltar(e, salto);
     var copiar = e.target.closest('.copiar');
     var boton = e.target.closest('.campana');
     if (boton) campana(boton);
@@ -3385,6 +3443,29 @@ JS = f"""
     }});
   }}
   pintarPlegadas();
+  function saltar(e, enlace) {{
+    var tarjeta = document.getElementById('t-' + enlace.dataset.salto);
+    if (!tarjeta) return;
+    e.preventDefault();
+    // Si la tenías plegada, a lo que vas es a verla.
+    if (plegadas().indexOf(tarjeta.dataset.tarjeta) >= 0) plegar(tarjeta);
+    var quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    tarjeta.scrollIntoView({{ behavior: quieto ? 'auto' : 'smooth' }});
+  }}
+  // Se enciende la de la tarjeta que tienes delante.
+  function marcarSalto() {{
+    var enlaces = document.querySelectorAll('[data-salto]');
+    var actual = null;
+    enlaces.forEach(function (a) {{
+      var t = document.getElementById('t-' + a.dataset.salto);
+      if (t && t.getBoundingClientRect().top < innerHeight * 0.4) actual = a;
+    }});
+    enlaces.forEach(function (a) {{
+      a.classList.toggle('saltos--aqui', a === actual);
+    }});
+  }}
+  addEventListener('scroll', marcarSalto, {{ passive: true }});
+  marcarSalto();
   // En el móvil no hay title al pasar: al tocar un punto, lo dice la leyenda.
   document.addEventListener('click', function (e) {{
     var marca = e.target.closest('.detalle__zona .mov');
