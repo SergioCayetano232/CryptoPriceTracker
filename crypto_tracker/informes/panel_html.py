@@ -1466,6 +1466,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
 </footer>
 {ATAJOS}
 {BUSCADOR}
+<div class="tirar" aria-hidden="true"><span>↻</span></div>
 <script>{JS}</script>
 </body>
 </html>"""
@@ -2632,6 +2633,33 @@ kbd {
 
 .fija { display: none; }
 
+.tirar {
+  position: fixed;
+  z-index: 6;
+  top: calc(-34px + env(safe-area-inset-top));
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  /* Sólida: de cristal se perdía encima de la cabecera, que ya es de cristal. */
+  background: var(--fondo);
+  border: 1px solid var(--linea-fila);
+  box-shadow: var(--sombra);
+  color: var(--suave);
+  font-size: 20px;
+  opacity: 0;
+  transform: translate(-50%, 0);
+  transition: transform var(--lento) var(--muelle), opacity var(--rapido);
+  pointer-events: none;
+}
+/* Mientras se arrastra, sigue al dedo sin retraso. */
+.tirar--mueve { transition: none; }
+.tirar--listo { color: var(--acento); }
+.tirar--gira span { animation: girar 700ms linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+
 @media screen and (max-width: 760px) {
   /* Con lo de /ideal la leyenda lleva una columna más y no cabe al lado. */
   .anillo--ideal svg { width: 84px; height: 84px; }
@@ -3336,6 +3364,50 @@ JS = f"""
     fija.classList.toggle('fija--ver', cabecera.getBoundingClientRect().bottom < 0);
   }}
   addEventListener('scroll', verFija, {{ passive: true }});
+  // Instalada no hay barra del navegador, y con ella se iba la forma de recargar.
+  (function () {{
+    var app = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    var bola = document.querySelector('.tirar');
+    if (!app || !bola) return;
+    var TOPE = 70;
+    var desde = null;
+    var bajado = 0;
+    function poner(y) {{
+      bola.style.transform = 'translate(-50%, ' + y + 'px) rotate(' + y * 4 + 'deg)';
+      bola.style.opacity = Math.min(y / TOPE, 1);
+      bola.classList.toggle('tirar--listo', y >= TOPE);
+    }}
+    function esperar() {{
+      // El refresco cambia la cabecera entera: cuando ya no carga, ha terminado.
+      if (document.querySelector('.estado--cargando')) return setTimeout(esperar, 150);
+      bola.classList.remove('tirar--gira', 'tirar--listo');
+      bola.style.transform = '';
+      bola.style.opacity = '';
+    }}
+    addEventListener('touchstart', function (e) {{
+      // En la gráfica, el calendario y los deslizadores el dedo ya hace otra cosa.
+      var otro = e.target.closest('.grafica__zona, .cal__scroll, input, dialog');
+      desde = scrollY <= 0 && !otro ? e.touches[0].clientY : null;
+      bajado = 0;
+    }}, {{ passive: true }});
+    addEventListener('touchmove', function (e) {{
+      if (desde === null) return;
+      // Con resistencia: el doble de dedo que de bola, como en las apps.
+      bajado = Math.max(0, Math.min((e.touches[0].clientY - desde) / 2, TOPE * 1.3));
+      bola.classList.add('tirar--mueve');
+      poner(bajado);
+    }}, {{ passive: true }});
+    addEventListener('touchend', function () {{
+      if (desde === null) return;
+      desde = null;
+      bola.classList.remove('tirar--mueve');
+      if (bajado < TOPE) return poner(0);
+      poner(TOPE);
+      bola.classList.add('tirar--gira');
+      refrescar();
+      esperar();
+    }});
+  }})();
   // Solo al abrir: en cada refresco contaría desde cero y marearía.
   function contar() {{
     var el = document.querySelector('.total .dinero');

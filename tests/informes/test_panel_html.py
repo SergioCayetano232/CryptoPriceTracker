@@ -1321,3 +1321,10 @@ def test_sin_movimientos_la_grafica_no_lleva_marcas():
     html = pagina(_panel(serie=serie), AHORA, parado=False)
 
     assert 'class="mov mov--' not in html
+
+
+def test_en_la_app_se_tira_hacia_abajo_para_refrescar():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert '<div class="tirar" aria-hidden="true">' in html
+    assert "(display-mode: standalone)" in html
