@@ -1270,12 +1270,21 @@ def _casilla(d: Dia, hoy: date, moneda: str) -> str:
     )
 
 
+def _color(sube: bool) -> str:
+    """El nombre del color, que cambia si eliges los colores para daltónicos."""
+    normal, otro = ("verde", "azul") if sube else ("rojo", "naranja")
+    return (
+        f'<span class="si-normal">{normal}</span>'
+        f'<span class="si-daltonico">{otro}</span>'
+    )
+
+
 def _racha(dias: list[Dia]) -> str:
     ahora, larga = rachas(dias, IGUAL)
     partes = []
     # Un día solo no es una racha.
     if ahora is not None and ahora.dias >= 2:
-        color = "verde" if ahora.sube else "rojo"
+        color = _color(ahora.sube)
         partes.append(
             f'{"🔥" if ahora.sube else "🧊"} Lleva <b class="num--'
             f'{"sube" if ahora.sube else "baja"}">{ahora.dias} días seguidos en '
@@ -1283,7 +1292,8 @@ def _racha(dias: list[Dia]) -> str:
         )
     if larga is not None and larga.dias >= 2 and larga != ahora:
         partes.append(
-            f"🏆 la mejor racha, {larga.dias} en verde, del {larga.desde:%d/%m} "
+            f"🏆 la mejor racha, {larga.dias} en {_color(True)}, "
+            f"del {larga.desde:%d/%m} "
             f"al {larga.hasta:%d/%m}"
         )
     if not partes:
@@ -1312,8 +1322,9 @@ def _calendario(p: Panel, hoy: date) -> str:
         mejor = max(con_dato, key=lambda d: d.cambio)
         peor = min(con_dato, key=lambda d: d.cambio)
         resumen = (
-            f'<p class="cal__resumen"><span class="num--sube">{verdes} en verde</span>'
-            f' · <span class="num--baja">{rojos} en rojo</span>'
+            f'<p class="cal__resumen"><span class="num--sube">{verdes} en '
+            f"{_color(True)}</span>"
+            f' · <span class="num--baja">{rojos} en {_color(False)}</span>'
             f" · mejor el {mejor.dia:%d/%m}, {_pct(mejor.cambio)}"
             f" · peor el {peor.dia:%d/%m}, {_pct(peor.cambio)}</p>"
         )
@@ -1435,6 +1446,7 @@ ATAJOS = """
     <dt><kbd>R</kbd></dt><dd>Actualizar ahora</dd>
     <dt><kbd>O</kbd></dt><dd>Ocultar o enseñar las cifras</dd>
     <dt><kbd>T</kbd></dt><dd>Claro, oscuro o el del sistema</dd>
+    <dt><kbd>D</kbd></dt><dd>Colores para daltónicos</dd>
     <dt><kbd>/</kbd></dt><dd>Buscar una cripto</dd>
     <dt><kbd>?</kbd></dt><dd>Esta ayuda</dd>
     <dt><kbd>Esc</kbd></dt><dd>Cerrarla, o dejar de buscar</dd>
@@ -1503,7 +1515,9 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
   CryptoPriceTracker {escape(version.numero() or "")} · se actualiza sola cada minuto ·
   <a href="https://www.coingecko.com">Price data by CoinGecko</a>
   <span class="pie__atajos"> · <button class="ver-atajos" type="button">atajos
-    <kbd>?</kbd></button></span>
+    <kbd>?</kbd></button></span> ·
+  <button class="colores" type="button" aria-pressed="false">colores para
+    daltónicos</button>
 </footer>
 {ATAJOS}
 {BUSCADOR}
@@ -1561,6 +1575,32 @@ CSS = """
 }
 
 __OSCURO__
+
+/* Azul y naranja en vez de verde y rojo: con daltonismo rojo-verde, que es el
+   más común, se distinguen bien. Por encima del tema, para que valga en los dos. */
+:root[data-colores="daltonico"] {
+  --sube: #2a78d6;
+  --sube-fondo: rgba(42, 120, 214, 0.13);
+  --baja: #d9730d;
+  --baja-fondo: rgba(217, 115, 13, 0.14);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"])[data-colores="daltonico"] {
+    --sube: #5fa8ff;
+    --sube-fondo: rgba(95, 168, 255, 0.15);
+    --baja: #ffa24d;
+    --baja-fondo: rgba(255, 162, 77, 0.15);
+  }
+}
+:root[data-tema="oscuro"][data-colores="daltonico"] {
+  --sube: #5fa8ff;
+  --sube-fondo: rgba(95, 168, 255, 0.15);
+  --baja: #ffa24d;
+  --baja-fondo: rgba(255, 162, 77, 0.15);
+}
+.si-daltonico { display: none; }
+:root[data-colores="daltonico"] .si-normal { display: none; }
+:root[data-colores="daltonico"] .si-daltonico { display: inline; }
 
 * { box-sizing: border-box; }
 
@@ -2498,6 +2538,17 @@ code {
 }
 
 .pie a { color: inherit; text-underline-offset: 3px; }
+.colores {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.colores[aria-pressed="true"] { color: var(--acento); text-decoration-style: solid; }
 .pie__desde { margin: 0 0 6px; font-variant-numeric: tabular-nums; }
 .pie__desde b { color: var(--texto); }
 .descargar {
@@ -2958,6 +3009,7 @@ def con_tema(css: str) -> str:
 
 
 PLEGADAS = "panel-plegadas"
+COLORES = "panel-colores"
 # Las tarjetas que se pliegan. Van con nombre: la regla de CSS de cada una sale de aquí.
 PLEGABLES = (
     "grafica",
@@ -2993,6 +3045,8 @@ ANTES = (
     # El tema también aquí: si esperara al final, asomaría un instante el otro.
     f"var tema = localStorage.getItem('{TEMA}');"
     "if (tema) document.documentElement.dataset.tema = tema;"
+    f"if (localStorage.getItem('{COLORES}')) "
+    "document.documentElement.dataset.colores = 'daltonico';"
     # Las plegadas, también antes de pintar: si no, se verían abrirse y cerrarse.
     f"var plegadas = localStorage.getItem('{PLEGADAS}');"
     "if (plegadas) document.documentElement.dataset.plegadas = plegadas;"
@@ -3274,6 +3328,7 @@ JS = f"""
       return;
     }}
     if (e.target.closest('.plegar')) return plegar(e.target.closest('.tarjeta'));
+    if (e.target.closest('.colores')) return cambiarColores();
     var salto = e.target.closest('[data-salto]');
     if (salto) return saltar(e, salto);
     var copiar = e.target.closest('.copiar');
@@ -3419,8 +3474,26 @@ JS = f"""
     if (tecla === 'r') refrescar();
     else if (tecla === 'o') alternar();
     else if (tecla === 't') cambiarTema();
+    else if (tecla === 'd') cambiarColores();
     else if (tecla === '?') atajos();
   }});
+  function cambiarColores() {{
+    var raiz = document.documentElement;
+    if (raiz.dataset.colores) {{
+      delete raiz.dataset.colores;
+      localStorage.removeItem('{COLORES}');
+    }} else {{
+      raiz.dataset.colores = 'daltonico';
+      localStorage.setItem('{COLORES}', 'daltonico');
+    }}
+    pintarColores();
+  }}
+  function pintarColores() {{
+    var boton = document.querySelector('.colores');
+    var si = !!document.documentElement.dataset.colores;
+    if (boton) boton.setAttribute('aria-pressed', si);
+  }}
+  pintarColores();
   function plegadas() {{
     var v = document.documentElement.dataset.plegadas;
     return v ? v.split(' ') : [];

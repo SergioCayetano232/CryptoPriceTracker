@@ -43,8 +43,8 @@ tu primera compra.
 📋 copias un resumen para mandarlo por WhatsApp (en el móvil se abre la hoja de compartir). Con 🌗 o la tecla `T` pasas a
 claro, a oscuro o al del sistema, y se acuerda la próxima vez. Con 🔍 o la tecla `/` buscas una cripto en la
 cartera, en lo que vigilas y en las alertas. Con `?` ves todos
-los atajos. Tocando el título de una tarjeta se pliega. El tramo de la
-gráfica, el orden de la cartera y las plegadas también se recuerdan: la app del móvil abre como la dejaste.*
+los atajos. Con la tecla `D` o desde el pie, colores para daltónicos: azul y naranja en vez de verde y rojo. Tocando el título de una tarjeta se pliega. El tramo de la
+gráfica, el orden de la cartera, los colores y las plegadas también se recuerdan: la app del móvil abre como la dejaste.*
 
 Solo lee lo que el bot ya ha guardado, así que no gasta consultas a CoinGecko y
 puede estar abierto a la vez que `--loop`. Si el bot lleva un rato sin guardar

@@ -8,6 +8,9 @@ from crypto_tracker.informes.panel_html import pagina
 from crypto_tracker.nucleo.config import Posicion, Watch
 
 AHORA = datetime(2026, 11, 20, 12, 0, tzinfo=timezone.utc)
+# Los colores van con su nombre para daltónicos al lado, que se enseña al elegirlo.
+VERDE = '<span class="si-normal">verde</span><span class="si-daltonico">azul</span>'
+ROJO = '<span class="si-normal">rojo</span><span class="si-daltonico">naranja</span>'
 
 
 def _panel(**cambios):
@@ -1154,15 +1157,15 @@ def test_la_racha_de_ahora_y_la_mejor_en_el_calendario():
     html = pagina(_panel(calendario=dias), AHORA, parado=False)
 
     assert "🔥 Lleva <b" in html
-    assert "2 días seguidos en verde</b>" in html
-    assert "🏆 la mejor racha, 3 en verde, del 03/11 al 05/11" in html
+    assert f"2 días seguidos en {VERDE}</b>" in html
+    assert f"🏆 la mejor racha, 3 en {VERDE}, del 03/11 al 05/11" in html
 
 
 def test_en_rojo_y_sin_mejor_racha_que_contar():
     html = pagina(_panel(calendario=_calendario(None, 1.0, -1.0, -2.0)), AHORA, False)
 
     assert "🧊 Lleva" in html
-    assert "2 días seguidos en rojo" in html
+    assert f"2 días seguidos en {ROJO}" in html
     assert "la mejor racha" not in html
 
 
@@ -1351,3 +1354,12 @@ def test_sin_cartera_no_hay_salto_a_ella():
 
     assert 'data-salto="cartera"' not in html
     assert 'data-salto="alertas"' in html
+
+
+def test_colores_para_daltonicos():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert ':root[data-colores="daltonico"] {' in html
+    assert '<button class="colores" type="button" aria-pressed="false">' in html
+    assert "<kbd>D</kbd></dt><dd>Colores para daltónicos" in html
+    assert "localStorage.getItem('panel-colores')" in html
