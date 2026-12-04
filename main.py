@@ -2290,8 +2290,10 @@ def datos_panel(
         config.vs_currency,
     )
     largas: dict[str, list[float]] = {}
-    for _, coin_id, precio in del_tramo:
+    tramos: dict[str, tuple[datetime, datetime]] = {}
+    for cuando, coin_id, precio in del_tramo:
         largas.setdefault(coin_id, []).append(precio)
+        tramos[coin_id] = (tramos.get(coin_id, (cuando,))[0], cuando)
     filas, faltan = panel.filas_cartera(posiciones, precios, antes, lineas, largas)
     trozos = panel.reparto(filas, [p.coin_id for p in posiciones])
     # Pido de más: entre las últimas puede haber recompensas, que no salen.
@@ -2388,6 +2390,7 @@ def datos_panel(
         realizada=panel.realizada(todos),
         comisiones=panel.comisiones(todos, date.today().year),
         hodl=panel.hodl(posiciones, todos, date.today()),
+        marcas=panel.marcas(todos, tramos),
         dominio=dominio_panel(config),
         desde=panel.desde(todos),
         objetivos=panel.objetivos(

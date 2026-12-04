@@ -27,7 +27,7 @@ que ya vendiste. Debajo del
 total, lo lejos que está del récord de la cartera, con una barra, y si tienes
 una `/meta`, lo que te falta para llegar. Y la parte
 del mercado que es bitcoin, de la foto que guarda el bot una vez al día. Al pulsar una cripto de la cartera
-se abre su gráfica del tramo con tu precio medio, el máximo, el mínimo, lo que
+se abre su gráfica del tramo con tu precio medio, tus compras y ventas como puntos (al tocar uno, dice cuál es), el máximo, el mínimo, lo que
 metiste y los días que llevas sin vender. En lo que vigilas sale el RSI de 14 días de cada una, en naranja si
 está en sobrecompra y en morado si está en sobreventa. Debajo de cada una, a qué precio
 saltará el siguiente aviso, por arriba y por abajo. La que más sube en 24 h y la

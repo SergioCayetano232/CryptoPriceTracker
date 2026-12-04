@@ -21,6 +21,7 @@ from .panel import (
     Alerta,
     Dia,
     Fila,
+    Marca,
     Objetivo,
     Panel,
     Reciente,
@@ -635,10 +636,36 @@ def _celda(que: str, cifra: str, nota: str, tono: str) -> str:
     return f"<div><dt>{que}</dt><dd{clase}>{cifra}</dd>{debajo}</div>"
 
 
-def _detalle(f: Fila, moneda: str, tramo: str, h: Hodl | None, hoy: date) -> str:
+def _marcas(marcas: list[Marca], escala: tuple[float, float], moneda: str) -> str:
+    # Fuera del SVG: con preserveAspectRatio="none" los círculos saldrían ovalados.
+    puntos = []
+    for m in marcas:
+        # El precio de la compra puede quedar un pelo fuera de la línea muestreada.
+        y = min(max(_altura(m.precio, escala), 0), 100)
+        que = "Compra" if m.tipo == "compra" else "Venta"
+        texto = (
+            f"{que} de {_cantidad(m.cantidad)} a {_importe(m.precio, moneda)}"
+            f" · {m.cuando.astimezone():%d/%m}"
+        )
+        puntos.append(
+            f'<span class="mov mov--{m.tipo}" style="left:{m.x * 100:.1f}%;'
+            f'top:{y}%" title="{escape(texto)}"></span>'
+        )
+    return "".join(puntos)
+
+
+def _detalle(
+    f: Fila,
+    moneda: str,
+    tramo: str,
+    h: Hodl | None,
+    hoy: date,
+    marcas: list[Marca] | None = None,
+) -> str:
     """Lo que se abre debajo de la fila al pulsarla."""
     id_ = f"d-{escape(f.coin_id)}"
     medio = f.medio
+    marcas = marcas or []
     if len(f.larga) >= 2:
         escala = escala_detalle(f.larga, medio)
         linea = trazo(f.larga, ANCHO, DETALLE_ALTO, escala)
@@ -649,13 +676,33 @@ def _detalle(f: Fila, moneda: str, tramo: str, h: Hodl | None, hoy: date) -> str
                 f'<line class="detalle__medio" x1="0" x2="{ANCHO}" y1="{y:.1f}" '
                 f'y2="{y:.1f}" vector-effect="non-scaling-stroke"/>'
             )
+        leyenda = ""
+        if marcas:
+            tipos = {m.tipo for m in marcas}
+            leyenda = (
+                '<p class="detalle__marcas">'
+                + (
+                    '<span class="mov mov--compra"></span> compras '
+                    if "compra" in tipos
+                    else ""
+                )
+                + (
+                    '<span class="mov mov--venta"></span> ventas'
+                    if "venta" in tipos
+                    else ""
+                )
+                + "</p>"
+            )
         grafica = f"""
+  <div class="detalle__zona">
   <svg class="detalle__grafica detalle__grafica--{_tono(f.larga[-1] - f.larga[0])}"
        viewBox="0 0 {ANCHO} {DETALLE_ALTO}" preserveAspectRatio="none" role="img"
        aria-label="El precio de {_nombre(f.coin_id)} {tramo}">
     {raya}
     <path d="{linea}" vector-effect="non-scaling-stroke"/>
-  </svg>"""
+  </svg>
+  {_marcas(marcas, escala, moneda)}
+  </div>{leyenda}"""
     else:
         grafica = '<p class="vacio">Aún no hay precios de este tramo.</p>'
 
@@ -770,7 +817,14 @@ def _cartera(p: Panel, hoy: date) -> str:
     tramo = TITULOS_TRAMO[p.tramo].replace("Los", "en los").replace("Las", "en las")
     filas = "".join(
         _fila(f, p.moneda)
-        + _detalle(f, p.moneda, tramo.lower(), p.hodl.get(f.coin_id), hoy)
+        + _detalle(
+            f,
+            p.moneda,
+            tramo.lower(),
+            p.hodl.get(f.coin_id),
+            hoy,
+            p.marcas.get(f.coin_id),
+        )
         for f in p.filas
     )
     # Con una sola cripto el total sería la misma fila repetida.
@@ -2073,6 +2127,29 @@ h2 {
 .detalle__grafica--baja path { stroke: var(--baja); }
 .detalle__grafica--neutro path { stroke: var(--acento); }
 .detalle__medio { stroke: var(--suave); stroke-width: 1; stroke-dasharray: 5 4; }
+.detalle__zona { position: relative; }
+.mov {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid var(--fondo);
+  box-sizing: content-box;
+  vertical-align: -2px;
+}
+.detalle__zona .mov {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  cursor: help;
+  animation: aparecer-mov 0.5s var(--muelle) backwards;
+}
+.mov--compra { background: var(--sube); }
+.mov--venta { background: var(--baja); }
+.detalle__marcas { margin: 6px 0 0; font-size: 12px; color: var(--suave); }
+/* Nueve píxeles son poco para un dedo. */
+.detalle__zona .mov::before { content: ""; position: absolute; inset: -10px; }
+.detalle__marcas .mov:last-of-type { margin-left: 6px; }
+@keyframes aparecer-mov { from { transform: translate(-50%, -50%) scale(0); } }
 .detalle__datos {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
@@ -3052,6 +3129,13 @@ JS = f"""
     else if (tecla === 'o') alternar();
     else if (tecla === 't') cambiarTema();
     else if (tecla === '?') atajos();
+  }});
+  // En el móvil no hay title al pasar: al tocar un punto, lo dice la leyenda.
+  document.addEventListener('click', function (e) {{
+    var marca = e.target.closest('.detalle__zona .mov');
+    if (!marca) return;
+    var leyenda = marca.closest('.detalle-cripto').querySelector('.detalle__marcas');
+    leyenda.textContent = marca.title;
   }});
   tapar();
   // La gráfica se cambia entera en cada refresco: hay que volver a engancharla.

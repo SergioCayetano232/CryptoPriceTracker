@@ -1246,3 +1246,37 @@ def test_perdiendo_hacienda_no_se_lleva_nada():
 
     assert "-€200,00</span></b>: por ahora no le tocaría nada." in html
     assert "Sin contar" not in html
+
+
+def test_el_detalle_marca_las_compras_y_ventas_del_tramo():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, 5000.0)],
+        {"bitcoin": 60000.0},
+        {},
+        {},
+        {"bitcoin": [40000.0, 50000.0, 60000.0]},
+    )
+    marcas = {
+        "bitcoin": [
+            panel.Marca("compra", 0.1, 50000.0, AHORA, 0.5),
+            panel.Marca("venta", 0.05, 60000.0, AHORA, 1.0),
+        ]
+    }
+    html = pagina(_panel(filas=filas, marcas=marcas), AHORA, parado=False)
+
+    assert 'class="mov mov--compra" style="left:50.0%;top:' in html
+    assert 'title="Venta de 0,05 a €60.000,00 · 20/11"' in html
+    assert "</span> compras " in html
+
+
+def test_sin_movimientos_en_el_tramo_no_hay_leyenda_de_marcas():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, 5000.0)],
+        {"bitcoin": 60000.0},
+        {},
+        {},
+        {"bitcoin": [40000.0, 60000.0]},
+    )
+    html = pagina(_panel(filas=filas), AHORA, parado=False)
+
+    assert '<p class="detalle__marcas">' not in html

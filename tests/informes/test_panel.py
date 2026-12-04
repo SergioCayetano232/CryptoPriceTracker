@@ -952,3 +952,29 @@ def test_hacienda_sin_ventas_que_contar_o_en_dolares_es_none():
     assert panel.hacienda([vendida], 2025, "eur") is None
     sin_cobro = _venta(0.05, None, Posicion("bitcoin", 0.1, 5000.0))
     assert panel.hacienda([sin_cobro], 2026, "eur") is None
+
+
+def test_marcas_solo_las_del_tramo_y_en_su_sitio():
+    desde, hasta = AHORA - timedelta(days=10), AHORA
+    lista = [
+        Movimiento(1, "bitcoin", "compra", 0.1, 5000, None, AHORA - timedelta(days=5)),
+        Movimiento(2, "bitcoin", "compra", 0.1, 4000, None, AHORA - timedelta(days=20)),
+        Movimiento(3, "solana", "compra", 1, 100, None, AHORA - timedelta(days=1)),
+        _venta(0.05, 3000, Posicion("bitcoin", 0.2, 9000.0)),
+    ]
+
+    sale = panel.marcas(lista, {"bitcoin": (desde, hasta)})
+
+    assert list(sale) == ["bitcoin"]
+    compra, venta = sale["bitcoin"]
+    assert (compra.tipo, compra.precio, compra.x) == ("compra", 50000, 0.5)
+    assert (venta.tipo, venta.precio, venta.x) == ("venta", 60000, 1.0)
+
+
+def test_marcas_sin_precio_o_sin_tramo_no_salen():
+    sin_coste = Movimiento(1, "bitcoin", "compra", 0.1, None, None, AHORA)
+
+    assert (
+        panel.marcas([sin_coste], {"bitcoin": (AHORA - timedelta(days=1), AHORA)}) == {}
+    )
+    assert panel.marcas([sin_coste], {"bitcoin": (AHORA, AHORA)}) == {}
