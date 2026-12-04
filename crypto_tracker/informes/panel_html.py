@@ -620,7 +620,7 @@ def _grafica(p: Panel) -> str:
             "para dibujarla. Vuelve cuando el bot lleve un rato guardando.</p>"
             "</div>"
         )
-        return _tarjeta(titulo, cuerpo, 1, "grafica", tramos)
+        return _tarjeta(titulo, cuerpo, 1, "grafica", tramos, "grafica")
 
     puntos = muestrear(p.serie, PUNTOS_GRAFICA)
     valores = [v for _, v in puntos]
@@ -680,7 +680,7 @@ def _grafica(p: Panel) -> str:
     if en_el_tramo is not None:
         tono = _tono(en_el_tramo)
         titulo += f' · <span class="h2__cambio num--{tono}">{_pct(en_el_tramo)}</span>'
-    return _tarjeta(titulo, cuerpo, 1, "grafica", tramos)
+    return _tarjeta(titulo, cuerpo, 1, "grafica", tramos, "grafica")
 
 
 DETALLE_ALTO = 120
@@ -889,7 +889,7 @@ def _cartera(p: Panel, hoy: date) -> str:
     # Con una sola no hay nada que ordenar.
     junto = _ordenes(p.orden) if len(p.filas) > 1 else ""
     titulo = f"Lo que tienes{_cuenta(len(p.filas))}"
-    return _tarjeta(titulo, cuerpo, 2, "ancha", junto)
+    return _tarjeta(titulo, cuerpo, 2, "ancha", junto, "cartera")
 
 
 def _rsi(valor: float | None) -> str:
@@ -945,7 +945,8 @@ def _vigiladas(p: Panel) -> str:
             _vigilada(v, p.moneda, marcas.get(v.coin_id, "")) for v in p.vigiladas
         )
         cuerpo = f'<ul class="lista">{filas}</ul>'
-    return _tarjeta(f"Lo que vigilo{_cuenta(len(p.vigiladas))}", cuerpo, 3)
+    titulo = f"Lo que vigilo{_cuenta(len(p.vigiladas))}"
+    return _tarjeta(titulo, cuerpo, 3, clave="vigilo")
 
 
 def _alerta(a: Alerta, moneda: str, cerca: bool = False) -> str:
@@ -1004,7 +1005,8 @@ def _alertas(p: Panel) -> str:
         cerca = pendientes[0] if len(p.alertas) > 1 and pendientes else None
         filas = "".join(_alerta(a, p.moneda, a is cerca) for a in p.alertas)
         cuerpo = f'<ul class="lista">{filas}</ul>'
-    return _tarjeta(f"Alertas pendientes{_cuenta(len(p.alertas))}", cuerpo, 4)
+    titulo = f"Alertas pendientes{_cuenta(len(p.alertas))}"
+    return _tarjeta(titulo, cuerpo, 4, clave="alertas")
 
 
 def _reciente(r: Reciente, moneda: str) -> str:
@@ -1098,9 +1100,11 @@ def _recientes(p: Panel, año: int) -> str:
             'title="Todas tus compras y ventas, para Excel">⬇ CSV</a>'
         )
         cuerpo = _limite(p) + lista + _comisiones(p, año) + _hacienda(p, año)
-        return _tarjeta("Tus últimos movimientos", cuerpo, 5, junto=csv)
+        return _tarjeta(
+            "Tus últimos movimientos", cuerpo, 5, junto=csv, clave="movimientos"
+        )
     # Solo con el límite es muy corta: que no se estire a lo alto de las fechas.
-    return _tarjeta("Tus compras", _limite(p), 5, "corta")
+    return _tarjeta("Tus compras", _limite(p), 5, "corta", clave="movimientos")
 
 
 def _falta(dia: date, hoy: date) -> str:
@@ -1127,7 +1131,8 @@ def _fechas(p: Panel, hoy: date) -> str:
     )
     # Sin movimientos al lado se quedaría sola a media anchura.
     clase = "" if p.recientes or p.limite else "ancha"
-    return _tarjeta("Próximas fechas", f'<ul class="lista">{filas}</ul>', 6, clase)
+    lista = f'<ul class="lista">{filas}</ul>'
+    return _tarjeta("Próximas fechas", lista, 6, clase, clave="fechas")
 
 
 def _titulo(p: Panel) -> str:
@@ -1173,18 +1178,36 @@ def _cuenta(n: int) -> str:
     return f' <span class="h2__cuenta">{n}</span>' if n else ""
 
 
+def _plegable(clave: str, titulo: str) -> str:
+    """El título como botón para plegar la tarjeta. Vacía la clave, solo el texto."""
+    if not clave:
+        return titulo
+    return (
+        f'<button class="plegar" type="button" aria-expanded="true" '
+        f'aria-controls="t-{clave}">{titulo}</button>'
+    )
+
+
 def _tarjeta(
-    titulo: str, cuerpo: str, orden: int, clase: str = "", junto: str = ""
+    titulo: str,
+    cuerpo: str,
+    orden: int,
+    clase: str = "",
+    junto: str = "",
+    clave: str = "",
 ) -> str:
-    """junto va a la derecha del título, como los botones del tramo."""
+    """junto va a la derecha del título, como los botones del tramo. Con clave,
+    se puede plegar y el panel se acuerda."""
     extra = f" tarjeta--{clase}" if clase else ""
+    marca = f' id="t-{clave}" data-tarjeta="{clave}"' if clave else ""
+    titulo = _plegable(clave, titulo)
     cabeza = (
         f'<div class="tarjeta__cabeza"><h2>{titulo}</h2>{junto}</div>'
         if junto
         else f"<h2>{titulo}</h2>"
     )
     return f"""
-<section class="tarjeta seccion{extra}" style="--i:{orden}">
+<section class="tarjeta seccion{extra}" style="--i:{orden}"{marca}>
   {cabeza}
   {cuerpo}
 </section>"""
@@ -1300,7 +1323,7 @@ def _calendario(p: Panel, hoy: date) -> str:
     <span class="cal__dia cal__dia--sube-2"></span>
     <span class="cal__dia cal__dia--sube-4"></span><span>sube</span></p>
 </div>"""
-    return _tarjeta(titulo, cuerpo, 2, "ancha")
+    return _tarjeta(titulo, cuerpo, 2, "ancha", clave="calendario")
 
 
 # El deslizador va de ×0,2 a ×5: con una escala lineal, de -80 % a +400 %, casi
@@ -1380,8 +1403,8 @@ def _simulador(p: Panel) -> str:
 <button class="sim__volver" type="button" hidden>Volver a los precios de hoy</button>"""
     return f"""
 <section class="tarjeta seccion tarjeta--ancha simulador" style="--i:5"
-         data-sim="{datos}">
-  <h2>¿Y si…?</h2>
+         data-sim="{datos}" id="t-simulador" data-tarjeta="simulador">
+  <h2>{_plegable("simulador", "¿Y si…?")}</h2>
   {cuerpo}
 </section>"""
 
@@ -1636,6 +1659,35 @@ h2 {
   margin-bottom: 14px;
 }
 .tarjeta__cabeza h2 { margin: 0; }
+.plegar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: -4px -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.plegar::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 2px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  opacity: 0.6;
+  transition: transform var(--rapido) var(--suave-curva);
+}
+.plegar[aria-expanded="false"]::after { margin-top: 1px; transform: rotate(-45deg); }
+.plegar:hover { color: var(--texto); }
+.plegar:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 .tramos, .ordenes {
   display: inline-flex;
   padding: 3px;
@@ -2849,7 +2901,29 @@ def con_tema(css: str) -> str:
     )
 
 
+PLEGADAS = "panel-plegadas"
+# Las tarjetas que se pliegan. Van con nombre: la regla de CSS de cada una sale de aquí.
+PLEGABLES = (
+    "grafica",
+    "cartera",
+    "calendario",
+    "vigilo",
+    "alertas",
+    "movimientos",
+    "fechas",
+    "simulador",
+)
 CSS = con_tema(CSS.replace("__GRANO__", GRANO))
+# Una regla por tarjeta: CSS no sabe mirar si una lista contiene el nombre de otra.
+# Plegada se queda el título, y lo que va junto (tramos, CSV) también se va.
+_PLEGADA = 'html:not(.buscando)[data-plegadas~="{k}"] [data-tarjeta="{k}"]'
+CSS += "".join(
+    f"{_PLEGADA.format(k=k)} > :not(h2, .tarjeta__cabeza),"
+    f"{_PLEGADA.format(k=k)} .tarjeta__cabeza > :not(h2) {{ display: none; }}"
+    f"{_PLEGADA.format(k=k)} h2,"
+    f"{_PLEGADA.format(k=k)} .tarjeta__cabeza {{ margin-bottom: 0; }}"
+    for k in PLEGABLES
+)
 
 CLAVE = "panel-oculto"
 TEMA = "panel-tema"
@@ -2863,6 +2937,9 @@ ANTES = (
     # El tema también aquí: si esperara al final, asomaría un instante el otro.
     f"var tema = localStorage.getItem('{TEMA}');"
     "if (tema) document.documentElement.dataset.tema = tema;"
+    # Las plegadas, también antes de pintar: si no, se verían abrirse y cerrarse.
+    f"var plegadas = localStorage.getItem('{PLEGADAS}');"
+    "if (plegadas) document.documentElement.dataset.plegadas = plegadas;"
     # El tramo y el orden van en la dirección. Si entras sin ellos (la app del
     # móvil abre siempre igual), los pongo yo antes de que se vea nada; si la
     # dirección ya los trae, mandan esos.
@@ -3140,6 +3217,7 @@ JS = f"""
       simular();
       return;
     }}
+    if (e.target.closest('.plegar')) return plegar(e.target.closest('.tarjeta'));
     var copiar = e.target.closest('.copiar');
     var boton = e.target.closest('.campana');
     if (boton) campana(boton);
@@ -3229,6 +3307,8 @@ JS = f"""
   function filtrar() {{
     var q = sinAcentos(caja.value);
     var hay = 0;
+    // Buscando, las plegadas se abren: si no, lo que encuentras no se ve.
+    document.documentElement.classList.toggle('buscando', q !== '');
     document.querySelectorAll('[data-busca]').forEach(function (el) {{
       var fuera = q !== '' && el.dataset.busca.indexOf(q) === -1;
       el.classList.toggle('fuera', fuera);
@@ -3283,6 +3363,28 @@ JS = f"""
     else if (tecla === 't') cambiarTema();
     else if (tecla === '?') atajos();
   }});
+  function plegadas() {{
+    var v = document.documentElement.dataset.plegadas;
+    return v ? v.split(' ') : [];
+  }}
+  function plegar(tarjeta) {{
+    var clave = tarjeta.dataset.tarjeta;
+    var lista = plegadas();
+    var i = lista.indexOf(clave);
+    if (i < 0) lista.push(clave);
+    else lista.splice(i, 1);
+    document.documentElement.dataset.plegadas = lista.join(' ');
+    localStorage.setItem('{PLEGADAS}', lista.join(' '));
+    pintarPlegadas();
+  }}
+  function pintarPlegadas() {{
+    var lista = plegadas();
+    document.querySelectorAll('.plegar').forEach(function (b) {{
+      var clave = b.closest('.tarjeta').dataset.tarjeta;
+      b.setAttribute('aria-expanded', lista.indexOf(clave) < 0);
+    }});
+  }}
+  pintarPlegadas();
   // En el móvil no hay title al pasar: al tocar un punto, lo dice la leyenda.
   document.addEventListener('click', function (e) {{
     var marca = e.target.closest('.detalle__zona .mov');
@@ -3548,6 +3650,7 @@ JS = f"""
         verFija();
         simular();
         pintarCampana();
+        pintarPlegadas();
         avisarNuevos();
         document.querySelector('link[rel=icon]').href =
           nuevo.querySelector('link[rel=icon]').href;
