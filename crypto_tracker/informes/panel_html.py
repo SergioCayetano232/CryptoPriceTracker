@@ -26,6 +26,7 @@ from .panel import (
     Panel,
     Reciente,
     Vigilada,
+    aportes,
     busca,
     cambio,
     en_bitcoin,
@@ -236,6 +237,27 @@ def _anillo(p: Panel) -> str:
   </div>"""
 
 
+def _aportes(p: Panel) -> str:
+    lista = aportes(p.filas)
+    if not lista:
+        return ""
+    filas = []
+    for a in lista:
+        tono = _tono(a.ganancia)
+        mas = "+" if a.ganancia > 0 else ""
+        filas.append(
+            f'<li class="aporte aporte--{tono}" style="--ancho:{a.ancho:.3f}">'
+            f"<span>{_nombre(a.coin_id)}</span>"
+            '<span class="aporte__barra"><span></span></span>'
+            f'<b class="num--{tono}">{mas}{_dinero(a.ganancia, p.moneda)}</b></li>'
+        )
+    return f"""
+  <div class="aportes">
+    <p class="aportes__titulo">Lo que gana cada una</p>
+    <ul>{"".join(filas)}</ul>
+  </div>"""
+
+
 def _leyenda_ideal(leyenda: str, objetivos: list[Objetivo]) -> str:
     lista = f'<ul class="anillo__leyenda">{leyenda}</ul>'
     if not objetivos:
@@ -353,6 +375,7 @@ def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
   {_dominio(p)}
     </div>
     {_anillo(p)}
+    {_aportes(p)}
   </div>
 </header>"""
 
@@ -1816,6 +1839,64 @@ h2 {
   background: none;
   box-shadow: inset 0 0 0 2px var(--c);
 }
+.aportes { flex: 1 1 260px; max-width: 420px; }
+.aportes__titulo {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--suave);
+}
+.aportes ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.aporte {
+  display: grid;
+  grid-template-columns: 84px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.aporte > span:first-child {
+  color: var(--suave);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.aporte b { font-variant-numeric: tabular-nums; text-align: right; min-width: 84px; }
+.aporte__barra {
+  position: relative;
+  height: 8px;
+  border-radius: var(--radio-chico);
+  background: var(--neutro-fondo);
+}
+/* La raya del cero: a un lado lo que gana, al otro lo que pierde. */
+.aporte__barra::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+  background: var(--suave);
+  opacity: 0.5;
+}
+.aporte__barra span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--ancho) * 50%);
+  animation: aporte var(--lento) var(--suave-curva) both 300ms;
+}
+.aporte--sube .aporte__barra span {
+  left: 50%;
+  border-radius: 0 var(--radio-chico) var(--radio-chico) 0;
+  background: var(--sube);
+  transform-origin: left;
+}
+.aporte--baja .aporte__barra span {
+  right: 50%;
+  border-radius: var(--radio-chico) 0 0 var(--radio-chico);
+  background: var(--baja);
+  transform-origin: right;
+}
+@keyframes aporte { from { transform: scaleX(0); } }
 .anillo__nota {
   display: block;
   margin-top: 6px;

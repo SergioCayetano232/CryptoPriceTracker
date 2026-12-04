@@ -49,6 +49,9 @@ DIAS_CUMPLES = 60
 # Cómo se puede ordenar lo que tienes. Sin decir nada, por lo que vale.
 ORDENES = ("valor", "24h", "ganancia")
 
+# Las barras de lo que gana cada una: con más, no caben junto al anillo.
+APORTES = 6
+
 # Para abrir el panel a la red de casa: más corta se adivina probando.
 MIN_CLAVE = 16
 
@@ -157,6 +160,13 @@ class Reciente:
     cuando: datetime
     cambio: float | None  # lo que se ha movido el precio desde entonces, en %
     nota: str | None = None  # el porqué; las de antes no la tienen
+
+
+@dataclass(frozen=True)
+class Aporte:
+    coin_id: str
+    ganancia: float
+    ancho: float  # de 0 a 1, frente a la que más se mueve
 
 
 @dataclass(frozen=True)
@@ -393,6 +403,19 @@ def filas_cartera(
         for p in con_precio
     ]
     return sorted(filas, key=lambda f: f.valor, reverse=True), faltan
+
+
+def aportes(filas: list[Fila]) -> list[Aporte]:
+    """Lo que gana o pierde cada una, de la que más gana a la que más pierde."""
+    con = [f for f in filas if f.ganancia is not None]
+    # Me quedo con las que más mueven, ganen o pierdan.
+    con = sorted(con, key=lambda f: abs(f.ganancia), reverse=True)[:APORTES]
+    tope = max((abs(f.ganancia) for f in con), default=0)
+    # Con una sola, la barra diría lo mismo que el total.
+    if len(con) < 2 or not tope:
+        return []
+    lista = [Aporte(f.coin_id, f.ganancia, abs(f.ganancia) / tope) for f in con]
+    return sorted(lista, key=lambda a: a.ganancia, reverse=True)
 
 
 def marcas(

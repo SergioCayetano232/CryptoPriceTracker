@@ -1280,3 +1280,23 @@ def test_sin_movimientos_en_el_tramo_no_hay_leyenda_de_marcas():
     html = pagina(_panel(filas=filas), AHORA, parado=False)
 
     assert '<p class="detalle__marcas">' not in html
+
+
+def test_lo_que_gana_cada_una_junto_al_anillo():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, 5000.0), Posicion("solana", 10, 3000.0)],
+        {"bitcoin": 60000.0, "solana": 100.0},
+        {},
+        {},
+    )
+    html = pagina(_panel(filas=filas), AHORA, parado=False)
+
+    assert "Lo que gana cada una" in html
+    assert 'class="aporte aporte--sube" style="--ancho:0.500"' in html
+    assert '<b class="num--baja"><span class="dinero">-€2.000,00</span></b>' in html
+
+
+def test_con_una_sola_no_salen_las_barras_de_lo_que_gana():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert "Lo que gana cada una" not in html

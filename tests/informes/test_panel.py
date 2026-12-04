@@ -978,3 +978,42 @@ def test_marcas_sin_precio_o_sin_tramo_no_salen():
         panel.marcas([sin_coste], {"bitcoin": (AHORA - timedelta(days=1), AHORA)}) == {}
     )
     assert panel.marcas([sin_coste], {"bitcoin": (AHORA, AHORA)}) == {}
+
+
+def _filas_con_ganancia(*pares):
+    posiciones = [Posicion(c, 1.0, invertido) for c, invertido, _ in pares]
+    precios = {c: precio for c, _, precio in pares}
+    filas, _ = panel.filas_cartera(posiciones, precios, {}, {})
+    return filas
+
+
+def test_aportes_de_la_que_mas_gana_a_la_que_mas_pierde():
+    filas = _filas_con_ganancia(
+        ("bitcoin", 100.0, 500.0), ("solana", 300.0, 100.0), ("ethereum", 50.0, 150.0)
+    )
+
+    sale = panel.aportes(filas)
+
+    assert [a.coin_id for a in sale] == ["bitcoin", "ethereum", "solana"]
+    assert [a.ganancia for a in sale] == [400.0, 100.0, -200.0]
+    assert [a.ancho for a in sale] == [1.0, 0.25, 0.5]
+
+
+def test_aportes_con_una_sola_o_sin_coste_no_salen():
+    assert panel.aportes(_filas_con_ganancia(("bitcoin", 100.0, 500.0))) == []
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 1.0, None), Posicion("solana", 1.0, None)],
+        {"bitcoin": 5.0, "solana": 1.0},
+        {},
+        {},
+    )
+    assert panel.aportes(filas) == []
+
+
+def test_aportes_se_queda_con_las_que_mas_mueven():
+    pares = [(f"moneda-{i}", 100.0, 100.0 + i) for i in range(1, 9)]
+
+    sale = panel.aportes(_filas_con_ganancia(*pares))
+
+    assert len(sale) == panel.APORTES
+    assert sale[-1].coin_id == "moneda-3"
