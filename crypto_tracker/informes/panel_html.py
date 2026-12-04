@@ -2998,6 +2998,18 @@ JS = f"""
   }}
   function copiarResumen(boton) {{
     var texto = oculto() ? boton.dataset.oculto : boton.dataset.texto;
+    // En el móvil, la hoja de compartir: así va directo a WhatsApp. En el
+    // ordenador, copiar, que su hoja de compartir no la usa nadie.
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {{
+      navigator.share({{ text: texto }}).catch(function (e) {{
+        // Cerrar la hoja sin elegir nada también llega aquí, y eso no es un fallo.
+        if (e.name !== 'AbortError') alPortapapeles(boton, texto);
+      }});
+      return;
+    }}
+    alPortapapeles(boton, texto);
+  }}
+  function alPortapapeles(boton, texto) {{
     navigator.clipboard.writeText(texto).then(function () {{
       boton.textContent = '✓';
       boton.title = 'Copiado';

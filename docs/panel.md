@@ -40,7 +40,7 @@ tu primera compra.
 ![El panel con una cartera de ejemplo](panel.jpg)
 
 *Las cifras son inventadas. Con 👁 o la tecla `O` se tapan las cantidades, y con
-📋 copias un resumen para mandarlo por WhatsApp. Con 🌗 o la tecla `T` pasas a
+📋 copias un resumen para mandarlo por WhatsApp (en el móvil se abre la hoja de compartir). Con 🌗 o la tecla `T` pasas a
 claro, a oscuro o al del sistema, y se acuerda la próxima vez. Con 🔍 o la tecla `/` buscas una cripto en la
 cartera, en lo que vigilas y en las alertas. Con `?` ves todos
 los atajos. El tramo de la

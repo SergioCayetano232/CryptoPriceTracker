@@ -1328,3 +1328,10 @@ def test_en_la_app_se_tira_hacia_abajo_para_refrescar():
 
     assert '<div class="tirar" aria-hidden="true">' in html
     assert "(display-mode: standalone)" in html
+
+
+def test_en_el_movil_el_resumen_se_comparte():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert "navigator.share({ text: texto })" in html
+    assert "(pointer: coarse)" in html
