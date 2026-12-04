@@ -2391,6 +2391,7 @@ def datos_panel(
         comisiones=panel.comisiones(todos, date.today().year),
         hodl=panel.hodl(posiciones, todos, date.today()),
         marcas=panel.marcas(todos, tramos),
+        marcas_cartera=panel.marcas_cartera(todos, serie),
         dominio=dominio_panel(config),
         desde=panel.desde(todos),
         objetivos=panel.objetivos(

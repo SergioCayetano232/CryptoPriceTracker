@@ -178,6 +178,7 @@ class Marca:
     precio: float
     cuando: datetime
     x: float  # de 0 (el principio del tramo) a 1 (ahora)
+    coin_id: str = ""
 
 
 @dataclass(frozen=True)
@@ -235,6 +236,8 @@ class Panel:
     meta: float | None = None
     # Las compras y ventas del tramo de cada una, para su detalle.
     marcas: dict[str, list[Marca]] = field(default_factory=dict)
+    # Las mismas, todas juntas, para la gráfica de la cartera.
+    marcas_cartera: list[Marca] = field(default_factory=list)
     # Lo de /impuestos de este año; None sin ventas o en otra moneda que el euro.
     hacienda: impuestos_.Impuestos | None = None
 
@@ -432,9 +435,22 @@ def marcas(
         if hasta <= desde or not desde <= m.cuando <= hasta:
             continue
         x = (m.cuando - desde) / (hasta - desde)
-        marca = Marca(m.tipo, m.cantidad, m.coste / m.cantidad, m.cuando, x)
+        marca = Marca(m.tipo, m.cantidad, m.coste / m.cantidad, m.cuando, x, m.coin_id)
         salen.setdefault(m.coin_id, []).append(marca)
     return salen
+
+
+def marcas_cartera(
+    movimientos: list[Movimiento], serie: list[tuple[datetime, float]]
+) -> list[Marca]:
+    """Las de todas, sobre la gráfica de la cartera."""
+    if len(serie) < 2:
+        return []
+    tramo = (serie[0][0], serie[-1][0])
+    todas = marcas(movimientos, {m.coin_id: tramo for m in movimientos})
+    return sorted(
+        (m for lista in todas.values() for m in lista), key=lambda m: m.cuando
+    )
 
 
 def escala_detalle(larga: list[float], medio: float | None) -> tuple[float, float]:

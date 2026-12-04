@@ -503,18 +503,21 @@ CURSOR = (
 )
 
 
-def _picos(valores: list[float], moneda: str, escala: tuple | None = None) -> str:
+def _picos(
+    valores: list[float], moneda: str, escala: tuple | None = None, extra: str = ""
+) -> str:
     alto, bajo = max(valores), min(valores)
     escala = escala or (bajo, alto)
     if alto == bajo:
         punto = _pico(valores, 0, True, moneda, escala)
         return (
-            f'<div class="grafica__picos grafica__picos--plana">{punto}{CURSOR}</div>'
+            f'<div class="grafica__picos grafica__picos--plana">{punto}{extra}'
+            f"{CURSOR}</div>"
         )
     puntos = _pico(valores, valores.index(alto), True, moneda, escala) + _pico(
         valores, valores.index(bajo), False, moneda, escala
     )
-    return f'<div class="grafica__picos">{puntos}{CURSOR}</div>'
+    return f'<div class="grafica__picos">{puntos}{extra}{CURSOR}</div>'
 
 
 def puntos_cursor(
@@ -522,20 +525,46 @@ def puntos_cursor(
     moneda: str,
     escala: tuple[float, float] | None = None,
     btc: list[float] | None = None,
+    etiquetas: dict[int, str] | None = None,
 ) -> list:
-    """Para el JS de la gráfica: [hora, cifra, altura en %, en bitcoin] de cada
-    punto. Lo de bitcoin va a None si no hay esa línea."""
+    """Para el JS de la gráfica: [hora, cifra, altura en %, en bitcoin, compra o
+    venta] de cada punto. Los dos últimos van a None si no hay."""
     valores = [v for _, v in puntos]
     escala = escala or (min(valores), max(valores))
+    etiquetas = etiquetas or {}
     return [
         [
             f"{t.astimezone():%d/%m %H:%M}",
             _importe(v, moneda),
             _altura(v, escala),
             _importe(btc[i], moneda) if btc else None,
+            etiquetas.get(i),
         ]
         for i, (t, v) in enumerate(puntos)
     ]
+
+
+def _marcas_grafica(
+    marcas: list[Marca], valores: list[float], escala: tuple, moneda: str
+) -> tuple[str, dict[int, str]]:
+    """Los puntos de las compras y ventas, y lo que dice el cursor al pasar."""
+    puntos, etiquetas = [], {}
+    for m in marcas:
+        # Encima de la línea muestreada: con la hora exacta quedaría flotando.
+        i = round(m.x * (len(valores) - 1))
+        x = i / (len(valores) - 1) * 100
+        que = "compra" if m.tipo == "compra" else "venta"
+        texto = f"{que} de {_cantidad(m.cantidad)} {_nombre(m.coin_id)}"
+        etiquetas[i] = f"{etiquetas[i]}, {texto}" if i in etiquetas else texto
+        titulo = (
+            f"{texto[0].upper()}{texto[1:]} a {_importe(m.precio, moneda)}"
+            f" · {m.cuando.astimezone():%d/%m}"
+        )
+        puntos.append(
+            f'<span class="mov mov--{m.tipo}" style="left:{x:.1f}%;'
+            f'top:{_altura(valores[i], escala)}%" title="{escape(titulo)}"></span>'
+        )
+    return "".join(puntos), etiquetas
 
 
 def _leyenda(valores: list[float], btc: list[float], desde, moneda: str) -> str:
@@ -610,15 +639,19 @@ def _grafica(p: Panel) -> str:
     )
     tono = _tono(valores[-1] - valores[0])
     desde, hasta = puntos[0][0].astimezone(), puntos[-1][0].astimezone()
+    movs, etiquetas = _marcas_grafica(p.marcas_cartera, valores, escala, p.moneda)
     datos = escape(
-        json.dumps(puntos_cursor(puntos, p.moneda, escala, btc), ensure_ascii=False)
+        json.dumps(
+            puntos_cursor(puntos, p.moneda, escala, btc, etiquetas),
+            ensure_ascii=False,
+        )
     )
     leyenda = _leyenda(valores, btc, desde, p.moneda) if btc else ""
 
     cuerpo = f"""
 <div class="grafica grafica--{tono}">
   <div class="grafica__zona" data-puntos="{datos}">
-  {_picos(valores, p.moneda, escala)}
+  {_picos(valores, p.moneda, escala, movs)}
   <svg viewBox="0 0 {ANCHO} {ALTO}" preserveAspectRatio="none" role="img"
        aria-label="Lo que ha valido tu cartera en los últimos días">
     <defs>
@@ -641,7 +674,7 @@ def _grafica(p: Panel) -> str:
     <button class="repetir" type="button">▶ Ver cómo fue</button>
     <span>{hasta:%d/%m %H:%M}</span>
   </div>
-  {leyenda}
+  {leyenda}{_leyenda_movs(p.marcas_cartera)}
 </div>"""
     en_el_tramo = cambio(p.serie[-1][1], p.serie[0][1])
     if en_el_tramo is not None:
@@ -657,6 +690,17 @@ def _celda(que: str, cifra: str, nota: str, tono: str) -> str:
     clase = f' class="num--{tono}"' if tono else ""
     debajo = f"<small>{nota}</small>" if nota else ""
     return f"<div><dt>{que}</dt><dd{clase}>{cifra}</dd>{debajo}</div>"
+
+
+def _leyenda_movs(marcas: list[Marca]) -> str:
+    tipos = {m.tipo for m in marcas}
+    if not tipos:
+        return ""
+    compras = (
+        '<span class="mov mov--compra"></span> compras ' if "compra" in tipos else ""
+    )
+    ventas = '<span class="mov mov--venta"></span> ventas' if "venta" in tipos else ""
+    return f'<p class="detalle__marcas">{compras}{ventas}</p>'
 
 
 def _marcas(marcas: list[Marca], escala: tuple[float, float], moneda: str) -> str:
@@ -699,23 +743,7 @@ def _detalle(
                 f'<line class="detalle__medio" x1="0" x2="{ANCHO}" y1="{y:.1f}" '
                 f'y2="{y:.1f}" vector-effect="non-scaling-stroke"/>'
             )
-        leyenda = ""
-        if marcas:
-            tipos = {m.tipo for m in marcas}
-            leyenda = (
-                '<p class="detalle__marcas">'
-                + (
-                    '<span class="mov mov--compra"></span> compras '
-                    if "compra" in tipos
-                    else ""
-                )
-                + (
-                    '<span class="mov mov--venta"></span> ventas'
-                    if "venta" in tipos
-                    else ""
-                )
-                + "</p>"
-            )
+        leyenda = _leyenda_movs(marcas)
         grafica = f"""
   <div class="detalle__zona">
   <svg class="detalle__grafica detalle__grafica--{_tono(f.larga[-1] - f.larga[0])}"
@@ -2112,9 +2140,11 @@ h2 {
   background: var(--cristal);
   font-size: 12px;
   font-weight: 600;
-  white-space: nowrap;
+  white-space: pre;
+  text-align: center;
   font-variant-numeric: tabular-nums;
 }
+.cursor__texto--dos { top: -44px; }
 .viendo .cursor, .viendo .cursor__punto, .viendo .cursor__texto { opacity: 1; }
 /* Mientras miras un punto, las cifras del máximo y el mínimo estorban. */
 .viendo .pico { opacity: 0.25; }
@@ -2218,6 +2248,8 @@ h2 {
   box-sizing: content-box;
   vertical-align: -2px;
 }
+.grafica__picos .mov { position: absolute; transform: translate(-50%, -50%); }
+.repitiendo .grafica__picos .mov { opacity: 0; }
 .detalle__zona .mov {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -3237,7 +3269,10 @@ JS = f"""
       texto.style.setProperty('--x', x);
       punto.style.top = p[2] + '%';
       var btc = p[3] ? ' · en bitcoin ' + (oculto() ? '•••' : p[3]) : '';
-      texto.textContent = (oculto() ? '•••' : p[1]) + btc + ' · ' + p[0];
+      // La compra va debajo: en una línea, en el móvil no cabe.
+      var mov = p[4] ? '\\n' + p[4] : '';
+      texto.textContent = (oculto() ? '•••' : p[1]) + btc + ' · ' + p[0] + mov;
+      texto.classList.toggle('cursor__texto--dos', !!p[4]);
       zona.classList.add('viendo');
     }}
     function parar() {{

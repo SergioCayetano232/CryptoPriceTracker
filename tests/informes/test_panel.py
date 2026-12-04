@@ -1017,3 +1017,22 @@ def test_aportes_se_queda_con_las_que_mas_mueven():
 
     assert len(sale) == panel.APORTES
     assert sale[-1].coin_id == "moneda-3"
+
+
+def test_marcas_de_la_cartera_juntas_y_por_fecha():
+    serie = [(AHORA - timedelta(days=10), 100.0), (AHORA, 120.0)]
+    lista = [
+        Movimiento(1, "solana", "compra", 1, 100, None, AHORA - timedelta(days=2)),
+        Movimiento(2, "bitcoin", "compra", 0.1, 5000, None, AHORA - timedelta(days=5)),
+        Movimiento(3, "bitcoin", "compra", 0.1, 4000, None, AHORA - timedelta(days=20)),
+    ]
+
+    sale = panel.marcas_cartera(lista, serie)
+
+    assert [(m.coin_id, m.x) for m in sale] == [("bitcoin", 0.5), ("solana", 0.8)]
+
+
+def test_marcas_de_la_cartera_sin_serie():
+    compra = Movimiento(1, "bitcoin", "compra", 0.1, 5000, None, AHORA)
+
+    assert panel.marcas_cartera([compra], [(AHORA, 1.0)]) == []

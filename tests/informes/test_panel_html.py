@@ -599,8 +599,8 @@ def test_los_puntos_para_el_cursor_de_la_grafica():
 
     local = AHORA.astimezone()
     # El más alto arriba del todo (0 %) y el más bajo abajo (100 %).
-    assert datos[0] == [f"{local:%d/%m %H:%M}", "€100,00", 100.0, None]
-    assert datos[1][1:] == ["€200,00", 0.0, None]
+    assert datos[0] == [f"{local:%d/%m %H:%M}", "€100,00", 100.0, None, None]
+    assert datos[1][1:] == ["€200,00", 0.0, None, None]
 
 
 def test_grafica_plana_deja_el_cursor_a_media_altura():
@@ -1300,3 +1300,24 @@ def test_con_una_sola_no_salen_las_barras_de_lo_que_gana():
     html = pagina(_panel(), AHORA, parado=False)
 
     assert "Lo que gana cada una" not in html
+
+
+def test_la_grafica_de_la_cartera_marca_compras_y_ventas():
+    serie = [(AHORA - timedelta(hours=4 - i), 100.0 + i) for i in range(5)]
+    marcas = [
+        panel.Marca("compra", 0.1, 50000.0, AHORA, 0.5, "bitcoin"),
+        panel.Marca("venta", 2, 150.0, AHORA, 0.5, "solana"),
+    ]
+    html = pagina(_panel(serie=serie, marcas_cartera=marcas), AHORA, parado=False)
+
+    assert 'class="mov mov--compra" style="left:50.0%;top:50.0%"' in html
+    assert 'title="Venta de 2 Solana a €150,00 · 20/11"' in html
+    # Las dos en el mismo punto: el cursor dice las dos.
+    assert "compra de 0,1 Bitcoin, venta de 2 Solana" in html
+
+
+def test_sin_movimientos_la_grafica_no_lleva_marcas():
+    serie = [(AHORA - timedelta(hours=1), 100.0), (AHORA, 110.0)]
+    html = pagina(_panel(serie=serie), AHORA, parado=False)
+
+    assert 'class="mov mov--' not in html
