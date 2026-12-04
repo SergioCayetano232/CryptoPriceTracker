@@ -359,7 +359,10 @@ def test_el_anillo_del_reparto_en_la_cabecera():
     # 6000 y 2000: tres cuartos y un cuarto.
     assert 'stroke-dasharray="75.00 25.00" stroke-dashoffset="25.00"' in html
     assert 'stroke-dasharray="25.00 75.00" stroke-dashoffset="-50.00"' in html
-    assert '<li style="--c:var(--reparto-2)"><span>Solana</span><b>25,0 %</b>' in html
+    assert (
+        '<li data-trozo="1" tabindex="0" style="--c:var(--reparto-2)">'
+        "<span>Solana</span><b>25,0 %</b>"
+    ) in html
 
 
 def test_el_ideal_por_dentro_del_anillo_y_en_la_leyenda():
@@ -1363,3 +1366,18 @@ def test_colores_para_daltonicos():
     assert '<button class="colores" type="button" aria-pressed="false">' in html
     assert "<kbd>D</kbd></dt><dd>Colores para daltónicos" in html
     assert "localStorage.getItem('panel-colores')" in html
+
+
+def test_el_anillo_y_su_leyenda_van_enlazados():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, 5000.0), Posicion("solana", 10, 3000.0)],
+        {"bitcoin": 60000.0, "solana": 100.0},
+        {},
+        {},
+    )
+    trozos = panel.reparto(filas, ["bitcoin", "solana"])
+    html = pagina(_panel(filas=filas, reparto=trozos), AHORA, parado=False)
+
+    assert '<circle r="15.915" cx="21" cy="21" data-trozo="1"' in html
+    assert '<li data-trozo="1" tabindex="0"' in html
+    assert '<span class="anillo__centro" aria-hidden="true"></span>' in html

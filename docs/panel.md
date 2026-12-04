@@ -8,7 +8,7 @@ python main.py --panel
 ```
 Abre <http://127.0.0.1:8000> y verás la cartera con su reparto en un anillo (los
 colores de `/reparto`; si tienes un `/ideal`, va por dentro en un aro fino, y en
-naranja las que se salen del margen), al lado lo que gana o pierde cada una en barras, una gráfica de los últimos 7 días (con botones para
+naranja las que se salen del margen; al pasar o tocar una, se resalta y sale su % en el centro), al lado lo que gana o pierde cada una en barras, una gráfica de los últimos 7 días (con botones para
 verla de 24 h, 30 o 90 días, y tus compras y ventas como puntos), tus últimas compras y ventas con lo que se ha
 movido el precio desde entonces y su nota, si le pusiste (con ⬇ CSV te las bajas todas, y debajo lo que llevas este año en
 comisiones y, si pagas en euros, lo que le tocaría a Hacienda de lo vendido), lo que vigilas y las alertas que tienes

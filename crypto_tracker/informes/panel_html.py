@@ -204,18 +204,20 @@ def _anillo(p: Panel) -> str:
         return ""
     trozos, leyenda, hecho = [], [], 0.0
     objetivo = {o.coin_id: o for o in p.objetivos}
-    for t in p.reparto:
+    for i, t in enumerate(p.reparto):
         color = "otras" if t.color is None else t.color + 1
         nombre = "Otras" if t.coin_id == OTRAS else _nombre(t.coin_id)
         # r=15.915 da una vuelta de 100: así el % es directamente el trazo.
         trozos.append(
-            f'<circle r="15.915" cx="21" cy="21" style="--c:var(--reparto-{color})" '
+            f'<circle r="15.915" cx="21" cy="21" data-trozo="{i}" '
+            f'style="--c:var(--reparto-{color})" '
             f'stroke-dasharray="{t.peso:.2f} {100 - t.peso:.2f}" '
             f'stroke-dashoffset="{25 - hecho:.2f}">'
             f"<title>{nombre}: {_pct(t.peso, signo=False)}</title></circle>"
         )
         leyenda.append(
-            f'<li style="--c:var(--reparto-{color})"><span>{nombre}</span>'
+            f'<li data-trozo="{i}" tabindex="0" style="--c:var(--reparto-{color})">'
+            f"<span>{nombre}</span>"
             f"<b>{_pct(t.peso, signo=False)}</b>"
             f"{_quieres(objetivo.get(t.coin_id), p.objetivos)}</li>"
         )
@@ -230,9 +232,12 @@ def _anillo(p: Panel) -> str:
             )
     return f"""
   <div class="anillo{" anillo--ideal" if p.objetivos else ""}">
+    <div class="anillo__dibujo">
     <svg viewBox="0 0 42 42" role="img" aria-label="Qué parte es cada una">
       {"".join(trozos)}{_aro_ideal(p.objetivos)}
     </svg>
+    <span class="anillo__centro" aria-hidden="true"></span>
+    </div>
     {_leyenda_ideal("".join(leyenda), p.objetivos)}
   </div>"""
 
@@ -1941,6 +1946,35 @@ h2 {
 }
 @keyframes trozo { from { stroke-dasharray: 0 100; } }
 .recargado .anillo circle { animation: none; }
+.anillo__dibujo { position: relative; flex: none; }
+.anillo__centro {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--c, var(--texto));
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  transform: scale(0.85);
+  transition: opacity var(--rapido), transform var(--rapido) var(--muelle);
+  pointer-events: none;
+}
+.anillo--viendo .anillo__centro { opacity: 1; transform: none; }
+/* Con el aro de /ideal por dentro el hueco es más chico. */
+.anillo--ideal .anillo__centro { font-size: 11px; }
+.anillo [data-trozo] {
+  transition: opacity var(--rapido), stroke-width var(--rapido) var(--suave-curva);
+}
+.anillo circle[data-trozo] { cursor: pointer; }
+.anillo--viendo [data-trozo]:not(.anillo__activo) { opacity: 0.3; }
+.anillo circle.anillo__activo { stroke-width: 8; }
+.anillo__leyenda li { border-radius: 6px; cursor: default; }
+.anillo__leyenda li:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
 .anillo__leyenda {
   display: grid;
   gap: 4px;
@@ -2788,6 +2822,7 @@ kbd {
   .anillo--ideal svg { width: 84px; height: 84px; }
   .anillo--ideal { gap: 12px; }
   .anillo--ideal .anillo__leyenda li { gap: 6px; }
+  .anillo--ideal .anillo__centro { font-size: 9px; }
   .saltos {
     position: fixed;
     z-index: 5;
@@ -3494,6 +3529,38 @@ JS = f"""
     if (boton) boton.setAttribute('aria-pressed', si);
   }}
   pintarColores();
+  // El anillo y su leyenda se señalan el uno al otro, y el % sale en el centro.
+  function verTrozo(el) {{
+    var anillo = el.closest('.anillo');
+    var i = el.dataset.trozo;
+    var fila = anillo.querySelector('li[data-trozo="' + i + '"]');
+    anillo.classList.add('anillo--viendo');
+    anillo.querySelectorAll('[data-trozo]').forEach(function (x) {{
+      x.classList.toggle('anillo__activo', x.dataset.trozo === i);
+    }});
+    var centro = anillo.querySelector('.anillo__centro');
+    centro.textContent = fila.querySelector('b').textContent;
+    centro.style.setProperty('--c', fila.style.getPropertyValue('--c'));
+  }}
+  function dejarTrozo() {{
+    document.querySelectorAll('.anillo--viendo').forEach(function (a) {{
+      a.classList.remove('anillo--viendo');
+      a.querySelectorAll('.anillo__activo').forEach(function (x) {{
+        x.classList.remove('anillo__activo');
+      }});
+    }});
+  }}
+  // Con el dedo también llega un pointerover: tocar otra cosa lo quita.
+  document.addEventListener('pointerover', function (e) {{
+    var trozo = e.target.closest('.anillo [data-trozo]');
+    if (trozo) verTrozo(trozo);
+    else dejarTrozo();
+  }});
+  document.addEventListener('focusin', function (e) {{
+    var trozo = e.target.closest('.anillo [data-trozo]');
+    if (trozo) verTrozo(trozo);
+    else dejarTrozo();
+  }});
   function plegadas() {{
     var v = document.documentElement.dataset.plegadas;
     return v ? v.split(' ') : [];
