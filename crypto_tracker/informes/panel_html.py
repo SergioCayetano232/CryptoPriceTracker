@@ -34,6 +34,7 @@ from .panel import (
     escala_detalle,
     extremos_24h,
     hace,
+    meses,
     muestrear,
     posicion_medio,
     rachas,
@@ -1408,6 +1409,33 @@ def _racha(dias: list[Dia]) -> str:
     return f'<p class="cal__racha">{" · ".join(partes)}</p>'
 
 
+def _meses(dias: list[Dia], hoy: date) -> str:
+    lista = meses(dias)
+    # Con uno solo no hay mes a mes: es lo mismo que el calendario.
+    if len(lista) < 2:
+        return ""
+    casillas = []
+    for m in lista:
+        nombre = MESES[m.mes.month - 1]
+        if m.desde:
+            cuando = f"Desde el {m.desde:%d/%m/%Y}, el primer día con precio"
+        else:
+            cuando = (
+                f"{nombre.capitalize()} de {m.mes.year}, desde el cierre del anterior"
+            )
+        if (m.mes.year, m.mes.month) == (hoy.year, hoy.month):
+            cuando += ", hasta hoy"
+        cifra = f"{m.cambio:+.1f}".replace(".", ",") + " %"
+        casillas.append(
+            f'<li class="pastilla pastilla--{_tono(m.cambio)}" title="{cuando}">'
+            f"<span>{nombre[:3]}</span>{cifra}</li>"
+        )
+    return (
+        '<div class="meses"><span class="meses__titulo">Mes a mes</span>'
+        f"<ul>{''.join(casillas)}</ul></div>"
+    )
+
+
 def _calendario(p: Panel, hoy: date) -> str:
     if not p.calendario:
         return ""
@@ -1449,6 +1477,7 @@ def _calendario(p: Panel, hoy: date) -> str:
     <div class="cal__rejilla">{casillas}</div>
   </div>
 </div>
+{_meses(p.calendario, hoy)}
 <p class="cal__dato" hidden></p>
 <div class="cal__pie">
   {resumen}
@@ -2841,6 +2870,28 @@ kbd {
   color: var(--suave);
 }
 .cal__meses span { white-space: nowrap; }
+.meses {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 14px;
+}
+.meses__titulo { flex: none; color: var(--suave); font-size: 12px; }
+.meses ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.meses li {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  cursor: help;
+  animation: aparece 450ms var(--muelle) both;
+}
+.meses li span { margin-right: 5px; font-weight: 500; opacity: 0.75; }
 .cal__semana {
   grid-row: 2;
   display: grid;

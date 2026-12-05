@@ -939,6 +939,36 @@ def dias_cartera(
 
 
 @dataclass(frozen=True)
+class Mes:
+    """Una casilla del mes a mes, debajo del calendario."""
+
+    mes: date  # el día 1
+    cambio: float  # en %, del cierre del mes anterior al último día con precio
+    desde: date | None  # si no hay mes anterior, el primer día con precio
+
+
+def meses(dias: list[Dia]) -> list[Mes]:
+    """Lo que hizo la cartera cada mes, con los mismos días que el calendario."""
+    cierres: dict[date, Dia] = {}
+    primeros: dict[date, Dia] = {}
+    for d in dias:
+        if d.valor is None:
+            continue
+        clave = d.dia.replace(day=1)
+        primeros.setdefault(clave, d)
+        cierres[clave] = d
+    lista, antes = [], None
+    for clave in sorted(cierres):
+        # El primero no tiene con qué compararse: cuenta desde su primer día.
+        base = antes.valor if antes else primeros[clave].valor
+        desde = None if antes else primeros[clave].dia
+        if base and not (desde and desde == cierres[clave].dia):
+            lista.append(Mes(clave, cambio(cierres[clave].valor, base), desde))
+        antes = cierres[clave]
+    return lista
+
+
+@dataclass(frozen=True)
 class Racha:
     """Días seguidos en verde o en rojo."""
 

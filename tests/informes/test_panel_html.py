@@ -1476,3 +1476,20 @@ def test_sin_nada_que_mover_no_sale():
     html = pagina(_panel(), AHORA, parado=False)
 
     assert "Para volver a tu reparto" not in html
+
+
+def test_mes_a_mes_debajo_del_calendario():
+    from datetime import date
+
+    dias = [
+        panel.Dia(date(2026, 9, 30), 1000.0, None),
+        panel.Dia(date(2026, 10, 31), 1100.0, None),
+        panel.Dia(date(2026, 11, 20), 990.0, None),
+    ]
+    html = pagina(_panel(calendario=dias), AHORA, parado=False)
+
+    assert "Mes a mes" in html
+    assert '<li class="pastilla pastilla--sube" title="Octubre de 2026, desde' in html
+    assert "<span>oct</span>+10,0 %</li>" in html
+    assert 'title="Noviembre de 2026, desde el cierre del anterior, hasta hoy"' in html
+    assert "<span>nov</span>-10,0 %</li>" in html

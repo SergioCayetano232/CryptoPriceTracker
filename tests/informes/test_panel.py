@@ -1125,3 +1125,39 @@ def test_sin_rebalanceo_dentro_del_margen_o_sin_precio():
     lista = panel.objetivos(filas, trozos, con_otra, [])
     assert panel.rebalanceo(filas, con_otra, lista, precios) == []
     assert panel.rebalanceo(filas, None, [], precios) == []
+
+
+def _dia(y, m, d, valor):
+    from datetime import date
+
+    return panel.Dia(date(y, m, d), valor, None)
+
+
+def test_meses_del_cierre_de_uno_al_del_siguiente():
+    from datetime import date
+
+    dias = [
+        _dia(2026, 9, 20, 1000.0),
+        _dia(2026, 9, 30, 1100.0),
+        _dia(2026, 10, 1, None),
+        _dia(2026, 10, 31, 1210.0),
+        _dia(2026, 11, 3, 968.0),
+    ]
+
+    lista = panel.meses(dias)
+
+    assert [(m.mes, m.desde) for m in lista] == [
+        (date(2026, 9, 1), date(2026, 9, 20)),
+        (date(2026, 10, 1), None),
+        (date(2026, 11, 1), None),
+    ]
+    assert [m.cambio for m in lista] == [
+        pytest.approx(10.0),
+        pytest.approx(10.0),
+        pytest.approx(-20.0),
+    ]
+
+
+def test_meses_con_un_solo_dia_no_hay_nada():
+    assert panel.meses([_dia(2026, 9, 20, 1000.0)]) == []
+    assert panel.meses([]) == []
