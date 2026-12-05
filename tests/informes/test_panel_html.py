@@ -1410,3 +1410,12 @@ def test_sin_rentabilidad_al_año_no_sale_la_pastilla():
     html = pagina(_panel(), AHORA, parado=False)
 
     assert "al año</span>" not in html
+
+
+def test_con_el_movil_tumbado_la_grafica_va_a_pantalla_completa():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert "(orientation: landscape) and (max-height: 500px) and (hover: none)" in html
+    assert 'html:not([data-plegadas~="grafica"]) .tarjeta--grafica {' in html
+    # El fondo de la tarjeta tumbada y el del body salen del mismo sitio.
+    assert html.count("var(--manchas)") == 2

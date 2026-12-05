@@ -1661,11 +1661,13 @@ body {
   min-height: 100vh;
   font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--texto);
-  background-color: var(--fondo);
-  background-image:
+  /* Aquí y no en :root: con el miedo, --mancha-1 cambia en el body. */
+  --manchas:
     radial-gradient(40vw 40vw at 8% 0%, var(--mancha-1), transparent 70%),
     radial-gradient(35vw 35vw at 100% 30%, var(--mancha-2), transparent 70%),
     radial-gradient(45vw 45vw at 30% 110%, var(--mancha-3), transparent 70%);
+  background-color: var(--fondo);
+  background-image: var(--manchas);
   background-attachment: fixed;
 }
 
@@ -2980,6 +2982,44 @@ kbd {
   /* Por clase: contando spans fallaba cuando la mini es el "sin histórico". */
   .lista--cartera .fila > .ganancia { grid-column: 2; }
   .grafica svg { height: 150px; }
+}
+
+/* Con el móvil tumbado, la gráfica se queda sola a pantalla completa, como en la
+   app de Bolsa. Plegada no: si la plegaste, no la quieres ver ni así. */
+@media screen and (orientation: landscape) and (max-height: 500px) and (hover: none) {
+  html:not([data-plegadas~="grafica"]) body { overflow: hidden; }
+  html:not([data-plegadas~="grafica"]) .tarjeta--grafica {
+    position: fixed;
+    z-index: 20;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 14px max(22px, env(safe-area-inset-right)) 10px
+      max(22px, env(safe-area-inset-left));
+    border-radius: 0;
+    border: 0;
+    /* Las manchas del fondo y no el cristal: por detrás se vería la página. */
+    background-color: var(--fondo);
+    background-image: var(--manchas);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    overflow-y: auto;
+    animation: tumbar 380ms var(--suave-curva) both;
+  }
+  html:not([data-plegadas~="grafica"]) .tarjeta--grafica .tarjeta__cabeza {
+    margin-bottom: 4px;
+  }
+  /* Lo que sobra son la cabecera de la tarjeta, las fechas y la leyenda. */
+  html:not([data-plegadas~="grafica"]) .tarjeta--grafica .grafica svg {
+    height: calc(100vh - 150px);
+    height: calc(100dvh - 150px);
+    min-height: 120px;
+  }
+  html:not([data-plegadas~="grafica"]) .saltos,
+  html:not([data-plegadas~="grafica"]) .fija { display: none; }
+  @keyframes tumbar { from { opacity: 0; transform: scale(0.97); } }
 }
 
 /* Al imprimir, papel blanco aunque tengas el modo oscuro: sin manchas ni cristal. */

@@ -18,6 +18,7 @@ cuyo precio ha cambiado se tiñe un momento de verde o de rojo. En el móvil, al
 el total se queda en una barra arriba, y abajo tienes otra para saltar a la gráfica, la cartera, lo que vigilas, las alertas o las fechas. En el calendario día a día, al tocar
 un día ves lo que valía la cartera y cuánto se movió, y debajo
 la racha de días seguidos en verde o en rojo.
+Con el móvil tumbado, la gráfica se queda sola a pantalla completa.
 Para usar otro puerto: `--panel 9000`. En la minigráfica de cada cripto, una raya
 punteada marca tu precio medio. La cartera se puede ordenar por lo que
 vale, por cómo va en 24 h o por lo que ganas, y las filas se deslizan a su
