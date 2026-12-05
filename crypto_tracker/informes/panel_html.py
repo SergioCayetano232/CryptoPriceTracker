@@ -409,6 +409,7 @@ def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
   {grande}
   {detalle}
   {_record(p)}
+  {_caida(p)}
   {_meta(p)}
   {_animo(p)}
   {_dominio(p)}
@@ -480,6 +481,24 @@ def _record(p: Panel) -> str:
         f'<p class="record__texto">🏔️ {texto}</p>'
         f'<span class="record__barra"><span style="width:{lleva:.1f}%"></span></span>'
         "</div>"
+    )
+
+
+def _caida(p: Panel) -> str:
+    c = p.caida
+    if c is None:
+        return ""
+    tramo = f"{c.cuando_pico.astimezone():%d/%m} → {c.cuando_valle.astimezone():%d/%m}"
+    if c.recuperado:
+        dias = max(1, (c.recuperado - c.cuando_valle).days)
+        vuelta = f"volvió en {dias} {'día' if dias == 1 else 'días'}"
+    else:
+        vuelta = "aún no ha vuelto"
+    return (
+        '<p class="record__texto record__peor" title="Como /caida cartera: de un '
+        'pico al valle que vino después, con lo que tienes hoy">'
+        f'📉 Peor caída <b class="num--baja">{_pct(c.peor)}</b> ({tramo}), '
+        f"{vuelta}</p>"
     )
 
 
@@ -2260,6 +2279,8 @@ h2 {
 @keyframes crece { from { transform: scaleX(0); } }
 .recargado .record__barra span { animation: none; }
 .record--meta { margin-top: 10px; }
+.record__peor { margin: 8px 0 0; max-width: 400px; }
+.record__peor b { font-weight: 600; }
 .record--meta .record__barra span {
   background: linear-gradient(90deg, var(--aviso), var(--sube));
 }

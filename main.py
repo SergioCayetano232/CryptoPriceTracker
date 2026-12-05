@@ -2336,6 +2336,16 @@ def datos_panel(
         )
         for w in config.watchlist
     ]
+    historia = cartera.serie_valor(
+        posiciones,
+        database.get_series(
+            config.database_path,
+            [p.coin_id for p in posiciones],
+            record.horas(config.history_days),
+            config.vs_currency,
+        ),
+    )
+    valor = cartera.valor_total(posiciones, precios)
     suyo = ideal.de_texto(database.reparto_ideal(config.database_path))
     objetivos = panel.objetivos(filas, trozos, suyo, faltan)
     return panel.Panel(
@@ -2376,19 +2386,7 @@ def datos_panel(
             moneda=config.vs_currency,
         ),
         trozos,
-        panel.record(
-            cartera.serie_valor(
-                posiciones,
-                database.get_series(
-                    config.database_path,
-                    [p.coin_id for p in posiciones],
-                    record.horas(config.history_days),
-                    config.vs_currency,
-                ),
-            ),
-            cartera.valor_total(posiciones, precios),
-            datetime.now(timezone.utc),
-        ),
+        panel.record(historia, valor, datetime.now(timezone.utc)),
         None
         if tope is None
         else limite.Limite(tope, limite.gastado(todos, date.today())),
@@ -2401,6 +2399,7 @@ def datos_panel(
         desde=panel.desde(todos),
         objetivos=objetivos,
         rebalanceo=panel.rebalanceo(filas, suyo, objetivos, precios),
+        caida=panel.caida(historia, valor, datetime.now(timezone.utc)),
         meta=meta_panel(config),
         hacienda=panel.hacienda(todos, date.today().year, config.vs_currency),
         al_año=panel.al_año(todos, precios, datetime.now(timezone.utc)),

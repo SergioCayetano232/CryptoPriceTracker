@@ -25,7 +25,7 @@ vale, por cómo va en 24 h o por lo que ganas, y las filas se deslizan a su
 sitio nuevo. Junto al total,
 lo que ha cambiado en 24 h, en dinero y en %, lo que has ganado con lo
 que ya vendiste y lo que rinde al año, como `/rentabilidad`. Debajo del
-total, lo lejos que está del récord de la cartera, con una barra, y si tienes
+total, lo lejos que está del récord de la cartera, con una barra, su peor caída (la de `/caida cartera`), y si tienes
 una `/meta`, lo que te falta para llegar. Y la parte
 del mercado que es bitcoin, de la foto que guarda el bot una vez al día. Al pulsar una cripto de la cartera
 se abre su gráfica del tramo con tu precio medio, tus compras y ventas como puntos (al tocar uno, dice cuál es), tus alertas y tus `/stop` como rayas, el máximo, el mínimo, lo que

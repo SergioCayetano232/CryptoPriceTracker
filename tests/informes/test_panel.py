@@ -1161,3 +1161,23 @@ def test_meses_del_cierre_de_uno_al_del_siguiente():
 def test_meses_con_un_solo_dia_no_hay_nada():
     assert panel.meses([_dia(2026, 9, 20, 1000.0)]) == []
     assert panel.meses([]) == []
+
+
+def test_caida_de_la_cartera_con_lo_de_ahora():
+    serie = [
+        (AHORA - timedelta(days=3), 1000.0),
+        (AHORA - timedelta(days=2), 800.0),
+        (AHORA - timedelta(days=1), 1100.0),
+    ]
+
+    c = panel.caida(serie, 990.0, AHORA)
+
+    assert c.peor == pytest.approx(-20.0)
+    assert c.recuperado == AHORA - timedelta(days=1)
+
+
+def test_sin_caida_que_contar_es_none():
+    serie = [(AHORA - timedelta(days=2), 1000.0), (AHORA - timedelta(days=1), 990.0)]
+
+    assert panel.caida(serie, None, AHORA) is None
+    assert panel.caida([], None, AHORA) is None

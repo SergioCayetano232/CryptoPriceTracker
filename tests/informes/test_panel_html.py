@@ -1493,3 +1493,18 @@ def test_mes_a_mes_debajo_del_calendario():
     assert "<span>oct</span>+10,0 %</li>" in html
     assert 'title="Noviembre de 2026, desde el cierre del anterior, hasta hoy"' in html
     assert "<span>nov</span>-10,0 %</li>" in html
+
+
+def test_la_peor_caida_debajo_del_record():
+    from crypto_tracker.indicadores.caida import Caida
+
+    pico, valle = datetime(2026, 8, 12, 12), datetime(2026, 9, 3, 12)
+    c = Caida(1100.0, AHORA, 990.0, 1000.0, pico, 800.0, valle, valle + timedelta(20))
+    html = pagina(_panel(caida=c), AHORA, parado=False)
+
+    assert '📉 Peor caída <b class="num--baja">-20,00 %</b>' in html
+    assert "(12/08 → 03/09), volvió en 20 días</p>" in html
+
+    sin_volver = Caida(1100.0, AHORA, 990.0, 1000.0, pico, 800.0, valle)
+    html = pagina(_panel(caida=sin_volver), AHORA, parado=False)
+    assert "03/09), aún no ha vuelto</p>" in html

@@ -14,6 +14,7 @@ from ..avisos import stop as stop_
 from ..avisos.avisados import Aviso
 from ..avisos.puntuales import CARTERA, Puntual
 from ..hacienda import impuestos as impuestos_
+from ..indicadores import caida as caida_
 from ..indicadores import dominancia as dominancia_
 from ..indicadores import halving
 from ..indicadores import rsi as rsi_
@@ -247,6 +248,8 @@ class Panel:
     al_año: float | None = None
     # Qué mover para volver a /ideal; vacío si ninguna se sale del margen.
     rebalanceo: list[rebalanceo_.Paso] = field(default_factory=list)
+    # La peor caída de la cartera en lo guardado, la de /caida cartera.
+    caida: caida_.Caida | None = None
 
     @property
     def total(self) -> float | None:
@@ -304,6 +307,20 @@ def record(
     if total is not None:
         serie = [*serie, (ahora, total)]
     return record_.calcular(serie)
+
+
+# Menos que esto es lo que baila en un día cualquiera: no merece una línea.
+CAIDA_MINIMA = -3.0
+
+
+def caida(
+    serie: list[tuple[datetime, float]], total: float | None, ahora: datetime
+) -> caida_.Caida | None:
+    """Con la misma serie que el récord, y también contando lo de este momento."""
+    if total is not None:
+        serie = [*serie, (ahora, total)]
+    c = caida_.calcular(serie)
+    return c if c is not None and c.peor <= CAIDA_MINIMA else None
 
 
 def extremos_24h(vigiladas: list[Vigilada]) -> tuple[str | None, str | None]:
