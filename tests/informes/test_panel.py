@@ -1181,3 +1181,18 @@ def test_sin_caida_que_contar_es_none():
 
     assert panel.caida(serie, None, AHORA) is None
     assert panel.caida([], None, AHORA) is None
+
+
+def test_fiesta_por_la_meta_o_por_el_record_del_dia():
+    from datetime import date
+
+    from crypto_tracker.inversion.record import Record
+
+    hoy = date(2026, 11, 20)
+    en_record = Record(1000.0, AHORA, 1000.0, AHORA - timedelta(30))
+    lejos = Record(1200.0, AHORA, 1000.0, AHORA - timedelta(30))
+
+    assert panel.fiesta(en_record, 1000.0, 900.0, hoy) == "meta-900"
+    assert panel.fiesta(en_record, 1000.0, 5000.0, hoy) == "record-2026-11-20"
+    assert panel.fiesta(lejos, 1000.0, None, hoy) is None
+    assert panel.fiesta(None, None, 900.0, hoy) is None

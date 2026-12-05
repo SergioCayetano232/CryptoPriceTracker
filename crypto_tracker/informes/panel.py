@@ -323,6 +323,19 @@ def caida(
     return c if c is not None and c.peor <= CAIDA_MINIMA else None
 
 
+def fiesta(
+    r: record_.Record | None, total: float | None, meta: float | None, hoy: date
+) -> str | None:
+    """Qué celebrar, como una clave que el navegador recuerda para no repetirlo.
+
+    El récord, una vez al día: subiendo, batiría uno nuevo en cada refresco."""
+    if meta and total is not None and total >= meta:
+        return f"meta-{meta:g}"
+    if r is not None and total is not None and r.en_record:
+        return f"record-{hoy.isoformat()}"
+    return None
+
+
 def extremos_24h(vigiladas: list[Vigilada]) -> tuple[str | None, str | None]:
     """(la que más sube, la que más baja) en 24 h, para marcarlas en el panel."""
     con = [v for v in vigiladas if v.cambio_24h is not None]

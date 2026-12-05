@@ -1508,3 +1508,17 @@ def test_la_peor_caida_debajo_del_record():
     sin_volver = Caida(1100.0, AHORA, 990.0, 1000.0, pico, 800.0, valle)
     html = pagina(_panel(caida=sin_volver), AHORA, parado=False)
     assert "03/09), aún no ha vuelto</p>" in html
+
+
+def test_la_cabecera_dice_que_celebrar():
+    html = pagina(_panel(meta=5000.0), AHORA, parado=False)
+
+    assert 'data-fiesta="meta-5000"' in html
+    assert "function celebrar()" in html
+    assert "localStorage.getItem('panel-fiesta')" in html
+
+
+def test_sin_nada_que_celebrar_va_vacio():
+    html = pagina(_panel(meta=9000.0), AHORA, parado=False)
+
+    assert 'data-fiesta=""' in html

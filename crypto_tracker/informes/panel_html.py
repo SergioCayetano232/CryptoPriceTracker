@@ -33,6 +33,7 @@ from .panel import (
     en_bitcoin,
     escala_detalle,
     extremos_24h,
+    fiesta,
     hace,
     meses,
     muestrear,
@@ -333,6 +334,7 @@ def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
     estado = "parado" if parado else "vivo"
     cuando = _cuando(p, ahora)
     avisos = escape(json.dumps(avisos_navegador(p), ensure_ascii=False))
+    celebrar = fiesta(p.record, p.total, p.meta, ahora.astimezone().date()) or ""
     aviso = (
         '<span class="estado__texto">El bot no guarda precios desde '
         f"{cuando}. ¿Está encendido?</span>"
@@ -385,7 +387,8 @@ def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
         detalle = f'<p class="detalle">{pares}</p>' if partes else ""
 
     return f"""
-<header class="cabecera seccion" style="--i:0" data-avisos="{avisos}">
+<header class="cabecera seccion" style="--i:0" data-avisos="{avisos}"
+        data-fiesta="{escape(celebrar)}">
   <div class="cabecera__fila">
     <span class="marca">CryptoPriceTracker</span>
     <span class="cabecera__lado">
@@ -2748,6 +2751,35 @@ code {
   background: var(--neutro-fondo);
 }
 
+/* El confeti del récord y de la meta: cae una vez y se borra solo. */
+.confeti {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.confeti span {
+  position: absolute;
+  top: -12px;
+  left: var(--x);
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--c);
+  opacity: 0;
+  animation: caer var(--dura) var(--suave-curva) var(--espera) forwards;
+}
+.confeti span:nth-child(3n) { width: 6px; height: 6px; border-radius: 50%; }
+@keyframes caer {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  85% { opacity: 1; }
+  100% {
+    opacity: 0;
+    transform: translate(var(--deriva), 105vh) rotate(var(--giro));
+  }
+}
+
 /* Cuando cambia una cifra al refrescar. */
 .latido { animation: latido 900ms var(--muelle); }
 
@@ -3327,6 +3359,7 @@ def con_tema(css: str) -> str:
 
 
 PLEGADAS = "panel-plegadas"
+FIESTA = "panel-fiesta"
 COLORES = "panel-colores"
 # Las tarjetas que se pliegan. Van con nombre: la regla de CSS de cada una sale de aquí.
 PLEGABLES = (
@@ -3579,6 +3612,31 @@ JS = f"""
     }});
   }}
   pintarCampana();
+  // Confeti al batir el récord o llegar a la meta. Una vez por cada cosa: la
+  // clave se guarda y en el siguiente refresco ya no sale.
+  function celebrar() {{
+    var cabecera = document.querySelector('.cabecera');
+    var que = cabecera && cabecera.dataset.fiesta;
+    if (!que || localStorage.getItem('{FIESTA}') === que) return;
+    localStorage.setItem('{FIESTA}', que);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var caja = document.createElement('div');
+    caja.className = 'confeti';
+    caja.setAttribute('aria-hidden', 'true');
+    for (var i = 0; i < 70; i++) {{
+      var trozo = document.createElement('span');
+      trozo.style.setProperty('--c', 'var(--reparto-' + (i % 6 + 1) + ')');
+      trozo.style.setProperty('--x', (Math.random() * 100).toFixed(1) + 'vw');
+      trozo.style.setProperty('--deriva', (Math.random() * 30 - 15).toFixed(1) + 'vw');
+      trozo.style.setProperty('--giro', Math.round(Math.random() * 1080 - 540) + 'deg');
+      trozo.style.setProperty('--espera', Math.round(Math.random() * 500) + 'ms');
+      trozo.style.setProperty('--dura', Math.round(1600 + Math.random() * 1200) + 'ms');
+      caja.appendChild(trozo);
+    }}
+    document.body.appendChild(caja);
+    setTimeout(function () {{ caja.remove(); }}, 3500);
+  }}
+  celebrar();
   // Del sistema, claro y oscuro, por ese orden. El del sistema no se guarda.
   var TEMAS = {{ '': ['🌗', 'el del sistema'], claro: ['☀️', 'claro'],
     oscuro: ['🌙', 'oscuro'] }};
@@ -4156,6 +4214,7 @@ JS = f"""
         pintarCampana();
         pintarPlegadas();
         avisarNuevos();
+        celebrar();
         document.querySelector('link[rel=icon]').href =
           nuevo.querySelector('link[rel=icon]').href;
         tapar();
