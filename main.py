@@ -2311,14 +2311,14 @@ def datos_panel(
     tope = database.limite_compras(config.database_path)
     serie = cartera.serie_valor(posiciones, del_tramo)
     # Con los cierres de cada día: los precios de 90 días, en cada refresco, pesan.
-    rsis = panel.rsis(
-        database.cierres_diarios(
-            config.database_path,
-            [w.coin_id for w in config.watchlist],
-            rsi.HORAS // 24,
-            config.vs_currency,
-        )
+    cierres = database.cierres_diarios(
+        config.database_path,
+        [w.coin_id for w in config.watchlist],
+        rsi.HORAS // 24,
+        config.vs_currency,
     )
+    rsis = panel.rsis(cierres)
+    rachas = panel.rachas_criptos(cierres)
     try:
         estado = database.load_state(config.database_path)
     except database.DatabaseError as e:
@@ -2333,6 +2333,7 @@ def datos_panel(
             panel.muestrear(lineas.get(w.coin_id, []), panel.PUNTOS_MINI),
             rsis.get(w.coin_id),
             *panel.siguiente_aviso(w, estado.get(w.coin_id), precios.get(w.coin_id)),
+            racha=rachas.get(w.coin_id),
         )
         for w in config.watchlist
     ]

@@ -17,6 +17,7 @@ from ..hacienda import impuestos as impuestos_
 from ..indicadores import caida as caida_
 from ..indicadores import dominancia as dominancia_
 from ..indicadores import halving
+from ..indicadores import racha as racha_
 from ..indicadores import rsi as rsi_
 from ..indicadores.miedo import Indice
 from ..inversion import comisiones as comisiones_
@@ -113,6 +114,7 @@ class Vigilada:
     # Dónde salta el siguiente aviso, por arriba y por abajo.
     arriba: float | None = None
     abajo: float | None = None
+    racha: racha_.Racha | None = None  # de tres días seguidos o más
 
 
 @dataclass(frozen=True)
@@ -610,6 +612,23 @@ def rsis(cierres: list[tuple[date, str, float]]) -> dict[str, float]:
         r = rsi_.calcular(dias)
         if r is not None:
             salen[coin_id] = r.valor
+    return salen
+
+
+# Dos días seguidos pasan todas las semanas: a partir de tres ya es una racha.
+RACHA_MINIMA = 3
+
+
+def rachas_criptos(cierres: list[tuple[date, str, float]]) -> dict[str, racha_.Racha]:
+    """Las de /racha, con los mismos cierres del RSI. Solo las de RACHA_MINIMA."""
+    por_cripto: dict[str, list[tuple[date, float]]] = {}
+    for dia, coin_id, precio in cierres:
+        por_cripto.setdefault(coin_id, []).append((dia, precio))
+    salen = {}
+    for coin_id, dias in por_cripto.items():
+        r = racha_.calcular(sorted(dias))
+        if r is not None and r.dias >= RACHA_MINIMA:
+            salen[coin_id] = r
     return salen
 
 

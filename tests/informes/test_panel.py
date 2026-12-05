@@ -1210,3 +1210,22 @@ def test_recompensas_de_este_año():
 
     assert panel.recompensas(lista, 2026) == pytest.approx(30.0)
     assert panel.recompensas(lista[2:], 2026) is None
+
+
+def test_rachas_de_tres_dias_o_mas():
+    from datetime import date
+
+    def dias(coin_id, precios):
+        return [(date(2026, 11, 1 + i), coin_id, p) for i, p in enumerate(precios)]
+
+    cierres = [
+        *dias("bitcoin", [100, 90, 95, 99, 104]),
+        *dias("solana", [10, 11, 10.5]),
+        *dias("ethereum", [50, 48, 47, 45]),
+    ]
+
+    salen = panel.rachas_criptos(cierres)
+
+    assert set(salen) == {"bitcoin", "ethereum"}
+    assert (salen["bitcoin"].sube, salen["bitcoin"].dias) == (True, 3)
+    assert (salen["ethereum"].sube, salen["ethereum"].dias) == (False, 3)

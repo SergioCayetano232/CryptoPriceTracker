@@ -1542,3 +1542,26 @@ def test_las_cifras_ruedan_al_refrescar():
     # Las barras escapadas de Python tienen que llegar sencillas al JS.
     assert r"/\d[\d.]*(,\d+)?/" in html
     assert r"/\B(?=(\d{3})+(?!\d))/g" in html
+
+
+def test_la_racha_de_cada_una_junto_al_rsi():
+    from datetime import date
+
+    from crypto_tracker.indicadores.racha import Racha
+
+    sube = Racha(True, 5, date(2026, 11, 15), 100.0, 110.0, True)
+    baja = Racha(False, 4, date(2026, 11, 16), 100.0, 94.0, False)
+    vigiladas = [
+        panel.Vigilada(
+            "bitcoin", Watch("bitcoin", percent=5), 60000.0, 1.0, racha=sube
+        ),
+        panel.Vigilada("solana", Watch("solana", percent=5), 150.0, 1.0, racha=baja),
+        panel.Vigilada("ethereum", Watch("ethereum", percent=5), 3000.0, 1.0),
+    ]
+
+    html = pagina(_panel(vigiladas=vigiladas), AHORA, parado=False)
+
+    assert 'title="Como /racha: desde el cierre del 15/11">🔥 5 días subiendo' in html
+    assert "🔥 5 días subiendo · +10,00 %</span>" in html
+    assert "🧊 al menos 4 días bajando · -6,00 %</span>" in html
+    assert html.count('class="fila__pastillas"') == 2

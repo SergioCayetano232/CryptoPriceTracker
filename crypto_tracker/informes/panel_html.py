@@ -1049,6 +1049,26 @@ def _rsi(valor: float | None) -> str:
     return f'<span class="{clase}">RSI {valor:.0f}{texto}</span>'
 
 
+def _racha_cripto(v: Vigilada) -> str:
+    r = v.racha
+    if r is None:
+        return ""
+    lado = "subiendo" if r.sube else "bajando"
+    # Si llega hasta el primer día guardado, puede venir de antes.
+    cuantos = f"{'' if r.entera else 'al menos '}{r.dias} días"
+    return (
+        f'<span class="pastilla pastilla--{"sube" if r.sube else "baja"} '
+        f'pastilla--rsi" title="Como /racha: desde el cierre del '
+        f'{r.desde:%d/%m}">{"🔥" if r.sube else "🧊"} {cuantos} {lado} · '
+        f"{_pct(r.cambio)}</span>"
+    )
+
+
+def _insignias(v: Vigilada) -> str:
+    dentro = _rsi(v.rsi) + _racha_cripto(v)
+    return f'<span class="fila__pastillas">{dentro}</span>' if dentro else ""
+
+
 def _proximo(v: Vigilada, moneda: str) -> str:
     lados = []
     if v.arriba is not None:
@@ -1070,7 +1090,7 @@ def _vigilada(v: Vigilada, moneda: str, marca: str = "") -> str:
     <strong>{_enlace(v.coin_id)}{marca}</strong>
     <small>{escape(describir(v.watch, moneda))}</small>
     {_proximo(v, moneda)}
-    {_rsi(v.rsi)}
+    {_insignias(v)}
   </div>
   {_mini(v.linea, tono)}
   <span class="num" data-k="p-{escape(v.coin_id)}">{_importe(v.precio, moneda)}
@@ -2361,9 +2381,13 @@ h2 {
   white-space: nowrap;
   vertical-align: 1px;
 }
-.pastilla--rsi {
-  align-self: flex-start;
+.fila__pastillas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
   margin-top: 4px;
+}
+.pastilla--rsi {
   padding: 1px 8px;
   font-size: 11px;
 }
