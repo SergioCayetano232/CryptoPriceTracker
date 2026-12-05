@@ -2402,6 +2402,7 @@ def datos_panel(
         caida=panel.caida(historia, valor, datetime.now(timezone.utc)),
         meta=meta_panel(config),
         hacienda=panel.hacienda(todos, date.today().year, config.vs_currency),
+        recompensas=panel.recompensas(todos, date.today().year),
         al_año=panel.al_año(todos, precios, datetime.now(timezone.utc)),
     )
 

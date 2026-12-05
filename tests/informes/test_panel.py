@@ -1196,3 +1196,17 @@ def test_fiesta_por_la_meta_o_por_el_record_del_dia():
     assert panel.fiesta(en_record, 1000.0, 5000.0, hoy) == "record-2026-11-20"
     assert panel.fiesta(lejos, 1000.0, None, hoy) is None
     assert panel.fiesta(None, None, 900.0, hoy) is None
+
+
+def test_recompensas_de_este_año():
+    lista = [
+        Movimiento(1, "ethereum", "recompensa", 0.01, 30.0, None, AHORA),
+        Movimiento(
+            2, "ethereum", "recompensa", 0.01, 25.0, None, AHORA - timedelta(400)
+        ),
+        Movimiento(3, "solana", "recompensa", 1, None, None, AHORA),
+        Movimiento(4, "bitcoin", "compra", 0.01, 600.0, None, AHORA),
+    ]
+
+    assert panel.recompensas(lista, 2026) == pytest.approx(30.0)
+    assert panel.recompensas(lista[2:], 2026) is None

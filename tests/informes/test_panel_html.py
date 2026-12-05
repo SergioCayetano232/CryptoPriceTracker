@@ -1522,3 +1522,14 @@ def test_sin_nada_que_celebrar_va_vacio():
     html = pagina(_panel(meta=9000.0), AHORA, parado=False)
 
     assert 'data-fiesta=""' in html
+
+
+def test_las_recompensas_debajo_de_los_movimientos():
+    reciente = panel.Reciente("bitcoin", "compra", 0.01, 60000.0, AHORA, 1.0)
+    html = pagina(_panel(recientes=[reciente], recompensas=30.0), AHORA, parado=False)
+
+    assert "🪙 En 2026 te han llegado" in html
+    assert '<b><span class="dinero">€30,00</span></b> en recompensas' in html
+
+    html = pagina(_panel(recientes=[reciente]), AHORA, parado=False)
+    assert "en recompensas" not in html

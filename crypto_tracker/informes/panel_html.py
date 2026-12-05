@@ -1217,6 +1217,16 @@ def _comisiones(p: Panel, año: int) -> str:
     )
 
 
+def _recompensas(p: Panel, año: int) -> str:
+    if p.recompensas is None:
+        return ""
+    return (
+        f'<p class="nota comisiones">🪙 En {año} te han llegado '
+        f"<b>{_dinero(p.recompensas, p.moneda)}</b> en recompensas, lo que valían "
+        "al llegar. También cuentan para la Renta.</p>"
+    )
+
+
 def _hacienda(p: Panel, año: int) -> str:
     h = p.hacienda
     if h is None:
@@ -1247,7 +1257,13 @@ def _recientes(p: Panel, año: int) -> str:
             '<a class="descargar" href="movimientos.csv" download '
             'title="Todas tus compras y ventas, para Excel">⬇ CSV</a>'
         )
-        cuerpo = _limite(p) + lista + _comisiones(p, año) + _hacienda(p, año)
+        cuerpo = (
+            _limite(p)
+            + lista
+            + _comisiones(p, año)
+            + _recompensas(p, año)
+            + _hacienda(p, año)
+        )
         return _tarjeta(
             "Tus últimos movimientos", cuerpo, 5, junto=csv, clave="movimientos"
         )

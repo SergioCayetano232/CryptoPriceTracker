@@ -250,6 +250,8 @@ class Panel:
     rebalanceo: list[rebalanceo_.Paso] = field(default_factory=list)
     # La peor caída de la cartera en lo guardado, la de /caida cartera.
     caida: caida_.Caida | None = None
+    # Lo que valían al llegar las /recompensa de este año; None si no hay.
+    recompensas: float | None = None
 
     @property
     def total(self) -> float | None:
@@ -370,6 +372,12 @@ def comisiones(
 ) -> comisiones_.Comisiones | None:
     c = comisiones_.calcular(movimientos, año)
     return c if c.con else None
+
+
+def recompensas(movimientos: list[Movimiento], año: int) -> float | None:
+    # Las apuntadas sin valor no suman: un 0 € diría que no te llegó nada.
+    total = impuestos_.recompensas_de(movimientos, año)
+    return total or None
 
 
 def hacienda(

@@ -11,7 +11,7 @@ colores de `/reparto`; si tienes un `/ideal`, va por dentro en un aro fino, y en
 naranja las que se salen del margen, con lo que comprar y vender para volver, como `/rebalanceo`; al pasar o tocar una, se resalta y sale su % en el centro), al lado lo que gana o pierde cada una en barras, una gráfica de los últimos 7 días (con botones para
 verla de 24 h, 30 o 90 días, y tus compras y ventas como puntos), tus últimas compras y ventas con lo que se ha
 movido el precio desde entonces y su nota, si le pusiste (con ⬇ CSV te las bajas todas, y debajo lo que llevas este año en
-comisiones y, si pagas en euros, lo que le tocaría a Hacienda de lo vendido), lo que vigilas y las alertas que tienes
+comisiones, lo que te ha llegado en `/recompensa` y, si pagas en euros, lo que le tocaría a Hacienda de lo vendido), lo que vigilas y las alertas que tienes
 puestas, ordenadas por lo poco que les falta. Se actualiza sola cada minuto (el anillo del
 punto verde marca lo que falta), y cada fila
 cuyo precio ha cambiado se tiñe un momento de verde o de rojo. En el móvil, al bajar,
