@@ -24,6 +24,7 @@ from ..inversion import hodl as hodl_
 from ..inversion import ideal as ideal_
 from ..inversion import limite as limite_
 from ..inversion import primera as primera_
+from ..inversion import rebalanceo as rebalanceo_
 from ..inversion import record as record_
 from ..inversion import rentabilidad as rentabilidad_
 from ..inversion import reparto as reparto_
@@ -244,6 +245,8 @@ class Panel:
     hacienda: impuestos_.Impuestos | None = None
     # El % al año de /rentabilidad; None con menos de un mes o sin compras con precio.
     al_año: float | None = None
+    # Qué mover para volver a /ideal; vacío si ninguna se sale del margen.
+    rebalanceo: list[rebalanceo_.Paso] = field(default_factory=list)
 
     @property
     def total(self) -> float | None:
@@ -721,6 +724,23 @@ def objetivos(
         )
         for c in [*color, *sin_trozo]
     ]
+
+
+def rebalanceo(
+    filas: list[Fila],
+    suyo: ideal_.Ideal | None,
+    objetivos_: list[Objetivo],
+    precios: dict[str, float],
+) -> list[rebalanceo_.Paso]:
+    """Solo lo que hay que mover, y solo si alguna se sale: como el aviso de /ideal."""
+    if suyo is None or not any(o.fuera for o in objetivos_):
+        return []
+    # Una que quieres y no tienes necesita su precio para decir cuánta comprar.
+    if any(c not in precios for c in suyo.reparto):
+        return []
+    valores = [Valor(f.coin_id, f.valor) for f in filas]
+    pasos = rebalanceo_.calcular(valores, suyo.reparto, precios)
+    return [p for p in pasos if p.mover]
 
 
 def orden(ruta: str) -> str:

@@ -1444,3 +1444,35 @@ def test_las_alertas_salen_como_rayas_en_el_detalle():
     assert 'class="raya raya--stop" style="top:100.0%"' in html
     assert 'class="raya raya--alerta raya--debajo" style="top:0.0%"' in html
     assert "Stop a €45.000,00, fuera de lo que se ve" in html
+
+
+def test_lo_que_mover_para_volver_al_ideal():
+    from crypto_tracker.inversion.rebalanceo import Paso
+
+    objetivos = [
+        panel.Objetivo("bitcoin", 75.0, 50.0, 0, True),
+        panel.Objetivo("solana", 25.0, 50.0, 1, True),
+    ]
+    pasos = [
+        Paso("bitcoin", 6000.0, 75.0, 50.0, -2000.0, 0.0333),
+        Paso("solana", 2000.0, 25.0, 50.0, 2000.0, 10.0),
+    ]
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, 5000.0), Posicion("solana", 10, 500.0)],
+        {"bitcoin": 60000.0, "solana": 200.0},
+        {},
+        {},
+    )
+    datos = dict(filas=filas, objetivos=objetivos, rebalanceo=pasos)
+    datos["reparto"] = panel.reparto(filas, ["bitcoin", "solana"])
+    html = pagina(_panel(**datos), AHORA, parado=False)
+
+    assert "Para volver a tu reparto:" in html
+    assert '💸 Vende <b><span class="dinero">€2.000,00</span></b> de Bitcoin' in html
+    assert '🛒 Compra <b><span class="dinero">€2.000,00</span></b> de Solana' in html
+
+
+def test_sin_nada_que_mover_no_sale():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert "Para volver a tu reparto" not in html

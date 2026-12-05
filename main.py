@@ -2336,6 +2336,8 @@ def datos_panel(
         )
         for w in config.watchlist
     ]
+    suyo = ideal.de_texto(database.reparto_ideal(config.database_path))
+    objetivos = panel.objetivos(filas, trozos, suyo, faltan)
     return panel.Panel(
         config.vs_currency,
         panel.ordenar(filas, orden),
@@ -2397,12 +2399,8 @@ def datos_panel(
         marcas_cartera=panel.marcas_cartera(todos, serie),
         dominio=dominio_panel(config),
         desde=panel.desde(todos),
-        objetivos=panel.objetivos(
-            filas,
-            trozos,
-            ideal.de_texto(database.reparto_ideal(config.database_path)),
-            faltan,
-        ),
+        objetivos=objetivos,
+        rebalanceo=panel.rebalanceo(filas, suyo, objetivos, precios),
         meta=meta_panel(config),
         hacienda=panel.hacienda(todos, date.today().year, config.vs_currency),
         al_año=panel.al_año(todos, precios, datetime.now(timezone.utc)),

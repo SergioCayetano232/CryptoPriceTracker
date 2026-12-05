@@ -1087,3 +1087,41 @@ def test_rayas_del_stop_sin_su_nota():
 
     assert raya.stop
     assert raya.nota is None
+
+
+def test_rebalanceo_para_volver_al_ideal():
+    from crypto_tracker.inversion.ideal import Ideal
+
+    filas, trozos = _con_ideal()
+    suyo = Ideal({"bitcoin": 50, "solana": 50}, margen=5)
+    precios = {"bitcoin": 60000.0, "solana": 200.0}
+
+    pasos = panel.rebalanceo(
+        filas, suyo, panel.objetivos(filas, trozos, suyo, []), precios
+    )
+
+    # 6000 y 2000 de 8000: a 4000 cada una
+    assert [(p.coin_id, p.mover) for p in pasos] == [
+        ("bitcoin", pytest.approx(-2000)),
+        ("solana", pytest.approx(2000)),
+    ]
+    assert pasos[1].cantidad == pytest.approx(10)
+
+
+def test_sin_rebalanceo_dentro_del_margen_o_sin_precio():
+    from crypto_tracker.inversion.ideal import Ideal
+
+    filas, trozos = _con_ideal()
+    precios = {"bitcoin": 60000.0, "solana": 200.0}
+    cerca = Ideal({"bitcoin": 72, "solana": 28}, margen=5)
+    con_otra = Ideal({"bitcoin": 50, "cardano": 50}, margen=5)
+
+    assert (
+        panel.rebalanceo(
+            filas, cerca, panel.objetivos(filas, trozos, cerca, []), precios
+        )
+        == []
+    )
+    lista = panel.objetivos(filas, trozos, con_otra, [])
+    assert panel.rebalanceo(filas, con_otra, lista, precios) == []
+    assert panel.rebalanceo(filas, None, [], precios) == []

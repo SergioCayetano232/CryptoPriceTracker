@@ -240,7 +240,7 @@ def _anillo(p: Panel) -> str:
     </svg>
     <span class="anillo__centro" aria-hidden="true"></span>
     </div>
-    {_leyenda_ideal("".join(leyenda), p.objetivos)}
+    {_leyenda_ideal("".join(leyenda), p)}
   </div>"""
 
 
@@ -265,13 +265,35 @@ def _aportes(p: Panel) -> str:
   </div>"""
 
 
-def _leyenda_ideal(leyenda: str, objetivos: list[Objetivo]) -> str:
+def _leyenda_ideal(leyenda: str, p: Panel) -> str:
     lista = f'<ul class="anillo__leyenda">{leyenda}</ul>'
-    if not objetivos:
+    if not p.objetivos:
         return lista
     return (
         f'<div>{lista}<small class="anillo__nota">→ lo que quieres con /ideal, '
-        "y por dentro el aro fino</small></div>"
+        f"y por dentro el aro fino</small>{_mover(p)}</div>"
+    )
+
+
+def _mover(p: Panel) -> str:
+    """Lo de /rebalanceo para volver a /ideal, cuando alguna se ha ido de más."""
+    if not p.rebalanceo:
+        return ""
+    pasos = []
+    for paso in p.rebalanceo:
+        vende = paso.mover < 0
+        verbo = ("Vende toda" if not paso.objetivo else "Vende") if vende else "Compra"
+        cuanto = _dinero(abs(paso.mover), p.moneda)
+        cantidad = f'<span class="dinero">{_cantidad(paso.cantidad)}</span>'
+        pasos.append(
+            f'<li class="mover__{"vende" if vende else "compra"}">'
+            f"{'💸' if vende else '🛒'} {verbo} <b>{cuanto}</b> de "
+            f"{_nombre(paso.coin_id)} <small>{cantidad}</small></li>"
+        )
+    return (
+        '<div class="mover" title="Como /rebalanceo: al precio de ahora y sin '
+        'comisiones"><small>Para volver a tu reparto:</small>'
+        f"<ul>{''.join(pasos)}</ul></div>"
     )
 
 
@@ -2082,6 +2104,19 @@ h2 {
 .anillo__leyenda b { font-variant-numeric: tabular-nums; text-align: right; }
 .anillo .anillo__ideal { stroke-width: 2.4; }
 .anillo--ideal .anillo__leyenda li { grid-template-columns: 10px auto auto auto; }
+/* Centrado con el bloque de abajo, el anillo se quedaba colgando. */
+.anillo:has(.mover) { align-items: flex-start; }
+.mover {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--aviso-fondo);
+  font-size: 12.5px;
+}
+.mover small { color: var(--suave); }
+.mover ul { display: grid; gap: 2px; margin: 4px 0 0; padding: 0; list-style: none; }
+.mover b { font-variant-numeric: tabular-nums; }
+.mover li { animation: aparece 450ms var(--muelle) both 500ms; }
 .anillo__leyenda i {
   font-style: normal;
   font-variant-numeric: tabular-nums;
