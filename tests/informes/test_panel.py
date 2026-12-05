@@ -1036,3 +1036,19 @@ def test_marcas_de_la_cartera_sin_serie():
     compra = Movimiento(1, "bitcoin", "compra", 0.1, 5000, None, AHORA)
 
     assert panel.marcas_cartera([compra], [(AHORA, 1.0)]) == []
+
+
+def test_al_año_saca_el_porcentaje_de_rentabilidad():
+    compra = Movimiento(1, "bitcoin", "compra", 0.1, 1000, None, AHORA - timedelta(365))
+
+    # 1000 que hoy valen 1100, justo un año después
+    assert panel.al_año([compra], {"bitcoin": 11000.0}, AHORA) == pytest.approx(10.0)
+
+
+def test_al_año_con_menos_de_un_mes_o_sin_precio_es_none():
+    reciente = Movimiento(1, "bitcoin", "compra", 0.1, 1000, None, AHORA - timedelta(5))
+    vieja = Movimiento(2, "solana", "compra", 1, 100, None, AHORA - timedelta(90))
+
+    assert panel.al_año([reciente], {"bitcoin": 11000.0}, AHORA) is None
+    assert panel.al_año([vieja], {}, AHORA) is None
+    assert panel.al_año([], {}, AHORA) is None

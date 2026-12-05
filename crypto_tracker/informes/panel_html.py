@@ -330,6 +330,15 @@ def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
                 f"{_dinero(p.ganancia, p.moneda)} · {_pct(p.porcentaje)}</span>"
                 '<span class="detalle__nota">desde que compraste</span>'
             )
+        if p.al_año is not None:
+            # No sale del total de arriba: lo del .env no lleva fecha y no cuenta.
+            partes.append(
+                f'<span class="pastilla pastilla--{_tono(p.al_año)}" '
+                'title="Como /rentabilidad: solo lo apuntado con /compra y su '
+                'precio, contando cuándo entró cada euro">'
+                f"{_pct(p.al_año)}</span>"
+                '<span class="detalle__nota">al año</span>'
+            )
         if p.cambio_24h is not None:
             t = _tono(p.cambio_24h)
             # Al lado del +0,96 % quedaba raro sin signo; el menos ya lo pone _importe.

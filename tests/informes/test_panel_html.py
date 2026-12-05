@@ -1397,3 +1397,16 @@ def test_con_cartera_sin_precios_dice_que_espera():
 
     assert "Tienes Solana, pero el bot aún no ha guardado su precio." in html
     assert "<code>/compra bitcoin 0.01 600</code>" not in html
+
+
+def test_lo_que_rinde_al_año_junto_a_lo_ganado():
+    html = pagina(_panel(al_año=12.345), AHORA, parado=False)
+
+    assert '<span class="pastilla pastilla--sube" title="Como /rentabilidad' in html
+    assert '+12,35 %</span><span class="detalle__nota">al año</span>' in html
+
+
+def test_sin_rentabilidad_al_año_no_sale_la_pastilla():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert "al año</span>" not in html

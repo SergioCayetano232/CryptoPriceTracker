@@ -24,6 +24,7 @@ from ..inversion import ideal as ideal_
 from ..inversion import limite as limite_
 from ..inversion import primera as primera_
 from ..inversion import record as record_
+from ..inversion import rentabilidad as rentabilidad_
 from ..inversion import reparto as reparto_
 from ..inversion.cartera import Valor
 from ..inversion.movimientos import Movimiento
@@ -240,6 +241,8 @@ class Panel:
     marcas_cartera: list[Marca] = field(default_factory=list)
     # Lo de /impuestos de este año; None sin ventas o en otra moneda que el euro.
     hacienda: impuestos_.Impuestos | None = None
+    # El % al año de /rentabilidad; None con menos de un mes o sin compras con precio.
+    al_año: float | None = None
 
     @property
     def total(self) -> float | None:
@@ -319,6 +322,13 @@ def realizada(movimientos: list[Movimiento]) -> float | None:
     g = ganancias_.calcular(ventas)
     # Sin ninguna venta con lo que costó, un 0 € engañaría: no es que no ganaras.
     return g.total if g.por_cripto else None
+
+
+def al_año(
+    movimientos: list[Movimiento], precios: dict[str, float], ahora: datetime
+) -> float | None:
+    r = rentabilidad_.calcular(movimientos, precios, ahora)
+    return None if r is None else r.anual
 
 
 def comisiones(

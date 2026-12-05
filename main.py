@@ -69,6 +69,7 @@ from crypto_tracker.inversion import (
     meta,
     movimientos,
     record,
+    rentabilidad,
 )
 from crypto_tracker.nucleo import (
     ajustes,
@@ -2298,13 +2299,15 @@ def datos_panel(
     trozos = panel.reparto(filas, [p.coin_id for p in posiciones])
     # Pido de más: entre las últimas puede haber recompensas, que no salen.
     ultimos = database.get_movimientos(config.database_path, 4 * panel.RECIENTES)
-    for m in ultimos:
-        # Una que ya vendiste entera no está en precios, pero puede salir aquí.
-        if m.coin_id not in precios:
-            precio = database.get_last_price(config.database_path, m.coin_id)
-            if precio is not None:
-                precios[m.coin_id] = precio
     todos = database.get_movimientos(config.database_path, None)
+    # Una que ya vendiste entera no está en precios, pero puede salir aquí. Y la
+    # rentabilidad necesita las de /compra aunque no estén en la cartera del .env.
+    sueltas = [m.coin_id for m in ultimos] + list(rentabilidad.contables(todos)[1])
+    for coin_id in dict.fromkeys(sueltas):
+        if coin_id not in precios:
+            precio = database.get_last_price(config.database_path, coin_id)
+            if precio is not None:
+                precios[coin_id] = precio
     tope = database.limite_compras(config.database_path)
     serie = cartera.serie_valor(posiciones, del_tramo)
     # Con los cierres de cada día: los precios de 90 días, en cada refresco, pesan.
@@ -2402,6 +2405,7 @@ def datos_panel(
         ),
         meta=meta_panel(config),
         hacienda=panel.hacienda(todos, date.today().year, config.vs_currency),
+        al_año=panel.al_año(todos, precios, datetime.now(timezone.utc)),
     )
 
 

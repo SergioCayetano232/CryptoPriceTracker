@@ -22,8 +22,8 @@ Para usar otro puerto: `--panel 9000`. En la minigráfica de cada cripto, una ra
 punteada marca tu precio medio. La cartera se puede ordenar por lo que
 vale, por cómo va en 24 h o por lo que ganas, y las filas se deslizan a su
 sitio nuevo. Junto al total,
-lo que ha cambiado en 24 h, en dinero y en %, y lo que has ganado con lo
-que ya vendiste. Debajo del
+lo que ha cambiado en 24 h, en dinero y en %, lo que has ganado con lo
+que ya vendiste y lo que rinde al año, como `/rentabilidad`. Debajo del
 total, lo lejos que está del récord de la cartera, con una barra, y si tienes
 una `/meta`, lo que te falta para llegar. Y la parte
 del mercado que es bitcoin, de la foto que guarda el bot una vez al día. Al pulsar una cripto de la cartera
