@@ -202,6 +202,8 @@ IDEAL_AVISADO = "reparto_ideal_avisado"
 META = "meta"
 # A cuántos sat/vB avisar de que mover bitcoin está barato. Sin fila, sin aviso.
 AVISO_COMISIONRED = "aviso_comisionred"
+# Lo mismo con el gas de Ethereum, en gwei: lleva decimales.
+AVISO_GWEI = "aviso_gwei"
 # Lo de /tendencias avisa, en JSON. Sin fila, no está puesto.
 AVISO_TENDENCIAS = "aviso_tendencias"
 # La última encuesta de /encuesta, en JSON. Sin fila, no la tienes puesta.
@@ -1083,6 +1085,28 @@ def guardar_aviso_comisionred(db_path: str, limite: int | None) -> None:
         conn.execute(
             "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
             (AVISO_COMISIONRED, str(limite)),
+        )
+
+
+def aviso_gwei(db_path: str) -> float | None:
+    with _connect(db_path) as conn:
+        fila = conn.execute(
+            "SELECT valor FROM ajustes WHERE clave = ?", (AVISO_GWEI,)
+        ).fetchone()
+    try:
+        return float(fila["valor"]) if fila else None
+    except ValueError:
+        return None
+
+
+def guardar_aviso_gwei(db_path: str, limite: float | None) -> None:
+    with _connect(db_path) as conn:
+        if limite is None:
+            conn.execute("DELETE FROM ajustes WHERE clave = ?", (AVISO_GWEI,))
+            return
+        conn.execute(
+            "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
+            (AVISO_GWEI, str(limite)),
         )
 
 

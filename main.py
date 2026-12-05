@@ -301,6 +301,7 @@ from crypto_tracker.respuestas.revisiones import (
     revisar_equilibrio,
     revisar_estables,
     revisar_funding,
+    revisar_gwei,
     revisar_hito,
     revisar_ideal,
     revisar_juntas,
@@ -529,6 +530,7 @@ def ejecutar_ciclo(
     revisar_721(config, valor, calladas, sueltos)
     revisar_direcciones(config, precios, sueltos)
     revisar_comisionred(config, sueltos)
+    revisar_gwei(config, sueltos)
     revisar_tendencias(config, calladas, sueltos)
     if calladas:
         avisos = [a for a in avisos if a.coin_id not in calladas]
@@ -1826,7 +1828,7 @@ COMANDOS: dict[str, Callable[[Config, str], Respuesta]] = {
     "comisionred": lambda c, a: _comisionred(c, a),
     "dificultad": lambda c, a: _dificultad(c),
     "hashribbons": lambda c, a: _hashribbons(c),
-    "gwei": lambda c, a: _gwei(c),
+    "gwei": lambda c, a: _gwei(c, a),
     "mvrv": lambda c, a: _mvrv(c),
     "lightning": lambda c, a: _lightning(c),
     "comparar": lambda c, a: _comparar(c, a),

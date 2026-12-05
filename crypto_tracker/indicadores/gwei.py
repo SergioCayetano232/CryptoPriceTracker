@@ -28,6 +28,14 @@ OPERACIONES = [
 ]
 
 
+EJEMPLO = "/gwei 1"
+QUITAR = "quitar"
+_QUITAR = frozenset({"no", "off", "quitar", "quita", "fuera"})
+# Ahora va por debajo de 1 gwei: hay que dejar pedir decimales. Más de 1000 no
+# se ha visto nunca, será un despiste.
+LIMITE_MINIMO, LIMITE_MAXIMO = 0.01, 1000
+
+
 class GweiError(Exception):
     """No se pudo leer del nodo de Ethereum."""
 
@@ -109,3 +117,27 @@ def leer(datos) -> Gas | None:
         for (emoji, nombre), lista in zip(PRISAS, propinas, strict=True)
     ]
     return Gas(base, tarifas)
+
+
+def interpretar(argumento: str) -> float | str | None:
+    """'' -> None, verlo. '1' o '0,5 gwei' -> avisar al bajar a eso. 'no' -> QUITAR."""
+    palabras = argumento.lower().split()
+    if not palabras:
+        return None
+    if len(palabras) == 1 and palabras[0] in _QUITAR:
+        return QUITAR
+    texto = palabras[0].removesuffix("gwei").replace(",", ".")
+    try:
+        limite = float(texto)
+    except ValueError:
+        limite = None
+    if limite is None or not LIMITE_MINIMO <= limite <= LIMITE_MAXIMO:
+        raise GweiError(
+            f"Dime a cuántos gwei te aviso, de 0,01 a {LIMITE_MAXIMO}. Así: {EJEMPLO}"
+        )
+    return limite
+
+
+def toca(g: Gas | None, limite: float) -> bool:
+    """Si la tarifa normal ya ha bajado a lo que pediste."""
+    return g is not None and g.normal.gwei <= limite

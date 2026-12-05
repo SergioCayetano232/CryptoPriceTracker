@@ -233,7 +233,7 @@ COMANDOS = {
     "comisionred": "Lo que cuesta mover bitcoin, y aviso al bajar (ej: /comisionred 5)",
     "dificultad": "Cuándo toca el próximo ajuste de bitcoin y si entran mineros",
     "hashribbons": "Si los mineros de bitcoin están capitulando (hash ribbons)",
-    "gwei": "Lo que cuesta ahora enviar o cambiar algo en Ethereum",
+    "gwei": "Lo que cuesta mover algo en Ethereum, y aviso al bajar (ej: /gwei 1)",
     "mvrv": "Bitcoin frente a lo que pagaron de media los que lo tienen",
     "lightning": "Cuánto bitcoin hay en Lightning y si la red crece o encoge",
     "direccion": "Vigila una dirección de bitcoin o ethereum y avisa si se mueve",
@@ -917,6 +917,11 @@ EJEMPLOS = {
     ],
     "equilibrio": [
         ("/equilibrio", "a qué precio te salió cada una y cuánto le falta"),
+    ],
+    "gwei": [
+        ("/gwei", "lo que cuesta ahora, según la prisa"),
+        ("/gwei 1", "te aviso una vez cuando la normal baje a 1 gwei"),
+        ("/gwei no", "quitar el aviso"),
     ],
     "comisionred": [
         ("/comisionred", "lo que cuesta ahora, con prisa y sin ella"),

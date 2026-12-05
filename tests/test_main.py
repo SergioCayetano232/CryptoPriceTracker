@@ -18,7 +18,7 @@ from crypto_tracker.curiosidades import (
     refran,
     tarot,
 )
-from crypto_tracker.indicadores import comisionred, estacional, funding, miedo
+from crypto_tracker.indicadores import comisionred, estacional, funding, gwei, miedo
 from crypto_tracker.indicadores.precio import Precio
 from crypto_tracker.informes import grafica
 from crypto_tracker.inversion import inflacion, vsbolsa
@@ -14405,6 +14405,133 @@ def test_comisionred_a_secas_recuerda_el_aviso(config, monkeypatch):
     main.atender(config, _mensaje("/comisionred"))
 
     assert "🔔 Te aviso cuando la de media hora baje a 5 sat/vB" in mandados[-1][0]
+
+
+# --- el aviso de /gwei 1 ---
+
+
+def _gas(monkeypatch, normal):
+    """El nodo de Ethereum con la tarifa normal a eso; se puede ir cambiando."""
+    estado = {"normal": normal}
+
+    def pedir():
+        p = estado["normal"]
+        propinas = [hex(round(x * 1e9)) for x in (p / 2, p, p * 2)]
+        return {"baseFeePerGas": ["0x0", "0x0"], "reward": [propinas] * 3}
+
+    monkeypatch.setattr(gwei, "pedir", pedir)
+    return estado
+
+
+def _avisos_gas(enviados):
+    return [t for t in enviados if "Mover en Ethereum ya está barato" in t]
+
+
+def test_gwei_pone_el_aviso(config, enviados, monkeypatch):
+    _gas(monkeypatch, 3)
+
+    main.atender(config, _mensaje("/gwei 0,5"))
+
+    assert "Ahora está a 3 gwei" in enviados[0]
+    assert "baje a <b>0,5 gwei</b> o menos" in enviados[0]
+    assert database.aviso_gwei(config.database_path) == 0.5
+
+
+def test_gwei_si_ya_esta_barato_no_pone_nada(config, enviados, monkeypatch):
+    _gas(monkeypatch, 0.4)
+
+    main.atender(config, _mensaje("/gwei 0,5"))
+
+    assert "Ya está a <b>0,4 gwei</b>" in enviados[0]
+    assert database.aviso_gwei(config.database_path) is None
+
+
+def test_gwei_mal_escrito(config, enviados, monkeypatch):
+    _gas(monkeypatch, 3)
+
+    main.atender(config, _mensaje("/gwei barato"))
+
+    assert "de 0,01 a 1000" in enviados[0]
+    assert database.aviso_gwei(config.database_path) is None
+
+
+def test_gwei_avisa_una_vez_al_bajar(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 80000.0, "ethereum": 3000.0})
+    gas = _gas(monkeypatch, 3)
+    main.atender(config, _mensaje("/gwei 1"))
+    main.ejecutar_ciclo(config, {})
+    assert _avisos_gas(enviados) == []
+
+    gas["normal"] = 0.8
+    main.ejecutar_ciclo(config, {})
+    main.ejecutar_ciclo(config, {})
+
+    [aviso] = _avisos_gas(enviados)
+    assert "Normal: <b>0,80 gwei</b>" in aviso
+    assert "Pedías 1 gwei o menos" in aviso
+    assert database.aviso_gwei(config.database_path) is None
+
+
+def test_gwei_sin_aviso_el_ciclo_no_pregunta(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 80000.0})
+    monkeypatch.setattr(gwei, "pedir", lambda: pytest.fail())
+
+    main.ejecutar_ciclo(config, {})
+
+
+def test_gwei_si_el_nodo_falla_sigue_puesto(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 80000.0})
+    _gas(monkeypatch, 3)
+    main.atender(config, _mensaje("/gwei 1"))
+
+    def falla():
+        raise gwei.GweiError("El nodo de Ethereum no contesta")
+
+    monkeypatch.setattr(gwei, "pedir", falla)
+    main.ejecutar_ciclo(config, {})
+
+    assert _avisos_gas(enviados) == []
+    assert database.aviso_gwei(config.database_path) == 1
+
+
+def test_gwei_callado_espera_a_que_vuelvas(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 80000.0})
+    gas = _gas(monkeypatch, 3)
+    main.atender(config, _mensaje("/gwei 1"))
+    gas["normal"] = 0.8
+    database.silenciar_hasta(
+        config.database_path, datetime.now(timezone.utc) + timedelta(hours=1)
+    )
+    main.ejecutar_ciclo(config, {})
+    assert _avisos_gas(enviados) == []
+
+    database.silenciar_hasta(config.database_path, None)
+    main.ejecutar_ciclo(config, {})
+
+    assert len(_avisos_gas(enviados)) == 1
+
+
+def test_gwei_no_quita_el_aviso(config, enviados, monkeypatch):
+    _gas(monkeypatch, 3)
+    main.atender(config, _mensaje("/gwei 1"))
+
+    main.atender(config, _mensaje("/gwei no"))
+    main.atender(config, _mensaje("/gwei no"))
+
+    assert "ya no te aviso del gas" in enviados[1]
+    assert "No tenías ningún aviso" in enviados[2]
+    assert database.aviso_gwei(config.database_path) is None
+
+
+def test_gwei_a_secas_recuerda_el_aviso(config, monkeypatch):
+    mandados = _con_botones(monkeypatch)
+    _gas(monkeypatch, 3)
+    monkeypatch.setattr(coingecko, "get_prices", lambda *a, **k: {"ethereum": 3000.0})
+    main.atender(config, _mensaje("/gwei 0,5"))
+
+    main.atender(config, _mensaje("/gwei"))
+
+    assert "🔔 Te aviso cuando la normal baje a 0,5 gwei" in mandados[-1][0]
 
 
 # --- /liga ---

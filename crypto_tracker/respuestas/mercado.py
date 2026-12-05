@@ -304,18 +304,43 @@ def _comisionred(config: Config, argumento: str = "") -> str | comandos.ConBoton
     return comandos.ConBotones(texto, botones.actualizar("/comisionred"))
 
 
-def _gwei(config: Config) -> str | comandos.ConBotones:
+def _gwei(config: Config, argumento: str = "") -> str | comandos.ConBotones:
+    try:
+        orden = gwei.interpretar(argumento)
+    except gwei.GweiError as e:
+        return telegram.escape(str(e))
+    if orden == gwei.QUITAR:
+        if database.aviso_gwei(config.database_path) is None:
+            return f"No tenías ningún aviso puesto. Para ponerlo: {gwei.EJEMPLO}"
+        database.guardar_aviso_gwei(config.database_path, None)
+        return "Hecho, ya no te aviso del gas de Ethereum."
+
     try:
         datos = gwei.leer(gwei.pedir())
     except gwei.GweiError as e:
         return f"No he podido mirarlo ahora mismo: {telegram.escape(str(e))}"
     if datos is None:
         return "El nodo de Ethereum no me ha dado el gas. Prueba en un rato."
+    if orden is not None:
+        return _avisar_gwei(config, datos, orden)
     precio = database.get_last_price(config.database_path, "ethereum")
     if precio is None:
         precio = (_consultar(config, ["ethereum"]) or {}).get("ethereum")
-    texto = alerts.formatear_gwei(datos, precio, config.vs_currency)
+    aviso = database.aviso_gwei(config.database_path)
+    texto = alerts.formatear_gwei(datos, precio, config.vs_currency, aviso)
     return comandos.ConBotones(texto, botones.actualizar("/gwei"))
+
+
+def _avisar_gwei(config: Config, datos: gwei.Gas, limite: float) -> str:
+    ahora = alerts.limite_gwei(round(datos.normal.gwei, 2))
+    # Como en /comisionred: si ya está ahí, el aviso saltaría nada más ponerlo.
+    if gwei.toca(datos, limite):
+        return f"Ya está a <b>{ahora}</b>, no hace falta esperar. Míralo en /gwei"
+    database.guardar_aviso_gwei(config.database_path, limite)
+    return (
+        f"🔔 Hecho. Ahora está a {ahora}: te aviso una vez cuando la normal baje a "
+        f"<b>{alerts.limite_gwei(limite)}</b> o menos.\nPara quitarlo: /gwei no"
+    )
 
 
 def _dificultad(config: Config) -> str | comandos.ConBotones:

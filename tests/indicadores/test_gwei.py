@@ -228,3 +228,33 @@ def test_gwei_nodo_caido(config, enviados, monkeypatch):
     main.atender(config, _mensaje("/gwei"))
 
     assert "No he podido mirarlo ahora mismo: El nodo de Ethereum" in enviados[0]
+
+
+@pytest.mark.parametrize(
+    "texto, sale",
+    [
+        ("", None),
+        ("1", 1.0),
+        ("0,5", 0.5),
+        ("0.25 gwei", 0.25),
+        ("2gwei", 2.0),
+        ("no", gwei.QUITAR),
+        ("quitar", gwei.QUITAR),
+    ],
+)
+def test_interpretar(texto, sale):
+    assert gwei.interpretar(texto) == sale
+
+
+@pytest.mark.parametrize("texto", ["barato", "0", "5000", "-1", "nan"])
+def test_interpretar_mal(texto):
+    with pytest.raises(GweiError, match="de 0,01 a 1000"):
+        gwei.interpretar(texto)
+
+
+def test_toca_con_la_normal():
+    g = leer(_datos())  # la normal, 1,5
+
+    assert gwei.toca(g, 1.5)
+    assert not gwei.toca(g, 1.4)
+    assert not gwei.toca(None, 100)

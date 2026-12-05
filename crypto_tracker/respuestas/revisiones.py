@@ -30,7 +30,7 @@ from ..avisos import (
     volumen,
 )
 from ..hacienda import modelo721
-from ..indicadores import comisionred, funding, longshort, rsi, volatilidad
+from ..indicadores import comisionred, funding, gwei, longshort, rsi, volatilidad
 from ..inversion import cartera, equilibrio, ideal, meta, record
 from ..nucleo import coingecko, database, telegram
 from ..nucleo.config import Config
@@ -643,6 +643,39 @@ def revisar_comisionred(config: Config, sueltos: buzon.Buzon | None = None) -> N
     )
     if not _avisar(config, texto, sueltos, avisada):
         logger.error("No se pudo avisar de la comisión de red")
+
+
+def revisar_gwei(config: Config, sueltos: buzon.Buzon | None = None) -> None:
+    """Avisa una vez cuando el gas de Ethereum baja a lo que pediste en /gwei."""
+    try:
+        limite = database.aviso_gwei(config.database_path)
+    except database.DatabaseError as e:
+        logger.error("No se pudo leer el aviso del gas: %s", e)
+        return
+    if limite is None or _silenciado(config):
+        return
+    try:
+        datos = gwei.leer(gwei.pedir())
+    except gwei.GweiError as e:
+        logger.warning("No se pudo mirar el gas de Ethereum: %s", e)
+        return
+    if not gwei.toca(datos, limite):
+        return
+
+    def avisada() -> None:
+        logger.info("Aviso del gas: ha bajado a %s gwei", limite)
+        try:
+            database.guardar_aviso_gwei(config.database_path, None)
+        except database.DatabaseError as e:
+            logger.error("No se pudo quitar el aviso del gas: %s", e)
+
+    try:
+        precio = database.get_last_price(config.database_path, "ethereum")
+    except database.DatabaseError:
+        precio = None
+    texto = alerts.formatear_aviso_gwei(datos, limite, precio, config.vs_currency)
+    if not _avisar(config, texto, sueltos, avisada):
+        logger.error("No se pudo avisar del gas de Ethereum")
 
 
 def revisar_tendencias(

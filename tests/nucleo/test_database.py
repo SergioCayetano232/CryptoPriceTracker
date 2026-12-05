@@ -1019,6 +1019,16 @@ def test_aviso_de_la_comision_de_red(db):
     assert database.aviso_comisionred(db) is None
 
 
+def test_aviso_del_gas_con_decimales(db):
+    assert database.aviso_gwei(db) is None
+
+    database.guardar_aviso_gwei(db, 0.5)
+    assert database.aviso_gwei(db) == 0.5
+
+    database.guardar_aviso_gwei(db, None)
+    assert database.aviso_gwei(db) is None
+
+
 def test_votos_uno_por_aviso(db):
     from crypto_tracker.avisos.voto import Voto
 

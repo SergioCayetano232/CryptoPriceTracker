@@ -241,6 +241,7 @@ from ..mensajes.mercado import (
     formatear_aleatoria,
     formatear_altseason,
     formatear_aviso_comisionred,
+    formatear_aviso_gwei,
     formatear_aviso_tendencias,
     formatear_busqueda,
     formatear_comisionred,
@@ -270,6 +271,7 @@ from ..mensajes.mercado import (
     formatear_ultimo,
     formatear_volatilidad,
     formatear_voto,
+    limite_gwei,
     linea_miedo,
 )
 from ..mensajes.planes import (

@@ -645,21 +645,37 @@ def _cuesta_envio(sats: int, precio_btc: float | None, simbolo: str) -> str:
     return f"{simbolo}{_es(f'{dinero:,.2f}')}"
 
 
-def formatear_gwei(g: Gas, precio_eth: float | None, currency: str) -> str:
-    """Respuesta de /gwei. Sin precio de ethereum, solo en ETH."""
-    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+def _gwei(valor: float) -> str:
+    # Ahora suele ir por debajo de 1: con dos decimales se ve si cambia.
+    return _es(f"{valor:.2f}" if valor < 10 else f"{valor:.0f}") + " gwei"
 
-    def gwei(valor: float) -> str:
-        # Ahora suele ir por debajo de 1: con dos decimales se ve si cambia.
-        return _es(f"{valor:.2f}" if valor < 10 else f"{valor:.0f}") + " gwei"
+
+def _cuesta_gas(eth: float, precio_eth: float | None, simbolo: str) -> str:
+    if not precio_eth:
+        return f"{_es(f'{eth:.6f}')} ETH"
+    dinero = eth * precio_eth
+    if dinero < 0.01:
+        return "menos de 1 céntimo"
+    return f"{simbolo}{_es(f'{dinero:,.2f}')}"
+
+
+def limite_gwei(limite: float) -> str:
+    """El que pediste, tal cual: 0,5 y no 0,50."""
+    return _es(f"{limite:g}") + " gwei"
+
+
+def formatear_gwei(
+    g: Gas, precio_eth: float | None, currency: str, aviso: float | None = None
+) -> str:
+    """Respuesta de /gwei. Sin precio de ethereum, solo en ETH.
+
+    aviso es a cuántos gwei tienes puesto que te avise, si lo tienes.
+    """
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    gwei = _gwei
 
     def cuesta(eth: float) -> str:
-        if not precio_eth:
-            return f"{_es(f'{eth:.6f}')} ETH"
-        dinero = eth * precio_eth
-        if dinero < 0.01:
-            return "menos de 1 céntimo"
-        return f"{simbolo}{_es(f'{dinero:,.2f}')}"
+        return _cuesta_gas(eth, precio_eth, simbolo)
 
     normal = g.normal
     texto = [f"⛽ <b>Gas de Ethereum: {gwei(normal.gwei)}</b>", ""]
@@ -668,6 +684,12 @@ def formatear_gwei(g: Gas, precio_eth: float | None, currency: str) -> str:
     texto += ["", "Según la prisa:"]
     for t in g.tarifas:
         texto.append(f"{t.emoji} {t.nombre}: {gwei(t.gwei)}")
+    if aviso is not None:
+        texto += [
+            "",
+            f"🔔 Te aviso cuando la normal baje a {limite_gwei(aviso)}. "
+            "Para quitarlo: /gwei no",
+        ]
     texto += [
         "",
         f"<i>El gas es lo que pagas a la red por cada operación, en gwei "
@@ -676,6 +698,26 @@ def formatear_gwei(g: Gas, precio_eth: float | None, currency: str) -> str:
         "Con las propinas de los últimos 20 bloques.</i>",
     ]
     return "\n".join(texto)
+
+
+def formatear_aviso_gwei(
+    g: Gas, limite: float, precio_eth: float | None, currency: str
+) -> str:
+    """El aviso de /gwei 1, cuando el gas baja a lo que pediste."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    t = g.normal
+    lineas = [
+        "⛽ <b>Mover en Ethereum ya está barato</b>",
+        f"{t.emoji} {t.nombre}: <b>{_gwei(t.gwei)}</b>",
+    ]
+    for nombre, gas in OPERACIONES[:2]:
+        lineas.append(f"{nombre}: {_cuesta_gas(t.eth(gas), precio_eth, simbolo)}")
+    lineas += [
+        f"Pedías {limite_gwei(limite)} o menos.",
+        "<i>Todo el detalle, en /gwei. Era un aviso de una vez: para otro, "
+        f"/gwei {_es(f'{limite:g}')}</i>",
+    ]
+    return "\n".join(lineas)
 
 
 def formatear_aviso_comisionred(
