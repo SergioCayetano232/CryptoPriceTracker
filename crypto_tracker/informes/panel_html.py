@@ -24,6 +24,7 @@ from .panel import (
     Marca,
     Objetivo,
     Panel,
+    Raya,
     Reciente,
     Vigilada,
     aportes,
@@ -36,6 +37,7 @@ from .panel import (
     muestrear,
     posicion_medio,
     rachas,
+    rayas,
     trazo,
     zona_rsi,
 )
@@ -753,6 +755,35 @@ def _marcas(marcas: list[Marca], escala: tuple[float, float], moneda: str) -> st
     return "".join(puntos)
 
 
+def _rayas(lista: list[Raya], moneda: str) -> tuple[str, str]:
+    """(las líneas, para dentro del SVG; las cifras, fuera, que no se estiren)."""
+    lineas, cifras = [], []
+    for r in lista:
+        clase = "stop" if r.stop else "alerta"
+        y = r.altura * DETALLE_ALTO
+        if r.zona == "dentro":
+            lineas.append(
+                f'<line class="detalle__raya detalle__raya--{clase}" x1="0" '
+                f'x2="{ANCHO}" y1="{y:.1f}" y2="{y:.1f}" '
+                'vector-effect="non-scaling-stroke"/>'
+            )
+        flecha = {"arriba": "↑ ", "abajo": "↓ "}.get(r.zona, "")
+        que = "Stop" if r.stop else "Alerta"
+        titulo = f"{que} a {_importe(r.objetivo, moneda)}"
+        if r.nota:
+            titulo += f": {r.nota}"
+        if r.zona != "dentro":
+            titulo += ", fuera de lo que se ve"
+        # Encima de su raya, salvo arriba del todo, que se saldría de la gráfica.
+        lado = " raya--debajo" if r.altura < 0.2 else ""
+        cifras.append(
+            f'<span class="raya raya--{clase}{lado}" '
+            f'style="top:{r.altura * 100:.1f}%" title="{escape(titulo)}">'
+            f"{flecha}{'🛑' if r.stop else '🔔'} {_importe(r.objetivo, moneda)}</span>"
+        )
+    return "".join(lineas), "".join(cifras)
+
+
 def _detalle(
     f: Fila,
     moneda: str,
@@ -760,6 +791,7 @@ def _detalle(
     h: Hodl | None,
     hoy: date,
     marcas: list[Marca] | None = None,
+    alertas: list[Alerta] | None = None,
 ) -> str:
     """Lo que se abre debajo de la fila al pulsarla."""
     id_ = f"d-{escape(f.coin_id)}"
@@ -775,6 +807,8 @@ def _detalle(
                 f'<line class="detalle__medio" x1="0" x2="{ANCHO}" y1="{y:.1f}" '
                 f'y2="{y:.1f}" vector-effect="non-scaling-stroke"/>'
             )
+        lineas, cifras = _rayas(rayas(alertas or [], f.coin_id, escala), moneda)
+        raya += lineas
         leyenda = _leyenda_movs(marcas)
         grafica = f"""
   <div class="detalle__zona">
@@ -784,7 +818,7 @@ def _detalle(
     {raya}
     <path d="{linea}" vector-effect="non-scaling-stroke"/>
   </svg>
-  {_marcas(marcas, escala, moneda)}
+  {_marcas(marcas, escala, moneda)}{cifras}
   </div>{leyenda}"""
     else:
         grafica = '<p class="vacio">Aún no hay precios de este tramo.</p>'
@@ -943,6 +977,7 @@ def _cartera(p: Panel, hoy: date) -> str:
             p.hodl.get(f.coin_id),
             hoy,
             p.marcas.get(f.coin_id),
+            p.alertas,
         )
         for f in p.filas
     )
@@ -2432,6 +2467,27 @@ h2 {
 .detalle__grafica--neutro path { stroke: var(--acento); }
 .detalle__medio { stroke: var(--suave); stroke-width: 1; stroke-dasharray: 5 4; }
 .detalle__zona { position: relative; }
+.detalle__raya { stroke-width: 1; stroke-dasharray: 2 4; }
+.detalle__raya--alerta { stroke: var(--acento); }
+.detalle__raya--stop { stroke: var(--aviso); }
+/* A la izquierda: a la derecha tapaba el precio de ahora. */
+.raya {
+  position: absolute;
+  left: 0;
+  margin-top: -2px;
+  transform: translateY(-100%);
+  padding: 1px 7px;
+  border-radius: var(--radio-chico);
+  background: var(--cristal);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: help;
+}
+.raya--alerta { color: var(--acento); }
+.raya--stop { color: var(--aviso); }
+.raya--debajo { margin-top: 2px; transform: none; }
 .mov {
   display: inline-block;
   width: 9px;

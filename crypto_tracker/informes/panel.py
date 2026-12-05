@@ -10,6 +10,7 @@ from datetime import date, datetime, time, timedelta
 from urllib.parse import parse_qs, parse_qsl, urlsplit
 
 from ..avisos import proximo, recordar
+from ..avisos import stop as stop_
 from ..avisos.avisados import Aviso
 from ..avisos.puntuales import CARTERA, Puntual
 from ..hacienda import impuestos as impuestos_
@@ -461,6 +462,42 @@ def marcas_cartera(
     return sorted(
         (m for lista in todas.values() for m in lista), key=lambda m: m.cuando
     )
+
+
+@dataclass(frozen=True)
+class Raya:
+    """Una /alerta o un /stop sobre la gráfica del detalle."""
+
+    objetivo: float
+    stop: bool
+    nota: str | None
+    altura: float  # de 0 arriba a 1 abajo
+    zona: str  # "dentro", "arriba" o "abajo"
+
+
+def rayas(
+    alertas: list[Alerta], coin_id: str, escala: tuple[float, float]
+) -> list[Raya]:
+    """Las alertas de esa cripto. De las que se salen del tramo, solo la más cercana
+    por cada lado: pegadas al borde, varias se pisarían."""
+    dentro, fuera = [], {}
+    for a in alertas:
+        if a.coin_id != coin_id:
+            continue
+        donde = posicion_medio(list(escala), a.objetivo)
+        if donde is None:
+            continue
+        es_stop = stop_.es_stop(a.nota)
+        # La nota del stop es solo "Stop: -15%...": la raya ya lo dice.
+        raya = Raya(a.objetivo, es_stop, None if es_stop else a.nota, *donde)
+        if raya.zona == "dentro":
+            dentro.append(raya)
+            continue
+        borde = escala[1] if raya.zona == "arriba" else escala[0]
+        otra = fuera.get(raya.zona)
+        if otra is None or abs(raya.objetivo - borde) < abs(otra.objetivo - borde):
+            fuera[raya.zona] = raya
+    return sorted([*dentro, *fuera.values()], key=lambda r: r.altura)
 
 
 def escala_detalle(larga: list[float], medio: float | None) -> tuple[float, float]:

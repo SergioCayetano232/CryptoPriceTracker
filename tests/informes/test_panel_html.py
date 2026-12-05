@@ -1419,3 +1419,28 @@ def test_con_el_movil_tumbado_la_grafica_va_a_pantalla_completa():
     assert 'html:not([data-plegadas~="grafica"]) .tarjeta--grafica {' in html
     # El fondo de la tarjeta tumbada y el del body salen del mismo sitio.
     assert html.count("var(--manchas)") == 2
+
+
+def test_las_alertas_salen_como_rayas_en_el_detalle():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, 5000.0)],
+        {"bitcoin": 60000.0},
+        {},
+        {},
+        {"bitcoin": [50000.0, 60000.0, 70000.0]},
+    )
+    alertas = [
+        panel.Alerta(1, "bitcoin", 65000.0, True, 60000.0, "vender un poco"),
+        panel.Alerta(2, "bitcoin", 90000.0, True, 60000.0),
+        panel.Alerta(
+            3, "bitcoin", 45000.0, False, 60000.0, "Stop: -10% sobre lo que te costó"
+        ),
+    ]
+    html = pagina(_panel(filas=filas, alertas=alertas), AHORA, parado=False)
+
+    assert html.count('<line class="detalle__raya detalle__raya--alerta"') == 1
+    assert 'title="Alerta a €65.000,00: vender un poco"' in html
+    assert "↑ 🔔 €90.000,00" in html
+    assert 'class="raya raya--stop" style="top:100.0%"' in html
+    assert 'class="raya raya--alerta raya--debajo" style="top:0.0%"' in html
+    assert "Stop a €45.000,00, fuera de lo que se ve" in html

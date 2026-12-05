@@ -60,6 +60,13 @@ def porcentaje_de_nota(nota: str | None) -> float | None:
         return None
 
 
+def es_stop(nota: str | None) -> bool:
+    """Si la puso /stop: va como una /alerta más y solo la distingue la nota."""
+    return porcentaje_de_nota(nota) is not None or bool(
+        nota and nota.startswith("Stop móvil: ")
+    )
+
+
 def separar_movil(argumento: str) -> tuple[str, bool]:
     """'eth -10% movil' -> ('eth -10%', True)."""
     partes = argumento.split()

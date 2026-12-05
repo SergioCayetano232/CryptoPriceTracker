@@ -7,6 +7,7 @@ from crypto_tracker.avisos.stop import (
     StopError,
     calcular,
     coste,
+    es_stop,
     interpretar,
     nota_movil,
     objetivo_movil,
@@ -207,3 +208,10 @@ def test_porcentaje_de_nota(nota, sale):
 def test_porcentaje_de_nota_lee_lo_que_escribe_nota(porcentaje):
     s = Stop("bitcoin", porcentaje, 50000, 66000)
     assert porcentaje_de_nota(s.nota) == porcentaje
+
+
+def test_es_stop_por_la_nota():
+    assert es_stop(Stop("bitcoin", -15, 50000, 60000).nota)
+    assert es_stop(nota_movil(-10))
+    assert not es_stop("vender la mitad")
+    assert not es_stop(None)

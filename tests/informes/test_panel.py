@@ -1052,3 +1052,38 @@ def test_al_año_con_menos_de_un_mes_o_sin_precio_es_none():
     assert panel.al_año([reciente], {"bitcoin": 11000.0}, AHORA) is None
     assert panel.al_año([vieja], {}, AHORA) is None
     assert panel.al_año([], {}, AHORA) is None
+
+
+def _puesta(objetivo, coin_id="bitcoin", nota=None):
+    return panel.Alerta(1, coin_id, objetivo, True, 60000.0, nota)
+
+
+def test_rayas_de_las_alertas_dentro_del_tramo():
+    alertas = [_puesta(55000, nota="comprar"), _puesta(3000, "ethereum")]
+
+    rayas = panel.rayas(alertas, "bitcoin", (50000.0, 70000.0))
+
+    assert len(rayas) == 1
+    assert rayas[0].altura == pytest.approx(0.75)
+    assert (rayas[0].zona, rayas[0].nota, rayas[0].stop) == ("dentro", "comprar", False)
+
+
+def test_rayas_fuera_del_tramo_solo_la_mas_cercana_de_cada_lado():
+    alertas = [_puesta(90000), _puesta(80000), _puesta(40000), _puesta(65000)]
+
+    rayas = panel.rayas(alertas, "bitcoin", (50000.0, 70000.0))
+
+    assert [(r.objetivo, r.zona) for r in rayas] == [
+        (80000, "arriba"),
+        (65000, "dentro"),
+        (40000, "abajo"),
+    ]
+
+
+def test_rayas_del_stop_sin_su_nota():
+    stop = _puesta(51000, nota="Stop: -15% sobre lo que te costó")
+
+    raya = panel.rayas([stop], "bitcoin", (50000.0, 70000.0))[0]
+
+    assert raya.stop
+    assert raya.nota is None
