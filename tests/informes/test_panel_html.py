@@ -1533,3 +1533,12 @@ def test_las_recompensas_debajo_de_los_movimientos():
 
     html = pagina(_panel(recientes=[reciente]), AHORA, parado=False)
     assert "en recompensas" not in html
+
+
+def test_las_cifras_ruedan_al_refrescar():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert "rodar(antesRueda);" in html
+    # Las barras escapadas de Python tienen que llegar sencillas al JS.
+    assert r"/\d[\d.]*(,\d+)?/" in html
+    assert r"/\B(?=(\d{3})+(?!\d))/g" in html

@@ -14,7 +14,7 @@ movido el precio desde entonces y su nota, si le pusiste (con ⬇ CSV te las baj
 comisiones, lo que te ha llegado en `/recompensa` y, si pagas en euros, lo que le tocaría a Hacienda de lo vendido), lo que vigilas y las alertas que tienes
 puestas, ordenadas por lo poco que les falta. Se actualiza sola cada minuto (el anillo del
 punto verde marca lo que falta), y cada fila
-cuyo precio ha cambiado se tiñe un momento de verde o de rojo. En el móvil, al bajar,
+cuyo precio ha cambiado se tiñe un momento de verde o de rojo, y las cifras ruedan hasta la nueva. En el móvil, al bajar,
 el total se queda en una barra arriba, y abajo tienes otra para saltar a la gráfica, la cartera, lo que vigilas, las alertas o las fechas. En el calendario día a día, al tocar
 un día ves lo que valía la cartera y cuánto se movió, y debajo
 la racha de días seguidos en verde o en rojo, y lo que hizo cada mes.

@@ -4188,6 +4188,58 @@ JS = f"""
     }});
     return mapa;
   }}
+  // Lo que rueda es solo la cifra: en una fila con su % al lado, el span de dinero.
+  function rodable(el) {{
+    return el.querySelector('.dinero') || (el.children.length ? null : el);
+  }}
+  function textos() {{
+    var mapa = {{}};
+    document.querySelectorAll('[data-k]').forEach(function (el) {{
+      var r = rodable(el);
+      if (r) mapa[el.dataset.k] = r.textContent;
+    }});
+    return mapa;
+  }}
+  // Las cifras van en español: 1.234,56. Solo la primera; el signo, delante.
+  function leerCifra(t) {{
+    var m = /\d[\d.]*(,\d+)?/.exec(t);
+    if (!m) return null;
+    return {{
+      n: parseFloat(m[0].replace(/\./g, '').replace(',', '.')),
+      dec: m[1] ? m[1].length - 1 : 0,
+      antes: t.slice(0, m.index),
+      despues: t.slice(m.index + m[0].length),
+    }};
+  }}
+  function escribirCifra(n, dec) {{
+    var partes = n.toFixed(dec).split('.');
+    partes[0] = partes[0].replace(/\B(?=(\d{{3}})+(?!\d))/g, '.');
+    return partes.join(',');
+  }}
+  function rodar(antes) {{
+    if (oculto() || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.querySelectorAll('[data-k]').forEach(function (el) {{
+      var r = rodable(el);
+      var viejo = r && leerCifra(antes[el.dataset.k] || '');
+      var nuevo = r && leerCifra(r.textContent);
+      // Si cambia el signo, de -3 a +2 pasaría por un "+0" raro: mejor de golpe.
+      if (!viejo || !nuevo || viejo.n === nuevo.n) return;
+      if (viejo.antes !== nuevo.antes) return;
+      var final = r.textContent;
+      var inicio = performance.now();
+      (function paso(ahora) {{
+        // Si tapas las cifras a medias, que no las vuelva a destapar.
+        if (oculto() || !r.isConnected) return;
+        var t = Math.min(1, (ahora - inicio) / 700);
+        var suave = 1 - Math.pow(1 - t, 3);
+        var n = viejo.n + (nuevo.n - viejo.n) * suave;
+        r.textContent = t < 1
+          ? nuevo.antes + escribirCifra(n, nuevo.dec) + nuevo.despues
+          : final;
+        if (t < 1) requestAnimationFrame(paso);
+      }})(inicio);
+    }});
+  }}
   var ultimo = Date.now();
   function cuenta() {{
     var anillo = document.querySelector('.estado__anillo');
@@ -4210,6 +4262,7 @@ JS = f"""
       .then(function (html) {{
         var nuevo = new DOMParser().parseFromString(html, 'text/html');
         var antes = cifras(document);
+        var antesRueda = textos();
         var antesPrecios = precios();
         var antesSitio = posiciones();
         document.documentElement.classList.add('recargado');
@@ -4234,6 +4287,7 @@ JS = f"""
         document.querySelector('link[rel=icon]').href =
           nuevo.querySelector('link[rel=icon]').href;
         tapar();
+        rodar(antesRueda);
         document.querySelectorAll('[data-k]').forEach(function (el) {{
           var k = el.dataset.k;
           if (k in antes && antes[k] !== el.textContent.trim()) {{
