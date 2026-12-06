@@ -71,6 +71,7 @@ from crypto_tracker.inversion import (
     movimientos,
     record,
     rentabilidad,
+    tesis,
 )
 from crypto_tracker.nucleo import (
     ajustes,
@@ -2417,12 +2418,26 @@ def datos_panel(
         hacienda=panel.hacienda(todos, date.today().year, config.vs_currency),
         recompensas=panel.recompensas(todos, date.today().year),
         al_año=panel.al_año(todos, precios, datetime.now(timezone.utc)),
+        tesis=tesis_panel(config, precios),
+        aciertos=tesis.marcador(database.get_tesis(config.database_path)),
         sitios=herencia.sitios(
             herencia.lineas(
                 posiciones, precios, database.get_herencia(config.database_path)[0]
             )
         ),
     )
+
+
+def tesis_panel(config: Config, precios: dict[str, float]) -> list[tesis.EnCurso]:
+    """Las /tesis que esperan, con el último precio guardado de cada una."""
+    lista = database.get_tesis(config.database_path)
+    suyos = dict(precios)
+    for t in tesis.pendientes(lista):
+        if t.coin_id not in suyos:
+            precio = database.get_last_price(config.database_path, t.coin_id)
+            if precio is not None:
+                suyos[t.coin_id] = precio
+    return tesis.en_curso(lista, suyos, datetime.now(timezone.utc))
 
 
 def dominio_panel(config: Config) -> panel.Dominio | None:

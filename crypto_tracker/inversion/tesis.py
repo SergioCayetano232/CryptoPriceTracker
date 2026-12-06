@@ -149,3 +149,34 @@ def de_texto(numero: int, valor: str) -> Tesis | None:
         )
     except ValueError:
         return None
+
+
+@dataclass(frozen=True)
+class EnCurso:
+    """Una que espera, para el panel: cómo va y cuánto le queda."""
+
+    tesis: Tesis
+    cambio: float | None  # desde que la apuntaste; None sin precio guardado
+    hecho: float  # del plazo, de 0 a 1
+    faltan: int  # días hasta que te pregunto
+
+
+def en_curso(
+    lista: list[Tesis], precios: dict[str, float], ahora: datetime
+) -> list[EnCurso]:
+    """Las que esperan, la que antes vence primero."""
+    salen = []
+    for t in sorted(pendientes(lista), key=lambda t: t.vence):
+        precio = precios.get(t.coin_id)
+        pasado = (ahora - t.cuando) / (t.vence - t.cuando)
+        # Las que ya vencieron y aún no te he preguntado: el bot va por detrás.
+        faltan = max(0, -(-(t.vence - ahora) // timedelta(days=1)))
+        salen.append(
+            EnCurso(
+                t,
+                t.cambio(precio) if precio else None,
+                min(max(pasado, 0.0), 1.0),
+                faltan,
+            )
+        )
+    return salen

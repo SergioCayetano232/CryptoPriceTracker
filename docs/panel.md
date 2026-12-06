@@ -35,7 +35,7 @@ saltará el siguiente aviso, por arriba y por abajo. La que más sube en 24 h y 
 que más baja llevan su marca. Si tienes un `/limite`, lo comprado
 este mes sale con una barra que se pone naranja al acercarte y roja al pasarte. Abajo, las próximas
 fechas: los resúmenes que te tocan, la Renta, el halving, tus compras de
-`/recordar` y las compras que cumplen años en los próximos dos meses. En el pie, los días que llevas invirtiendo desde
+`/recordar` y las compras que cumplen años en los próximos dos meses. Si tienes `/tesis` esperando, cada una sale con tu frase, cuánto se ha movido el precio desde que la apuntaste y una barra con lo que le queda, y al lado cuántas has acertado. En el pie, los días que llevas invirtiendo desde
 tu primera compra.
 
 ![El panel con una cartera de ejemplo](panel.jpg)

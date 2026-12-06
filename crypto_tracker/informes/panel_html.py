@@ -14,6 +14,7 @@ from ..inversion.herencia import Sitio, en_exchanges
 from ..inversion.hodl import Hodl
 from ..inversion.meta import Meta
 from ..inversion.reparto import OTRAS
+from ..inversion.tesis import EnCurso
 from ..mensajes.base import SIMBOLOS, _num, describir
 from .mes import MESES
 from .panel import (
@@ -1402,6 +1403,46 @@ def _fechas(p: Panel, hoy: date) -> str:
     return _tarjeta("Próximas fechas", lista, 6, clase, clave="fechas")
 
 
+def _una_tesis(e: EnCurso, moneda: str) -> str:
+    t = e.tesis
+    if e.faltan == 0:
+        cuando = "te pregunto hoy"
+    else:
+        cuando = f"faltan {e.faltan} {'día' if e.faltan == 1 else 'días'}"
+    cambio = ""
+    if e.cambio is not None:
+        cambio = (
+            f'<span class="pastilla pastilla--{_tono(e.cambio)}">'
+            f"{_pct(e.cambio)}</span>"
+        )
+    return f"""
+<li class="tesis">
+  <div class="tesis__cabeza"><strong>{_nombre(t.coin_id)}</strong>{cambio}</div>
+  <q>{escape(t.texto)}</q>
+  <small>a {_importe(t.precio, moneda)} el {t.cuando.astimezone():%d/%m} · \
+{cuando}</small>
+  <span class="tesis__plazo" style="--hecho:{e.hecho:.3f}"
+        title="{e.hecho * 100:.0f} % del plazo"><span></span></span>
+</li>"""
+
+
+def _tesis(p: Panel) -> str:
+    """Las /tesis que esperan: por qué compraste y cómo va desde entonces."""
+    if not p.tesis:
+        return ""
+    aciertos, juzgadas = p.aciertos
+    junto = ""
+    if juzgadas:
+        junto = (
+            f'<span class="tesis__marcador">Aciertas {aciertos} de {juzgadas}</span>'
+        )
+    lista = "".join(_una_tesis(e, p.moneda) for e in p.tesis)
+    cuerpo = f'<ul class="tesis__lista">{lista}</ul>'
+    return _tarjeta(
+        f"Tus tesis{_cuenta(len(p.tesis))}", cuerpo, 6, "ancha", junto, "tesis"
+    )
+
+
 def _titulo(p: Panel) -> str:
     if p.total is None:
         return "Tu cartera · CryptoPriceTracker"
@@ -1764,6 +1805,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _alertas(p),
             _recientes(p, ahora.astimezone().year),
             _fechas(p, ahora.astimezone().date()),
+            _tesis(p),
             _simulador(p),
         ]
     )
@@ -1845,6 +1887,8 @@ CSS = """
   --sombra: 0 10px 40px -12px rgba(52, 32, 120, 0.25);
   --radio: 22px;
   --radio-chico: 999px;
+  /* Cajas dentro de una tarjeta: el de pastilla las dejaría ovaladas. */
+  --radio-medio: 14px;
   --suave-curva: cubic-bezier(0.22, 1, 0.36, 1);
   --muelle: cubic-bezier(0.34, 1.56, 0.64, 1);
   --rapido: 180ms;
@@ -2359,6 +2403,63 @@ h2 {
   transform-origin: right;
 }
 @keyframes aporte { from { transform: scaleX(0); } }
+.tesis__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tesis {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-medio);
+  background: var(--cristal);
+  animation: aparece 450ms var(--muelle) both;
+}
+.tesis__cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.tesis q {
+  font-size: 14px;
+  line-height: 1.4;
+  quotes: "«" "»";
+  /* Tres líneas como mucho: es para acordarte, no para leerla entera. */
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.tesis small {
+  color: var(--suave);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.tesis__plazo {
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radio-chico);
+  background: var(--neutro-fondo);
+}
+.tesis__plazo span {
+  display: block;
+  height: 100%;
+  width: calc(var(--hecho) * 100%);
+  border-radius: inherit;
+  background: var(--acento);
+  transform-origin: left;
+  animation: aporte var(--lento) var(--suave-curva) both 300ms;
+}
+.tesis__marcador {
+  color: var(--suave);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
 .sitios { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--borde); }
 .sitios__titulo { margin: 0 0 10px; font-size: 12px; color: var(--suave); }
 .sitios__titulo span { font-variant-numeric: tabular-nums; }
@@ -2808,7 +2909,7 @@ h2 {
 }
 .detalle__datos div {
   padding: 10px 12px;
-  border-radius: 14px;
+  border-radius: var(--radio-medio);
   background: var(--neutro-fondo);
 }
 .detalle__datos dt { font-size: 12px; color: var(--suave); }
@@ -3571,6 +3672,7 @@ PLEGABLES = (
     "alertas",
     "movimientos",
     "fechas",
+    "tesis",
     "simulador",
 )
 CSS = con_tema(CSS.replace("__GRANO__", GRANO))

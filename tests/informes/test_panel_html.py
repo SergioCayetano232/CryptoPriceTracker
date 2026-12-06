@@ -335,6 +335,37 @@ def test_sin_nada_apuntado_no_sale_donde_esta():
     assert 'class="sitios"' not in html
 
 
+def test_tus_tesis_en_el_panel():
+    from crypto_tracker.inversion.tesis import Tesis, en_curso
+
+    t = Tesis(3, "solana", "el ETF lo va a subir", 100.0, AHORA - timedelta(days=10))
+    lista = en_curso([t], {"solana": 120.0}, AHORA)
+
+    html = pagina(_panel(tesis=lista, aciertos=(2, 3)), AHORA, parado=False)
+
+    assert 'id="t-tesis" data-tarjeta="tesis"' in html
+    assert "<q>el ETF lo va a subir</q>" in html
+    assert '<span class="pastilla pastilla--sube">+20,00 %</span>' in html
+    assert "faltan 20 días" in html
+    assert 'style="--hecho:0.333"' in html
+    assert "Aciertas 2 de 3" in html
+
+
+def test_sin_tesis_no_sale_la_tarjeta():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert 'id="t-tesis"' not in html
+
+
+def test_la_tesis_se_escapa():
+    from crypto_tracker.inversion.tesis import Tesis, en_curso
+
+    t = Tesis(1, "bitcoin", "<script>x</script>", 1.0, AHORA)
+    html = pagina(_panel(tesis=en_curso([t], {}, AHORA)), AHORA, parado=False)
+
+    assert "<q>&lt;script&gt;x&lt;/script&gt;</q>" in html
+
+
 def test_detalle_sin_coste_ni_precios_del_tramo():
     filas, _ = panel.filas_cartera(
         [Posicion("bitcoin", 0.1)], {"bitcoin": 60000.0}, {}, {}

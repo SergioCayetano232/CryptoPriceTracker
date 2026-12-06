@@ -33,6 +33,7 @@ from ..inversion import rebalanceo as rebalanceo_
 from ..inversion import record as record_
 from ..inversion import rentabilidad as rentabilidad_
 from ..inversion import reparto as reparto_
+from ..inversion import tesis as tesis_
 from ..inversion.cartera import Valor
 from ..inversion.movimientos import Movimiento
 from ..mensajes.base import SIMBOLOS, _num
@@ -261,6 +262,9 @@ class Panel:
     recompensas: float | None = None
     # Lo de /herencia por sitios; vacío si no has dicho dónde está ninguna.
     sitios: list[herencia_.Sitio] = field(default_factory=list)
+    # Las /tesis que esperan, y (aciertos, juzgadas) de las que ya contestaste.
+    tesis: list[tesis_.EnCurso] = field(default_factory=list)
+    aciertos: tuple[int, int] = (0, 0)
 
     @property
     def total(self) -> float | None:

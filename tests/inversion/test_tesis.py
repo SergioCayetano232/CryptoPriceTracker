@@ -14,6 +14,7 @@ from crypto_tracker.inversion.tesis import (
     Veredicto,
     a_texto,
     de_texto,
+    en_curso,
     interpretar,
     marcador,
     pendientes,
@@ -123,3 +124,33 @@ def test_ida_y_vuelta(t):
 
 def test_de_texto_roto():
     assert de_texto(1, "esto no es una tesis") is None
+
+
+# --- para el panel ---
+
+
+def test_en_curso_dice_como_va_y_cuanto_falta():
+    ahora = CUANDO + timedelta(days=10, hours=1)
+
+    [e] = en_curso([_tesis()], {"bitcoin": 66000.0}, ahora)
+
+    assert e.cambio == pytest.approx(10)
+    assert e.hecho == pytest.approx((10 + 1 / 24) / 30)
+    assert e.faltan == 20  # 19 días y 23 horas: lo redondeo hacia arriba
+
+
+def test_en_curso_la_que_antes_vence_primero_y_sin_las_preguntadas():
+    larga = _tesis(1, dias=90)
+    corta = _tesis(2, dias=7)
+    hecha = _tesis(3, final=70000.0, acerto=True)
+
+    salen = en_curso([larga, corta, hecha], {}, CUANDO + timedelta(days=1))
+
+    assert [e.tesis.numero for e in salen] == [2, 1]
+    assert salen[0].cambio is None  # sin precio guardado
+
+
+def test_en_curso_vencida_sin_preguntar_queda_al_final_del_plazo():
+    [e] = en_curso([_tesis()], {}, CUANDO + timedelta(days=31))
+
+    assert (e.hecho, e.faltan) == (1.0, 0)
