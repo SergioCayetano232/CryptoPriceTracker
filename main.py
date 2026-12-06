@@ -99,6 +99,7 @@ from crypto_tracker.respuestas.alertas import (
     _escalera,
     _escalera_compra,
     _juntas,
+    _mover,
     _rezagada,
     _stop,
 )
@@ -1745,6 +1746,7 @@ COMANDOS: dict[str, Callable[[Config, str], Respuesta]] = {
     "dejar": lambda c, a: _dejar(c, simbolos.varias(a)),
     "alertas": lambda c, a: _alertas(c),
     "quitar": _comando_quitar,
+    "mover": lambda c, a: _mover(c, a),
     "consultas": _comando_consultas,
     "invitar": _comando_invitar,
     "usuarios": _comando_usuarios,

@@ -79,6 +79,7 @@ COMANDOS = {
     "alertas": "Las alertas que tienes puestas",
     "ultimo": "Cuándo te avisó por última vez cada una y cuánto se ha movido",
     "quitar": "Quitar alertas (ej: /quitar 3, /quitar btc o /quitar todas)",
+    "mover": "Cambiar el precio de una alerta sin quitarla (ej: /mover 3 72000)",
     "historico": "Cómo ha ido una cripto (ej: /historico bitcoin 7d)",
     "media": "Las medias de 7, 30 y 90 días y si está por encima (ej: /media btc)",
     "racha": "Cuántos días seguidos lleva subiendo o bajando (ej: /racha btc)",
@@ -793,6 +794,12 @@ EJEMPLOS = {
         ("/recordar lunes 50 btc", "cada lunes, con un botón para apuntarla"),
         ("/recordar", "los que tienes puestos"),
         ("/recordar btc no", "dejar de recordarlo"),
+    ],
+    "mover": [
+        ("/mover 3 72000", "la número 3 de /alertas pasa a 72.000"),
+        ("/mover 3 +5%", "un 5 % por encima de lo que vale ahora"),
+        ("/mover 3 72000 7d", "y que caduque en 7 días"),
+        ("/mover 3 72000 vender la mitad", "con otra nota"),
     ],
     "quitar": [
         ("/quitar 3", "la número 3 de /alertas"),

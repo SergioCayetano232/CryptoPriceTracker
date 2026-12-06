@@ -707,6 +707,15 @@ def formatear_puntual(alerta: Puntual, precio: float, currency: str) -> str:
     return texto
 
 
+def formatear_movida(
+    antes: Puntual, movida: Puntual, precio: float, currency: str
+) -> str:
+    """Respuesta a /mover: de dónde venía y cómo queda."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    cabecera = f"✏️ Movida la {movida.id}: estaba en {simbolo}{_num(antes.objetivo)}."
+    return f"{cabecera}\n{formatear_puntual(movida, precio, currency)}"
+
+
 def formatear_pareja(
     arriba: Puntual, abajo: Puntual, precio: float, currency: str
 ) -> str:

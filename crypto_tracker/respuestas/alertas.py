@@ -66,6 +66,70 @@ def _comando_quitar(config: Config, argumento: str) -> Respuesta:
     return alerts.formatear_quitadas(quitadas, no_estaban)
 
 
+def _mover(config: Config, argumento: str) -> str:
+    """/mover 3 72000: otro precio para una alerta, sin quitarla y ponerla."""
+    if not argumento:
+        return (
+            "¿Cuál y a qué precio? Mira el número con /alertas y luego, por "
+            f"ejemplo, {puntuales.EJEMPLO_MOVER}. Vale con % (/mover 3 +5%), con "
+            "caducidad (/mover 3 72000 7d) y con otra nota detrás"
+        )
+    try:
+        numero, resto = puntuales.separar_mover(argumento)
+    except puntuales.PuntualError as e:
+        return telegram.escape(str(e))
+    pendientes = database.get_puntuales(config.database_path, config.vs_currency)
+    alerta = next((a for a in pendientes if a.id == numero), None)
+    if alerta is None:
+        return f"No tienes ninguna alerta con el número {numero}. Mira /alertas"
+    # Los /stop los mueve el bot con tu precio medio: si la tocas, la pisaría.
+    if numero in database.moviles(config.database_path) or numero in database.stops(
+        config.database_path
+    ):
+        return (
+            f"La {numero} es un /stop y se mueve sola. Para cambiarla, quítala con "
+            f"/quitar {numero} y pon otro /stop"
+        )
+
+    # Lo de detrás se lee como en /alerta, con su cripto delante.
+    texto = f"{alerta.coin_id} {resto}"
+    try:
+        texto, nota = puntuales.separar_nota(texto)
+        texto, horas = puntuales.separar_caducidad(texto)
+        relativa = puntuales.interpretar_relativa(texto)
+        if not relativa:
+            _, objetivo = puntuales.interpretar(texto)
+    except puntuales.PuntualError as e:
+        return telegram.escape(
+            str(e).replace(puntuales.EJEMPLO, puntuales.EJEMPLO_MOVER)
+        )
+
+    try:
+        if alerta.coin_id == puntuales.CARTERA:
+            precio = _valor_cartera(config)
+        else:
+            precio = coingecko.get_prices([alerta.coin_id], config.vs_currency).get(
+                alerta.coin_id
+            )
+    except coingecko.CoinGeckoError as e:
+        return f"No he podido mirar el precio ahora mismo: {telegram.escape(str(e))}"
+    if precio is None:
+        return "Ahora mismo no tengo el precio para saber hacia dónde va. Prueba luego."
+
+    if relativa:
+        objetivo = puntuales.objetivo_relativo(precio, relativa[1])
+    caduca = puntuales.caducidad(datetime.now(timezone.utc), horas)
+    try:
+        movida = puntuales.mover(alerta, objetivo, precio, nota, caduca)
+    except puntuales.PuntualError as e:
+        return telegram.escape(str(e))
+    database.mover_puntual(config.database_path, movida)
+    logger.info("Alerta %d movida: %s a %s", numero, alerta.objetivo, objetivo)
+    return alerts.con_fuente(
+        alerts.formatear_movida(alerta, movida, precio, config.vs_currency)
+    )
+
+
 def _alertas(config: Config) -> str | comandos.ConBotones:
     pendientes = database.get_puntuales(config.database_path, config.vs_currency)
     precios = _precios_alertas(config, pendientes)

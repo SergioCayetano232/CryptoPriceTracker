@@ -351,6 +351,7 @@ from ..mensajes.seguimiento import (
     formatear_juntas,
     formatear_lejos,
     formatear_liga,
+    formatear_movida,
     formatear_operacion_fantasma,
     formatear_pareja,
     formatear_pareja_quitada,

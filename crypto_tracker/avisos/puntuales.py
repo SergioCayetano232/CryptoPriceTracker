@@ -2,7 +2,7 @@
 
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
 from ..nucleo.periodo import PeriodoError, es_tramo, leer
@@ -16,6 +16,7 @@ EJEMPLO = "/alerta bitcoin 70000"
 EJEMPLO_RELATIVA = "/alerta bitcoin +10%"
 EJEMPLO_PAREJA = "/alerta bitcoin 60000 o 80000"
 EJEMPLO_SIEMPRE = "/alerta bitcoin 70000 siempre"
+EJEMPLO_MOVER = "/mover 3 72000"
 
 # Lo que tiene que alejarse una de "siempre", en %, para volver a vigilar. Sin
 # esto, con el precio bailando en 70.000 llegaría un aviso en cada ciclo.
@@ -187,6 +188,39 @@ def numeros(argumento: str) -> list[int]:
     if not ids:
         raise PuntualError("Falta el número de la alerta")
     return list(dict.fromkeys(ids))
+
+
+def separar_mover(argumento: str) -> tuple[int, str]:
+    """'3 72000 7d otra nota' -> (3, '72000 7d otra nota')."""
+    partes = argumento.split(maxsplit=1)
+    if len(partes) < 2:
+        raise PuntualError(f"Dime cuál y a qué precio. Así: {EJEMPLO_MOVER}")
+    try:
+        return int(partes[0].lstrip("#")), partes[1]
+    except ValueError:
+        raise PuntualError(
+            f"Primero el número de /alertas y luego el precio. Así: {EJEMPLO_MOVER}"
+        ) from None
+
+
+def mover(
+    alerta: Puntual,
+    objetivo: float,
+    precio: float,
+    nota: str | None = None,
+    caduca: datetime | None = None,
+) -> Puntual:
+    """La misma alerta con otro precio. Lo que no digas se queda como estaba."""
+    # Puede que al moverla pase al otro lado del precio: de esperar a que suba
+    # a esperar a que baje.
+    return replace(
+        alerta,
+        objetivo=objetivo,
+        sube=sube(objetivo, precio),
+        nota=nota or alerta.nota,
+        caduca=caduca or alerta.caduca,
+        dormida=False,
+    )
 
 
 def de_cripto(alertas: list[Puntual], coin_id: str) -> list[int]:

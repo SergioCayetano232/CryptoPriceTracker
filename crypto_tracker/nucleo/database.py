@@ -1872,6 +1872,24 @@ def subir_puntual(db_path: str, alerta_id: int, objetivo: float) -> None:
         )
 
 
+def mover_puntual(db_path: str, alerta: Puntual) -> None:
+    """Guarda lo que cambia /mover: el precio, el lado, la nota y la caducidad."""
+    caduca_at = alerta.caduca.isoformat(timespec="seconds") if alerta.caduca else None
+    with _connect(db_path) as conn:
+        conn.execute(
+            "UPDATE alertas_puntuales SET objetivo = ?, sube = ?, nota = ?, "
+            "caduca_at = ?, dormida = ? WHERE id = ?",
+            (
+                alerta.objetivo,
+                int(alerta.sube),
+                alerta.nota,
+                caduca_at,
+                int(alerta.dormida),
+                alerta.id,
+            ),
+        )
+
+
 def dormir_puntual(db_path: str, alerta_id: int, dormida: bool) -> None:
     """Una de "siempre" que ha saltado, o que vuelve a vigilar."""
     with _connect(db_path) as conn:

@@ -107,6 +107,7 @@ TEMAS = [
         (
             "alerta",
             "alertas",
+            "mover",
             "quitar",
             "ultimo",
             "escalera",

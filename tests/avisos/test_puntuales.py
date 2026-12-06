@@ -25,6 +25,7 @@ from crypto_tracker.avisos.puntuales import (
     despiertan,
     interpretar,
     interpretar_relativa,
+    mover,
     numero,
     numeros,
     objetivo_relativo,
@@ -34,6 +35,7 @@ from crypto_tracker.avisos.puntuales import (
     progreso,
     repetida,
     separar_caducidad,
+    separar_mover,
     separar_nota,
     separar_pareja,
     separar_siempre,
@@ -533,3 +535,62 @@ def test_las_despiertas_no_se_tocan():
     a = Puntual(1, "bitcoin", 70000, True, repite=True)
 
     assert despiertan([a], {"bitcoin": 50000}) == []
+
+
+# --- /mover ---
+
+
+@pytest.mark.parametrize(
+    "argumento,esperado",
+    [
+        ("3 72000", (3, "72000")),
+        ("#3 72k", (3, "72k")),
+        ("12 +5% 7d vender", (12, "+5% 7d vender")),
+    ],
+)
+def test_separar_mover(argumento, esperado):
+    assert separar_mover(argumento) == esperado
+
+
+@pytest.mark.parametrize("argumento", ["3", "", "btc 72000", "tres 72000"])
+def test_separar_mover_mal_escrito(argumento):
+    with pytest.raises(PuntualError):
+        separar_mover(argumento)
+
+
+def test_mover_cambia_el_precio_y_deja_lo_demas():
+    caduca = datetime(2026, 12, 31, tzinfo=timezone.utc)
+    a = Puntual(3, "bitcoin", 70000, True, caduca, "vender la mitad", repite=True)
+
+    movida = mover(a, 72000, 65000)
+
+    assert movida.objetivo == 72000
+    assert movida.sube
+    assert (movida.id, movida.caduca, movida.nota) == (3, caduca, "vender la mitad")
+    assert movida.repite
+
+
+def test_mover_al_otro_lado_del_precio_espera_a_que_baje():
+    a = Puntual(3, "bitcoin", 70000, True)
+
+    assert not mover(a, 60000, 65000).sube
+
+
+def test_mover_cambia_la_nota_y_la_caducidad_si_las_dices():
+    a = Puntual(3, "bitcoin", 70000, True, None, "vieja")
+    caduca = datetime(2026, 12, 31, tzinfo=timezone.utc)
+
+    movida = mover(a, 72000, 65000, "nueva", caduca)
+
+    assert (movida.nota, movida.caduca) == ("nueva", caduca)
+
+
+def test_mover_despierta_una_de_siempre_que_ya_salto():
+    a = Puntual(3, "bitcoin", 70000, True, repite=True, dormida=True)
+
+    assert not mover(a, 72000, 70500).dormida
+
+
+def test_mover_justo_al_precio_de_ahora_no_vale():
+    with pytest.raises(PuntualError):
+        mover(Puntual(3, "bitcoin", 70000, True), 65000, 65000)

@@ -412,6 +412,18 @@ def test_borrar_puntual_que_no_existe(db):
     assert database.borrar_puntual(db, 99) is False
 
 
+def test_mover_puntual(db):
+    from dataclasses import replace
+
+    a = database.crear_puntual(db, "bitcoin", 70000.0, True, "eur", nota="vieja")
+    caduca = datetime(2026, 12, 31, 20, 0, tzinfo=timezone.utc)
+    movida = replace(a, objetivo=60000.0, sube=False, nota="nueva", caduca=caduca)
+
+    database.mover_puntual(db, movida)
+
+    assert database.get_puntuales(db, "eur") == [movida]
+
+
 def test_borrar_todas_las_puntuales(db):
     database.crear_puntual(db, "bitcoin", 70000.0, True, "eur")
     database.crear_puntual(db, "solana", 100.0, False, "eur")

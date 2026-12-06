@@ -2012,6 +2012,89 @@ def test_quitar_una_que_no_existe(config, enviados):
     assert "ninguna alerta con el número 42" in enviados[0]
 
 
+def test_mover_una_alerta(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 65000.0})
+    a = database.crear_puntual(
+        config.database_path, "bitcoin", 70000, True, "eur", nota="vender la mitad"
+    )
+
+    main.atender(config, _mensaje(f"/mover {a.id} 72.000"))
+
+    [movida] = database.get_puntuales(config.database_path, "eur")
+    assert (movida.id, movida.objetivo, movida.sube) == (a.id, 72000, True)
+    assert movida.nota == "vender la mitad"
+    assert f"✏️ Movida la {a.id}: estaba en €70.000,00." in enviados[0]
+    assert "suba a <b>€72.000,00</b>" in enviados[0]
+
+
+def test_mover_al_otro_lado_con_porcentaje_y_nota(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 65000.0})
+    a = database.crear_puntual(config.database_path, "bitcoin", 70000, True, "eur")
+
+    main.atender(config, _mensaje(f"/mover {a.id} -10% 7d comprar más"))
+
+    [movida] = database.get_puntuales(config.database_path, "eur")
+    assert movida.objetivo == pytest.approx(58500)
+    assert not movida.sube
+    assert movida.nota == "comprar más"
+    assert movida.caduca is not None
+    assert "baje a" in enviados[0]
+
+
+def test_mover_la_cartera(config, enviados, monkeypatch):
+    from dataclasses import replace
+
+    config = replace(config, cartera=(Posicion("ethereum", 2.0, 4000.0),))
+    _precio(monkeypatch, {"ethereum": 2500.0})
+    a = database.crear_puntual(config.database_path, "cartera", 6000, True, "eur")
+
+    main.atender(config, _mensaje(f"/mover {a.id} 4000"))
+
+    [movida] = database.get_puntuales(config.database_path, "eur")
+    assert (movida.objetivo, movida.sube) == (4000, False)
+    assert "<b>tu cartera</b> baje a" in enviados[0]
+
+
+def test_mover_una_que_no_existe(config, enviados, monkeypatch):
+    pedidas = _precio(monkeypatch, {"bitcoin": 65000.0})
+
+    main.atender(config, _mensaje("/mover 42 70000"))
+
+    assert enviados[0] == "No tienes ninguna alerta con el número 42. Mira /alertas"
+    assert pedidas == []
+
+
+def test_mover_un_stop_no_se_deja(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 65000.0})
+    a = database.crear_puntual(config.database_path, "bitcoin", 50000, False, "eur")
+    database.guardar_stop(config.database_path, a.id, -15.0)
+
+    main.atender(config, _mensaje(f"/mover {a.id} 55000"))
+
+    assert "es un /stop" in enviados[0]
+    assert database.get_puntuales(config.database_path, "eur")[0].objetivo == 50000
+
+
+@pytest.mark.parametrize(
+    "argumento,trozo",
+    [
+        ("", "/mover 3 72000"),
+        ("3", "Dime cuál y a qué precio"),
+        ("{id} mucho", "/mover 3 72000"),
+        ("{id} 10%", "¿Sube o baja?"),
+    ],
+)
+def test_mover_mal_escrito(config, enviados, monkeypatch, argumento, trozo):
+    _precio(monkeypatch, {"bitcoin": 65000.0})
+    a = database.crear_puntual(config.database_path, "bitcoin", 70000, True, "eur")
+
+    main.atender(config, _mensaje(f"/mover {argumento.format(id=a.id)}"))
+
+    assert trozo in enviados[0]
+    assert "/alerta bitcoin" not in enviados[0]
+    assert database.get_puntuales(config.database_path, "eur")[0].objetivo == 70000
+
+
 def test_quitar_a_secas_sin_alertas(config, enviados):
     main.atender(config, _mensaje("/quitar"))
 
