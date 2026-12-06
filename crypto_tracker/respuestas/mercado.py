@@ -3,7 +3,14 @@
 import logging
 from datetime import date, datetime, timezone
 
-from ..avisos import alerts, avisados, aviso_miedo, aviso_tendencias, direccion
+from ..avisos import (
+    alerts,
+    avisados,
+    aviso_dominancia,
+    aviso_miedo,
+    aviso_tendencias,
+    direccion,
+)
 from ..curiosidades import aleatoria
 from ..indicadores import (
     comisionred,
@@ -767,7 +774,16 @@ def _mercado(config: Config) -> str | comandos.ConBotones:
     return comandos.ConBotones(alerts.con_fuente(texto), botones.actualizar("/mercado"))
 
 
-def _dominancia(config: Config) -> str:
+def _dominancia(config: Config, argumento: str = "") -> str:
+    try:
+        pedido = aviso_dominancia.interpretar(argumento)
+    except aviso_dominancia.AvisoDominanciaError as e:
+        return telegram.escape(str(e))
+    if pedido is False:
+        if database.aviso_dominancia(config.database_path) is None:
+            return "No tenías puesto el aviso de la dominancia."
+        database.guardar_aviso_dominancia(config.database_path, None)
+        return "Hecho, ya no te aviso de la dominancia."
     try:
         datos = coingecko.mercado_global(config.vs_currency)
     except coingecko.CoinGeckoError as e:
@@ -776,6 +792,14 @@ def _dominancia(config: Config) -> str:
         return "CoinGecko no ha dicho qué parte es de bitcoin. Prueba en un rato."
 
     ahora = datetime.now(timezone.utc)
+    if pedido is not None:
+        try:
+            aviso = aviso_dominancia.poner(pedido, datos.bitcoin, ahora)
+        except aviso_dominancia.AvisoDominanciaError as e:
+            return telegram.escape(str(e))
+        database.guardar_aviso_dominancia(config.database_path, aviso)
+        _guardar_foto(config, datos, ahora)
+        return alerts.formatear_dominancia_puesta(aviso, datos.bitcoin)
     fotos = database.get_dominancia(_del_mercado(config), dominancia.HORAS)
     resultado = dominancia.calcular(datos, fotos, ahora)
     # Ya que se ha consultado, que sirva de foto de hoy si no la había.

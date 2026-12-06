@@ -13,6 +13,7 @@ from functools import partial
 from ..avisos import (
     alertaratio,
     alerts,
+    aviso_dominancia,
     aviso_miedo,
     aviso_tendencias,
     avisorsi,
@@ -726,6 +727,36 @@ def revisar_miedo(
     texto = alerts.formatear_aviso_miedo(lista, zona, e)
     if not _avisar(config, texto, sueltos, avisada):
         logger.error("No se pudo avisar del miedo y codicia")
+
+
+def revisar_dominancia(config: Config, sueltos: buzon.Buzon | None = None) -> None:
+    """Con /dominancia avisa: si bitcoin llega a esa parte del mercado."""
+    try:
+        a = database.aviso_dominancia(config.database_path)
+        if a is None or _silenciado(config):
+            return
+        # Las fotos son del mercado y van en tu archivo, también para un invitado.
+        fotos = database.get_dominancia(
+            config.archivo_dueño or config.database_path, 48
+        )
+    except database.DatabaseError as err:
+        logger.error("No se pudo mirar el aviso de la dominancia: %s", err)
+        return
+    foto = fotos[-1] if fotos else None
+    if not aviso_dominancia.salta(a, foto):
+        return
+
+    def avisada() -> None:
+        logger.info("Aviso de la dominancia: %s", foto.bitcoin)
+        try:
+            database.guardar_aviso_dominancia(config.database_path, None)
+        except database.DatabaseError as err:
+            logger.error("No se pudo quitar el aviso de la dominancia: %s", err)
+
+    # Si no llega, se queda puesto y lo intenta en el siguiente ciclo.
+    texto = alerts.formatear_aviso_dominancia(a, foto.bitcoin)
+    if not _avisar(config, texto, sueltos, avisada):
+        logger.error("No se pudo avisar de la dominancia")
 
 
 def revisar_tendencias(

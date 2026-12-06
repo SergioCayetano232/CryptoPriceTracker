@@ -15333,3 +15333,91 @@ def test_el_bucle_reparte_los_votos(config, monkeypatch):
 
     assert offset == 8
     assert votos == [_voto("poll-1", [0])]
+
+
+# --- /dominancia avisa ---
+
+
+def _foto_dominancia(config, bitcoin, horas=1):
+    from crypto_tracker.indicadores.dominancia import Foto
+
+    cuando = datetime.now(timezone.utc) + timedelta(hours=horas)
+    database.guardar_dominancia(config.database_path, Foto(cuando, bitcoin, 13, 6))
+
+
+def _avisos_dominancia(enviados):
+    return [t for t in enviados if "del mercado</b>" in t]
+
+
+def test_dominancia_avisa_pone_el_aviso(config, enviados, monkeypatch):
+    _mercado_global(monkeypatch, 57.3)
+
+    main.atender(config, _mensaje("/dominancia avisa 60"))
+
+    assert "suba a <b>60,0%</b>. Ahora está en 57,3%" in enviados[0]
+    a = database.aviso_dominancia(config.database_path)
+    assert (a.nivel, a.sube) == (60.0, True)
+
+
+def test_dominancia_avisa_mal_escrito(config, enviados, monkeypatch):
+    _mercado_global(monkeypatch, 57.3)
+
+    main.atender(config, _mensaje("/dominancia avisa 150"))
+
+    assert "entre 0 y 100" in enviados[0]
+    assert database.aviso_dominancia(config.database_path) is None
+
+
+def test_dominancia_avisa_con_la_foto_del_dia_y_se_quita(config, enviados, monkeypatch):
+    _mercado_global(monkeypatch, 57.3)
+    main.atender(config, _mensaje("/dominancia avisa 55"))
+    _foto_dominancia(config, 56.0)
+    revisiones.revisar_dominancia(config)
+    assert _avisos_dominancia(enviados) == []
+
+    _foto_dominancia(config, 54.6, horas=2)
+    revisiones.revisar_dominancia(config)
+    revisiones.revisar_dominancia(config)
+
+    [aviso] = _avisos_dominancia(enviados)
+    assert "ha bajado al 54,6%" in aviso
+    assert "al 55,0%" in aviso
+    assert database.aviso_dominancia(config.database_path) is None
+
+
+def test_dominancia_avisa_va_en_el_ciclo_sin_consultas(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 80000.0})
+    _mercado_global(monkeypatch, 57.3)
+    main.atender(config, _mensaje("/dominancia avisa 60"))
+    _foto_dominancia(config, 61.2)
+    monkeypatch.setattr(coingecko, "mercado_global", lambda cur: pytest.fail())
+
+    main.ejecutar_ciclo(config, {})
+
+    [aviso] = _avisos_dominancia(enviados)
+    assert "Bitcoin ya es el 61,2% del mercado" in aviso
+
+
+def test_dominancia_avisa_callado_espera(config, enviados, monkeypatch):
+    _mercado_global(monkeypatch, 57.3)
+    main.atender(config, _mensaje("/dominancia avisa 60"))
+    _foto_dominancia(config, 61.0)
+    database.silenciar_hasta(
+        config.database_path, datetime.now(timezone.utc) + timedelta(hours=1)
+    )
+
+    revisiones.revisar_dominancia(config)
+
+    assert _avisos_dominancia(enviados) == []
+    assert database.aviso_dominancia(config.database_path) is not None
+
+
+def test_dominancia_avisa_no_lo_quita(config, enviados, monkeypatch):
+    _mercado_global(monkeypatch, 57.3)
+    main.atender(config, _mensaje("/dominancia avisa 60"))
+
+    main.atender(config, _mensaje("/dominancia avisa no"))
+    main.atender(config, _mensaje("/dominancia avisa no"))
+
+    assert "ya no te aviso de la dominancia" in enviados[1]
+    assert "No tenías puesto" in enviados[2]

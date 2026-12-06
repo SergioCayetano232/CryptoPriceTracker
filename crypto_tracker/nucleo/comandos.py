@@ -141,7 +141,7 @@ COMANDOS = {
     "rellenar": "Bajar los precios pasados que no tengo (ej: /rellenar btc 90d)",
     "backup": "Te mando la base de datos entera, por si se muere el servidor",
     "mercado": "Lo que vale todo el mercado y cuánto es de Bitcoin",
-    "dominancia": "Si el dinero se va a las altcoins o vuelve a bitcoin",
+    "dominancia": "Si el dinero se va a las altcoins o vuelve a bitcoin, y avisarte",
     "halving": "Cuánto falta para el próximo halving de Bitcoin",
     "cumple": "Los años de Bitcoin y cuánto falta para su cumpleaños",
     "whitepaper": "Los años del whitepaper de Satoshi y cuánto falta para cumplir",
@@ -924,6 +924,11 @@ EJEMPLOS = {
     ],
     "equilibrio": [
         ("/equilibrio", "a qué precio te salió cada una y cuánto le falta"),
+    ],
+    "dominancia": [
+        ("/dominancia", "qué parte del mercado es bitcoin y hacia dónde va"),
+        ("/dominancia avisa 60", "te aviso cuando bitcoin llegue al 60 %"),
+        ("/dominancia avisa no", "quitar el aviso"),
     ],
     "miedo": [
         ("/miedo", "cómo está hoy, ayer y hace una semana"),

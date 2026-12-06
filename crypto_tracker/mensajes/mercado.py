@@ -4,6 +4,7 @@ from datetime import date, datetime
 from typing import TYPE_CHECKING
 
 from ..avisos.avisados import Ultimo
+from ..avisos.aviso_dominancia import AvisoDominancia
 from ..avisos.aviso_miedo import Estado as EstadoMiedo
 from ..avisos.aviso_tendencias import Nueva
 from ..avisos.recordar import DIAS as NOMBRES_DIAS
@@ -829,6 +830,42 @@ def formatear_miedo_puesto(e: EstadoMiedo, hoy: Indice | None) -> str:
         if e.zona:
             texto += " Ya está ahí, así que te aviso la próxima vez que entre."
     return texto + "\nPara quitarlo: /miedo avisa no"
+
+
+def _puntos(valor: float) -> str:
+    return f"{valor:.1f}%".replace(".", ",")
+
+
+def formatear_dominancia_puesta(a: AvisoDominancia, ahora: float) -> str:
+    """Respuesta a /dominancia avisa."""
+    hacia = "suba" if a.sube else "baje"
+    return (
+        f"🔔 Te aviso cuando la dominancia de bitcoin {hacia} a <b>{_puntos(a.nivel)}"
+        f"</b>. Ahora está en {_puntos(ahora)}.\n"
+        "La miro con la foto que guardo una vez al día, así que no gasta consultas "
+        "y te llega como mucho un día tarde. Avisa una vez y se quita sola.\n"
+        "Para quitarlo antes: /dominancia avisa no"
+    )
+
+
+def formatear_aviso_dominancia(a: AvisoDominancia, bitcoin: float) -> str:
+    """El aviso de /dominancia avisa: ha llegado a donde dijiste."""
+    if a.sube:
+        cabecera = f"🟠 <b>Bitcoin ya es el {_puntos(bitcoin)} del mercado</b>"
+        pie = (
+            "El dinero vuelve a bitcoin: las altcoins pierden peso. Suele pasar "
+            "cuando hay miedo y la gente se refugia en lo más grande."
+        )
+    else:
+        cabecera = f"🌈 <b>Bitcoin ha bajado al {_puntos(bitcoin)} del mercado</b>"
+        pie = (
+            "El dinero se va a las altcoins. Suele pasar cuando hay ganas de "
+            "arriesgar; a veces es el principio de una temporada de altcoins."
+        )
+    return (
+        f"{cabecera}\nPediste que te avisara al {_puntos(a.nivel)}. {pie}\n"
+        "El aviso ya está quitado. Cómo va: /dominancia"
+    )
 
 
 def formatear_aviso_miedo(lista: list[Indice], zona: str, e: EstadoMiedo) -> str:
