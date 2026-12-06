@@ -376,6 +376,14 @@ def test_la_grafica_se_dibuja_y_cambia_de_tramo_sin_saltar():
     assert "if (!corte || quieto()) return;" in html
 
 
+def test_el_brillo_del_borde_solo_con_raton_y_sin_reduced_motion():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert "@media (hover: hover) and (pointer: fine) {\n  .tarjeta::after" in html
+    assert "  .tarjeta::after, .cabecera::after { display: none; }\n}" in html
+    assert "matchMedia('(hover: hover) and (pointer: fine)').matches" in html
+
+
 def test_detalle_sin_coste_ni_precios_del_tramo():
     filas, _ = panel.filas_cartera(
         [Posicion("bitcoin", 0.1)], {"bitcoin": 60000.0}, {}, {}

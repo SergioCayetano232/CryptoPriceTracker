@@ -1866,6 +1866,7 @@ CSS = """
   --cristal: rgba(255, 255, 255, 0.55);
   --borde: rgba(255, 255, 255, 0.7);
   --luz: rgba(255, 255, 255, 0.9);
+  --brillo: rgba(109, 74, 255, 0.95);
   --linea-fila: rgba(29, 24, 48, 0.08);
   --acento: #6d4aff;
   --sube: #0f9f6e;
@@ -2009,6 +2010,30 @@ body::after {
   right: 24px;
   height: 1px;
   background: linear-gradient(90deg, transparent, var(--luz), transparent);
+}
+
+/* Un brillo en el borde que sigue al ratón. En el móvil no hay ratón que seguir. */
+@media (hover: hover) and (pointer: fine) {
+  .tarjeta::after, .cabecera::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    padding: 1.5px;
+    border-radius: inherit;
+    background: radial-gradient(
+      200px circle at var(--mx, -999px) var(--my, -999px),
+      var(--brillo),
+      transparent 80%
+    );
+    /* Solo el marco: el relleno de dentro se recorta. */
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--rapido) var(--suave-curva);
+  }
+  .tarjeta:hover::after, .cabecera:hover::after { opacity: 1; }
 }
 
 .seccion {
@@ -3545,6 +3570,7 @@ kbd {
     print-color-adjust: exact;
   }
   body::after, .tarjeta::before, .cabecera::before,
+  .tarjeta::after, .cabecera::after,
   .ojo, .copiar, .campana, .tema, .simulador, .repetir, .tramos, .ordenes {
     display: none;
   }
@@ -3615,6 +3641,7 @@ kbd {
     animation: none !important;
     transition: none !important;
   }
+  .tarjeta::after, .cabecera::after { display: none; }
 }
 """
 
@@ -3629,6 +3656,7 @@ OSCURO = """
   --cristal: rgba(28, 24, 44, 0.55);
   --borde: rgba(255, 255, 255, 0.08);
   --luz: rgba(255, 255, 255, 0.18);
+  --brillo: rgba(190, 172, 255, 1);
   --linea-fila: rgba(255, 255, 255, 0.07);
   --acento: #a48bff;
   --sube: #3fd6a0;
@@ -4424,6 +4452,23 @@ JS = f"""
   }}
   var antesTramo = null;
   dibujar();
+  // Dónde está el ratón dentro de la tarjeta, para el brillo del borde. Una
+  // vez por fotograma: pointermove llega muchas más veces.
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {{
+    var raton = null;
+    document.addEventListener('pointermove', function (e) {{
+      if (raton === null) requestAnimationFrame(function () {{
+        var t = raton.target.closest && raton.target.closest('.tarjeta, .cabecera');
+        if (t) {{
+          var caja = t.getBoundingClientRect();
+          t.style.setProperty('--mx', (raton.clientX - caja.left) + 'px');
+          t.style.setProperty('--my', (raton.clientY - caja.top) + 'px');
+        }}
+        raton = null;
+      }});
+      raton = e;
+    }}, {{ passive: true }});
+  }}
   // El calendario puede no caber en el móvil: que se vea lo último, no enero.
   function alFinal() {{
     document.querySelectorAll('.cal__scroll').forEach(function (el) {{
