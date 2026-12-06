@@ -10,6 +10,7 @@ from ..avisos.recordar import DIAS
 from ..hacienda import impuestos
 from ..indicadores import miedo
 from ..indicadores.velas import Vela
+from ..inversion.herencia import Sitio, en_exchanges
 from ..inversion.hodl import Hodl
 from ..inversion.meta import Meta
 from ..inversion.reparto import OTRAS
@@ -1071,11 +1072,55 @@ def _cartera(p: Panel, hoy: date) -> str:
     if p.faltan:
         nombres = ", ".join(_nombre(c) for c in p.faltan)
         faltan = f'<p class="nota">Sin precio guardado todavía: {nombres}.</p>'
-    cuerpo = f'<ul class="lista lista--cartera">{filas}</ul>{faltan}'
+    cuerpo = f'<ul class="lista lista--cartera">{filas}</ul>{faltan}{_sitios(p)}'
     # Con una sola no hay nada que ordenar.
     junto = _ordenes(p.orden) if len(p.filas) > 1 else ""
     titulo = f"Lo que tienes{_cuenta(len(p.filas))}"
     return _tarjeta(titulo, cuerpo, 2, "ancha", junto, "cartera")
+
+
+# Lo sin apuntar va sin icono: el ❔ en claro casi no se ve, y el punto ya lo dice.
+ICONOS_SITIO = {"exchange": "🏦 ", "monedero": "🔐 ", "otro": "📦 ", "nada": ""}
+
+
+def _sitio(s: Sitio, moneda: str) -> str:
+    criptos = ", ".join(_nombre(c) for c in s.criptos)
+    return (
+        f'<li class="sitio sitio--{s.tipo}">'
+        f'<span class="sitio__punto" aria-hidden="true"></span>'
+        f"<span>{ICONOS_SITIO[s.tipo]}{escape(s.nombre)}"
+        f"<small>{criptos}</small></span>"
+        f'<span class="sitio__cifras"><b>{_pct(s.peso, signo=False)}</b>'
+        f"{_dinero(s.valor, moneda)}</span></li>"
+    )
+
+
+def _sitios(p: Panel) -> str:
+    """Dónde está lo que tienes, con lo apuntado en /herencia."""
+    if not p.sitios:
+        return ""
+    trozos = "".join(
+        f'<span class="sitios__trozo sitio--{s.tipo}" '
+        f'style="--peso:{s.peso:.2f}" title="{escape(s.nombre)}"></span>'
+        for s in p.sitios
+    )
+    fuera = en_exchanges(p.sitios)
+    resumen = (
+        f"{_pct(fuera, signo=False)} en exchanges" if fuera else "nada en exchanges"
+    )
+    falta = ""
+    if any(s.tipo == "nada" for s in p.sitios):
+        falta = (
+            '<p class="nota">Lo de las demás se apunta con '
+            "<code>/herencia btc Ledger</code>.</p>"
+        )
+    return f"""
+  <div class="sitios">
+    <p class="sitios__titulo">Dónde está <span>· {resumen}</span></p>
+    <div class="sitios__barra" role="img"
+         aria-label="Lo que hay en cada sitio">{trozos}</div>
+    <ul>{"".join(_sitio(s, p.moneda) for s in p.sitios)}</ul>{falta}
+  </div>"""
 
 
 def _rsi(valor: float | None) -> str:
@@ -2314,6 +2359,65 @@ h2 {
   transform-origin: right;
 }
 @keyframes aporte { from { transform: scaleX(0); } }
+.sitios { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--borde); }
+.sitios__titulo { margin: 0 0 10px; font-size: 12px; color: var(--suave); }
+.sitios__titulo span { font-variant-numeric: tabular-nums; }
+.sitios__barra {
+  display: flex;
+  gap: 3px;
+  height: 10px;
+  margin-bottom: 12px;
+  overflow: hidden;
+  border-radius: var(--radio-chico);
+}
+.sitios__trozo {
+  flex: var(--peso) 1 0;
+  min-width: 4px;
+  background: var(--sitio);
+  transform-origin: left;
+  animation: aporte var(--lento) var(--suave-curva) both 300ms;
+}
+.sitios ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sitio {
+  display: grid;
+  grid-template-columns: 10px 1fr auto;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 13px;
+}
+.sitio > span:nth-child(2) { min-width: 0; }
+.sitio small {
+  display: block;
+  overflow: hidden;
+  color: var(--suave);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sitio__cifras {
+  display: grid;
+  justify-items: end;
+  font-variant-numeric: tabular-nums;
+}
+.sitio__cifras .dinero { color: var(--suave); font-size: 11px; }
+.sitios code { white-space: nowrap; }
+.sitio__punto {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--sitio);
+}
+.sitio--exchange { --sitio: var(--aviso); }
+.sitio--monedero { --sitio: var(--acento); }
+.sitio--otro { --sitio: var(--reparto-3); }
+.sitio--nada { --sitio: var(--neutro-fondo); }
 .anillo__nota {
   display: block;
   margin-top: 6px;

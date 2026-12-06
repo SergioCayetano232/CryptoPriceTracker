@@ -63,6 +63,7 @@ from crypto_tracker.indicadores import halving, maximo, miedo, rsi, velas
 from crypto_tracker.informes import exportar, grafica, icono_app, panel, panel_html
 from crypto_tracker.inversion import (
     cartera,
+    herencia,
     ideal,
     importar,
     limite,
@@ -2414,6 +2415,11 @@ def datos_panel(
         hacienda=panel.hacienda(todos, date.today().year, config.vs_currency),
         recompensas=panel.recompensas(todos, date.today().year),
         al_año=panel.al_año(todos, precios, datetime.now(timezone.utc)),
+        sitios=herencia.sitios(
+            herencia.lineas(
+                posiciones, precios, database.get_herencia(config.database_path)[0]
+            )
+        ),
     )
 
 

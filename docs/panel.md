@@ -20,7 +20,7 @@ un día ves lo que valía la cartera y cuánto se movió, y debajo
 la racha de días seguidos en verde o en rojo, y lo que hizo cada mes.
 Con el móvil tumbado, la gráfica se queda sola a pantalla completa.
 Para usar otro puerto: `--panel 9000`. En la minigráfica de cada cripto, una raya
-punteada marca tu precio medio. La cartera se puede ordenar por lo que
+punteada marca tu precio medio. Si has apuntado con `/herencia` dónde está cada una, debajo de la cartera sale cuánto hay en cada sitio (Ledger, Binance…) y qué parte está en exchanges. La cartera se puede ordenar por lo que
 vale, por cómo va en 24 h o por lo que ganas, y las filas se deslizan a su
 sitio nuevo. Junto al total,
 lo que ha cambiado en 24 h, en dinero y en %, lo que has ganado con lo

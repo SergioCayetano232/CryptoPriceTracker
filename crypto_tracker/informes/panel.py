@@ -24,6 +24,7 @@ from ..indicadores.miedo import Indice
 from ..indicadores.velas import Vela
 from ..inversion import comisiones as comisiones_
 from ..inversion import ganancias as ganancias_
+from ..inversion import herencia as herencia_
 from ..inversion import hodl as hodl_
 from ..inversion import ideal as ideal_
 from ..inversion import limite as limite_
@@ -258,6 +259,8 @@ class Panel:
     caida: caida_.Caida | None = None
     # Lo que valían al llegar las /recompensa de este año; None si no hay.
     recompensas: float | None = None
+    # Lo de /herencia por sitios; vacío si no has dicho dónde está ninguna.
+    sitios: list[herencia_.Sitio] = field(default_factory=list)
 
     @property
     def total(self) -> float | None:

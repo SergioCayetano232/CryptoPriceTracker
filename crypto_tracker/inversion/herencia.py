@@ -97,3 +97,102 @@ def lineas(
 
 def nombre_archivo(hoy: date) -> str:
     return f"herencia-cripto-{hoy:%Y-%m-%d}.txt"
+
+
+# Para el panel: el dónde es texto libre, así que busco nombres que conozco.
+EXCHANGES = {
+    "binance": "Binance",
+    "coinbase": "Coinbase",
+    "kraken": "Kraken",
+    "bitpanda": "Bitpanda",
+    "bit2me": "Bit2Me",
+    "bitvavo": "Bitvavo",
+    "kucoin": "KuCoin",
+    "bybit": "Bybit",
+    "okx": "OKX",
+    "bitget": "Bitget",
+    "bitstamp": "Bitstamp",
+    "gemini": "Gemini",
+    "crypto.com": "Crypto.com",
+    "revolut": "Revolut",
+    "trade republic": "Trade Republic",
+}
+MONEDEROS = {
+    "ledger": "Ledger",
+    "trezor": "Trezor",
+    "bitbox": "BitBox",
+    "coldcard": "Coldcard",
+    "keystone": "Keystone",
+    "tangem": "Tangem",
+    "electrum": "Electrum",
+    "sparrow": "Sparrow",
+    "bluewallet": "BlueWallet",
+    "blue wallet": "BlueWallet",
+    "muun": "Muun",
+    "metamask": "MetaMask",
+    "phantom": "Phantom",
+    "rabby": "Rabby",
+    "trust wallet": "Trust Wallet",
+    "exodus": "Exodus",
+    "papel": "Papel",
+}
+OTROS = "Otros sitios"
+SIN_APUNTAR = "Sin apuntar"
+
+
+@dataclass(frozen=True)
+class Sitio:
+    nombre: str
+    tipo: str  # "exchange", "monedero", "otro" o "nada"
+    valor: float
+    peso: float  # en % de lo que vale la cartera
+    criptos: tuple[str, ...]
+
+
+def sitio(texto: str | None) -> tuple[str, str]:
+    """'Ledger en el cajón' -> ('Ledger', 'monedero'). El primero que salga."""
+    if not texto:
+        return SIN_APUNTAR, "nada"
+    bajo = texto.lower()
+    encontrados = []
+    for nombres, tipo in ((EXCHANGES, "exchange"), (MONEDEROS, "monedero")):
+        for clave, nombre in nombres.items():
+            # Con bordes: "papel" no tiene que salir de "papeleta".
+            hallado = re.search(rf"(?<![a-z0-9]){re.escape(clave)}(?![a-z0-9])", bajo)
+            if hallado:
+                encontrados.append((hallado.start(), nombre, tipo))
+    if not encontrados:
+        return OTROS, "otro"
+    _, nombre, tipo = min(encontrados)
+    return nombre, tipo
+
+
+def sitios(lista: list[Linea]) -> list[Sitio]:
+    """Lo que hay en cada sitio, del que más guarda al que menos.
+
+    Vacío si no has apuntado dónde está ninguna: así no sale un "todo sin apuntar".
+    """
+    con_valor = [x for x in lista if x.valor]
+    if not any(x.donde for x in con_valor):
+        return []
+    total = sum(x.valor for x in con_valor)
+    grupos: dict[tuple[str, str], list[Linea]] = {}
+    for x in con_valor:
+        grupos.setdefault(sitio(x.donde), []).append(x)
+    salen = [
+        Sitio(
+            nombre,
+            tipo,
+            sum(x.valor for x in lineas_),
+            sum(x.valor for x in lineas_) / total * 100,
+            tuple(x.coin_id for x in lineas_),
+        )
+        for (nombre, tipo), lineas_ in grupos.items()
+    ]
+    # Lo que falta por apuntar, al final, que es lo menos interesante.
+    return sorted(salen, key=lambda s: (s.tipo == "nada", -s.valor))
+
+
+def en_exchanges(lista: list[Sitio]) -> float:
+    """El % de la cartera que está en un exchange."""
+    return sum(s.peso for s in lista if s.tipo == "exchange")

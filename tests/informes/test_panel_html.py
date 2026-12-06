@@ -308,6 +308,33 @@ def test_sin_velas_no_sale_el_boton():
     assert 'class="vista"' not in html
 
 
+def test_donde_esta_la_cartera():
+    from crypto_tracker.inversion.herencia import Linea, sitios
+
+    lista = sitios(
+        [
+            Linea("bitcoin", 0.1, 6000.0, "Ledger del cajón"),
+            Linea("ethereum", 1, 3000.0, "Binance"),
+            Linea("solana", 5, 1000.0, None),
+        ]
+    )
+
+    html = pagina(_panel(sitios=lista), AHORA, parado=False)
+
+    assert "Dónde está <span>· 30,0 % en exchanges</span>" in html
+    assert html.count('class="sitios__trozo') == 3
+    assert '<li class="sitio sitio--monedero">' in html
+    assert "🔐 Ledger<small>Bitcoin</small>" in html
+    assert '<b>60,0 %</b><span class="dinero">€6.000,00</span></span>' in html
+    assert "<code>/herencia btc Ledger</code>" in html  # falta la de solana
+
+
+def test_sin_nada_apuntado_no_sale_donde_esta():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert 'class="sitios"' not in html
+
+
 def test_detalle_sin_coste_ni_precios_del_tramo():
     filas, _ = panel.filas_cartera(
         [Posicion("bitcoin", 0.1)], {"bitcoin": 60000.0}, {}, {}

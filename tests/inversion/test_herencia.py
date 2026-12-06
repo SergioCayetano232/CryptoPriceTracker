@@ -5,9 +5,12 @@ import pytest
 from crypto_tracker.inversion.herencia import (
     HerenciaError,
     Linea,
+    en_exchanges,
     interpretar,
     lineas,
     parece_clave,
+    sitio,
+    sitios,
 )
 from crypto_tracker.nucleo.config import Posicion
 
@@ -95,3 +98,62 @@ def test_lineas():
         Linea("bitcoin", 0.01, 600.0, "Ledger"),
         Linea("pepe", 1000, None, None),
     ]
+
+
+# --- dónde está, para el panel ---
+
+
+@pytest.mark.parametrize(
+    "texto,esperado",
+    [
+        ("Ledger en el cajón del escritorio", ("Ledger", "monedero")),
+        ("en BINANCE, cuenta principal", ("Binance", "exchange")),
+        ("app de Crypto.com", ("Crypto.com", "exchange")),
+        ("la saqué de Binance a mi Trezor", ("Binance", "exchange")),  # el primero
+        ("Trust Wallet del móvil", ("Trust Wallet", "monedero")),
+        ("caja fuerte de casa", ("Otros sitios", "otro")),
+        ("una papeleta en casa", ("Otros sitios", "otro")),  # no es "papel"
+        (None, ("Sin apuntar", "nada")),
+        ("", ("Sin apuntar", "nada")),
+    ],
+)
+def test_sitio(texto, esperado):
+    assert sitio(texto) == esperado
+
+
+def test_sitios_juntan_lo_del_mismo_sitio():
+    lista = [
+        Linea("bitcoin", 0.1, 6000.0, "Ledger del cajón"),
+        Linea("ethereum", 1, 3000.0, "Binance"),
+        Linea("solana", 5, 600.0, "ledger nano"),
+        Linea("cardano", 100, 400.0, None),
+    ]
+
+    salen = sitios(lista)
+
+    assert [(s.nombre, s.criptos) for s in salen] == [
+        ("Ledger", ("bitcoin", "solana")),
+        ("Binance", ("ethereum",)),
+        ("Sin apuntar", ("cardano",)),
+    ]
+    assert salen[0].valor == 6600
+    assert salen[0].peso == pytest.approx(66)
+    assert en_exchanges(salen) == pytest.approx(30)
+
+
+def test_sin_apuntar_va_al_final_aunque_sea_lo_que_mas_vale():
+    lista = [Linea("bitcoin", 1, 60000.0, None), Linea("eth", 1, 10.0, "Kraken")]
+
+    assert [s.nombre for s in sitios(lista)] == ["Kraken", "Sin apuntar"]
+
+
+def test_sin_nada_apuntado_no_sale():
+    assert sitios([Linea("bitcoin", 1, 60000.0, None)]) == []
+
+
+def test_las_que_no_tienen_precio_no_cuentan():
+    lista = [Linea("bitcoin", 1, None, "Ledger"), Linea("eth", 1, 10.0, "Kraken")]
+
+    [solo] = sitios(lista)
+
+    assert (solo.nombre, solo.peso) == ("Kraken", 100)
