@@ -147,7 +147,7 @@ def test_ayuda_de_un_comando(pedido):
 
 
 def test_ayuda_de_uno_sin_ejemplos_da_su_linea():
-    assert ayuda("miedo") == f"<b>/miedo</b> — {COMANDOS['miedo']}"
+    assert ayuda("mercado") == f"<b>/mercado</b> — {COMANDOS['mercado']}"
 
 
 def test_ayuda_de_uno_mal_escrito_sugiere():

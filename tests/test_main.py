@@ -14510,6 +14510,130 @@ def _avisos_gas(enviados):
     return [t for t in enviados if "Mover en Ethereum ya está barato" in t]
 
 
+def _indice(monkeypatch, valor):
+    """El miedo y codicia de hoy, que se puede cambiar entre ciclo y ciclo."""
+    from datetime import date
+
+    from crypto_tracker.indicadores.miedo import Indice
+
+    hoy = {"valor": valor}
+    monkeypatch.setattr(
+        miedo,
+        "pedir",
+        lambda: [
+            Indice(hoy["valor"], "Extreme Fear", date(2026, 12, 6)),
+            Indice(35, "Fear", date(2026, 12, 5)),
+        ],
+    )
+    return hoy
+
+
+def _avisos_miedo(enviados):
+    return [t for t in enviados if "el miedo y codicia está en" in t]
+
+
+def test_miedo_avisa_pone_el_aviso(config, enviados, monkeypatch):
+    _indice(monkeypatch, 45)
+
+    main.atender(config, _mensaje("/miedo avisa 25 75"))
+
+    assert "baje a <b>25</b> o suba a <b>75</b>" in enviados[0]
+    assert "Hoy está en 45" in enviados[0]
+    e = database.aviso_miedo(config.database_path)
+    assert (e.abajo, e.arriba, e.zona) == (25, 75, None)
+
+
+def test_miedo_avisa_si_ya_esta_ahi_no_avisa_de_eso(config, enviados, monkeypatch):
+    _indice(monkeypatch, 12)
+
+    main.atender(config, _mensaje("/miedo avisa"))
+    revisiones.revisar_miedo(config)
+
+    assert "Ya está ahí" in enviados[0]
+    assert _avisos_miedo(enviados) == []
+
+
+def test_miedo_avisa_una_vez_al_entrar(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 80000.0})
+    hoy = _indice(monkeypatch, 45)
+    main.atender(config, _mensaje("/miedo avisa"))
+    ahora = datetime.now(timezone.utc)
+
+    hoy["valor"] = 15
+    revisiones.revisar_miedo(config, ahora=ahora)
+    revisiones.revisar_miedo(config, ahora=ahora + timedelta(hours=1))
+
+    [aviso] = _avisos_miedo(enviados)
+    assert "Pánico: el miedo y codicia está en 15" in aviso
+    assert "ayer 35" in aviso
+    assert "a 20 o menos" in aviso
+    assert database.aviso_miedo(config.database_path).zona == "miedo"
+
+
+def test_miedo_avisa_mira_como_mucho_cada_hora(config, enviados, monkeypatch):
+    _indice(monkeypatch, 45)
+    main.atender(config, _mensaje("/miedo avisa"))
+    ahora = datetime.now(timezone.utc)
+    revisiones.revisar_miedo(config, ahora=ahora)
+    monkeypatch.setattr(miedo, "pedir", lambda: pytest.fail())
+
+    revisiones.revisar_miedo(config, ahora=ahora + timedelta(minutes=30))
+
+
+def test_miedo_avisa_va_en_el_ciclo(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 80000.0})
+    hoy = _indice(monkeypatch, 45)
+    main.atender(config, _mensaje("/miedo avisa"))
+    hoy["valor"] = 85
+
+    main.ejecutar_ciclo(config, {})
+
+    [aviso] = _avisos_miedo(enviados)
+    assert "Euforia" in aviso
+
+
+def test_miedo_avisa_sin_aviso_el_ciclo_no_pregunta(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 80000.0})
+    monkeypatch.setattr(miedo, "pedir", lambda: pytest.fail())
+
+    main.ejecutar_ciclo(config, {})
+
+
+def test_miedo_avisa_callado_espera_a_que_vuelvas(config, enviados, monkeypatch):
+    hoy = _indice(monkeypatch, 45)
+    main.atender(config, _mensaje("/miedo avisa"))
+    hoy["valor"] = 10
+    database.silenciar_hasta(
+        config.database_path, datetime.now(timezone.utc) + timedelta(hours=1)
+    )
+    revisiones.revisar_miedo(config)
+    assert _avisos_miedo(enviados) == []
+
+    database.silenciar_hasta(config.database_path, None)
+    revisiones.revisar_miedo(config)
+
+    assert len(_avisos_miedo(enviados)) == 1
+
+
+def test_miedo_avisa_no_lo_quita(config, enviados, monkeypatch):
+    _indice(monkeypatch, 45)
+    main.atender(config, _mensaje("/miedo avisa"))
+
+    main.atender(config, _mensaje("/miedo avisa no"))
+    main.atender(config, _mensaje("/miedo no"))
+
+    assert enviados[1] == "Hecho, ya no te aviso del miedo y codicia."
+    assert enviados[2] == "No tenías puesto el aviso del miedo y codicia."
+    assert database.aviso_miedo(config.database_path) is None
+
+
+def test_miedo_avisa_mal_escrito(config, enviados):
+    main.atender(config, _mensaje("/miedo avisa 80 20"))
+
+    assert "/miedo avisa 20 80" in enviados[0]
+    assert database.aviso_miedo(config.database_path) is None
+
+
 def test_gwei_pone_el_aviso(config, enviados, monkeypatch):
     _gas(monkeypatch, 3)
 

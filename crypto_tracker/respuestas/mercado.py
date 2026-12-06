@@ -3,7 +3,7 @@
 import logging
 from datetime import date, datetime, timezone
 
-from ..avisos import alerts, avisados, aviso_tendencias, direccion
+from ..avisos import alerts, avisados, aviso_miedo, aviso_tendencias, direccion
 from ..curiosidades import aleatoria
 from ..indicadores import (
     comisionred,
@@ -718,7 +718,18 @@ def _spread(config: Config, argumento: str) -> str | comandos.ConBotones:
     return comandos.ConBotones(texto, botones.actualizar(orden))
 
 
-def _miedo() -> str | comandos.ConBotones:
+def _miedo(config: Config, argumento: str = "") -> str | comandos.ConBotones:
+    try:
+        pedido = aviso_miedo.interpretar(argumento)
+    except aviso_miedo.AvisoMiedoError as e:
+        return telegram.escape(str(e))
+    if pedido is False:
+        if database.aviso_miedo(config.database_path) is None:
+            return "No tenías puesto el aviso del miedo y codicia."
+        database.guardar_aviso_miedo(config.database_path, None)
+        return "Hecho, ya no te aviso del miedo y codicia."
+    if pedido is not None:
+        return _avisar_miedo(config, pedido)
     try:
         lista = miedo.pedir()
     except miedo.MiedoError as e:
@@ -728,6 +739,20 @@ def _miedo() -> str | comandos.ConBotones:
     if not lista:
         return texto
     return comandos.ConBotones(texto, botones.actualizar("/miedo"))
+
+
+def _avisar_miedo(config: Config, e: aviso_miedo.Estado) -> str:
+    try:
+        lista = miedo.pedir()
+    except miedo.MiedoError:
+        # Se pone igual: el aviso lo mirará en el siguiente ciclo.
+        lista = []
+    hoy = lista[0] if lista else None
+    if hoy is not None:
+        # Si ya está en una zona, no aviso de ella hasta que salga y vuelva.
+        e = aviso_miedo.Estado(e.abajo, e.arriba, aviso_miedo.zona(hoy.valor, e))
+    database.guardar_aviso_miedo(config.database_path, e)
+    return alerts.formatear_miedo_puesto(e, hoy)
 
 
 def _mercado(config: Config) -> str | comandos.ConBotones:

@@ -4,6 +4,7 @@ from datetime import date, datetime
 from typing import TYPE_CHECKING
 
 from ..avisos.avisados import Ultimo
+from ..avisos.aviso_miedo import Estado as EstadoMiedo
 from ..avisos.aviso_tendencias import Nueva
 from ..avisos.recordar import DIAS as NOMBRES_DIAS
 from ..indicadores.altseason import ALTCOINS, BITCOIN, CUANTAS, DIAS, Moneda, Temporada
@@ -814,6 +815,48 @@ def formatear_miedo(lista: list[Indice]) -> str:
         "alternative.me</a></i>",
     ]
     return "\n".join(texto)
+
+
+def formatear_miedo_puesto(e: EstadoMiedo, hoy: Indice | None) -> str:
+    """Respuesta a /miedo avisa."""
+    texto = (
+        f"🔔 Te aviso cuando el miedo y codicia baje a <b>{e.abajo}</b> o suba a "
+        f"<b>{e.arriba}</b>. Una vez cada vez que entre, no cada día que siga ahí."
+    )
+    if hoy is not None:
+        emoji, nombre = nombre_miedo(hoy)
+        texto += f"\nHoy está en {hoy.valor} {emoji} {escape(nombre)}."
+        if e.zona:
+            texto += " Ya está ahí, así que te aviso la próxima vez que entre."
+    return texto + "\nPara quitarlo: /miedo avisa no"
+
+
+def formatear_aviso_miedo(lista: list[Indice], zona: str, e: EstadoMiedo) -> str:
+    """El aviso de /miedo avisa: ha entrado en pánico o en euforia."""
+    hoy = lista[0]
+    emoji, nombre = nombre_miedo(hoy)
+    if zona == "miedo":
+        cabecera = f"{emoji} <b>Pánico: el miedo y codicia está en {hoy.valor}</b>"
+        pie = (
+            f"Pediste que te avisara a {e.abajo} o menos. Es cuando la gente vende "
+            "por miedo; a veces es buen momento para comprar, y a veces aún baja más."
+        )
+    else:
+        cabecera = f"{emoji} <b>Euforia: el miedo y codicia está en {hoy.valor}</b>"
+        pie = (
+            f"Pediste que te avisara a {e.arriba} o más. Es cuando todo el mundo "
+            "compra con prisa; a veces viene una corrección, y a veces aún sube más."
+        )
+    lineas = [cabecera, escape(nombre)]
+    antes = []
+    for dias, cuando in ((1, "ayer"), (7, "hace una semana")):
+        i = dia_miedo(lista, dias)
+        if i is not None:
+            antes.append(f"{cuando} {i.valor}")
+    if antes:
+        lineas[-1] += f" · {' · '.join(antes)}"
+    lineas += ["", pie]
+    return "\n".join(lineas)
 
 
 def linea_miedo(lista: list[Indice]) -> str | None:

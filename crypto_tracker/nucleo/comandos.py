@@ -229,7 +229,7 @@ COMANDOS = {
     "dato": "Un dato curioso de cripto, al azar",
     "quiz": "Una pregunta de cripto con tres respuestas para pulsar",
     "glosario": "Qué significa hodl, fomo, dca... (ej: /glosario fomo)",
-    "miedo": "El índice de miedo y codicia del mercado",
+    "miedo": "El índice de miedo y codicia, y avisarte del pánico (/miedo avisa)",
     "sesgo": "Si compras con miedo o con codicia, y cómo te ha ido",
     "comisionred": "Lo que cuesta mover bitcoin, y aviso al bajar (ej: /comisionred 5)",
     "dificultad": "Cuándo toca el próximo ajuste de bitcoin y si entran mineros",
@@ -924,6 +924,12 @@ EJEMPLOS = {
     ],
     "equilibrio": [
         ("/equilibrio", "a qué precio te salió cada una y cuánto le falta"),
+    ],
+    "miedo": [
+        ("/miedo", "cómo está hoy, ayer y hace una semana"),
+        ("/miedo avisa", "te aviso al bajar a 20 (pánico) o subir a 80 (euforia)"),
+        ("/miedo avisa 25 75", "con los números que digas"),
+        ("/miedo avisa no", "quitar el aviso"),
     ],
     "gwei": [
         ("/gwei", "lo que cuesta ahora, según la prisa"),

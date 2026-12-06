@@ -13,6 +13,7 @@ from functools import partial
 from ..avisos import (
     alertaratio,
     alerts,
+    aviso_miedo,
     aviso_tendencias,
     avisorsi,
     bajon,
@@ -30,7 +31,15 @@ from ..avisos import (
     volumen,
 )
 from ..hacienda import modelo721
-from ..indicadores import comisionred, funding, gwei, longshort, rsi, volatilidad
+from ..indicadores import (
+    comisionred,
+    funding,
+    gwei,
+    longshort,
+    miedo,
+    rsi,
+    volatilidad,
+)
 from ..inversion import cartera, equilibrio, ideal, meta, record
 from ..nucleo import coingecko, database, telegram
 from ..nucleo.config import Config
@@ -676,6 +685,47 @@ def revisar_gwei(config: Config, sueltos: buzon.Buzon | None = None) -> None:
     texto = alerts.formatear_aviso_gwei(datos, limite, precio, config.vs_currency)
     if not _avisar(config, texto, sueltos, avisada):
         logger.error("No se pudo avisar del gas de Ethereum")
+
+
+def revisar_miedo(
+    config: Config,
+    sueltos: buzon.Buzon | None = None,
+    ahora: datetime | None = None,
+) -> None:
+    """Con /miedo avisa: si el mercado entra en pánico o en euforia."""
+    try:
+        e = database.aviso_miedo(config.database_path)
+    except database.DatabaseError as err:
+        logger.error("No se pudo leer el aviso del miedo: %s", err)
+        return
+    ahora = ahora or datetime.now(timezone.utc)
+    # Callado no lo miro: así, si sigue ahí al volver, te llega entonces.
+    if e is None or _silenciado(config) or not aviso_miedo.toca_mirar(e, ahora):
+        return
+    try:
+        lista = miedo.pedir()
+    except miedo.MiedoError as err:
+        logger.warning("No se pudo mirar el miedo y codicia: %s", err)
+        return
+    if not lista:
+        return
+    zona, nuevo = aviso_miedo.revisar(e, lista[0].valor)
+    nuevo = replace(nuevo, mirado=ahora)
+    if zona is None:
+        database.guardar_aviso_miedo(config.database_path, nuevo)
+        return
+
+    def avisada() -> None:
+        logger.info("Aviso del miedo: %s a %s", zona, lista[0].valor)
+        try:
+            database.guardar_aviso_miedo(config.database_path, nuevo)
+        except database.DatabaseError as err:
+            logger.error("No se pudo guardar el aviso del miedo: %s", err)
+
+    # Si no llega, no lo guardo: en la próxima hora lo intenta otra vez.
+    texto = alerts.formatear_aviso_miedo(lista, zona, e)
+    if not _avisar(config, texto, sueltos, avisada):
+        logger.error("No se pudo avisar del miedo y codicia")
 
 
 def revisar_tendencias(
