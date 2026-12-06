@@ -2296,10 +2296,15 @@ def datos_panel(
     )
     largas: dict[str, list[float]] = {}
     tramos: dict[str, tuple[datetime, datetime]] = {}
+    series: dict[str, list[tuple[datetime, float]]] = {}
     for cuando, coin_id, precio in del_tramo:
         largas.setdefault(coin_id, []).append(precio)
+        series.setdefault(coin_id, []).append((cuando, precio))
         tramos[coin_id] = (tramos.get(coin_id, (cuando,))[0], cuando)
-    filas, faltan = panel.filas_cartera(posiciones, precios, antes, lineas, largas)
+    velas = {c: panel.velas_detalle(s, horas) for c, s in series.items()}
+    filas, faltan = panel.filas_cartera(
+        posiciones, precios, antes, lineas, largas, velas
+    )
     trozos = panel.reparto(filas, [p.coin_id for p in posiciones])
     # Pido de más: entre las últimas puede haber recompensas, que no salen.
     ultimos = database.get_movimientos(config.database_path, 4 * panel.RECIENTES)

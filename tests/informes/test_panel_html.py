@@ -269,6 +269,45 @@ def test_cada_cripto_trae_su_detalle_cerrado():
     assert 'class="detalle__medio"' in html
 
 
+def test_el_detalle_trae_sus_velas_y_el_boton_para_verlas():
+    # Cada 15 minutos y bajando: así cada vela tiene cuerpo, y en rojo.
+    serie = [
+        (AHORA - timedelta(minutes=15 * m), 60000.0 + m * 10)
+        for m in range(4 * 48, 0, -1)
+    ]
+    velas = panel.velas_detalle(serie, 48)
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, 5000.0)],
+        {"bitcoin": 60000.0},
+        {},
+        {},
+        {"bitcoin": [p for _, p in serie]},
+        {"bitcoin": velas},
+    )
+
+    html = pagina(_panel(filas=filas), AHORA, parado=False)
+
+    assert html.count('<g class="vela vela--') == len(velas)
+    assert '<g class="vela vela--sube"' not in html
+    assert 'data-vista="velas" aria-pressed="false">Velas</button>' in html
+    assert "panel-vista" in html  # se recuerda
+
+
+def test_sin_velas_no_sale_el_boton():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, 5000.0)],
+        {"bitcoin": 60000.0},
+        {},
+        {},
+        {"bitcoin": [58000.0, 62000.0, 60000.0]},
+    )
+
+    html = pagina(_panel(filas=filas), AHORA, parado=False)
+
+    assert 'class="detalle__velas"' not in html
+    assert 'class="vista"' not in html
+
+
 def test_detalle_sin_coste_ni_precios_del_tramo():
     filas, _ = panel.filas_cartera(
         [Posicion("bitcoin", 0.1)], {"bitcoin": 60000.0}, {}, {}

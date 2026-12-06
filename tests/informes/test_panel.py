@@ -414,6 +414,43 @@ def test_detalle_sin_lo_que_costo():
     assert panel.escala_detalle([1.0, 3.0], None) == (1.0, 3.0)
 
 
+def test_velas_del_detalle_de_una_semana_van_de_cuatro_horas():
+    serie = [(AHORA - timedelta(hours=h), 100.0 + h) for h in range(7 * 24, 0, -1)]
+
+    velas = panel.velas_detalle(serie, 7 * 24)
+
+    assert 42 <= len(velas) <= 43
+    # Cada una con su apertura, su máximo, su mínimo y su cierre.
+    assert all(v.bajo <= min(v.apertura, v.cierre) for v in velas)
+    assert all(v.alto >= max(v.apertura, v.cierre) for v in velas)
+    assert not velas[0].sube  # va bajando: la serie es de más a menos
+
+
+def test_con_muy_pocas_velas_no_salen():
+    serie = [(AHORA - timedelta(hours=h), 100.0) for h in range(3, 0, -1)]
+
+    assert panel.velas_detalle(serie, 24) == []
+
+
+def test_la_escala_del_detalle_cabe_las_mechas():
+    from crypto_tracker.indicadores.velas import Vela
+
+    vela = Vela(AHORA, 60000.0, 63000.0, 57000.0, 61000.0)
+
+    assert panel.escala_detalle([58000.0, 61000.0], None, [vela]) == (57000, 63000)
+
+
+def test_las_velas_llegan_a_su_fila():
+    from crypto_tracker.indicadores.velas import Vela
+
+    vela = Vela(AHORA, 1.0, 2.0, 0.5, 1.5)
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1)], {"bitcoin": 1.5}, {}, {}, {}, {"bitcoin": [vela]}
+    )
+
+    assert filas[0].velas == [vela]
+
+
 def test_rsi_de_cada_una_con_sus_cierres():
     from datetime import date
 

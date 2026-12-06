@@ -19,7 +19,9 @@ from ..indicadores import dominancia as dominancia_
 from ..indicadores import halving
 from ..indicadores import racha as racha_
 from ..indicadores import rsi as rsi_
+from ..indicadores import velas as velas_
 from ..indicadores.miedo import Indice
+from ..indicadores.velas import Vela
 from ..inversion import comisiones as comisiones_
 from ..inversion import ganancias as ganancias_
 from ..inversion import hodl as hodl_
@@ -84,6 +86,8 @@ class Fila:
     linea: list[float] = field(default_factory=list)
     # El precio en el tramo de la gráfica, para el detalle al pulsarla.
     larga: list[float] = field(default_factory=list)
+    # Lo mismo en velas, para quien prefiere verlo así.
+    velas: list[Vela] = field(default_factory=list)
 
     @property
     def medio(self) -> float | None:
@@ -439,6 +443,7 @@ def filas_cartera(
     antes: dict[str, float],
     lineas: dict[str, list[float]],
     largas: dict[str, list[float]] | None = None,
+    velas: dict[str, list[Vela]] | None = None,
 ) -> tuple[list[Fila], list[str]]:
     """Las de la cartera, de la que más vale a la que menos, y las sin precio."""
     con_precio = [p for p in posiciones if precios.get(p.coin_id) is not None]
@@ -456,6 +461,7 @@ def filas_cartera(
             p.cantidad * precios[p.coin_id] / total * 100 if total else 0.0,
             muestrear(lineas.get(p.coin_id, []), PUNTOS_MINI),
             muestrear((largas or {}).get(p.coin_id, []), PUNTOS_GRAFICA),
+            (velas or {}).get(p.coin_id, []),
         )
         for p in con_precio
     ]
@@ -543,10 +549,21 @@ def rayas(
     return sorted([*dentro, *fuera.values()], key=lambda r: r.altura)
 
 
-def escala_detalle(larga: list[float], medio: float | None) -> tuple[float, float]:
+def velas_detalle(serie: list[tuple[datetime, float]], horas: float) -> list[Vela]:
+    """Las velas del tramo, del tamaño de /historico. Con muy pocas, ninguna."""
+    lista = velas_.agrupar(serie, velas_.tamaño(horas))
+    return lista if len(lista) >= velas_.MINIMO else []
+
+
+def escala_detalle(
+    larga: list[float], medio: float | None, velas: list[Vela] | None = None
+) -> tuple[float, float]:
     """(suelo, techo) de la gráfica del detalle, con tu precio medio dentro."""
     # Es justo lo que interesa ver, aunque quede lejos y aplaste la línea.
     valores = larga + ([medio] if medio else [])
+    # La línea va muestreada y se salta picos que las mechas sí tienen.
+    for v in velas or []:
+        valores += [v.alto, v.bajo]
     return min(valores), max(valores)
 
 

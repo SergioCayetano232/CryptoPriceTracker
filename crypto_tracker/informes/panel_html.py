@@ -9,6 +9,7 @@ from .. import version
 from ..avisos.recordar import DIAS
 from ..hacienda import impuestos
 from ..indicadores import miedo
+from ..indicadores.velas import Vela
 from ..inversion.hodl import Hodl
 from ..inversion.meta import Meta
 from ..inversion.reparto import OTRAS
@@ -829,6 +830,42 @@ def _rayas(lista: list[Raya], moneda: str) -> tuple[str, str]:
     return "".join(lineas), "".join(cifras)
 
 
+def _velas(velas: list[Vela], escala: tuple[float, float]) -> str:
+    """Dentro del mismo SVG que la línea: así comparten escala y rayas."""
+    paso = ANCHO / len(velas)
+    cuerpos = []
+    for i, v in enumerate(velas):
+        x = (i + 0.5) * paso
+        arriba = _altura(max(v.apertura, v.cierre), escala) * DETALLE_ALTO / 100
+        abajo = _altura(min(v.apertura, v.cierre), escala) * DETALLE_ALTO / 100
+        alto = _altura(v.alto, escala) * DETALLE_ALTO / 100
+        bajo = _altura(v.bajo, escala) * DETALLE_ALTO / 100
+        # Una vela plana no tendría cuerpo: le dejo una raya para que se vea.
+        cuerpo = max(abajo - arriba, 0.8)
+        tono = "sube" if v.sube else "baja"
+        cuerpos.append(
+            f'<g class="vela vela--{tono}" style="--i:{i}">'
+            f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{alto:.1f}" y2="{bajo:.1f}" '
+            'vector-effect="non-scaling-stroke"/>'
+            f'<rect x="{x - paso * 0.3:.1f}" y="{arriba:.1f}" '
+            f'width="{paso * 0.6:.1f}" height="{cuerpo:.1f}"/></g>'
+        )
+    return f'<g class="detalle__velas">{"".join(cuerpos)}</g>'
+
+
+VISTAS = {"linea": "Línea", "velas": "Velas"}
+
+
+def _vistas() -> str:
+    # El pulsado lo pone el JS: la vista se guarda en el navegador, no aquí.
+    botones = "".join(
+        f'<button class="vista" type="button" data-vista="{v}" '
+        f'aria-pressed="{"true" if v == "linea" else "false"}">{nombre}</button>'
+        for v, nombre in VISTAS.items()
+    )
+    return f'<div class="vistas" role="group" aria-label="Ver como">{botones}</div>'
+
+
 def _detalle(
     f: Fila,
     moneda: str,
@@ -843,7 +880,7 @@ def _detalle(
     medio = f.medio
     marcas = marcas or []
     if len(f.larga) >= 2:
-        escala = escala_detalle(f.larga, medio)
+        escala = escala_detalle(f.larga, medio, f.velas)
         linea = trazo(f.larga, ANCHO, DETALLE_ALTO, escala)
         raya = ""
         if medio:
@@ -862,9 +899,10 @@ def _detalle(
        aria-label="El precio de {_nombre(f.coin_id)} {tramo}">
     {raya}
     <path d="{linea}" vector-effect="non-scaling-stroke"/>
+    {_velas(f.velas, escala) if f.velas else ""}
   </svg>
   {_marcas(marcas, escala, moneda)}{cifras}
-  </div>{leyenda}"""
+  </div>{_vistas() if f.velas else ""}{leyenda}"""
     else:
         grafica = '<p class="vacio">Aún no hay precios de este tramo.</p>'
 
@@ -1943,14 +1981,14 @@ h2 {
 .plegar[aria-expanded="false"]::after { margin-top: 1px; transform: rotate(-45deg); }
 .plegar:hover { color: var(--texto); }
 .plegar:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
-.tramos, .ordenes {
+.tramos, .ordenes, .vistas {
   display: inline-flex;
   padding: 3px;
   border: 1px solid var(--borde);
   border-radius: var(--radio-chico);
   background: var(--cristal);
 }
-.tramo, .orden {
+.tramo, .orden, .vista {
   padding: 3px 10px;
   border: 0;
   border-radius: var(--radio-chico);
@@ -1965,13 +2003,14 @@ h2 {
   transition: background var(--rapido) var(--suave-curva),
     color var(--rapido) var(--suave-curva);
 }
-.tramo:hover, .orden:hover { color: var(--texto); }
-.tramo[aria-pressed="true"], .orden[aria-pressed="true"] {
+.tramo:hover, .orden:hover, .vista:hover { color: var(--texto); }
+.tramo[aria-pressed="true"], .orden[aria-pressed="true"],
+.vista[aria-pressed="true"] {
   background: var(--acento);
   color: var(--fondo);
   animation: aparece 300ms var(--muelle);
 }
-.tramo:focus-visible, .orden:focus-visible {
+.tramo:focus-visible, .orden:focus-visible, .vista:focus-visible {
   outline: 2px solid var(--acento);
   outline-offset: 2px;
 }
@@ -2598,6 +2637,23 @@ h2 {
 .detalle__raya { stroke-width: 1; stroke-dasharray: 2 4; }
 .detalle__raya--alerta { stroke: var(--acento); }
 .detalle__raya--stop { stroke: var(--aviso); }
+.detalle__velas { display: none; }
+[data-vista="velas"] .detalle__velas { display: inline; }
+[data-vista="velas"] .detalle__grafica path { display: none; }
+.vela line { stroke-width: 1; }
+.vela--sube line { stroke: var(--sube); }
+.vela--sube rect { fill: var(--sube); }
+.vela--baja line { stroke: var(--baja); }
+.vela--baja rect { fill: var(--baja); }
+/* Crecen desde su centro, una detrás de otra, de izquierda a derecha. */
+.cambia-vista .vela {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: vela 420ms var(--muelle) both;
+  animation-delay: calc(var(--i) * 6ms);
+}
+@keyframes vela { from { transform: scaleY(0); opacity: 0; } }
+.vistas { margin-top: 8px; }
 /* A la izquierda: a la derecha tapaba el precio de ahora. */
 .raya {
   position: absolute;
@@ -3401,6 +3457,7 @@ def con_tema(css: str) -> str:
 PLEGADAS = "panel-plegadas"
 FIESTA = "panel-fiesta"
 COLORES = "panel-colores"
+VISTA = "panel-vista"
 # Las tarjetas que se pliegan. Van con nombre: la regla de CSS de cada una sale de aquí.
 PLEGABLES = (
     "grafica",
@@ -3441,6 +3498,8 @@ ANTES = (
     # Las plegadas, también antes de pintar: si no, se verían abrirse y cerrarse.
     f"var plegadas = localStorage.getItem('{PLEGADAS}');"
     "if (plegadas) document.documentElement.dataset.plegadas = plegadas;"
+    f"if (localStorage.getItem('{VISTA}') === 'velas') "
+    "document.documentElement.dataset.vista = 'velas';"
     # El tramo y el orden van en la dirección. Si entras sin ellos (la app del
     # móvil abre siempre igual), los pongo yo antes de que se vea nada; si la
     # dirección ya los trae, mandan esos.
@@ -3758,6 +3817,9 @@ JS = f"""
     else if (e.target.closest('.orden')) elegir(e.target.closest('.orden'), 'orden');
     else if (e.target.closest('.tramo')) elegir(e.target.closest('.tramo'), 'tramo');
     else if (e.target.closest('.abrir')) abrir(e.target.closest('.abrir'));
+    else if (e.target.closest('.vista')) {{
+      cambiarVista(e.target.closest('.vista').dataset.vista);
+    }}
     else if (e.target.closest('.descargar')) {{
       e.target.closest('.descargar').href = 'movimientos.csv' + location.search;
     }}
@@ -3809,6 +3871,29 @@ JS = f"""
     if (abierto) abiertos[detalle.id] = true;
     else delete abiertos[detalle.id];
   }}
+  // Una para todas las criptos: si te gustan las velas, te gustan en todas.
+  function pintarVista() {{
+    var vista = document.documentElement.dataset.vista || 'linea';
+    document.querySelectorAll('.vista').forEach(function (b) {{
+      b.setAttribute('aria-pressed', b.dataset.vista === vista ? 'true' : 'false');
+    }});
+  }}
+  function cambiarVista(vista) {{
+    var raiz = document.documentElement;
+    if ((raiz.dataset.vista || 'linea') === vista) return;
+    if (vista === 'velas') {{
+      raiz.dataset.vista = 'velas';
+      localStorage.setItem('{VISTA}', 'velas');
+    }} else {{
+      delete raiz.dataset.vista;
+      localStorage.removeItem('{VISTA}');
+    }}
+    // Solo crecen al elegirlas, no en cada refresco del minuto.
+    raiz.classList.add('cambia-vista');
+    setTimeout(function () {{ raiz.classList.remove('cambia-vista'); }}, 900);
+    pintarVista();
+  }}
+  pintarVista();
   function reabrir() {{
     document.querySelectorAll('.abrir').forEach(function (b) {{
       if (abiertos[b.getAttribute('aria-controls')]) abrir(b, true);
@@ -4297,6 +4382,7 @@ JS = f"""
         titulo = nuevo.title;
         enganchar();
         reabrir();
+        pintarVista();
         filtrar();
         destellar(antesPrecios);
         deslizar(antesSitio);
