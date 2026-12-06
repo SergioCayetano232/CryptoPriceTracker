@@ -2653,6 +2653,9 @@ h2 {
 .grafica--baja .grafica__linea { stroke: var(--baja); }
 .grafica--neutro .grafica__linea { stroke: var(--acento); }
 .grafica__area { fill: url(#relleno); }
+/* Mientras la línea cambia de tramo, las cifras de los picos aún no cuadran. */
+.grafica__picos { transition: opacity var(--rapido) var(--suave-curva); }
+.cambiando .grafica__picos { opacity: 0; }
 .grafica--sube .grafica__luz { stop-color: var(--sube); stop-opacity: 0.28; }
 .grafica--baja .grafica__luz { stop-color: var(--baja); stop-opacity: 0.28; }
 .grafica--neutro .grafica__luz { stop-color: var(--acento); stop-opacity: 0.28; }
@@ -4113,6 +4116,7 @@ JS = f"""
     url.searchParams.set(que, boton.dataset[que]);
     history.replaceState(null, '', url);
     localStorage.setItem('panel-' + que, boton.dataset[que]);
+    if (que === 'tramo') antesTramo = trazos();
     boton.parentNode.querySelectorAll('button').forEach(function (b) {{
       b.setAttribute('aria-pressed', b === boton ? 'true' : 'false');
     }});
@@ -4355,6 +4359,71 @@ JS = f"""
     }});
   }}
   enganchar();
+  // Las tres líneas de la gráfica, por si hay que pasar de unas a otras.
+  var LINEAS = ['.grafica__linea', '.grafica__area', '.grafica__btc'];
+  var NUMERO = /-?\d+(?:\.\d+)?/g;
+  function quieto() {{
+    return matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }}
+  function trazos() {{
+    var svg = document.querySelector('.grafica__zona svg');
+    if (!svg) return null;
+    return LINEAS.map(function (s) {{
+      var el = svg.querySelector(s);
+      return el ? el.getAttribute('d') : null;
+    }});
+  }}
+  // Suave al principio y frenando al final, como --suave-curva.
+  function frena(t) {{ return 1 - Math.pow(1 - t, 3); }}
+  function animar(ms, cada, fin) {{
+    var desde = performance.now();
+    (function paso(ahora) {{
+      // El primer fotograma puede traer una hora de justo antes de empezar.
+      var t = Math.min(1, Math.max(0, (ahora - desde) / ms));
+      cada(frena(t));
+      if (t < 1) requestAnimationFrame(paso);
+      else if (fin) fin();
+    }})(desde);
+  }}
+  // Se dibuja de izquierda a derecha con el mismo corte que "Ver cómo fue".
+  function dibujar() {{
+    var corte = document.querySelector('.grafica__corte');
+    if (!corte || quieto()) return;
+    animar(900, function (t) {{ corte.setAttribute('width', t * {ANCHO}); }});
+  }}
+  // Al cambiar de tramo la línea vieja se convierte en la nueva, punto a punto.
+  // Si no tienen los mismos puntos (una con pocos datos), se dibuja de cero.
+  function morfar(antes) {{
+    var zona = document.querySelector('.grafica__zona');
+    var svg = zona && zona.querySelector('svg');
+    if (!svg || !antes || quieto()) return dibujar();
+    var pares = [];
+    for (var i = 0; i < LINEAS.length; i++) {{
+      var el = svg.querySelector(LINEAS[i]);
+      if (!el || !antes[i]) continue;
+      var nuevo = el.getAttribute('d');
+      var a = antes[i].match(NUMERO).map(Number);
+      var b = nuevo.match(NUMERO).map(Number);
+      if (a.length !== b.length) return dibujar();
+      pares.push({{ el: el, a: a, b: b, d: nuevo, trozos: nuevo.split(NUMERO) }});
+    }}
+    if (!pares.length) return dibujar();
+    zona.classList.add('cambiando');
+    animar(650, function (t) {{
+      pares.forEach(function (p) {{
+        var d = p.trozos[0];
+        for (var j = 0; j < p.b.length; j++) {{
+          d += (p.a[j] + (p.b[j] - p.a[j]) * t).toFixed(1) + p.trozos[j + 1];
+        }}
+        p.el.setAttribute('d', d);
+      }});
+    }}, function () {{
+      pares.forEach(function (p) {{ p.el.setAttribute('d', p.d); }});
+      zona.classList.remove('cambiando');
+    }});
+  }}
+  var antesTramo = null;
+  dibujar();
   // El calendario puede no caber en el móvil: que se vea lo último, no enero.
   function alFinal() {{
     document.querySelectorAll('.cal__scroll').forEach(function (el) {{
@@ -4587,6 +4656,10 @@ JS = f"""
         document.body.style.cssText = nuevo.body.style.cssText;
         titulo = nuevo.title;
         enganchar();
+        if (antesTramo) {{
+          morfar(antesTramo);
+          antesTramo = null;
+        }}
         reabrir();
         pintarVista();
         filtrar();

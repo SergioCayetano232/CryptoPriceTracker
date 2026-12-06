@@ -366,6 +366,16 @@ def test_la_tesis_se_escapa():
     assert "<q>&lt;script&gt;x&lt;/script&gt;</q>" in html
 
 
+def test_la_grafica_se_dibuja_y_cambia_de_tramo_sin_saltar():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert "if (que === 'tramo') antesTramo = trazos();" in html
+    assert "morfar(antesTramo);" in html
+    # Con menos movimiento pedido, ni se dibuja ni se transforma.
+    assert "if (!svg || !antes || quieto()) return dibujar();" in html
+    assert "if (!corte || quieto()) return;" in html
+
+
 def test_detalle_sin_coste_ni_precios_del_tramo():
     filas, _ = panel.filas_cartera(
         [Posicion("bitcoin", 0.1)], {"bitcoin": 60000.0}, {}, {}
