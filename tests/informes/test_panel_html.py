@@ -203,7 +203,8 @@ def test_al_imprimir_quita_los_botones():
 
     imprimir = html[html.index("@media print") :]
     assert (
-        ".ojo, .copiar, .campana, .tema, .simulador, .repetir, .tramos, .ordenes {\n"
+        ".ojo, .copiar, .campana, .tema, .simulador, .repetir, .png, .tramos, "
+        ".ordenes {\n"
         "    display: none;" in imprimir
     )
 
@@ -382,6 +383,26 @@ def test_el_brillo_del_borde_solo_con_raton_y_sin_reduced_motion():
     assert "@media (hover: hover) and (pointer: fine) {\n  .tarjeta::after" in html
     assert "  .tarjeta::after, .cabecera::after { display: none; }\n}" in html
     assert "matchMedia('(hover: hover) and (pointer: fine)').matches" in html
+
+
+def test_el_boton_png_lleva_solo_porcentajes():
+    serie = [(AHORA - timedelta(days=d), 6000.0 + (30 - d) * 10) for d in (30, 15, 0)]
+
+    html = pagina(_panel(serie=serie, tramo="30d"), AHORA, parado=False)
+
+    boton = html[html.index('<button class="png"') :]
+    boton = boton[: boton.index("</button>")]
+    assert 'data-titulo="Mi cartera · los últimos 30 días"' in boton
+    assert 'data-cambio="+5,00 %"' in boton
+    assert 'data-color="--sube"' in boton
+    assert 'data-archivo="cartera-30d-2026-11-20.png"' in boton
+    assert "€" not in boton
+
+
+def test_sin_grafica_no_hay_boton_png():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert '<button class="png"' not in html
 
 
 def test_detalle_sin_coste_ni_precios_del_tramo():

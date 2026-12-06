@@ -729,6 +729,8 @@ def _grafica(p: Panel) -> str:
         )
     )
     leyenda = _leyenda(valores, btc, desde, p.moneda) if btc else ""
+    en_el_tramo = cambio(p.serie[-1][1], p.serie[0][1])
+    png = _boton_png(p.tramo, en_el_tramo, desde, hasta, bool(btc))
 
     cuerpo = f"""
 <div class="grafica grafica--{tono}">
@@ -753,16 +755,39 @@ def _grafica(p: Panel) -> str:
   </div>
   <div class="grafica__fechas">
     <span>{desde:%d/%m %H:%M}</span>
-    <button class="repetir" type="button">▶ Ver cómo fue</button>
+    <span class="grafica__botones">
+      <button class="repetir" type="button">▶ Ver cómo fue</button>{png}
+    </span>
     <span>{hasta:%d/%m %H:%M}</span>
   </div>
   {leyenda}{_leyenda_movs(p.marcas_cartera)}
 </div>"""
-    en_el_tramo = cambio(p.serie[-1][1], p.serie[0][1])
     if en_el_tramo is not None:
         tono = _tono(en_el_tramo)
         titulo += f' · <span class="h2__cambio num--{tono}">{_pct(en_el_tramo)}</span>'
     return _tarjeta(titulo, cuerpo, 1, "grafica", tramos, "grafica")
+
+
+def _boton_png(
+    tramo: str, en_el_tramo: float | None, desde: datetime, hasta: datetime, btc: bool
+) -> str:
+    """Lo que necesita el JS para pintar la imagen. Solo %: es para mandarla."""
+    tono = _tono(en_el_tramo)
+    datos = {
+        "titulo": f"Mi cartera · {TITULOS_TRAMO[tramo].lower()}",
+        "cambio": _pct(en_el_tramo) if en_el_tramo is not None else "",
+        "color": "--acento" if tono == "neutro" else f"--{tono}",
+        "desde": f"{desde:%d/%m/%Y}",
+        "hasta": f"{hasta:%d/%m/%Y}",
+        "btc": "1" if btc else "",
+        "archivo": f"cartera-{tramo}-{hasta:%Y-%m-%d}.png",
+    }
+    atributos = " ".join(f'data-{k}="{escape(v)}"' for k, v in datos.items())
+    return (
+        f'<button class="png" type="button" title="Bajar la gráfica como imagen" '
+        f'aria-label="Bajar la gráfica como imagen" {atributos}>'
+        '⬇<span class="png__texto"> PNG</span></button>'
+    )
 
 
 DETALLE_ALTO = 120
@@ -2703,7 +2728,12 @@ h2 {
   box-shadow: 0 0 0 3px var(--cristal);
   animation: aparece 500ms var(--muelle) both 400ms;
 }
-.repetir {
+.grafica__botones { display: inline-flex; gap: 6px; white-space: nowrap; }
+/* En el móvil no caben los dos con todo su texto: la flecha ya se entiende. */
+@media (max-width: 480px) {
+  .png__texto { display: none; }
+}
+.repetir, .png {
   padding: 4px 12px;
   border: 1px solid var(--borde);
   border-radius: var(--radio-chico);
@@ -2715,8 +2745,11 @@ h2 {
   cursor: pointer;
   transition: transform var(--rapido) var(--muelle);
 }
-.repetir:hover { color: var(--acento); transform: scale(1.04); }
-.repetir:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.repetir:hover, .png:hover { color: var(--acento); transform: scale(1.04); }
+.repetir:focus-visible, .png:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
 
 .grafica__btc {
   fill: none;
@@ -3571,7 +3604,7 @@ kbd {
   }
   body::after, .tarjeta::before, .cabecera::before,
   .tarjeta::after, .cabecera::after,
-  .ojo, .copiar, .campana, .tema, .simulador, .repetir, .tramos, .ordenes {
+  .ojo, .copiar, .campana, .tema, .simulador, .repetir, .png, .tramos, .ordenes {
     display: none;
   }
   .tarjeta, .cabecera {
@@ -3893,6 +3926,85 @@ JS = f"""
       }}, 1500);
     }}, function () {{ temblar(boton); }});
   }}
+  // La gráfica como imagen. Lleva el % y las fechas, ni una cifra en dinero:
+  // los picos con el máximo y el mínimo van fuera del SVG y no salen.
+  var PROPIAS = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray',
+    'stroke-linejoin', 'stroke-linecap', 'stop-color', 'stop-opacity'];
+  function guardarPng(boton) {{
+    var original = document.querySelector('.grafica__zona svg');
+    if (!original) return temblar(boton);
+    var copia = original.cloneNode(true);
+    // Fuera de la página no hay variables de CSS: cada color, ya resuelto.
+    var de = original.querySelectorAll('*');
+    var a = copia.querySelectorAll('*');
+    for (var i = 0; i < de.length; i++) {{
+      var estilo = getComputedStyle(de[i]);
+      PROPIAS.forEach(function (k) {{
+        var v = estilo.getPropertyValue(k);
+        // El degradado sale como dirección entera de la página, y suelto no la tiene.
+        if (v.indexOf('url(') === 0) v = 'url(#relleno)';
+        if (v) a[i].style.setProperty(k, v);
+      }});
+    }}
+    // Si estabas en "Ver cómo fue" a medias, la imagen va entera.
+    copia.querySelector('.grafica__corte').setAttribute('width', {ANCHO});
+    var ancho = 1200, alto = 630, margen = 56, arriba = 150, abajo = 96;
+    copia.setAttribute('width', ancho - 2 * margen);
+    copia.setAttribute('height', alto - arriba - abajo);
+    var imagen = new Image();
+    imagen.onerror = function () {{ temblar(boton); }};
+    imagen.onload = function () {{
+      var lienzo = document.createElement('canvas');
+      // Al doble, que en el móvil no se vea borrosa.
+      lienzo.width = ancho * 2;
+      lienzo.height = alto * 2;
+      var g = lienzo.getContext('2d');
+      g.scale(2, 2);
+      var raiz = getComputedStyle(document.documentElement);
+      var color = function (k) {{ return raiz.getPropertyValue(k).trim(); }};
+      var letra = getComputedStyle(document.body).fontFamily;
+      var d = boton.dataset;
+      g.fillStyle = color('--fondo');
+      g.fillRect(0, 0, ancho, alto);
+      g.fillStyle = color('--suave');
+      g.font = '600 24px ' + letra;
+      g.fillText(d.titulo, margen, 66);
+      g.textAlign = 'right';
+      g.font = '600 20px ' + letra;
+      g.fillText('CryptoPriceTracker', ancho - margen, 66);
+      g.textAlign = 'left';
+      g.fillStyle = color(d.color);
+      g.font = '700 48px ' + letra;
+      g.fillText(d.cambio, margen, 124);
+      g.drawImage(imagen, margen, arriba, ancho - 2 * margen, alto - arriba - abajo);
+      g.fillStyle = color('--suave');
+      g.font = '500 18px ' + letra;
+      g.fillText(d.desde, margen, alto - 44);
+      g.textAlign = 'right';
+      g.fillText(d.hasta, ancho - margen, alto - 44);
+      if (d.btc) {{
+        g.textAlign = 'center';
+        g.fillText('- - -  todo en bitcoin', ancho / 2, alto - 44);
+      }}
+      lienzo.toBlob(function (blob) {{
+        if (!blob) return temblar(boton);
+        var archivo = new File([blob], d.archivo, {{ type: 'image/png' }});
+        // En el móvil, la hoja de compartir, como el 📋. En el ordenador, a descargas.
+        if (matchMedia('(pointer: coarse)').matches && navigator.canShare &&
+            navigator.canShare({{ files: [archivo] }})) {{
+          navigator.share({{ files: [archivo] }}).catch(function () {{}});
+          return;
+        }}
+        var enlace = document.createElement('a');
+        enlace.href = URL.createObjectURL(blob);
+        enlace.download = d.archivo;
+        enlace.click();
+        setTimeout(function () {{ URL.revokeObjectURL(enlace.href); }}, 1000);
+      }}, 'image/png');
+    }};
+    imagen.src = 'data:image/svg+xml;charset=utf-8,' +
+      encodeURIComponent(new XMLSerializer().serializeToString(copia));
+  }}
   function temblar(boton) {{
     boton.classList.remove('temblor');
     void boton.offsetWidth;
@@ -4061,6 +4173,7 @@ JS = f"""
       e.target.closest('.descargar').href = 'movimientos.csv' + location.search;
     }}
     else if (e.target.closest('.ver-atajos')) atajos();
+    else if (e.target.closest('.png')) guardarPng(e.target.closest('.png'));
     else if (e.target.closest('.cal__dia[data-dia]')) {{
       verDia(e.target.closest('.cal__dia[data-dia]'));
     }}
