@@ -15421,3 +15421,77 @@ def test_dominancia_avisa_no_lo_quita(config, enviados, monkeypatch):
 
     assert "ya no te aviso de la dominancia" in enviados[1]
     assert "No tenías puesto" in enviados[2]
+
+
+# --- /alerta btc media200 ---
+
+
+@pytest.fixture
+def con_historia(config):
+    # 30 días a 100: la media de 30 días queda en 100.
+    for dias in range(1, 31):
+        _precio_de(config, "bitcoin", 100.0, dias * 24 * 60)
+    return config
+
+
+def _avisos_media(enviados):
+    return [t for t in enviados if "de su media" in t]
+
+
+def test_alerta_media_se_pone(con_historia, enviados):
+    main.atender(con_historia, _mensaje("/alerta btc media30"))
+
+    assert "La media de 30 días de <b>Bitcoin</b>" in enviados[0]
+    assert "por debajo" not in enviados[0]
+    [a] = database.alertas_media(con_historia.database_path)
+    assert (a.coin_id, a.dias, a.sube) == ("bitcoin", 30, False)
+
+
+def test_alerta_media_sin_dias_guardados(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 100.0})
+
+    main.atender(config, _mensaje("/alerta btc media200"))
+
+    assert "Aún no tengo 200 días" in enviados[0]
+    assert database.alertas_media(config.database_path) == []
+
+
+def test_alerta_media_mal_escrita(config, enviados):
+    main.atender(config, _mensaje("/alerta btc media2"))
+
+    assert "de 7 a 365 días" in enviados[0]
+
+
+def test_alerta_media_salta_una_vez_en_el_ciclo(con_historia, enviados, monkeypatch):
+    main.atender(con_historia, _mensaje("/alerta btc media30"))
+    _precio(monkeypatch, {"bitcoin": 90.0})
+
+    main.ejecutar_ciclo(con_historia, {})
+    main.ejecutar_ciclo(con_historia, {})
+
+    [aviso] = _avisos_media(enviados)
+    assert "📉 <b>Bitcoin</b> ha caído por debajo de su media de 30 días" in aviso
+    assert database.alertas_media(con_historia.database_path) == []
+
+
+def test_alerta_media_no_salta_si_sigue_de_su_lado(con_historia, enviados, monkeypatch):
+    main.atender(con_historia, _mensaje("/alerta btc media30"))
+
+    # Justo en la media tampoco: tiene que cruzarla.
+    for precio in (101.0, 100.0):
+        _precio(monkeypatch, {"bitcoin": precio})
+        main.ejecutar_ciclo(con_historia, {})
+
+    assert _avisos_media(enviados) == []
+
+
+def test_alerta_media_sale_en_alertas_y_se_quita(con_historia, enviados):
+    main.atender(con_historia, _mensaje("/alerta btc media30"))
+
+    main.atender(con_historia, _mensaje("/alertas"))
+    main.atender(con_historia, _mensaje("/alerta btc media30 no"))
+    main.atender(con_historia, _mensaje("/alerta btc media30 no"))
+
+    assert "Bitcoin: que caiga por debajo de la de 30 días" in enviados[1]
+    assert enviados[2] == "Hecho, quitada."
+    assert "No tenías alerta" in enviados[3]

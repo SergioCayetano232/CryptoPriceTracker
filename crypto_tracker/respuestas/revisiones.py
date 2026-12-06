@@ -11,6 +11,7 @@ from datetime import date, datetime, timezone
 from functools import partial
 
 from ..avisos import (
+    alerta_media,
     alertaratio,
     alerts,
     aviso_dominancia,
@@ -44,6 +45,7 @@ from ..indicadores import (
 from ..inversion import cartera, equilibrio, ideal, meta, record
 from ..nucleo import coingecko, database, telegram
 from ..nucleo.config import Config
+from .alertas import media_de
 from .base import (
     _alertas_ratio,
     _direcciones_guardadas,
@@ -884,6 +886,50 @@ def revisar_alertas_ratio(
             ),
         ):
             logger.error("No se pudo avisar del ratio %s/%s", a.coin_id, a.contra)
+
+
+def revisar_alertas_media(
+    config: Config,
+    precios: dict[str, float],
+    calladas: set[str],
+    sueltos: buzon.Buzon | None = None,
+) -> None:
+    """Las de /alerta btc media200: saltan una vez y se borran."""
+    if _silenciado(config):
+        return
+    try:
+        lista = database.alertas_media(config.database_path)
+    except database.DatabaseError as e:
+        logger.error("No se pudieron leer las alertas de media: %s", e)
+        return
+    for a in lista:
+        if a.coin_id in calladas:
+            continue
+        try:
+            precio = precios.get(a.coin_id) or database.get_last_price(
+                config.database_path, a.coin_id
+            )
+            valor = media_de(config, a.coin_id, a.dias, precio) if precio else None
+        except database.DatabaseError as e:
+            logger.error("No se pudo mirar la media de %s: %s", a.coin_id, e)
+            continue
+        if valor is None or not alerta_media.cruzada(a, precio, valor):
+            continue
+
+        def quitar(a: alerta_media.AlertaMedia = a) -> None:
+            logger.info("Alerta de media: %s %s", a.coin_id, a.dias)
+            try:
+                actuales = database.alertas_media(config.database_path)
+                database.guardar_alertas_media(
+                    config.database_path, alerta_media.sin(actuales, a.coin_id, a.dias)
+                )
+            except database.DatabaseError as e:
+                logger.error("No se pudo quitar la alerta de media: %s", e)
+
+        texto = alerts.formatear_aviso_media(a, precio, valor, config.vs_currency)
+        # Si no llega, se queda puesta y lo intenta el siguiente ciclo.
+        if not _avisar(config, texto, sueltos, quitar):
+            logger.error("No se pudo avisar de la media de %s", a.coin_id)
 
 
 def revisar_rezagadas(

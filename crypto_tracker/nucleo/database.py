@@ -7,6 +7,9 @@ from dataclasses import replace
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 
+from ..avisos.alerta_media import AlertaMedia
+from ..avisos.alerta_media import guardar as texto_medias
+from ..avisos.alerta_media import leer as leer_medias
 from ..avisos.alertaratio import AlertaRatio
 from ..avisos.avisados import Aviso
 from ..avisos.aviso_dominancia import AvisoDominancia
@@ -216,6 +219,8 @@ AVISO_TENDENCIAS = "aviso_tendencias"
 AVISO_MIEDO = "aviso_miedo"
 # El de /dominancia avisa: nivel|sube o baja|cuándo se puso. Sin fila, no está.
 AVISO_DOMINANCIA = "aviso_dominancia"
+# Las de /alerta btc media200, en JSON. Sin fila, ninguna.
+ALERTAS_MEDIA = "alertas_media"
 # La última encuesta de /encuesta, en JSON. Sin fila, no la tienes puesta.
 ENCUESTA = "encuesta"
 # El id del mensaje fijado de /envivo. Sin fila, no hay ninguno.
@@ -1092,6 +1097,25 @@ def guardar_aviso_miedo(db_path: str, e: EstadoMiedo | None) -> None:
         conn.execute(
             "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
             (AVISO_MIEDO, texto_miedo(e)),
+        )
+
+
+def alertas_media(db_path: str) -> list[AlertaMedia]:
+    with _connect(db_path) as conn:
+        fila = conn.execute(
+            "SELECT valor FROM ajustes WHERE clave = ?", (ALERTAS_MEDIA,)
+        ).fetchone()
+    return leer_medias(fila["valor"]) if fila else []
+
+
+def guardar_alertas_media(db_path: str, lista: list[AlertaMedia]) -> None:
+    with _connect(db_path) as conn:
+        if not lista:
+            conn.execute("DELETE FROM ajustes WHERE clave = ?", (ALERTAS_MEDIA,))
+            return
+        conn.execute(
+            "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
+            (ALERTAS_MEDIA, texto_medias(lista)),
         )
 
 

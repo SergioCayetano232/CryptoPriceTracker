@@ -4,6 +4,7 @@ import logging
 from datetime import date, datetime, timezone
 
 from ..avisos import (
+    alerta_media,
     alertaratio,
     alerts,
     condicion,
@@ -14,6 +15,7 @@ from ..avisos import (
     stop,
 )
 from ..hacienda import impuestos
+from ..indicadores import media, volatilidad
 from ..inversion import cartera, movimientos
 from ..nucleo import (
     botones,
@@ -146,6 +148,10 @@ def _alertas(config: Config) -> str | comandos.ConBotones:
     if de_ratio:
         lista = alerts.formatear_alertas_ratio(de_ratio)
         texto = f"{texto}\n\n{lista}" if pendientes else lista
+    de_media = database.alertas_media(config.database_path)
+    if de_media:
+        lista = alerts.formatear_alertas_media(de_media)
+        texto = f"{texto}\n\n{lista}" if pendientes or de_ratio else lista
     if not pendientes:
         return texto
     return comandos.ConBotones(texto, botones.para_alertas(pendientes))
@@ -237,6 +243,8 @@ def _dejar(config: Config, coin_ids: list[str]) -> str:
 def _crear_alerta(config: Config, argumento: str) -> str:
     if alertaratio.es_ratio(argumento):
         return _alerta_ratio(config, argumento)
+    if alerta_media.es_media(argumento):
+        return _alerta_media(config, argumento)
     try:
         argumento, cond = condicion.separar(argumento)
     except condicion.CondicionError as e:
@@ -374,6 +382,45 @@ def _crear_pareja(
     return alerts.con_fuente(
         alerts.formatear_pareja(arriba, abajo, precio, config.vs_currency)
     )
+
+
+def media_de(config: Config, coin_id: str, dias: int, precio: float) -> float | None:
+    """La media de esos días con lo guardado, contando el precio de ahora."""
+    serie = database.get_serie(
+        config.database_path, coin_id, alerta_media.horas(dias), config.vs_currency
+    )
+    ahora = datetime.now(timezone.utc)
+    return media.calcular(volatilidad.por_dias([*serie, (ahora, precio)]), dias)
+
+
+def _alerta_media(config: Config, argumento: str) -> str:
+    try:
+        coin_id, dias, quitar = alerta_media.interpretar(argumento)
+    except alerta_media.AlertaMediaError as e:
+        return telegram.escape(str(e))
+    lista = database.alertas_media(config.database_path)
+    if quitar:
+        quedan = alerta_media.sin(lista, coin_id, dias)
+        if len(quedan) == len(lista):
+            return f"No tenías alerta en la media de {dias} días de esa."
+        database.guardar_alertas_media(config.database_path, quedan)
+        return "Hecho, quitada."
+    precio = _precio_o_pedirlo(config, coin_id)
+    if isinstance(precio, str):
+        return precio
+    valor = media_de(config, coin_id, dias, precio)
+    if valor is None:
+        return (
+            f"Aún no tengo {dias} días de precios guardados de esa: la media saldría "
+            "mal. Vigílala con /vigilar y en unos días podré, o prueba con una media "
+            "más corta."
+        )
+    a = alerta_media.poner(coin_id, dias, precio, valor, datetime.now(timezone.utc))
+    # Una por cripto y media: si ya la tenías, se cambia por esta.
+    database.guardar_alertas_media(
+        config.database_path, [*alerta_media.sin(lista, coin_id, dias), a]
+    )
+    return alerts.formatear_alerta_media(a, precio, valor, config.vs_currency)
 
 
 def _alerta_ratio(config: Config, argumento: str) -> str:

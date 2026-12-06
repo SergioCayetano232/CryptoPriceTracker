@@ -2,6 +2,7 @@
 
 from datetime import date, datetime, time
 
+from ..avisos.alerta_media import AlertaMedia
 from ..avisos.alertaratio import AlertaRatio
 from ..avisos.cada import EJEMPLO as EJEMPLO_CADA
 from ..avisos.cada import Programado
@@ -868,6 +869,51 @@ def formatear_alertas_ratio(lista: list[AlertaRatio]) -> str:
         f"{escape(primera.contra)} no"
     )
     return "\n".join(lineas)
+
+
+def formatear_alerta_media(
+    a: AlertaMedia, precio: float, media: float, currency: str
+) -> str:
+    """Respuesta al poner /alerta btc media200."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    lado = "debajo" if a.sube else "encima"
+    hacia = "la pase hacia arriba" if a.sube else "la pierda hacia abajo"
+    return (
+        f"🔔 La media de {a.dias} días de <b>{_nombre(a.coin_id)}</b> está en "
+        f"<b>{simbolo}{_num(media)}</b> y el precio, por {lado} "
+        f"({simbolo}{_num(precio)}).\n"
+        f"Te aviso una vez cuando {hacia}. La media se mueve cada día, así que no "
+        "es un precio fijo.\n"
+        f"Para quitarla: /alerta {escape(a.coin_id)} media{a.dias} no"
+    )
+
+
+def formatear_alertas_media(lista: list[AlertaMedia]) -> str:
+    """Debajo de /alertas, las de cruzar una media."""
+    lineas = ["📈 <b>De cruzar una media</b>", ""]
+    for a in lista:
+        hacia = "pase por encima de" if a.sube else "caiga por debajo de"
+        lineas.append(f"{_nombre(a.coin_id)}: que {hacia} la de {a.dias} días")
+    primera = lista[0]
+    lineas.append(
+        f"\nPara quitar una: /alerta {escape(primera.coin_id)} media{primera.dias} no"
+    )
+    return "\n".join(lineas)
+
+
+def formatear_aviso_media(
+    a: AlertaMedia, precio: float, media: float, currency: str
+) -> str:
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    if a.sube:
+        cabecera = f"📈 <b>{_nombre(a.coin_id)}</b> ha pasado por encima de su media"
+    else:
+        cabecera = f"📉 <b>{_nombre(a.coin_id)}</b> ha caído por debajo de su media"
+    return (
+        f"{cabecera} de {a.dias} días\n"
+        f"Está a {simbolo}{_num(precio)} y la media, a {simbolo}{_num(media)}.\n"
+        "<i>Ya he quitado la alerta.</i>"
+    )
 
 
 def formatear_aviso_ratio(a: AlertaRatio, ahora: float) -> str:

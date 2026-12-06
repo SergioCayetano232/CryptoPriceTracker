@@ -295,6 +295,7 @@ from crypto_tracker.respuestas.resumenes import (
 from crypto_tracker.respuestas.revisiones import (
     _mandar_sueltos,
     revisar_721,
+    revisar_alertas_media,
     revisar_alertas_ratio,
     revisar_bajon,
     revisar_calma,
@@ -527,6 +528,7 @@ def ejecutar_ciclo(
     revisar_funding(config, calladas, sueltos)
     revisar_longshort(config, calladas, sueltos)
     revisar_alertas_ratio(config, precios, calladas, sueltos)
+    revisar_alertas_media(config, precios, calladas, sueltos)
     revisar_rsi(config, vigiladas, calladas, sueltos)
     revisar_cruces(config, vigiladas, calladas, sueltos)
     revisar_estables(config, list(precios), calladas, sueltos)
