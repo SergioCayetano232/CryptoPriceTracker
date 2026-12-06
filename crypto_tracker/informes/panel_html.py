@@ -7,6 +7,8 @@ from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
 from .. import version
 from ..avisos.recordar import DIAS
+from ..curiosidades.prediccion import EJEMPLO as EJEMPLO_PREDICCION
+from ..curiosidades.prediccion import EnJuego
 from ..hacienda import impuestos
 from ..indicadores import miedo
 from ..indicadores.velas import Vela
@@ -1463,9 +1465,89 @@ def _tesis(p: Panel) -> str:
         )
     lista = "".join(_una_tesis(e, p.moneda) for e in p.tesis)
     cuerpo = f'<ul class="tesis__lista">{lista}</ul>'
+    # Con la de /prediccion al lado van a medias; sola, a todo lo ancho.
+    clase = "" if _hay_prediccion(p) else "ancha"
     return _tarjeta(
-        f"Tus tesis{_cuenta(len(p.tesis))}", cuerpo, 6, "ancha", junto, "tesis"
+        f"Tus tesis{_cuenta(len(p.tesis))}", cuerpo, 6, clase, junto, "tesis"
     )
+
+
+def _hay_prediccion(p: Panel) -> bool:
+    return bool(p.predicciones or p.marcador)
+
+
+def _queda(hasta: datetime, ahora: datetime) -> str:
+    falta = hasta - ahora
+    # Ya ha llegado el domingo y el bot aún no la ha mirado.
+    if falta.total_seconds() <= 0:
+        return "se cierra ya"
+    # Días enteros: el domingo que viene son 7 aunque sobren unas horas.
+    if falta.days >= 1:
+        return f"quedan {falta.days} días" if falta.days > 1 else "queda 1 día"
+    horas = max(1, round(falta.total_seconds() / 3600))
+    return f"quedan {horas} h" if horas > 1 else "queda 1 h"
+
+
+def _apuesta(e: EnJuego, moneda: str, ahora: datetime) -> str:
+    p = e.prediccion
+    va = ""
+    if e.va_bien is not None:
+        va = (
+            '<p class="apuesta__va apuesta__va--bien">De momento va hacia donde '
+            "dijiste</p>"
+            if e.va_bien
+            else '<p class="apuesta__va apuesta__va--mal">De momento va al revés</p>'
+        )
+    cierra = f"el {p.cierre.astimezone():%d/%m a las %H:%M} · {_queda(p.cierre, ahora)}"
+    return f"""
+<li class="apuesta">
+  <div class="apuesta__cabeza"><strong>{_nombre(p.coin_id)}</strong>
+    <small>{cierra}</small>
+  </div>
+  <dl class="apuesta__cifras">
+    <div><dt>Dijiste</dt><dd>{_importe(p.predicho, moneda)}</dd></div>
+    <div><dt>Ahora</dt><dd>{_importe(e.ahora, moneda)}</dd></div>
+    <div><dt>Le falta</dt><dd class="num--{_tono(e.falta)}">{_pct(e.falta)}</dd></div>
+  </dl>{va}
+</li>"""
+
+
+def _prediccion(p: Panel, ahora: datetime) -> str:
+    """La de /prediccion de esta semana, cómo quedó la última y tu marcador."""
+    if not _hay_prediccion(p):
+        return ""
+    partes = []
+    if p.predicciones:
+        lista = "".join(_apuesta(e, p.moneda, ahora) for e in p.predicciones)
+        partes.append(f'<ul class="apuestas">{lista}</ul>')
+    else:
+        partes.append(
+            '<p class="nota">Esta semana no has dicho nada. Apúntala con '
+            f"<code>{escape(EJEMPLO_PREDICCION)}</code>.</p>"
+        )
+    u = p.ultima_prediccion
+    if u is not None:
+        marca = "✅" if u.acierta_lado else "❌"
+        partes.append(
+            f'<p class="apuesta__ultima">{marca} La última, de {_nombre(u.coin_id)}: '
+            f"dijiste {_importe(u.predicho, p.moneda)} y quedó en "
+            f"{_importe(u.real, p.moneda)}, te fuiste un {_pct(u.error, signo=False)}"
+            "</p>"
+        )
+    junto = ""
+    m = p.marcador
+    if m is not None:
+        junto = (
+            f'<span class="tesis__marcador">Aciertas hacia dónde va {m.lado} de '
+            f"{m.total}</span>"
+        )
+        partes.append(
+            f'<p class="nota">Te vas un {_pct(m.error_medio, signo=False)} de media '
+            f"y le ganas a decir «se queda igual» en {m.al_quieto} de {m.total}."
+            "</p>"
+        )
+    clase = "" if p.tesis else "ancha"
+    return _tarjeta("Tu predicción", "".join(partes), 6, clase, junto, "prediccion")
 
 
 def _titulo(p: Panel) -> str:
@@ -1831,6 +1913,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _recientes(p, ahora.astimezone().year),
             _fechas(p, ahora.astimezone().date()),
             _tesis(p),
+            _prediccion(p, ahora),
             _simulador(p),
         ]
     )
@@ -2505,6 +2588,40 @@ h2 {
   transform-origin: left;
   animation: aporte var(--lento) var(--suave-curva) both 300ms;
 }
+.apuestas { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.apuesta {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-medio);
+  background: var(--cristal);
+}
+.apuesta__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+.apuesta__cabeza small { color: var(--suave); font-size: 12px; }
+.apuesta__cifras {
+  display: grid;
+  /* En el móvil no caben tres precios en fila: pasan a dos. */
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.apuesta__cifras dt { color: var(--suave); font-size: 11px; }
+.apuesta__cifras dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.apuesta__va { margin: 0; font-size: 12px; font-weight: 600; }
+.apuesta__va--bien { color: var(--sube); }
+.apuesta__va--mal { color: var(--baja); }
+.apuesta__ultima { margin: 12px 0 0; font-size: 13px; }
 .tesis__marcador {
   color: var(--suave);
   font-size: 12px;
@@ -3737,6 +3854,7 @@ PLEGABLES = (
     "movimientos",
     "fechas",
     "tesis",
+    "prediccion",
     "simulador",
 )
 CSS = con_tema(CSS.replace("__GRANO__", GRANO))

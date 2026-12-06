@@ -405,6 +405,64 @@ def test_sin_grafica_no_hay_boton_png():
     assert '<button class="png"' not in html
 
 
+def _predicciones():
+    from crypto_tracker.curiosidades.prediccion import Prediccion, en_juego, marcador
+
+    abierta = Prediccion(
+        1, "bitcoin", AHORA, AHORA + timedelta(days=2, hours=3), 60000.0, 66000.0
+    )
+    cerrada = Prediccion(
+        2, "bitcoin", AHORA, AHORA - timedelta(days=5), 60000.0, 63000.0, 62000.0
+    )
+    return {
+        "predicciones": en_juego([abierta, cerrada], {"bitcoin": 62000.0}),
+        "ultima_prediccion": cerrada,
+        "marcador": marcador([cerrada]),
+    }
+
+
+def test_tu_prediccion_en_el_panel():
+    html = pagina(_panel(**_predicciones()), AHORA, parado=False)
+
+    assert 'id="t-prediccion"' in html
+    assert "quedan 2 días" in html
+    assert "<dt>Dijiste</dt><dd>€66.000,00</dd>" in html
+    assert "<dt>Ahora</dt><dd>€62.000,00</dd>" in html
+    assert '<dd class="num--sube">+6,45 %</dd>' in html
+    assert "De momento va hacia donde dijiste" in html
+    assert "✅ La última, de Bitcoin: dijiste €63.000,00 y quedó en €62.000,00" in html
+    assert "Aciertas hacia dónde va 1 de 1" in html
+    # Sola, a todo lo ancho.
+    assert (
+        'class="tarjeta seccion tarjeta--ancha" style="--i:6" id="t-prediccion"' in html
+    )
+
+
+def test_tesis_y_prediccion_van_a_medias():
+    from crypto_tracker.inversion.tesis import Tesis, en_curso
+
+    tesis = en_curso([Tesis(1, "solana", "sube", 100.0, AHORA)], {}, AHORA)
+
+    html = pagina(_panel(tesis=tesis, **_predicciones()), AHORA, parado=False)
+
+    assert 'class="tarjeta seccion" style="--i:6" id="t-tesis"' in html
+    assert 'class="tarjeta seccion" style="--i:6" id="t-prediccion"' in html
+
+
+def test_sin_prediccion_esta_semana_pero_con_marcador():
+    datos = _predicciones()
+    datos["predicciones"] = []
+
+    html = pagina(_panel(**datos), AHORA, parado=False)
+
+    assert "Esta semana no has dicho nada" in html
+    assert "<code>/prediccion btc 70000</code>" in html
+
+
+def test_sin_predicciones_no_sale():
+    assert 'id="t-prediccion"' not in pagina(_panel(), AHORA, parado=False)
+
+
 def test_detalle_sin_coste_ni_precios_del_tramo():
     filas, _ = panel.filas_cartera(
         [Posicion("bitcoin", 0.1)], {"bitcoin": 60000.0}, {}, {}

@@ -55,6 +55,7 @@ from crypto_tracker.curiosidades import (
     frase,
     galleta,
     merge,
+    prediccion,
     refran,
     tarot,
     whitepaper,
@@ -2419,6 +2420,7 @@ def datos_panel(
         recompensas=panel.recompensas(todos, date.today().year),
         al_año=panel.al_año(todos, precios, datetime.now(timezone.utc)),
         tesis=tesis_panel(config, precios),
+        **prediccion_panel(config, precios),
         aciertos=tesis.marcador(database.get_tesis(config.database_path)),
         sitios=herencia.sitios(
             herencia.lineas(
@@ -2426,6 +2428,22 @@ def datos_panel(
             )
         ),
     )
+
+
+def prediccion_panel(config: Config, precios: dict[str, float]) -> dict:
+    """Lo de /prediccion para el panel: la de esta semana, la última y el marcador."""
+    lista = database.get_predicciones(config.database_path, config.vs_currency)
+    suyos = dict(precios)
+    for p in lista:
+        if p.real is None and p.coin_id not in suyos:
+            precio = database.get_last_price(config.database_path, p.coin_id)
+            if precio is not None:
+                suyos[p.coin_id] = precio
+    return {
+        "predicciones": prediccion.en_juego(lista, suyos),
+        "ultima_prediccion": prediccion.ultima(lista),
+        "marcador": prediccion.marcador(lista),
+    }
 
 
 def tesis_panel(config: Config, precios: dict[str, float]) -> list[tesis.EnCurso]:

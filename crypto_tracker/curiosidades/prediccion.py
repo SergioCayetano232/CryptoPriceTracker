@@ -117,3 +117,38 @@ def marcador(lista: list[Prediccion]) -> Marcador | None:
         sum(p.error for p in hechas) / len(hechas),
         sum(p.gana_al_quieto for p in hechas),
     )
+
+
+@dataclass(frozen=True)
+class EnJuego:
+    """Una de esta semana, para el panel: cómo va contra lo que dijiste."""
+
+    prediccion: Prediccion
+    ahora: float | None  # el último precio guardado; None si no hay
+
+    @property
+    def falta(self) -> float | None:
+        """Lo que tiene que moverse aún para llegar a tu cifra, en %."""
+        if not self.ahora:
+            return None
+        return (self.prediccion.predicho / self.ahora - 1) * 100
+
+    @property
+    def va_bien(self) -> bool | None:
+        """Si de momento va hacia donde dijiste. None si aún no se ha movido."""
+        p = self.prediccion
+        if not self.ahora or self.ahora == p.entonces:
+            return None
+        return (self.ahora > p.entonces) == (p.predicho > p.entonces)
+
+
+def en_juego(lista: list[Prediccion], precios: dict[str, float]) -> list[EnJuego]:
+    """Las que esperan al domingo, la que antes cierra primero."""
+    abiertas = sorted((p for p in lista if p.real is None), key=lambda p: p.cierre)
+    return [EnJuego(p, precios.get(p.coin_id)) for p in abiertas]
+
+
+def ultima(lista: list[Prediccion]) -> Prediccion | None:
+    """La última que ya se cerró, para decir cómo quedó."""
+    hechas = [p for p in lista if p.real is not None]
+    return max(hechas, key=lambda p: p.cierre, default=None)

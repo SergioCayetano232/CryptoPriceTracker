@@ -5,13 +5,16 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from crypto_tracker.curiosidades.prediccion import (
+    EnJuego,
     Marcador,
     Prediccion,
     PrediccionError,
     cierre,
+    en_juego,
     interpretar,
     marcador,
     tocan,
+    ultima,
 )
 
 AHORA = datetime(2026, 11, 17, 10, 0, tzinfo=timezone.utc)  # martes
@@ -107,3 +110,35 @@ def test_mejor_que_moneda():
 
 def test_marcador_vacio():
     assert marcador([_p(100, 110)]) is None
+
+
+# --- para el panel ---
+
+
+def test_en_juego_cuanto_falta_y_si_va_bien():
+    e = EnJuego(_p(60000, 66000), 62000)
+
+    assert e.falta == pytest.approx(6.4516, abs=1e-3)
+    assert e.va_bien is True
+    assert EnJuego(_p(60000, 66000), 58000).va_bien is False
+    assert EnJuego(_p(60000, 66000), 60000).va_bien is None
+    assert EnJuego(_p(60000, 66000), None).falta is None
+
+
+def test_en_juego_solo_las_abiertas_y_la_que_antes_cierra_primero():
+    luego = _p(1, 2, cierre_=AHORA + timedelta(days=7))
+    antes = _p(1, 2, cierre_=AHORA)
+    cerrada = _p(1, 2, real=3)
+
+    salen = en_juego([luego, cerrada, antes], {"bitcoin": 1.5})
+
+    assert [e.prediccion for e in salen] == [antes, luego]
+    assert salen[0].ahora == 1.5
+
+
+def test_la_ultima_cerrada():
+    vieja = _p(1, 2, real=3, cierre_=AHORA - timedelta(days=14))
+    nueva = _p(1, 2, real=3, cierre_=AHORA - timedelta(days=7))
+
+    assert ultima([nueva, vieja, _p(1, 2)]) == nueva
+    assert ultima([_p(1, 2)]) is None

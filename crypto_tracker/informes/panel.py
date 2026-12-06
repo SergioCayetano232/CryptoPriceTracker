@@ -13,6 +13,7 @@ from ..avisos import proximo, recordar
 from ..avisos import stop as stop_
 from ..avisos.avisados import Aviso
 from ..avisos.puntuales import CARTERA, Puntual
+from ..curiosidades import prediccion as prediccion_
 from ..hacienda import impuestos as impuestos_
 from ..indicadores import caida as caida_
 from ..indicadores import dominancia as dominancia_
@@ -265,6 +266,10 @@ class Panel:
     # Las /tesis que esperan, y (aciertos, juzgadas) de las que ya contestaste.
     tesis: list[tesis_.EnCurso] = field(default_factory=list)
     aciertos: tuple[int, int] = (0, 0)
+    # Lo de /prediccion: las que esperan al domingo, la última cerrada y el marcador.
+    predicciones: list[prediccion_.EnJuego] = field(default_factory=list)
+    ultima_prediccion: prediccion_.Prediccion | None = None
+    marcador: prediccion_.Marcador | None = None
 
     @property
     def total(self) -> float | None:
