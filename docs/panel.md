@@ -12,7 +12,8 @@ naranja las que se salen del margen, con lo que comprar y vender para volver, co
 verla de 24 h, 30 o 90 días, y la línea pasa de un tramo a otro sin saltar, y tus compras y ventas como puntos; con ⬇ PNG te la bajas como imagen para mandarla, solo con el %), tus últimas compras y ventas con lo que se ha
 movido el precio desde entonces y su nota, si le pusiste (con ⬇ CSV te las bajas todas, y debajo lo que llevas este año en
 comisiones, lo que te ha llegado en `/recompensa` y, si pagas en euros, lo que le tocaría a Hacienda de lo vendido), lo que vigilas y las alertas que tienes
-puestas, ordenadas por lo poco que les falta. Se actualiza sola cada minuto (el anillo del
+puestas, ordenadas por lo poco que les falta, con los últimos avisos que te ha
+mandado debajo y lo que se ha movido desde entonces. Se actualiza sola cada minuto (el anillo del
 punto verde marca lo que falta), y cada fila
 cuyo precio ha cambiado se tiñe un momento de verde o de rojo, y las cifras ruedan hasta la nueva. En el móvil, al bajar,
 el total se queda en una barra arriba, y abajo tienes otra para saltar a la gráfica, la cartera, lo que vigilas, las alertas o las fechas. En el calendario día a día, al tocar

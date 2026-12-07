@@ -1266,3 +1266,45 @@ def test_rachas_de_tres_dias_o_mas():
     assert set(salen) == {"bitcoin", "ethereum"}
     assert (salen["bitcoin"].sube, salen["bitcoin"].dias) == (True, 3)
     assert (salen["ethereum"].sube, salen["ethereum"].dias) == (False, 3)
+
+
+def _con_avisos(avisos, precios):
+    vigiladas = [
+        panel.Vigilada(c, Watch(c, percent=5), precio, None)
+        for c, precio in precios.items()
+    ]
+    return panel.Panel("eur", [], vigiladas, [], [], AHORA, avisos=avisos)
+
+
+def test_ultimos_avisos_el_mas_nuevo_primero_y_lo_movido_desde_entonces():
+    from crypto_tracker.avisos.avisados import Aviso
+
+    avisos = {
+        "bitcoin": Aviso(AHORA - timedelta(days=2), 60000.0, True),
+        "solana": Aviso(AHORA - timedelta(hours=1), 200.0, False),
+    }
+    p = _con_avisos(avisos, {"bitcoin": 63000.0, "solana": 190.0, "ethereum": 3000.0})
+
+    lista = panel.ultimos_avisos(p)
+
+    # ethereum no ha avisado nunca: aquí no pinta nada.
+    assert [u.coin_id for u in lista] == ["solana", "bitcoin"]
+    assert lista[1].desde_entonces == pytest.approx(5.0)
+
+
+def test_ultimos_avisos_sin_las_que_ya_no_vigilas_y_como_mucho_cinco():
+    from crypto_tracker.avisos.avisados import Aviso
+
+    ids = [f"cripto-{i}" for i in range(7)]
+    avisos = {
+        c: Aviso(AHORA - timedelta(hours=i), 1.0, True) for i, c in enumerate(ids)
+    }
+    avisos["dogecoin"] = Aviso(AHORA, 0.1, True)
+
+    lista = panel.ultimos_avisos(_con_avisos(avisos, dict.fromkeys(ids, 1.0)))
+
+    assert [u.coin_id for u in lista] == ids[:5]
+
+
+def test_ultimos_avisos_sin_ninguno():
+    assert panel.ultimos_avisos(_con_avisos({}, {"bitcoin": 1.0})) == []

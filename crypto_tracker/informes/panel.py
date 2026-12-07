@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, parse_qsl, urlsplit
 
 from ..avisos import proximo, recordar
 from ..avisos import stop as stop_
-from ..avisos.avisados import Aviso
+from ..avisos.avisados import Aviso, Ultimo, juntar
 from ..avisos.puntuales import CARTERA, Puntual
 from ..curiosidades import prediccion as prediccion_
 from ..hacienda import impuestos as impuestos_
@@ -964,6 +964,17 @@ def hace(actualizado: datetime | None, ahora: datetime) -> str:
     if horas < 48:
         return f"hace {horas} h"
     return f"hace {horas // 24} días"
+
+
+# En la tarjeta de alertas no caben más; el resto está en /ultimo.
+ULTIMOS_AVISOS = 5
+
+
+def ultimos_avisos(p: Panel) -> list[Ultimo]:
+    """Los últimos avisos de lo que vigilas, el más nuevo primero."""
+    precios = {v.coin_id: v.precio for v in p.vigiladas}
+    lista = juntar(list(precios), p.avisos, precios)
+    return [u for u in lista if u.aviso][:ULTIMOS_AVISOS]
 
 
 def en_bitcoin(

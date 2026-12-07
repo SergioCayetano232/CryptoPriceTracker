@@ -6,6 +6,7 @@ from html import escape
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
 from .. import version
+from ..avisos.avisados import Ultimo
 from ..avisos.recordar import DIAS
 from ..curiosidades.prediccion import EJEMPLO as EJEMPLO_PREDICCION
 from ..curiosidades.prediccion import EnJuego
@@ -46,6 +47,7 @@ from .panel import (
     rachas,
     rayas,
     trazo,
+    ultimos_avisos,
     zona_rsi,
 )
 
@@ -1267,7 +1269,41 @@ def _alerta(a: Alerta, moneda: str, cerca: bool = False) -> str:
 </li>"""
 
 
-def _alertas(p: Panel) -> str:
+def _avisado(u: Ultimo, moneda: str, ahora: datetime) -> str:
+    a = u.aviso
+    flecha = "🔺 Subió" if a.sube else "🔻 Bajó"
+    cuando = a.cuando.astimezone()
+    if u.desde_entonces is None:
+        movido = '<span class="num num--neutro">—<small>sin precio</small></span>'
+    else:
+        movido = (
+            f'<span class="num num--{_tono(u.desde_entonces)}">'
+            f"{_pct(u.desde_entonces)}<small>desde entonces</small></span>"
+        )
+    return f"""
+<li class="fila fila--alerta" data-busca="{escape(busca(u.coin_id))}">
+  <div class="fila__nombre">
+    <strong>{_nombre(u.coin_id)}</strong>
+    <small>{flecha} a {_importe(a.precio, moneda)} · <time
+      datetime="{cuando.isoformat()}" title="{cuando:%d/%m/%Y %H:%M}">\
+{hace(a.cuando, ahora)}</time></small>
+  </div>
+  {movido}
+</li>"""
+
+
+def _avisados(p: Panel, ahora: datetime) -> str:
+    lista = ultimos_avisos(p)
+    if not lista:
+        return ""
+    filas = "".join(_avisado(u, p.moneda, ahora) for u in lista)
+    return (
+        '<h3 class="avisados">Lo último que te avisé</h3>'
+        f'<ul class="lista">{filas}</ul>'
+    )
+
+
+def _alertas(p: Panel, ahora: datetime) -> str:
     if not p.alertas:
         cuerpo = (
             '<p class="vacio">No tienes alertas puestas. '
@@ -1285,7 +1321,7 @@ def _alertas(p: Panel) -> str:
         filas = "".join(_alerta(a, p.moneda, a is cerca) for a in p.alertas)
         cuerpo = f'<ul class="lista">{filas}</ul>'
     titulo = f"Alertas pendientes{_cuenta(len(p.alertas))}"
-    return _tarjeta(titulo, cuerpo, 4, clave="alertas")
+    return _tarjeta(titulo, cuerpo + _avisados(p, ahora), 4, clave="alertas")
 
 
 def _reciente(r: Reciente, moneda: str) -> str:
@@ -1909,7 +1945,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _cartera(p, ahora.astimezone().date()),
             _calendario(p, ahora.astimezone().date()),
             _vigiladas(p),
-            _alertas(p),
+            _alertas(p, ahora),
             _recientes(p, ahora.astimezone().year),
             _fechas(p, ahora.astimezone().date()),
             _tesis(p),
@@ -2983,6 +3019,16 @@ h2 {
 }
 .fila--cerca + .fila { border-top-color: transparent; }
 .cerca { color: var(--acento); font-weight: 600; white-space: nowrap; }
+.avisados {
+  margin: 22px 0 2px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--linea-fila);
+  color: var(--suave);
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
 .fila--corta { grid-template-columns: minmax(0, 1fr) 80px 8.5em; }
 .fila--alerta { grid-template-columns: minmax(0, 1fr) auto; }
 .fila--abre { cursor: pointer; }

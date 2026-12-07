@@ -1759,3 +1759,23 @@ def test_la_racha_de_cada_una_junto_al_rsi():
     assert "🔥 5 días subiendo · +10,00 %</span>" in html
     assert "🧊 al menos 4 días bajando · -6,00 %</span>" in html
     assert html.count('class="fila__pastillas"') == 2
+
+
+def test_los_ultimos_avisos_van_debajo_de_las_alertas():
+    from crypto_tracker.avisos.avisados import Aviso
+    from crypto_tracker.nucleo.config import Watch
+
+    vigiladas = [panel.Vigilada("bitcoin", Watch("bitcoin", percent=5), 63000.0, 1.0)]
+    avisos = {"bitcoin": Aviso(AHORA - timedelta(hours=3), 60000.0, True)}
+    html = pagina(_panel(vigiladas=vigiladas, avisos=avisos), AHORA, parado=False)
+
+    assert "Lo último que te avisé" in html
+    assert "🔺 Subió a €60.000,00" in html
+    assert ">hace 3 h</time>" in html
+    assert 'num--sube">+5,00 %<small>desde entonces' in html
+
+
+def test_sin_avisos_no_sale_esa_parte():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert "Lo último que te avisé" not in html
