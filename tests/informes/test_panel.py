@@ -1350,3 +1350,28 @@ def test_sin_capas_con_una_sola_cripto_o_un_solo_punto():
 
     dos = [(AHORA, {"bitcoin": 1.0, "solana": 1.0})]
     assert panel.capas(dos, _trozos("bitcoin", "solana"), 100) == []
+
+
+def test_colores_de_comparar_como_en_el_anillo_y_los_demas_libres():
+    trozos = _trozos("solana", "bitcoin")  # solana el 0, bitcoin el 1
+
+    colores = panel.colores_comparar(
+        ["bitcoin", "ethereum", "solana", "dogecoin"], trozos
+    )
+
+    assert colores == {"bitcoin": 1, "ethereum": 2, "solana": 0, "dogecoin": 3}
+
+
+def test_colores_de_comparar_se_acaban_en_gris():
+    ids = [f"c{i}" for i in range(7)]
+
+    assert panel.colores_comparar(ids, [])["c6"] is None
+
+
+def test_trazo_en_tiempo_pone_cada_punto_en_su_hora():
+    desde = AHORA - timedelta(hours=10)
+    puntos = [(desde, 100.0), (desde + timedelta(hours=8), 110.0), (AHORA, 90.0)]
+
+    d = panel.trazo_en_tiempo(puntos, desde, AHORA, 100, 50, (90, 110))
+
+    assert d == "M0.0,25.0 L80.0,0.0 L100.0,50.0"

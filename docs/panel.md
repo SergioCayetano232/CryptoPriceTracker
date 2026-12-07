@@ -21,6 +21,8 @@ un día ves lo que valía la cartera y cuánto se movió, y debajo
 la racha de días seguidos en verde o en rojo, y lo que hizo cada mes.
 Debajo, qué parte de la cartera ha sido cada cripto en el tramo de la gráfica,
 en bandas apiladas, con cuánto ha ganado o perdido de peso cada una.
+Y lo que vigilas y lo que tienes (hasta 6) empezando en el mismo punto, como
+`/comparar`, de la que mejor va a la que peor; al pasar por una, se resalta su línea.
 Con el móvil tumbado, la gráfica se queda sola a pantalla completa. En el ordenador, el borde de cada tarjeta brilla donde pasas el ratón.
 Para usar otro puerto: `--panel 9000`. En la minigráfica de cada cripto, una raya
 punteada marca tu precio medio. Si has apuntado con `/herencia` dónde está cada una, debajo de la cartera sale cuánto hay en cada sitio (Ledger, Binance…) y qué parte está en exchanges. La cartera se puede ordenar por lo que

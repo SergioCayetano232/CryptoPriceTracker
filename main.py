@@ -60,7 +60,7 @@ from crypto_tracker.curiosidades import (
     tarot,
     whitepaper,
 )
-from crypto_tracker.indicadores import halving, maximo, miedo, rsi, velas
+from crypto_tracker.indicadores import comparar, halving, maximo, miedo, rsi, velas
 from crypto_tracker.informes import exportar, grafica, icono_app, panel, panel_html
 from crypto_tracker.inversion import (
     cartera,
@@ -2438,7 +2438,27 @@ def datos_panel(
             )
         ),
         apilada=cartera.serie_por_cripto(posiciones, del_tramo),
+        comparadas=comparar_panel(config, horas, series),
     )
+
+
+def comparar_panel(
+    config: Config, horas: float, series: dict[str, list[tuple[datetime, float]]]
+) -> list[tuple[str, list[tuple[datetime, float]]]]:
+    """Lo que vigilas y lo que tienes en base 100, como /comparar. Las de la
+    cartera ya vienen en series; las demás las pido aquí."""
+    ids = [w.coin_id for w in config.watchlist] + [p.coin_id for p in config.cartera]
+    ids = list(dict.fromkeys(ids))[: panel.MAX_COMPARADAS]
+    todas = {
+        c: series.get(c)
+        or database.get_serie(config.database_path, c, horas, config.vs_currency)
+        for c in ids
+    }
+    resultados, _ = comparar.comparar(todas, horas, datetime.now(timezone.utc))
+    # Con una sola no hay nada que comparar.
+    if len(resultados) < 2:
+        return []
+    return comparar.en_base_100(todas, resultados)
 
 
 def prediccion_panel(config: Config, precios: dict[str, float]) -> dict:

@@ -272,6 +272,10 @@ class Panel:
     marcador: prediccion_.Marcador | None = None
     # Lo que valía cada una en el tramo de la gráfica, para la del reparto.
     apilada: list[tuple[datetime, dict[str, float]]] = field(default_factory=list)
+    # Lo vigilado y lo tuyo en base 100, de la que mejor va a la que peor.
+    comparadas: list[tuple[str, list[tuple[datetime, float]]]] = field(
+        default_factory=list
+    )
 
     @property
     def total(self) -> float | None:
@@ -1014,6 +1018,49 @@ def capas(
         resultado.append(Capa(t.coin_id, t.color, suelo, techo))
         suelo = techo
     return resultado
+
+
+# Con más, la gráfica de comparar es un plato de espaguetis.
+MAX_COMPARADAS = 6
+# Los colores de la paleta: --reparto-1 a --reparto-6.
+COLORES = 6
+
+
+def colores_comparar(
+    ids: list[str], trozos: list[reparto_.Trozo]
+) -> dict[str, int | None]:
+    """El color de cada línea: el mismo que en el anillo si lo tiene, y si no,
+    el primero libre. None, en gris, si se acaban."""
+    suyos = {t.coin_id: t.color for t in trozos if t.color is not None}
+    libres = [i for i in range(COLORES) if i not in suyos.values()]
+    colores: dict[str, int | None] = {}
+    for c in ids:
+        if c in suyos:
+            colores[c] = suyos[c]
+        else:
+            colores[c] = libres.pop(0) if libres else None
+    return colores
+
+
+def trazo_en_tiempo(
+    puntos: list[tuple[datetime, float]],
+    desde: datetime,
+    hasta: datetime,
+    ancho: float,
+    alto: float,
+    escala: tuple[float, float],
+) -> str:
+    """Como trazo, pero cada punto en su hora: con un hueco en los precios de
+    una, las demás no se descolocan."""
+    total = (hasta - desde).total_seconds() or 1
+    suelo, techo = escala
+    rango = techo - suelo or 1
+    partes = []
+    for cuando, v in puntos:
+        x = (cuando - desde).total_seconds() / total * ancho
+        y = alto * (1 - (v - suelo) / rango)
+        partes.append(f"{x:.1f},{y:.1f}")
+    return "M" + " L".join(partes)
 
 
 # En la tarjeta de alertas no caben más; el resto está en /ultimo.

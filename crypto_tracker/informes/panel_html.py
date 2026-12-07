@@ -37,6 +37,7 @@ from .panel import (
     busca,
     cambio,
     capas,
+    colores_comparar,
     en_bitcoin,
     escala_detalle,
     extremos_24h,
@@ -48,6 +49,7 @@ from .panel import (
     rachas,
     rayas,
     trazo,
+    trazo_en_tiempo,
     ultimos_avisos,
     zona_rsi,
 )
@@ -820,6 +822,55 @@ def _apilada(p: Panel) -> str:
 </div>"""
     titulo = f"Cómo se ha movido el reparto · {p.tramo[:-1]} {p.tramo[-1]}"
     return _tarjeta(titulo, cuerpo, 2, "ancha", clave="apilada")
+
+
+def _comparadas(p: Panel) -> str:
+    """Lo vigilado y lo tuyo desde un mismo punto, como /comparar."""
+    if len(p.comparadas) < 2:
+        return ""
+    desde = min(s[0][0] for _, s in p.comparadas)
+    hasta = max(s[-1][0] for _, s in p.comparadas)
+    valores = [v for _, s in p.comparadas for _, v in s]
+    escala = (min(valores), max(valores))
+    colores = colores_comparar([c for c, _ in p.comparadas], p.reparto)
+    lineas, leyenda = [], []
+    for coin_id, serie in p.comparadas:
+        color = colores[coin_id]
+        c = "otras" if color is None else color + 1
+        puntos = muestrear(serie, PUNTOS_GRAFICA)
+        cambio_ = puntos[-1][1] - 100
+        lineas.append(
+            f'<path class="comparar__linea" data-linea="{escape(coin_id)}" '
+            f'style="--c:var(--reparto-{c})" vector-effect="non-scaling-stroke" '
+            f'd="{trazo_en_tiempo(puntos, desde, hasta, ANCHO, ALTO, escala)}"/>'
+        )
+        leyenda.append(
+            f'<li data-linea="{escape(coin_id)}" tabindex="0" '
+            f'style="--c:var(--reparto-{c})"><span>{_nombre(coin_id)}</span>'
+            f'<b class="num--{_tono(cambio_)}">{_pct(cambio_)}</b></li>'
+        )
+    # La raya del 100: por encima, ha subido desde el principio del tramo.
+    cien = ""
+    if escala[0] < 100 < escala[1]:
+        y = ALTO * (1 - (100 - escala[0]) / (escala[1] - escala[0]))
+        cien = (
+            f'<path class="comparar__cien" d="M0,{y:.1f} L{ANCHO},{y:.1f}" '
+            'vector-effect="non-scaling-stroke"/>'
+        )
+    cuerpo = f"""
+<div class="comparar">
+  <svg viewBox="0 0 {ANCHO} {ALTO}" preserveAspectRatio="none" role="img"
+       aria-label="Cómo le ha ido a cada una desde el principio del tramo">
+    {cien}{"".join(reversed(lineas))}
+  </svg>
+  <div class="grafica__fechas"><span>{desde.astimezone():%d/%m %H:%M}</span>
+    <span>{hasta.astimezone():%d/%m %H:%M}</span></div>
+  <ol class="comparar__leyenda">{"".join(leyenda)}</ol>
+  <p class="nota">Todas empiezan en el mismo punto, así un bitcoin y una de
+    céntimos se pueden comparar. De la que mejor va a la que peor.</p>
+</div>"""
+    titulo = f"Cómo les ha ido · {p.tramo[:-1]} {p.tramo[-1]}"
+    return _tarjeta(titulo, cuerpo, 2, "ancha", clave="comparar")
 
 
 def _boton_png(
@@ -1995,6 +2046,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _cartera(p, ahora.astimezone().date()),
             _calendario(p, ahora.astimezone().date()),
             _apilada(p),
+            _comparadas(p),
             _vigiladas(p),
             _alertas(p, ahora),
             _recientes(p, ahora.astimezone().year),
@@ -3112,6 +3164,66 @@ h2 {
 }
 .apilada__leyenda b { font-weight: 650; }
 .apilada__leyenda small { font-size: 12.5px; }
+.comparar svg {
+  display: block;
+  width: 100%;
+  height: 170px;
+  overflow: visible;
+  animation: destapa-linea 1.4s var(--suave-curva) both;
+}
+.recargado .comparar svg { animation: none; }
+/* Con margen: si no, el trazo de arriba y de abajo se queda cortado a la mitad. */
+@keyframes destapa-linea {
+  from { clip-path: inset(-8px 100% -8px -8px); }
+  to { clip-path: inset(-8px -8px -8px -8px); }
+}
+.comparar__linea {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 2.25;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  transition: opacity var(--rapido) var(--suave-curva),
+    stroke-width var(--rapido) var(--suave-curva);
+}
+.comparar__cien {
+  stroke: var(--suave);
+  stroke-opacity: 0.45;
+  stroke-dasharray: 4 5;
+}
+.comparar[data-activa] .comparar__linea { opacity: 0.18; }
+.comparar[data-activa] .comparar__linea.activa { opacity: 1; stroke-width: 3.5; }
+.comparar__leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+.comparar__leyenda li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 10px;
+  border-radius: var(--radio-chico);
+  background: var(--neutro-fondo);
+  cursor: default;
+  transition: background var(--rapido) var(--suave-curva);
+}
+.comparar__leyenda li::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.comparar__leyenda li:hover, .comparar__leyenda li:focus-visible {
+  background: var(--acento-fondo);
+  outline: none;
+}
+.comparar__leyenda b { font-weight: 650; }
 .avisados {
   margin: 22px 0 2px;
   padding-top: 14px;
@@ -4438,6 +4550,20 @@ JS = f"""
       abrir(e.target.closest('.fila--abre').querySelector('.abrir'));
     }}
   }});
+  // Al pasar por una de la leyenda, su línea delante y las demás apagadas.
+  function resaltar(e) {{
+    var li = e.target.closest && e.target.closest('.comparar__leyenda li');
+    var caja = document.querySelector('.comparar');
+    if (!caja) return;
+    var cual = li ? li.dataset.linea : null;
+    if (cual) caja.dataset.activa = cual;
+    else delete caja.dataset.activa;
+    caja.querySelectorAll('.comparar__linea').forEach(function (l) {{
+      l.classList.toggle('activa', l.dataset.linea === cual);
+    }});
+  }}
+  document.addEventListener('pointerover', resaltar);
+  document.addEventListener('focusin', resaltar);
   function atajos() {{
     var d = document.querySelector('.atajos');
     if (d.open) d.close();

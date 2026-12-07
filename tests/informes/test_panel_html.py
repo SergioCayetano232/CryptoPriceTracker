@@ -1813,3 +1813,27 @@ def test_sin_grafica_del_reparto_con_una_sola_cripto():
     html = pagina(_panel(), AHORA, parado=False)
 
     assert "Cómo se ha movido el reparto" not in html
+
+
+def _comparadas():
+    desde = AHORA - timedelta(days=7)
+    return [
+        ("solana", [(desde, 100.0), (AHORA, 112.0)]),
+        ("bitcoin", [(desde, 100.0), (AHORA, 95.0)]),
+    ]
+
+
+def test_la_grafica_de_comparar_de_la_mejor_a_la_peor():
+    html = pagina(_panel(comparadas=_comparadas(), tramo="7d"), AHORA, parado=False)
+
+    assert "Cómo les ha ido · 7 d" in html
+    assert html.count('class="comparar__linea"') == 2
+    assert html.index('num--sube">+12,00 %') < html.index('num--baja">-5,00 %')
+    # Entre 95 y 112, el 100 cae dentro: lleva su raya.
+    assert 'class="comparar__cien"' in html
+
+
+def test_sin_comparar_con_una_sola():
+    html = pagina(_panel(comparadas=_comparadas()[:1]), AHORA, parado=False)
+
+    assert "Cómo les ha ido" not in html
