@@ -1837,3 +1837,23 @@ def test_sin_comparar_con_una_sola():
     html = pagina(_panel(comparadas=_comparadas()[:1]), AHORA, parado=False)
 
     assert "Cómo les ha ido" not in html
+
+
+def test_la_pagina_registra_el_service_worker_solo_en_la_de_siempre():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert "navigator.serviceWorker.register('sw.js')" in html
+    assert "location.pathname === '/'" in html
+
+
+def test_el_service_worker_marca_la_copia_como_la_lee_la_pagina():
+    from crypto_tracker.informes.panel_html import (
+        JS,
+        SERVICE_WORKER,
+        SIN_CONEXION,
+    )
+
+    assert f'<html lang="es" {SIN_CONEXION}' in SERVICE_WORKER
+    assert f"hasAttribute('{SIN_CONEXION}')" in JS
+    # La página tiene que empezar como la busca el service worker.
+    assert '<html lang="es">' in pagina(_panel(), AHORA, parado=False)

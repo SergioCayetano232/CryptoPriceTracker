@@ -2575,6 +2575,11 @@ ESTATICOS: dict[str, Callable[[str], tuple[bytes, str]]] = {
         )
         for lado in (180, 192, 512)
     },
+    # Para abrir lo último que viste con el panel apagado.
+    "sw.js": lambda ruta: (
+        panel_html.SERVICE_WORKER.encode(),
+        "text/javascript; charset=utf-8",
+    ),
 }
 
 

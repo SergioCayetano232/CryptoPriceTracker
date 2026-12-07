@@ -72,6 +72,10 @@ de Scriptable a la pantalla de inicio. Solo llega con el móvil en la misma wifi
 Compartir → «Añadir a pantalla de inicio»; en Chrome, menú → «Añadir a
 pantalla de inicio». Queda con su icono y se abre a pantalla completa, sin la
 barra del navegador. Para actualizarla, tira hacia abajo desde arriba del todo.
+Si el panel está apagado, abre lo último que viste con un aviso de «Sin conexión»
+y la hora de esos precios. Para eso guarda en el móvil una copia de la página, y
+solo va por `https` (el túnel de abajo) o en el mismo ordenador: por la wifi de
+casa con `http`, el navegador no lo deja.
 
 **Dentro de Telegram:** `/panel` manda un botón que abre el panel sin salir del
 chat. Telegram solo abre direcciones `https` públicas, así que hay que sacar el

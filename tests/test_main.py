@@ -13181,6 +13181,9 @@ def test_panel_en_la_red_pide_la_clave(config, monkeypatch):
             assert json.loads(r.read())["short_name"] == "Cartera"
         with urllib.request.urlopen(base + "/icono-512.png") as r:
             assert r.read().startswith(b"\x89PNG")
+        with urllib.request.urlopen(base + "/sw.js") as r:
+            assert r.headers["Content-Type"].startswith("text/javascript")
+            assert "caches.open" in r.read().decode()
     finally:
         servidor["este"].shutdown()
         hilo.join()

@@ -4155,9 +4155,31 @@ ANTES = (
     "'manifest.webmanifest' + location.search;"
 )
 
+# La marca que pone sw.js a la copia guardada, para que la página lo diga.
+SIN_CONEXION = "data-sin-conexion"
+
 JS = f"""
 (function () {{
   var cada = {REFRESCO} * 1000;
+  // Solo en la página de siempre: la de Telegram va con sesión y caduca.
+  if ('serviceWorker' in navigator && location.pathname === '/') {{
+    navigator.serviceWorker.register('sw.js').catch(function () {{}});
+  }}
+  // Sin el panel encendido: lo de arriba deja de decir "hace 2 min", que mentiría.
+  function sinConexion() {{
+    var texto = document.querySelector('.estado__texto');
+    var estado = document.querySelector('.estado');
+    if (!texto || !estado) return;
+    var hora = texto.querySelector('time');
+    var cuando = hora ? new Date(hora.getAttribute('datetime')) : null;
+    estado.classList.remove('estado--vivo', 'estado--cargando');
+    estado.classList.add('estado--parado', 'estado--sin-conexion');
+    texto.textContent = 'Sin conexión con el panel' + (cuando ?
+      ': precios del ' + cuando.toLocaleString('es-ES', {{
+        day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+      }}) : '');
+  }}
+  if (document.documentElement.hasAttribute('{SIN_CONEXION}')) sinConexion();
   var titulo = document.title;
   function oculto() {{ return localStorage.getItem('{CLAVE}') === '1'; }}
   // Dónde está cada deslizador (-1 a 1). Fuera de <main> a propósito: el refresco
@@ -5225,9 +5247,10 @@ JS = f"""
           }}
         }});
       }})
-      // Si el panel se ha caído, se queda lo último que había.
+      // Si el panel se ha caído, se queda lo último que había, avisando.
       .catch(function () {{
         if (estado) estado.classList.remove('estado--cargando');
+        sinConexion();
       }});
   }}
   // Con la pestaña de fondo no pido nada (salvo con los avisos puestos); al volver,
@@ -5268,6 +5291,50 @@ def manifiesto(ruta: str) -> dict:
     clave = parse_qs(urlsplit(ruta).query).get("clave", [""])[0]
     inicio = "./?" + urlencode({"clave": clave}) if clave else "./"
     return {**MANIFIESTO, "start_url": inicio}
+
+
+# Guarda la última página que viste para abrirla con el panel apagado. Solo la
+# página: /ver, el CSV y la API van siempre al servidor. Los navegadores solo lo
+# dejan en https o en este mismo ordenador, no en la wifi de casa por http.
+SERVICE_WORKER = r"""
+var CACHE = 'panel-1';
+var PAGINA = new URL('./', location).href;
+
+self.addEventListener('install', function () { self.skipWaiting(); });
+self.addEventListener('activate', function (e) {
+  e.waitUntil(self.clients.claim());
+});
+
+self.addEventListener('fetch', function (e) {
+  var r = e.request;
+  var url = new URL(r.url);
+  var estatico = /\/(manifest\.webmanifest|icono-\d+\.png)$/.test(url.pathname);
+  if (r.method !== 'GET' || url.origin !== location.origin) return;
+  if (url.href.split('?')[0] !== PAGINA && !estatico) return;
+  // Una sola copia de la página: con otro tramo u orden sigue siendo la última.
+  var clave = estatico ? url.pathname : PAGINA;
+  e.respondWith(fetch(r).then(function (resp) {
+    if (resp.ok) {
+      var copia = resp.clone();
+      caches.open(CACHE).then(function (c) { c.put(clave, copia); });
+    }
+    return resp;
+  }).catch(function (error) {
+    // Al refrescar por debajo, que falle: la página ya sabe quedarse como está.
+    if (r.mode !== 'navigate' && !estatico) throw error;
+    return caches.match(clave).then(function (guardada) {
+      if (!guardada) throw error;
+      if (estatico) return guardada;
+      return guardada.text().then(function (html) {
+        return new Response(
+          html.replace('<html lang="es"', '<html lang="es" data-sin-conexion'),
+          { headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+        );
+      });
+    });
+  }));
+});
+"""
 
 
 # Lo que abre el botón de /panel: Telegram firma quién eres y con eso entra.
