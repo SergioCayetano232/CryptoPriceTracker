@@ -270,6 +270,8 @@ class Panel:
     predicciones: list[prediccion_.EnJuego] = field(default_factory=list)
     ultima_prediccion: prediccion_.Prediccion | None = None
     marcador: prediccion_.Marcador | None = None
+    # Lo que valía cada una en el tramo de la gráfica, para la del reparto.
+    apilada: list[tuple[datetime, dict[str, float]]] = field(default_factory=list)
 
     @property
     def total(self) -> float | None:
@@ -964,6 +966,54 @@ def hace(actualizado: datetime | None, ahora: datetime) -> str:
     if horas < 48:
         return f"hace {horas} h"
     return f"hace {horas // 24} días"
+
+
+@dataclass(frozen=True)
+class Capa:
+    """Una cripto en la gráfica del reparto: de dónde a dónde llega, en %."""
+
+    coin_id: str  # OTRAS si junta varias, como en el anillo
+    color: int | None
+    abajo: list[float]
+    arriba: list[float]
+
+    @property
+    def antes(self) -> float:
+        return self.arriba[0] - self.abajo[0]
+
+    @property
+    def ahora(self) -> float:
+        return self.arriba[-1] - self.abajo[-1]
+
+
+def capas(
+    serie: list[tuple[datetime, dict[str, float]]],
+    trozos: list[reparto_.Trozo],
+    n: int,
+) -> list[Capa]:
+    """El reparto en cada momento, apilado: la que más pesa hoy, abajo.
+
+    Va con los mismos trozos que el anillo, así los colores y "Otras" cuadran.
+    """
+    if len(trozos) < 2 or len(serie) < 2:
+        return []
+    sueltas = {t.coin_id for t in trozos if t.coin_id != reparto_.OTRAS}
+    pesos: dict[str, list[float]] = {t.coin_id: [] for t in trozos}
+    for _, valores in muestrear(serie, n):
+        total = sum(valores.values()) or 1
+        for t in trozos:
+            if t.coin_id == reparto_.OTRAS:
+                valor = sum(v for c, v in valores.items() if c not in sueltas)
+            else:
+                valor = valores.get(t.coin_id, 0.0)
+            pesos[t.coin_id].append(valor / total * 100)
+
+    resultado, suelo = [], [0.0] * len(pesos[trozos[0].coin_id])
+    for t in trozos:
+        techo = [a + b for a, b in zip(suelo, pesos[t.coin_id], strict=True)]
+        resultado.append(Capa(t.coin_id, t.color, suelo, techo))
+        suelo = techo
+    return resultado
 
 
 # En la tarjeta de alertas no caben más; el resto está en /ultimo.

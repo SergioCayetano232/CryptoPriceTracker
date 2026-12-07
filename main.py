@@ -2433,6 +2433,7 @@ def datos_panel(
                 posiciones, precios, database.get_herencia(config.database_path)[0]
             )
         ),
+        apilada=cartera.serie_por_cripto(posiciones, del_tramo),
     )
 
 

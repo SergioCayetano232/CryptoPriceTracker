@@ -19,6 +19,8 @@ cuyo precio ha cambiado se tiñe un momento de verde o de rojo, y las cifras rue
 el total se queda en una barra arriba, y abajo tienes otra para saltar a la gráfica, la cartera, lo que vigilas, las alertas o las fechas. En el calendario día a día, al tocar
 un día ves lo que valía la cartera y cuánto se movió, y debajo
 la racha de días seguidos en verde o en rojo, y lo que hizo cada mes.
+Debajo, qué parte de la cartera ha sido cada cripto en el tramo de la gráfica,
+en bandas apiladas, con cuánto ha ganado o perdido de peso cada una.
 Con el móvil tumbado, la gráfica se queda sola a pantalla completa. En el ordenador, el borde de cada tarjeta brilla donde pasas el ratón.
 Para usar otro puerto: `--panel 9000`. En la minigráfica de cada cripto, una raya
 punteada marca tu precio medio. Si has apuntado con `/herencia` dónde está cada una, debajo de la cartera sale cuánto hay en cada sitio (Ledger, Binance…) y qué parte está en exchanges. La cartera se puede ordenar por lo que

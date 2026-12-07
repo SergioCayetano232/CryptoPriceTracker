@@ -10,6 +10,7 @@ from crypto_tracker.inversion.cartera import (
     de,
     mejor_y_peor,
     peso,
+    serie_por_cripto,
     serie_valor,
     total,
     valor_total,
@@ -280,6 +281,21 @@ def test_serie_valor_suma_cada_consulta():
     ]
 
     assert serie_valor(posiciones, filas) == [(_h(0), 34000.0), (_h(1), 35200.0)]
+
+
+def test_serie_por_cripto_da_cada_una_por_separado():
+    posiciones = [Posicion("bitcoin", 0.5), Posicion("ethereum", 2)]
+    filas = [
+        (_h(0), "bitcoin", 60000.0),
+        (_h(0), "ethereum", 2000.0),
+        (_h(1), "bitcoin", 62000.0),
+    ]
+
+    # A la hora 1 ethereum no tiene precio nuevo: vale el de antes, como en el total.
+    assert serie_por_cripto(posiciones, filas) == [
+        (_h(0), {"bitcoin": 30000.0, "ethereum": 4000.0}),
+        (_h(1), {"bitcoin": 31000.0, "ethereum": 4000.0}),
+    ]
 
 
 def test_serie_valor_ignora_lo_que_no_tienes():

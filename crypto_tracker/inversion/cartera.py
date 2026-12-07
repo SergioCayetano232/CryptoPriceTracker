@@ -106,6 +106,16 @@ def serie_valor(
     filas son (cuando, cripto, precio) ordenadas por fecha. Las de una misma
     consulta comparten hora, asi que se juntan por hora.
     """
+    return [
+        (cuando, sum(valores.values()))
+        for cuando, valores in serie_por_cripto(posiciones, filas)
+    ]
+
+
+def serie_por_cripto(
+    posiciones: list[Posicion], filas: list[tuple[datetime, str, float]]
+) -> list[tuple[datetime, dict[str, float]]]:
+    """Lo mismo que serie_valor, pero con lo que valía cada una por separado."""
     cantidades = {p.coin_id: p.cantidad for p in posiciones}
     if not cantidades:
         return []
@@ -121,7 +131,8 @@ def serie_valor(
             c in ultimo and cuando - ultimo[c][0] <= HUECO_MAXIMO for c in cantidades
         )
         if al_dia:
-            valor = sum(cantidades[c] * ultimo[c][1] for c in cantidades)
-            serie.append((cuando, valor))
+            serie.append(
+                (cuando, {c: cantidades[c] * ultimo[c][1] for c in cantidades})
+            )
 
     return serie

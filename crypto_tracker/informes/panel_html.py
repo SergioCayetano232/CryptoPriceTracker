@@ -36,6 +36,7 @@ from .panel import (
     aportes,
     busca,
     cambio,
+    capas,
     en_bitcoin,
     escala_detalle,
     extremos_24h,
@@ -770,6 +771,55 @@ def _grafica(p: Panel) -> str:
         tono = _tono(en_el_tramo)
         titulo += f' · <span class="h2__cambio num--{tono}">{_pct(en_el_tramo)}</span>'
     return _tarjeta(titulo, cuerpo, 1, "grafica", tramos, "grafica")
+
+
+def _banda(abajo: list[float], arriba: list[float]) -> str:
+    """Una capa del reparto: por arriba de izquierda a derecha y vuelta por abajo."""
+    paso = ANCHO / (len(arriba) - 1)
+
+    def y(pct: float) -> str:
+        return f"{ALTO * (1 - pct / 100):.1f}"
+
+    ida = [f"{i * paso:.1f},{y(v)}" for i, v in enumerate(arriba)]
+    vuelta = [f"{i * paso:.1f},{y(v)}" for i, v in reversed(list(enumerate(abajo)))]
+    return f"M{' L'.join(ida)} L{' L'.join(vuelta)} Z"
+
+
+def _apilada(p: Panel) -> str:
+    lista = capas(p.apilada, p.reparto, PUNTOS_GRAFICA)
+    if not lista:
+        return ""
+    bandas, leyenda = [], []
+    for c in lista:
+        color = "otras" if c.color is None else c.color + 1
+        nombre = "Otras" if c.coin_id == OTRAS else _nombre(c.coin_id)
+        de_a = f"{_pct(c.antes, signo=False)} → {_pct(c.ahora, signo=False)}"
+        bandas.append(
+            f'<path class="apilada__capa" style="--c:var(--reparto-{color})" '
+            f'd="{_banda(c.abajo, c.arriba)}"><title>{nombre}: {de_a}</title></path>'
+        )
+        puntos = c.ahora - c.antes
+        movido = f"{puntos:+.1f}".replace(".", ",")
+        leyenda.append(
+            f'<li style="--c:var(--reparto-{color})"><span>{nombre}</span>'
+            f"<b>{de_a}</b>"
+            f'<small class="num--{_tono(puntos)}">{movido} pts</small></li>'
+        )
+    desde, hasta = p.apilada[0][0].astimezone(), p.apilada[-1][0].astimezone()
+    cuerpo = f"""
+<div class="apilada">
+  <svg viewBox="0 0 {ANCHO} {ALTO}" preserveAspectRatio="none" role="img"
+       aria-label="Qué parte de la cartera ha sido cada una en el tramo">
+    {"".join(reversed(bandas))}
+  </svg>
+  <div class="grafica__fechas"><span>{desde:%d/%m %H:%M}</span>
+    <span>{hasta:%d/%m %H:%M}</span></div>
+  <ul class="apilada__leyenda">{"".join(leyenda)}</ul>
+  <p class="nota">Con lo que tienes hoy, así que solo cambia por lo que se mueve el
+    precio de cada una. Es lo que va descolocando el reparto que querías.</p>
+</div>"""
+    titulo = f"Cómo se ha movido el reparto · {p.tramo[:-1]} {p.tramo[-1]}"
+    return _tarjeta(titulo, cuerpo, 2, "ancha", clave="apilada")
 
 
 def _boton_png(
@@ -1944,6 +1994,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _grafica(p),
             _cartera(p, ahora.astimezone().date()),
             _calendario(p, ahora.astimezone().date()),
+            _apilada(p),
             _vigiladas(p),
             _alertas(p, ahora),
             _recientes(p, ahora.astimezone().year),
@@ -3019,6 +3070,48 @@ h2 {
 }
 .fila--cerca + .fila { border-top-color: transparent; }
 .cerca { color: var(--acento); font-weight: 600; white-space: nowrap; }
+.apilada svg {
+  display: block;
+  width: 100%;
+  height: 150px;
+  border-radius: var(--radio-medio);
+  overflow: hidden;
+  animation: destapa 1.2s var(--suave-curva) both;
+}
+.recargado .apilada svg { animation: none; }
+@keyframes destapa {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.apilada__capa {
+  fill: var(--c);
+  fill-opacity: 0.82;
+  stroke: var(--luz);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  transition: fill-opacity var(--rapido) var(--suave-curva);
+}
+.apilada__capa:hover { fill-opacity: 1; }
+.apilada__leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+.apilada__leyenda li { display: flex; align-items: baseline; gap: 8px; }
+.apilada__leyenda li::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--c);
+  align-self: center;
+}
+.apilada__leyenda b { font-weight: 650; }
+.apilada__leyenda small { font-size: 12.5px; }
 .avisados {
   margin: 22px 0 2px;
   padding-top: 14px;

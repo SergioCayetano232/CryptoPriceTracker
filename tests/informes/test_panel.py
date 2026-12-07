@@ -1308,3 +1308,45 @@ def test_ultimos_avisos_sin_las_que_ya_no_vigilas_y_como_mucho_cinco():
 
 def test_ultimos_avisos_sin_ninguno():
     assert panel.ultimos_avisos(_con_avisos({}, {"bitcoin": 1.0})) == []
+
+
+def _trozos(*ids):
+    from crypto_tracker.inversion.reparto import OTRAS, Trozo
+
+    return [Trozo(c, 0, 0, None if c == OTRAS else i) for i, c in enumerate(ids)]
+
+
+def test_capas_del_reparto_apiladas_hasta_el_cien():
+    serie = [
+        (AHORA - timedelta(hours=1), {"bitcoin": 50.0, "solana": 50.0}),
+        (AHORA, {"bitcoin": 75.0, "solana": 25.0}),
+    ]
+
+    btc, sol = panel.capas(serie, _trozos("bitcoin", "solana"), 100)
+
+    assert btc.abajo == [0, 0]
+    assert btc.arriba == pytest.approx([50, 75])
+    assert sol.arriba == pytest.approx([100, 100])
+    assert (btc.antes, btc.ahora) == pytest.approx((50, 75))
+    assert sol.color == 1
+
+
+def test_capas_juntan_las_pequenas_en_otras():
+    serie = [
+        (AHORA - timedelta(hours=1), {"bitcoin": 80.0, "doge": 10.0, "pepe": 10.0}),
+        (AHORA, {"bitcoin": 60.0, "doge": 30.0, "pepe": 10.0}),
+    ]
+
+    btc, otras = panel.capas(serie, _trozos("bitcoin", "otras"), 100)
+
+    assert otras.coin_id == "otras"
+    assert otras.color is None
+    assert (otras.antes, otras.ahora) == pytest.approx((20, 40))
+
+
+def test_sin_capas_con_una_sola_cripto_o_un_solo_punto():
+    una = [(AHORA, {"bitcoin": 1.0}), (AHORA, {"bitcoin": 2.0})]
+    assert panel.capas(una, _trozos("bitcoin"), 100) == []
+
+    dos = [(AHORA, {"bitcoin": 1.0, "solana": 1.0})]
+    assert panel.capas(dos, _trozos("bitcoin", "solana"), 100) == []

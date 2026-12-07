@@ -1779,3 +1779,37 @@ def test_sin_avisos_no_sale_esa_parte():
     html = pagina(_panel(), AHORA, parado=False)
 
     assert "Lo último que te avisé" not in html
+
+
+def _con_dos():
+    from crypto_tracker.inversion.reparto import Trozo
+
+    apilada = [
+        (AHORA - timedelta(days=7), {"bitcoin": 50.0, "solana": 50.0}),
+        (AHORA, {"bitcoin": 75.0, "solana": 25.0}),
+    ]
+    trozos = [Trozo("bitcoin", 75, 75, 0), Trozo("solana", 25, 25, 1)]
+    return _panel(apilada=apilada, reparto=trozos, tramo="7d")
+
+
+def test_la_grafica_del_reparto_con_lo_que_ha_cambiado_cada_una():
+    html = pagina(_con_dos(), AHORA, parado=False)
+
+    assert "Cómo se ha movido el reparto · 7 d" in html
+    assert "<title>Bitcoin: 50,0 % → 75,0 %</title>" in html
+    assert 'num--sube">+25,0 pts' in html
+    assert 'num--baja">-25,0 pts' in html
+    assert html.count('class="apilada__capa"') == 2
+
+
+def test_la_capa_de_abajo_va_del_suelo_a_su_techo():
+    from crypto_tracker.informes.panel_html import _banda
+
+    # Dos puntos: de 50 % a 75 % por arriba y el suelo pegado abajo.
+    assert _banda([0, 0], [50, 75]) == "M0.0,90.0 L600.0,45.0 L600.0,180.0 L0.0,180.0 Z"
+
+
+def test_sin_grafica_del_reparto_con_una_sola_cripto():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert "Cómo se ha movido el reparto" not in html
