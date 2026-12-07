@@ -165,6 +165,7 @@ TEMAS = [
             "bollinger",
             "macd",
             "estocastico",
+            "atr",
             "tormenta",
             "fibonacci",
             "caida",

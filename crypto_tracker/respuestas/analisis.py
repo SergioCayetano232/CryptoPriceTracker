@@ -7,6 +7,7 @@ from ..avisos import alerts, puntuales, ruido, voto
 from ..indicadores import (
     ahr999,
     arcoiris,
+    atr,
     backtest,
     bollinger,
     caida,
@@ -630,6 +631,39 @@ def _macd(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} bajo los que faltan"
         )
     return alerts.formatear_macd(coin_id, resultado, config.vs_currency)
+
+
+def _atr(config: Config, argumento: str) -> str | comandos.ConBotones:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /atr bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /atr bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, atr.HORAS, config.vs_currency
+    )
+    resultado = atr.calcular(estocastico.velas(serie))
+    if resultado is None:
+        return (
+            f"Necesito {atr.PERIODO + 1} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. Con /rellenar "
+            f"{telegram.escape(coin_id)} bajo los que faltan"
+        )
+    # Redondeado: un stop a 58.123,4567 no lo pone nadie.
+    stops = [
+        float(f"{resultado.stop(v):.4g}")
+        for v in atr.VECES[:2]
+        if resultado.stop(v) > 0
+    ]
+    return comandos.ConBotones(
+        alerts.formatear_atr(coin_id, resultado, config.vs_currency),
+        botones.para_atr(coin_id, stops, config.vs_currency),
+    )
 
 
 def _estocastico(config: Config, argumento: str) -> str:

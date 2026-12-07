@@ -137,6 +137,22 @@ def para_vigilar(coin_ids: list[str]) -> list[list[tuple[str, str]]]:
     return [botones[i : i + POR_FILA] for i in range(0, len(botones), POR_FILA)]
 
 
+def para_atr(
+    coin_id: str, stops: list[float], currency: str
+) -> list[list[tuple[str, str]]]:
+    """Un botón por stop de /atr, que pone la /alerta a ese precio."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    botones = [
+        (
+            f"🔔 Avisar a {simbolo}{_num(precio)}",
+            f"/alerta {coin_id} {repr(precio).replace('.', ',')}",
+        )
+        for precio in stops
+    ]
+    botones = [b for b in botones if _cabe(b)]
+    return [botones[i : i + POR_FILA] for i in range(0, len(botones), POR_FILA)]
+
+
 def para_precio(coin_id: str, grafica: bool = False) -> list[list[tuple[str, str]]]:
     """Una /alerta un 5 % arriba o abajo de lo que vale ahora, sin escribirla."""
     fila = [

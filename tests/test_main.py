@@ -11688,6 +11688,41 @@ def test_estocastico_de_una_en_una(config, enviados):
     assert "De una en una" in enviados[0]
 
 
+# --- /atr ---
+
+
+def test_atr_con_los_stops_y_sus_botones(config):
+    from datetime import timedelta
+
+    # Cada día un 2% arriba y abajo: un día normal se mueve unos 4 €. Desde la
+    # medianoche de aquí, que si no los días se parten según la hora del test.
+    ahora = datetime.now().astimezone()
+    hoy = ahora.replace(hour=0, minute=0, second=0, microsecond=0)
+    for dias in range(1, 20):
+        for horas, precio in ((1, 100.0), (6, 102.0), (12, 98.0), (23, 100.0)):
+            cuando = hoy - timedelta(days=dias, hours=-horas)
+            minutos = (ahora - cuando).total_seconds() / 60
+            _precio_de(config, "bitcoin", precio, minutos)
+
+    r = main.responder(config, "atr", "btc")
+
+    assert "📏 <b>Bitcoin</b>: se mueve unos <b>€4,00</b> al día (4,0%)" in r.texto
+    assert "1,5 ATR: €94,00" in r.texto
+    assert "2 ATR: €92,00" in r.texto
+    assert r.botones == [
+        [
+            ("🔔 Avisar a €94,00", "/alerta bitcoin 94,0"),
+            ("🔔 Avisar a €92,00", "/alerta bitcoin 92,0"),
+        ]
+    ]
+
+
+def test_atr_sin_historia(config, enviados):
+    main.atender(config, _mensaje("/atr"))
+
+    assert "Necesito 15 días seguidos" in enviados[0]
+
+
 # --- /ruido ---
 
 

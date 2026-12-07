@@ -138,6 +138,7 @@ crypto_tracker/
     ahr999.py           el índice de comprar fuerte, DCA o esperar, para /ahr999
     altseason.py        cuántas grandes le ganan a bitcoin, para /altseason
     arcoiris.py         la curva de bitcoin y sus nueve franjas, para /arcoiris
+    atr.py              lo que se mueve de verdad al día, para /atr
     backtest.py         vender al subir y recomprar al bajar, para /backtest
     bollinger.py        las bandas de 20 días, para /bollinger
     caida.py            lo que ha bajado desde el máximo, para /caida

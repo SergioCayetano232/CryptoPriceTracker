@@ -10,6 +10,9 @@ from ..avisos.puntuales import CARTERA
 from ..avisos.recordar import DIAS as DIAS_SEMANA
 from ..indicadores.ahr999 import COMPRAR, ESPERAR, Ahr999
 from ..indicadores.arcoiris import FRANJAS, Arcoiris
+from ..indicadores.atr import PERIODO as PERIODO_ATR
+from ..indicadores.atr import VECES as VECES_ATR
+from ..indicadores.atr import Atr
 from ..indicadores.backtest import INICIAL as INICIAL_BACKTEST
 from ..indicadores.backtest import Backtest
 from ..indicadores.bollinger import PERIODO as PERIODO_BOLLINGER
@@ -1100,6 +1103,42 @@ def formatear_macd(coin_id: str, m: Macd, currency: str) -> str:
         f"de {SEÑAL_MACD}. Cruzarla hacia arriba suele leerse como compra y hacia "
         "abajo como venta, pero llega con retraso. Sale de lo guardado</i>",
     ]
+    return "\n".join(texto)
+
+
+def _x_atr(v: float) -> str:
+    return f"{v:g}".replace(".", ",")
+
+
+def formatear_atr(coin_id: str, a: Atr, currency: str) -> str:
+    """Respuesta de /atr."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    pct = f"{a.porcentaje:.1f}".replace(".", ",")
+    texto = [
+        f"📏 <b>{_nombre(coin_id)}</b>: se mueve unos <b>{simbolo}{_num(a.atr)}</b>"
+        f" al día ({pct}%)",
+        f"<i>El ATR de {PERIODO_ATR} días · ahora {simbolo}{_num(a.ahora)}</i>",
+    ]
+    if a.cambio is not None and abs(a.cambio) >= 10:
+        mas = "más" if a.cambio > 0 else "menos"
+        texto.append(
+            f"Hace dos semanas se movía un {abs(a.cambio):.0f}% {mas}".replace(".", ",")
+        )
+    elif a.cambio is not None:
+        texto.append("Más o menos como hace dos semanas")
+
+    texto += ["", "🛑 <b>Dónde poner un stop</b> si la tienes"]
+    for v in VECES_ATR:
+        stop = a.stop(v)
+        if stop <= 0:
+            continue
+        caida = f"{v * a.porcentaje:.1f}".replace(".", ",")
+        texto.append(f"{_x_atr(v)} ATR: {simbolo}{_num(stop)}  <i>(-{caida}%)</i>")
+    texto.append(
+        f"<i>Lo que se mueve de media en un día, contando también el salto desde el "
+        f"cierre de ayer. Un stop a menos de {_x_atr(VECES_ATR[0])} ATR suele saltar "
+        "con el meneo de un día normal. Sale de lo guardado y no es un consejo</i>"
+    )
     return "\n".join(texto)
 
 
