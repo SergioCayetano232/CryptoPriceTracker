@@ -15,6 +15,7 @@ from ..indicadores.atr import VECES as VECES_ATR
 from ..indicadores.atr import Atr
 from ..indicadores.backtest import INICIAL as INICIAL_BACKTEST
 from ..indicadores.backtest import Backtest
+from ..indicadores.beta import POCO_JUNTAS, Beta
 from ..indicadores.bollinger import PERIODO as PERIODO_BOLLINGER
 from ..indicadores.bollinger import Bandas
 from ..indicadores.caida import Caida
@@ -334,6 +335,66 @@ def formatear_correlacion(una: str, otra: str, c: Correlacion, horas: float) -> 
         f"<i>Con {c.dias} días. +1 es que se mueven igual, 0 que no tienen nada que "
         "ver y -1 que una sube cuando la otra baja</i>"
     )
+
+
+def _decimal_beta(valor: float) -> str:
+    return f"{valor:.2f}".replace(".", ",")
+
+
+def _como_beta(b: Beta) -> str:
+    if b.correlacion < POCO_JUNTAS:
+        return "va a lo suyo"
+    if b.beta >= 1.2:
+        return "más que bitcoin"
+    if b.beta <= 0.8:
+        return "menos que bitcoin"
+    return "como bitcoin"
+
+
+def formatear_beta(b: Beta, horas: float) -> str:
+    """Respuesta de /beta con una sola."""
+    nombre = _nombre(b.coin_id)
+    texto = [f"🎢 <b>{nombre}</b> contra bitcoin, {nombre_periodo(horas)}", ""]
+    if b.beta >= 0:
+        texto.append(
+            f"Beta <b>{_decimal_beta(b.beta)}</b>: cuando bitcoin se mueve un 1%, "
+            f"{nombre} suele moverse un {_decimal_beta(b.beta)}% hacia el mismo lado"
+        )
+        caeria = f"{b.beta * 10:.0f}".replace(".", ",")
+        texto.append(f"Si bitcoin cae un 10%, de media caería un {caeria}%")
+    else:
+        texto.append(
+            f"Beta <b>{_decimal_beta(b.beta)}</b>: suele ir al revés que bitcoin"
+        )
+    correl = f"{b.correlacion:+.2f}".replace(".", ",")
+    texto.append(f"Correlación {correl}")
+    if b.correlacion < POCO_JUNTAS:
+        texto.append(
+            "⚠️ Se mueven tan poco juntas que la beta dice poco: lo suyo va por "
+            "otro lado"
+        )
+    texto.append(
+        f"<i>Con {b.dias} días. 1 es que se mueve lo mismo que bitcoin, 2 el doble "
+        "y 0,5 la mitad. Sale de lo guardado y no gasta consultas</i>"
+    )
+    return "\n".join(texto)
+
+
+def formatear_betas(lista: list[Beta], faltan: list[str], horas: float) -> str:
+    """Respuesta de /beta a secas: todas las tuyas, de la que más a la que menos."""
+    texto = [f"🎢 <b>Cuánto se mueven con bitcoin</b>, {nombre_periodo(horas)}", ""]
+    for b in sorted(lista, key=lambda b: b.beta, reverse=True):
+        texto.append(
+            f"{_nombre(b.coin_id)}  <b>{_decimal_beta(b.beta)}</b> · {_como_beta(b)}"
+        )
+    if faltan:
+        nombres = ", ".join(_nombre(c) for c in faltan)
+        texto.append(f"<i>Sin días bastantes: {nombres}</i>")
+    texto.append(
+        "<i>1 es que se mueve lo mismo que bitcoin, 2 el doble y 0,5 la mitad. "
+        "Con una sola, /beta sol, te cuento más</i>"
+    )
+    return "\n".join(texto)
 
 
 def formatear_correlaciones(m: Matriz, horas: float) -> str:

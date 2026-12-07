@@ -125,6 +125,7 @@ COMANDOS = {
     "comparar": "Qué tal les ha ido, de mejor a peor (ej: /comparar btc eth 7d)",
     "quieta": "La que menos se ha movido en 24 h de las que vigilo",
     "correlacion": "Si dos criptos se mueven a la vez (ej: /correlacion btc eth 30d)",
+    "beta": "Cuánto se mueve una cuando bitcoin se mueve un 1% (ej: /beta sol)",
     "ratio": "Cuánto vale una en otra y cómo ha cambiado (ej: /ratio eth btc 30d)",
     "convertir": "Cuánto es en dinero o en cripto (ej: /convertir 0.05 bitcoin)",
     "si": "Cuánto tendrías si hubieras invertido (ej: /si 1000 bitcoin 30d)",
@@ -864,6 +865,11 @@ EJEMPLOS = {
     "comparar": [
         ("/comparar btc eth sol 7d", "de la que mejor ha ido a la peor"),
         ("/comparar", "a secas, las que vigilo en 7 días"),
+    ],
+    "beta": [
+        ("/beta sol", "cuánto se mueve con bitcoin, en 90 días"),
+        ("/beta sol 30d", "del tramo que digas"),
+        ("/beta", "a secas, todas las que vigilas o tienes"),
     ],
     "correlacion": [
         ("/correlacion btc eth", "si suben y bajan a la vez, en 30 días"),

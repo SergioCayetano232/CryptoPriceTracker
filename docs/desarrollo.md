@@ -140,6 +140,7 @@ crypto_tracker/
     arcoiris.py         la curva de bitcoin y sus nueve franjas, para /arcoiris
     atr.py              lo que se mueve de verdad al día, para /atr
     backtest.py         vender al subir y recomprar al bajar, para /backtest
+    beta.py             cuánto se mueve una cuando bitcoin se mueve un 1 %, para /beta
     bollinger.py        las bandas de 20 días, para /bollinger
     caida.py            lo que ha bajado desde el máximo, para /caida
     calendario.py       /calendario: el mes de una cripto, cada día en verde o en rojo

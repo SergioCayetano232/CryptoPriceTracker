@@ -19,6 +19,8 @@ from ..mensajes.analisis import (
     formatear_aviso_funding,
     formatear_aviso_longshort,
     formatear_backtest,
+    formatear_beta,
+    formatear_betas,
     formatear_bollinger,
     formatear_caida,
     formatear_cambio,

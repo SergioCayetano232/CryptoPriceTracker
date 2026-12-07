@@ -174,6 +174,7 @@ TEMAS = [
             "backtest",
             "quieta",
             "correlacion",
+            "beta",
             "ratio",
         ),
     ),

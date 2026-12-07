@@ -9,6 +9,7 @@ from ..indicadores import (
     arcoiris,
     atr,
     backtest,
+    beta,
     bollinger,
     caida,
     calendario,
@@ -759,6 +760,44 @@ def _correlacion(config: Config, argumento: str) -> str | comandos.Foto:
             "que vigilo: míralas con /vigilar"
         )
     return alerts.formatear_correlacion(*ids, resultado, horas)
+
+
+def _beta(config: Config, argumento: str) -> str:
+    try:
+        coin_id, horas = beta.interpretar(argumento)
+    except periodo.PeriodoError as e:
+        return telegram.escape(str(e))
+    if coin_id:
+        ids = [coin_id]
+    else:
+        cambios = _con_cambios(config)
+        ids = correlacion.juntar(
+            [w.coin_id for w in cambios.watchlist], [p.coin_id for p in cambios.cartera]
+        )
+        ids = [c for c in ids if c != beta.BITCOIN]
+        if not ids:
+            return (
+                f"No tienes ni vigilas ninguna aparte de bitcoin. Así: {beta.EJEMPLO}"
+            )
+
+    def dias(c: str) -> list:
+        serie = database.get_serie(config.database_path, c, horas, config.vs_currency)
+        return volatilidad.por_dias(serie)
+
+    btc = dias(beta.BITCOIN)
+    medidas = {c: beta.calcular(c, dias(c), btc) for c in ids}
+    lista = [b for b in medidas.values() if b]
+    if not lista:
+        cuales = f"<b>{telegram.escape(coin_id)}</b>" if coin_id else "las tuyas"
+        return (
+            f"Necesito al menos {beta.MINIMO} días con precios de {cuales} y de "
+            f"bitcoin ({periodo.nombre(horas)}) y no los tengo. Solo sé de las que "
+            "vigilo: míralas con /vigilar, y con /rellenar bajo los que faltan"
+        )
+    if coin_id:
+        return alerts.formatear_beta(lista[0], horas)
+    faltan = [c for c, b in medidas.items() if b is None]
+    return alerts.formatear_betas(lista, faltan, horas)
 
 
 def _correlaciones(config: Config, horas: float) -> str | comandos.Foto:

@@ -111,6 +111,7 @@ from crypto_tracker.respuestas.analisis import (
     _arcoiris,
     _atr,
     _backtest,
+    _beta,
     _bollinger,
     _caida,
     _calendario,
@@ -1882,6 +1883,7 @@ COMANDOS: dict[str, Callable[[Config, str], Respuesta]] = {
     "redondo": lambda c, a: _redondo(c, a),
     "dia": lambda c, a: _dia(c, a),
     "correlacion": lambda c, a: _correlacion(c, a),
+    "beta": lambda c, a: _beta(c, a),
     "halving": lambda c, a: alerts.formatear_halving(halving.calcular(date.today())),
     "cumple": lambda c, a: alerts.formatear_cumple(cumple.Cumple(date.today())),
     "whitepaper": lambda c, a: alerts.formatear_whitepaper(

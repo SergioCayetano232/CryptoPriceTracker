@@ -11723,6 +11723,46 @@ def test_atr_sin_historia(config, enviados):
     assert "Necesito 15 días seguidos" in enviados[0]
 
 
+# --- /beta ---
+
+
+def _dias_de(config, coin_id, precios):
+    from datetime import timedelta
+
+    # Un precio a mediodía de cada día, para que no dependa de la hora del test.
+    ahora = datetime.now().astimezone()
+    hoy = ahora.replace(hour=12, minute=0, second=0, microsecond=0)
+    for atras, precio in enumerate(reversed(precios)):
+        cuando = hoy - timedelta(days=atras + 1)
+        _precio_de(config, coin_id, precio, (ahora - cuando).total_seconds() / 60)
+
+
+def test_beta_de_una_que_se_mueve_el_doble(config):
+    btc, sol = [100.0], [10.0]
+    for c in [0.01, -0.02, 0.03, 0.005, -0.01, 0.02, -0.03, 0.015] * 2:
+        btc.append(btc[-1] * (1 + c))
+        sol.append(sol[-1] * (1 + 2 * c))
+    _dias_de(config, "bitcoin", btc)
+    _dias_de(config, "solana", sol)
+
+    texto = main.responder(config, "beta", "sol")
+
+    assert "🎢 <b>Solana</b> contra bitcoin" in texto
+    assert "Beta <b>2,00</b>" in texto
+    assert "Si bitcoin cae un 10%, de media caería un 20%" in texto
+
+    # A secas mira lo que vigilas: con solana en la lista, sale ella sola.
+    main.responder(config, "vigilar", "solana %5")
+    a_secas = main.responder(config, "beta", "")
+    assert "Solana  <b>2,00</b> · más que bitcoin" in a_secas
+
+
+def test_beta_sin_historia_y_con_bitcoin(config):
+    assert "aparte de bitcoin" in main.responder(config, "beta", "")
+    assert "Necesito al menos 14 días" in main.responder(config, "beta", "sol")
+    assert "contra sí mismo" in main.responder(config, "beta", "btc")
+
+
 # --- /ruido ---
 
 
