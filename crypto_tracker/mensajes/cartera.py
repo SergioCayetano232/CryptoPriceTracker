@@ -10,6 +10,7 @@ from ..avisos.hito import siguiente as siguiente_hito
 from ..avisos.volumen import Volumen
 from ..hacienda.compensar import Compensacion
 from ..hacienda.impuestos import Impuestos
+from ..hacienda.lotes import MAX_LOTES, Lotes, Vivo
 from ..hacienda.modelo721 import LIMITE as LIMITE_721
 from ..hacienda.modelo721 import SUBIDA as SUBIDA_721
 from ..hacienda.modelo721 import Modelo721
@@ -1567,6 +1568,48 @@ def formatear_rellenar(
     for coin_id, error in fallos:
         lineas.append(f"{escape(coin_id)}: no he podido. {escape(error)}")
     return "\n".join(lineas)
+
+
+def formatear_lotes(lista: list[Lotes], currency: str) -> str:
+    """Respuesta de /lotes."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    texto = ["📦 <b>Lo que te queda de cada compra</b>"]
+    texto.append(
+        "<i>El de arriba es el primero que sale al vender, como cuenta Hacienda</i>"
+    )
+    for r in lista:
+        texto += ["", *_lotes_de(r, simbolo)]
+    return "\n".join(texto)
+
+
+def _lotes_de(r: Lotes, simbolo: str) -> list[str]:
+    nombre = escape(r.coin_id.replace("-", " ").title())
+    cuantos = "1 lote" if len(r.vivos) == 1 else f"{len(r.vivos)} lotes"
+    lineas = [f"<b>{nombre}</b>: {texto_cantidad(r.cantidad)} en {cuantos}"]
+    for i, v in enumerate(r.vivos[:MAX_LOTES]):
+        lineas += _un_lote(v, "▶" if i == 0 else f"{i + 1}.", simbolo)
+    sobran = r.vivos[MAX_LOTES:]
+    if sobran:
+        resto = texto_cantidad(sum(v.cantidad for v in sobran))
+        lineas.append(f"<i>… y {len(sobran)} más, con {resto} entre todos</i>")
+    if r.precio is None:
+        lineas.append("<i>Sin precio de hoy: no sé cuánto gana cada uno</i>")
+    elif len(r.vivos) > 1 and (r.verdes or r.rojos):
+        lineas.append(f"🟢 {r.verdes} ganando · 🔴 {r.rojos} perdiendo")
+    return lineas
+
+
+def _un_lote(v: Vivo, marca: str, simbolo: str) -> list[str]:
+    cuando = f"{v.cuando.astimezone():%d/%m/%Y}" if v.cuando else "del .env, sin fecha"
+    cabeza = f"{marca} {cuando} · {texto_cantidad(v.cantidad)}"
+    if v.precio_compra is not None:
+        cabeza += f" a {simbolo}{_num(v.precio_compra)}"
+    if v.ganancia is None:
+        return [cabeza]
+    ganado = f"   {_flecha(v.ganancia)} <b>{_ganancia(v.ganancia, simbolo)}</b>"
+    if v.porcentaje is not None:
+        ganado += f" ({v.porcentaje:+.1f}%)".replace(".", ",")
+    return [cabeza, ganado]
 
 
 def formatear_sivendo(s: Simulacion, currency: str) -> str:

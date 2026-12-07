@@ -96,6 +96,7 @@ TEMAS = [
             "informe",
             "comisiones",
             "sivendo",
+            "lotes",
             "permuta",
             "compensar",
             "modelo721",

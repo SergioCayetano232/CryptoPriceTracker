@@ -128,6 +128,7 @@ crypto_tracker/
     impuestos.py        los tramos del IRPF, para /impuestos
     informe.py          las cuentas del año juntas, para /informe
     informe_pdf.py      dibuja el PDF de /informe
+    lotes.py            lo que queda de cada compra con FIFO, para /lotes
     modelo721.py        si te toca declarar las criptos de fuera, para /modelo721
     permuta.py          lo que pagas a Hacienda al cambiar una cripto por otra, para /permuta
     renta.py            cada venta con FIFO en un CSV, para /impuestos csv

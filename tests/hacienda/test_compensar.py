@@ -144,7 +144,7 @@ def test_fifo_lotes_de_la_cartera():
     cartera = (Posicion("bitcoin", 2, 400), Posicion("solana", 3, 30))
 
     assert fifo.lotes(historia, cartera) == {
-        "bitcoin": [Lote(1, 100), Lote(1, 300)],
+        "bitcoin": [Lote(1, 100, cuando), Lote(1, 300, cuando)],
         "solana": [Lote(3, 30)],
     }
 

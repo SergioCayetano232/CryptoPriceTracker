@@ -158,6 +158,7 @@ from ..mensajes.cartera import (
     formatear_importada,
     formatear_impuestos,
     formatear_inflacion,
+    formatear_lotes,
     formatear_modelo721,
     formatear_movimientos,
     formatear_pelotazo,

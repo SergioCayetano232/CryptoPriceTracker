@@ -3,6 +3,7 @@
 import math
 from collections import deque
 from dataclasses import dataclass
+from datetime import datetime
 
 from ..inversion.movimientos import RESTO, Movimiento
 from ..nucleo.config import Posicion
@@ -12,6 +13,7 @@ from ..nucleo.config import Posicion
 class Lote:
     cantidad: float
     coste: float | None  # None si no dice lo que costó
+    cuando: datetime | None = None  # None: lo del .env, que no lleva fecha
 
 
 def ventas(movimientos: list[Movimiento]) -> list[tuple[Movimiento, float | None]]:
@@ -52,7 +54,7 @@ def _repasar(
         if m.tipo == "venta":
             vendidas.append((m, _sacar(cola, m.cantidad)))
         else:
-            cola.append(Lote(m.cantidad, m.coste))
+            cola.append(Lote(m.cantidad, m.coste, m.cuando))
     return vendidas, lotes
 
 
@@ -84,7 +86,7 @@ def _sacar(cola: deque[Lote], cantidad: float) -> float | None:
             coste += coste_parte
         if lote.cantidad - parte > RESTO:
             resto = None if coste_parte is None else lote.coste - coste_parte
-            cola.appendleft(Lote(lote.cantidad - parte, resto))
+            cola.appendleft(Lote(lote.cantidad - parte, resto, lote.cuando))
 
     # Vender más de lo que había en los lotes no sale de ninguna compra.
     return None if sin_saber or queda > RESTO else coste

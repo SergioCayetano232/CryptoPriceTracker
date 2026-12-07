@@ -46,6 +46,7 @@ COMANDOS = {
     "informe": "Tu año fiscal en un PDF, para ti o para el gestor (ej: /informe 2025)",
     "comisiones": "Lo que llevas pagado en comisiones (ej: /comisiones 2026)",
     "sivendo": "Lo que ganarías y pagarías antes de vender (ej: /sivendo btc 0.5)",
+    "lotes": "Lo que te queda de cada compra y cuál sale primero (ej: /lotes btc)",
     "permuta": "Lo que pagas a Hacienda al cambiar una cripto por otra",
     "compensar": "Qué vender en pérdidas para pagar menos a Hacienda este año",
     "modelo721": "Si te toca declarar las criptos que tienes en exchanges de fuera",
@@ -955,6 +956,10 @@ EJEMPLOS = {
         ("/impuestos", "lo de este año, por tramos"),
         ("/impuestos 2025", "el año que digas"),
         ("/impuestos 2025 csv", "cada venta en un archivo, para la Renta"),
+    ],
+    "lotes": [
+        ("/lotes", "los de todo lo que tienes"),
+        ("/lotes btc", "solo los de esa"),
     ],
     "sivendo": [
         ("/sivendo btc 0.005", "al precio de ahora"),

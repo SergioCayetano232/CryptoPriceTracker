@@ -12,6 +12,7 @@ from ..hacienda import (
     impuestos,
     informe,
     informe_pdf,
+    lotes,
     modelo721,
     permuta,
     renta,
@@ -385,6 +386,27 @@ def _sivendo(config: Config, argumento: str) -> str:
         sivendo.calcular(antes, vendido, dinero, queda, este_año, historia),
         config.vs_currency,
     )
+
+
+def _lotes(config: Config, argumento: str) -> str:
+    cartera_ = _con_cambios(config).cartera
+    if not cartera_:
+        return SIN_CARTERA
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+        cartera_ = tuple(p for p in cartera_ if p.coin_id == coin_id)
+        if not cartera_:
+            return (
+                f"No tienes <b>{telegram.escape(coin_id)}</b> en la cartera. "
+                "Mira lo que tienes con /cartera"
+            )
+    precios = _precios_guardados(config, list(cartera_))
+    quedan = fifo.lotes(database.get_movimientos(config.database_path, None), cartera_)
+    lista = [
+        lotes.calcular(p.coin_id, quedan[p.coin_id], precios.get(p.coin_id))
+        for p in cartera_
+    ]
+    return alerts.formatear_lotes(lista, config.vs_currency)
 
 
 def _permuta(config: Config, argumento: str) -> str:
