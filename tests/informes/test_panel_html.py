@@ -1857,3 +1857,35 @@ def test_el_service_worker_marca_la_copia_como_la_lee_la_pagina():
     assert f"hasAttribute('{SIN_CONEXION}')" in JS
     # La página tiene que empezar como la busca el service worker.
     assert '<html lang="es">' in pagina(_panel(), AHORA, parado=False)
+
+
+def _varias(*pares):
+    """(cripto, valor, cambio en 24 h), a precio 1."""
+    posiciones = [Posicion(c, v, None) for c, v, _ in pares]
+    precios = {c: 1.0 for c, _, _ in pares}
+    antes = {c: 1 / (1 + x / 100) for c, _, x in pares}
+    filas, _ = panel.filas_cartera(posiciones, precios, antes, {})
+    return filas
+
+
+def test_el_mosaico_lleva_cada_una_con_su_color_y_su_fila():
+    filas = _varias(("bitcoin", 600, 7.0), ("solana", 300, -2.0), ("cardano", 100, 0))
+
+    html = pagina(_panel(filas=filas), AHORA, parado=False)
+
+    assert 'id="t-mosaico"' in html
+    assert '<button class="pieza pieza--sube-4"' in html
+    assert 'data-abre="d-solana"' in html
+    assert "pieza pieza--baja-2" in html
+    assert "pieza pieza--igual" in html
+    assert 'data-corto="SOL">Solana</span>' in html
+    assert 'title="Solana: 30,0 % de la cartera, -2,00 % en 24 h"' in html
+
+
+def test_el_mosaico_con_una_sola_no_sale_y_otras_no_es_boton():
+    assert 'id="t-mosaico"' not in pagina(_panel(), AHORA, parado=False)
+
+    filas = _varias(*[(f"c{i}", 100 - i, 1.0) for i in range(panel.PIEZAS + 2)])
+    html = pagina(_panel(filas=filas), AHORA, parado=False)
+    assert '<span class="pieza pieza--sube-2" style=' in html
+    assert 'title="Otras:' in html

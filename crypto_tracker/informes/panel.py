@@ -62,6 +62,12 @@ ORDENES = ("valor", "24h", "ganancia")
 # Las barras de lo que gana cada una: con más, no caben junto al anillo.
 APORTES = 6
 
+# El mosaico: más piezas serían cuadritos sin nombre. Lo que sobra va en «Otras».
+PIEZAS = 10
+# Ancho entre alto de la caja. En el móvil se estira, pero el área de cada una
+# sigue siendo proporcional a lo que pesa.
+MOSAICO_RATIO = 2.0
+
 # Para abrir el panel a la red de casa: más corta se adivina probando.
 MIN_CLAVE = 16
 
@@ -180,6 +186,20 @@ class Aporte:
     coin_id: str
     ganancia: float
     ancho: float  # de 0 a 1, frente a la que más se mueve
+
+
+@dataclass(frozen=True)
+class Pieza:
+    """Un trozo del mosaico. Posición y tamaño en % de la caja."""
+
+    coin_id: str
+    valor: float
+    peso: float
+    cambio_24h: float | None
+    x: float
+    y: float
+    ancho: float
+    alto: float
 
 
 @dataclass(frozen=True)
@@ -497,6 +517,86 @@ def aportes(filas: list[Fila]) -> list[Aporte]:
         return []
     lista = [Aporte(f.coin_id, f.ganancia, abs(f.ganancia) / tope) for f in con]
     return sorted(lista, key=lambda a: a.ganancia, reverse=True)
+
+
+def _peor_forma(areas: list[float], lado: float) -> float:
+    """Lo alargada que queda la pieza más alargada de una tira."""
+    s = sum(areas)
+    return max(max(lado * lado * a / (s * s), s * s / (lado * lado * a)) for a in areas)
+
+
+def _colocar(areas: list[float], ancho: float, alto: float) -> list[tuple]:
+    """El squarified de toda la vida: tiras por el lado corto, y se cierra una
+    tira cuando la siguiente pieza la deja más alargada. Áreas de mayor a menor."""
+    salen: list[tuple] = []
+    x = y = 0.0
+    quedan = list(areas)
+    while quedan:
+        lado = min(ancho, alto)
+        tira = [quedan.pop(0)]
+        while quedan and _peor_forma([*tira, quedan[0]], lado) <= _peor_forma(
+            tira, lado
+        ):
+            tira.append(quedan.pop(0))
+        grueso = sum(tira) / lado
+        avance = 0.0
+        for a in tira:
+            largo = a / grueso
+            if ancho >= alto:
+                salen.append((x, y + avance, grueso, largo))
+            else:
+                salen.append((x + avance, y, largo, grueso))
+            avance += largo
+        if ancho >= alto:
+            x, ancho = x + grueso, ancho - grueso
+        else:
+            y, alto = y + grueso, alto - grueso
+    return salen
+
+
+def mosaico(filas: list[Fila]) -> list[Pieza]:
+    """Lo que tienes en un mosaico: cada una ocupa lo que pesa. Vacío con menos
+    de dos, que una sola sería un cuadro entero."""
+    con = sorted((f for f in filas if f.valor > 0), key=lambda f: f.valor, reverse=True)
+    if len(con) < 2:
+        return []
+    trozos = [(f.coin_id, f.valor, f.cambio_24h) for f in con[:PIEZAS]]
+    resto = con[PIEZAS:]
+    # Con una sola de sobra, mejor ella con su nombre que un «Otras» de una.
+    if len(resto) == 1:
+        trozos.append((resto[0].coin_id, resto[0].valor, resto[0].cambio_24h))
+    elif resto:
+        valor = sum(f.valor for f in resto)
+        cambios = [f.cambio_24h for f in resto]
+        # Lo de ayer de cada una, para sacar el % de todas juntas.
+        junto = None
+        if None not in cambios:
+            ayer = sum(
+                f.valor / (1 + c / 100) for f, c in zip(resto, cambios, strict=True)
+            )
+            junto = (valor / ayer - 1) * 100
+        trozos.append((reparto_.OTRAS, valor, junto))
+    trozos.sort(key=lambda t: t[1], reverse=True)
+
+    total = sum(v for _, v, _ in trozos)
+    alto = 100.0
+    ancho = alto * MOSAICO_RATIO
+    areas = [v / total * ancho * alto for _, v, _ in trozos]
+    return [
+        Pieza(
+            coin_id,
+            valor,
+            valor / total * 100,
+            cambio_,
+            x / ancho * 100,
+            y / alto * 100,
+            w / ancho * 100,
+            h / alto * 100,
+        )
+        for (coin_id, valor, cambio_), (x, y, w, h) in zip(
+            trozos, _colocar(areas, ancho, alto), strict=True
+        )
+    ]
 
 
 def marcas(

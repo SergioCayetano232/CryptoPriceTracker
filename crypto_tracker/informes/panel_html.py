@@ -19,6 +19,7 @@ from ..inversion.meta import Meta
 from ..inversion.reparto import OTRAS
 from ..inversion.tesis import EnCurso
 from ..mensajes.base import SIMBOLOS, _num, describir
+from ..nucleo.simbolos import de_id
 from .mes import MESES
 from .panel import (
     ORDENES,
@@ -30,6 +31,7 @@ from .panel import (
     Marca,
     Objetivo,
     Panel,
+    Pieza,
     Raya,
     Reciente,
     Vigilada,
@@ -44,6 +46,7 @@ from .panel import (
     fiesta,
     hace,
     meses,
+    mosaico,
     muestrear,
     posicion_medio,
     rachas,
@@ -1210,6 +1213,45 @@ def _cartera(p: Panel, hoy: date) -> str:
     return _tarjeta(titulo, cuerpo, 2, "ancha", junto, "cartera")
 
 
+def _pieza(i: int, z: Pieza) -> str:
+    otras = z.coin_id == OTRAS
+    nombre = "Otras" if otras else _nombre(z.coin_id)
+    corto = nombre if otras else escape((de_id(z.coin_id) or nombre).upper())
+    pct = _pct(z.cambio_24h) if z.cambio_24h is not None else "—"
+    titulo = f"{nombre}: {_pct(z.peso, signo=False)} de la cartera, {pct} en 24 h"
+    estilo = (
+        f"--x:{z.x:.3f}%;--y:{z.y:.3f}%;--w:{z.ancho:.3f}%;--h:{z.alto:.3f}%;--i:{i}"
+    )
+    dentro = (
+        f'<span class="pieza__dentro"><span class="pieza__nombre" '
+        f'data-corto="{corto}">{nombre}</span>'
+        f'<span class="pieza__pct">{pct}</span></span>'
+    )
+    clase = f"pieza pieza--{nivel(z.cambio_24h)}"
+    # Otras no tiene fila a la que ir: se queda en un cuadro sin botón.
+    if otras:
+        return (
+            f'<span class="{clase}" style="{estilo}" title="{titulo}">{dentro}</span>'
+        )
+    return (
+        f'<button class="{clase}" type="button" style="{estilo}" title="{titulo}" '
+        f'data-abre="d-{escape(z.coin_id)}" aria-label="{titulo}">{dentro}</button>'
+    )
+
+
+def _mosaico(p: Panel) -> str:
+    piezas = mosaico(p.filas)
+    if not piezas:
+        return ""
+    cuerpo = f"""
+<p class="nota">Cada una ocupa lo que pesa en tu cartera, y el color es cómo va en
+  24 h. Tócala para ver su detalle.</p>
+<div class="mosaico" role="group" aria-label="Tu cartera en un mosaico">
+  {"".join(_pieza(i, z) for i, z in enumerate(piezas))}
+</div>"""
+    return _tarjeta("Cómo va hoy cada una", cuerpo, 2, "ancha", clave="mosaico")
+
+
 # Lo sin apuntar va sin icono: el ❔ en claro casi no se ve, y el punto ya lo dice.
 ICONOS_SITIO = {"exchange": "🏦 ", "monedero": "🔐 ", "otro": "📦 ", "nada": ""}
 
@@ -2044,6 +2086,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _cabecera(p, ahora, parado),
             _grafica(p),
             _cartera(p, ahora.astimezone().date()),
+            _mosaico(p),
             _calendario(p, ahora.astimezone().date()),
             _apilada(p),
             _comparadas(p),
@@ -3712,6 +3755,94 @@ kbd {
 .cal__dia--baja-3 { background: color-mix(in srgb, var(--baja) 75%, transparent); }
 .cal__dia--baja-4 { background: var(--baja); }
 .cal__dia--hoy { outline: 2px solid var(--texto); outline-offset: 1px; }
+
+/* El mosaico: las piezas van en % de la caja, que sale hecho de panel.py. */
+.mosaico {
+  position: relative;
+  aspect-ratio: 2 / 1;
+  margin-top: 4px;
+  --base: color-mix(in srgb, var(--cristal) 70%, var(--fondo));
+}
+.pieza {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  /* El borde transparente hace de hueco entre piezas sin descuadrar el %. */
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 12px;
+  background-color: var(--base);
+  color: var(--texto);
+  font: inherit;
+  padding: 0;
+  overflow: hidden;
+  /* Cada pieza mira su tamaño de verdad: con el % de peso no basta, en el móvil
+     una del 3 % puede quedar en una tira. */
+  container-type: size;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform var(--rapido) var(--suave-curva),
+    filter var(--rapido) var(--suave-curva);
+  animation: pieza var(--lento) var(--muelle) both;
+  animation-delay: calc(var(--i) * 45ms + 150ms);
+}
+button.pieza { cursor: pointer; }
+button.pieza:hover { transform: scale(1.025); filter: brightness(1.06); z-index: 1; }
+button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -2px; }
+.recargado .pieza { animation: none; }
+@keyframes pieza { from { opacity: 0; transform: scale(0.85); } }
+.pieza__dentro {
+  position: absolute;
+  inset: 0;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+}
+.pieza__nombre {
+  font-weight: 600;
+  font-size: 15px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pieza__pct {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@container (max-width: 100px) or (max-height: 80px) {
+  .pieza__dentro { padding: 5px 7px; justify-content: center; }
+  .pieza__nombre { font-size: 0; }
+  .pieza__nombre::before { content: attr(data-corto); font-size: 11px; }
+  .pieza__pct { font-size: 11px; font-weight: 600; letter-spacing: 0; }
+}
+@container (max-width: 64px) or (max-height: 44px) {
+  .pieza__pct { display: none; }
+}
+/* Ni el símbolo cabe: solo el color, y el resto en el title. */
+@container (max-width: 30px) or (max-height: 20px) {
+  .pieza__dentro { display: none; }
+}
+/* Sin color, se perdían contra el cristal de la tarjeta. */
+.pieza--igual, .pieza--vacia { box-shadow: inset 0 0 0 1px var(--linea-fila); }
+.pieza--sube-1 { background-color: color-mix(in srgb, var(--sube) 22%, var(--base)); }
+.pieza--sube-2 { background-color: color-mix(in srgb, var(--sube) 45%, var(--base)); }
+.pieza--sube-3 { background-color: color-mix(in srgb, var(--sube) 75%, var(--base)); }
+.pieza--sube-4 { background-color: var(--sube); }
+.pieza--baja-1 { background-color: color-mix(in srgb, var(--baja) 22%, var(--base)); }
+.pieza--baja-2 { background-color: color-mix(in srgb, var(--baja) 45%, var(--base)); }
+.pieza--baja-3 { background-color: color-mix(in srgb, var(--baja) 75%, var(--base)); }
+.pieza--baja-4 { background-color: var(--baja); }
+/* Sobre el color fuerte, el texto oscuro no se lee en ninguno de los dos temas. */
+.pieza--sube-3, .pieza--sube-4, .pieza--baja-3, .pieza--baja-4 { color: #fff; }
 .cal__pie {
   display: flex;
   flex-wrap: wrap;
@@ -3899,6 +4030,8 @@ kbd {
   .sim__fila input { grid-column: 1 / -1; grid-row: 2; }
   .sim__precio { display: none; }
   .panel { grid-template-columns: minmax(0, 1fr); gap: 14px; padding-top: 18px; }
+  /* Más alto en el móvil: a 2:1 las piezas pequeñas se quedan en una raya. */
+  .mosaico { aspect-ratio: 4 / 3; }
   .tarjeta, .cabecera { padding: 18px; }
   .fila { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
   .fila .mini { display: none; }
@@ -4099,6 +4232,7 @@ VISTA = "panel-vista"
 PLEGABLES = (
     "grafica",
     "cartera",
+    "mosaico",
     "calendario",
     "vigilo",
     "alertas",
@@ -4546,6 +4680,8 @@ JS = f"""
     if (e.target.closest('.colores')) return cambiarColores();
     var salto = e.target.closest('[data-salto]');
     if (salto) return saltar(e, salto);
+    var pieza = e.target.closest('.pieza[data-abre]');
+    if (pieza) return verPieza(pieza);
     var copiar = e.target.closest('.copiar');
     var boton = e.target.closest('.campana');
     if (boton) campana(boton);
@@ -4617,6 +4753,14 @@ JS = f"""
   }}
   // Lo abierto se recuerda: si no, el refresco de cada minuto lo cerraría.
   var abiertos = {{}};
+  // Del mosaico a su fila de la cartera, ya abierta.
+  function verPieza(pieza) {{
+    var fila = document.querySelector('.fila[data-abre="' + pieza.dataset.abre + '"]');
+    if (!fila) return;
+    abrir(fila.querySelector('.abrir'), true);
+    var quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    fila.scrollIntoView({{ behavior: quieto ? 'auto' : 'smooth', block: 'center' }});
+  }}
   function abrir(boton, abierto) {{
     var detalle = document.getElementById(boton.getAttribute('aria-controls'));
     if (!detalle) return;

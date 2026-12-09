@@ -1375,3 +1375,70 @@ def test_trazo_en_tiempo_pone_cada_punto_en_su_hora():
     d = panel.trazo_en_tiempo(puntos, desde, AHORA, 100, 50, (90, 110))
 
     assert d == "M0.0,25.0 L80.0,0.0 L100.0,50.0"
+
+
+def _con_valor(*pares):
+    """(cripto, valor, cambio en 24 h): precio 1 y la cantidad es el valor."""
+    posiciones = [Posicion(c, v, None) for c, v, _ in pares]
+    precios = {c: 1.0 for c, _, _ in pares}
+    antes = {c: 1 / (1 + x / 100) for c, _, x in pares if x is not None}
+    filas, _ = panel.filas_cartera(posiciones, precios, antes, {})
+    return filas
+
+
+def _area(p):
+    return p.ancho * p.alto
+
+
+def test_mosaico_cada_una_ocupa_lo_que_pesa():
+    filas = _con_valor(("bitcoin", 600, 2.0), ("solana", 300, -4.0), ("eth", 100, 0))
+
+    piezas = panel.mosaico(filas)
+
+    assert [p.coin_id for p in piezas] == ["bitcoin", "solana", "eth"]
+    assert [round(p.peso) for p in piezas] == [60, 30, 10]
+    total = sum(_area(p) for p in piezas)
+    assert total == pytest.approx(100 * 100)
+    for p in piezas:
+        assert _area(p) / total * 100 == pytest.approx(p.peso)
+        # Todas dentro de la caja
+        assert p.x >= -1e-9 and p.y >= -1e-9
+        assert p.x + p.ancho <= 100 + 1e-9 and p.y + p.alto <= 100 + 1e-9
+    assert piezas[1].cambio_24h == pytest.approx(-4.0)
+
+
+def test_mosaico_sin_solaparse():
+    filas = _con_valor(*[(f"c{i}", 10 + i * 7, None) for i in range(9)])
+
+    piezas = panel.mosaico(filas)
+
+    for i, a in enumerate(piezas):
+        for b in piezas[i + 1 :]:
+            fuera = (
+                a.x + a.ancho <= b.x + 1e-9
+                or b.x + b.ancho <= a.x + 1e-9
+                or a.y + a.alto <= b.y + 1e-9
+                or b.y + b.alto <= a.y + 1e-9
+            )
+            assert fuera, (a.coin_id, b.coin_id)
+
+
+def test_mosaico_junta_las_pequenas_en_otras():
+    pares = [(f"c{i}", 100 - i, 1.0) for i in range(panel.PIEZAS)]
+    filas = _con_valor(*pares, ("x", 2, 10.0), ("y", 2, -10.0))
+
+    piezas = panel.mosaico(filas)
+
+    assert len(piezas) == panel.PIEZAS + 1
+    otras = next(p for p in piezas if p.coin_id == "otras")
+    assert otras.valor == pytest.approx(4)
+    # Lo que valían ayer las dos juntas, contra lo de hoy
+    ayer = 2 / 1.1 + 2 / 0.9
+    assert otras.cambio_24h == pytest.approx((4 / ayer - 1) * 100)
+
+
+def test_mosaico_con_una_sobrante_va_con_su_nombre_y_con_una_sola_no_sale():
+    pares = [(f"c{i}", 100 - i, None) for i in range(panel.PIEZAS)]
+    piezas = panel.mosaico(_con_valor(*pares, ("x", 2, None)))
+    assert "x" in [p.coin_id for p in piezas]
+    assert panel.mosaico(_con_valor(("bitcoin", 1, None))) == []
