@@ -1512,3 +1512,44 @@ def test_correlaciones_con_menos_de_tres_no_salen():
     cierres = _cierres(bitcoin=[0.01, -0.02], ethereum=[0.02, -0.01])
 
     assert panel.correlaciones(cierres, ["bitcoin", "ethereum"]) is None
+
+
+def _dias_histo(*cambios):
+    from datetime import date as fecha
+
+    return [
+        panel.Dia(fecha(2026, 1, 1) + timedelta(days=i), 100.0, c)
+        for i, c in enumerate(cambios)
+    ]
+
+
+def test_histograma_cuenta_los_dias_de_cada_punto():
+    dias = _dias_histo(None, *([0.5] * 10), *([-1.5] * 6), *([2.2] * 4))
+
+    h = panel.histograma(dias, 3.4)
+
+    # De -2 (el -1,5) a +3 (el de hoy)
+    assert h.desde == -2
+    assert h.barras == [6, 0, 10, 0, 4, 0]
+    assert h.dias == 20
+    assert h.barra(3.4) == 5
+    assert h.barra(-1.5) == 0
+    # Las 10 de 0,5 y las 6 de 1,5 se mueven menos que hoy, y las 4 de 2,2 también
+    assert h.menos_que_hoy == 100
+    # Ordenados, el 10.º es 0,5 y el 11.º 1,5: la mediana queda en medio
+    assert h.mediana == 1.0
+
+
+def test_histograma_junta_lo_de_fuera_en_los_bordes():
+    dias = _dias_histo(*([0.2] * 18), -25.0, 14.0)
+
+    h = panel.histograma(dias, None)
+
+    assert h.desde == -10
+    assert len(h.barras) == 20
+    assert h.barras[0] == 1 and h.barras[-1] == 1
+    assert h.menos_que_hoy is None
+
+
+def test_histograma_con_pocos_dias():
+    assert panel.histograma(_dias_histo(*([1.0] * 19)), 1.0) is None

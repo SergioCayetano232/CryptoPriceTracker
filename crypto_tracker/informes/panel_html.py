@@ -24,6 +24,7 @@ from .mes import MESES
 from .panel import (
     ORDENES,
     PUNTOS_GRAFICA,
+    TOPE_HISTOGRAMA,
     TRAMOS,
     Alerta,
     Dia,
@@ -46,6 +47,7 @@ from .panel import (
     extremos_24h,
     fiesta,
     hace,
+    histograma,
     meses,
     mosaico,
     muestrear,
@@ -2083,6 +2085,67 @@ def _calendario(p: Panel, hoy: date) -> str:
     return _tarjeta(titulo, cuerpo, 2, "ancha", clave="calendario")
 
 
+def _punto(i: int) -> str:
+    return "0 %" if i == 0 else f"{i:+d} %"
+
+
+def _tramo_barra(i: int, ultima: bool, desde: int) -> str:
+    """'entre +1 % y +2 %', o 'más de +9 %' en la del borde, que junta lo de fuera."""
+    if i <= -TOPE_HISTOGRAMA and i == desde:
+        return f"menos de {_punto(i + 1)}"
+    if i >= TOPE_HISTOGRAMA - 1 and ultima:
+        return f"más de {_punto(i)}"
+    return f"entre {_punto(i)} y {_punto(i + 1)}"
+
+
+def _histograma(p: Panel) -> str:
+    h = histograma(p.calendario, p.cambio_24h)
+    if h is None:
+        return ""
+    tope = max(h.barras)
+    hoy = h.barra(h.hoy) if h.hoy is not None else None
+    barras = []
+    for k, n in enumerate(h.barras):
+        i = h.desde + k
+        lado = "sube" if i >= 0 else "baja"
+        # Más intenso cuanto más lejos del cero, como en el calendario.
+        fuerza = min(100, 35 + 13 * (i if i >= 0 else -i - 1))
+        marca = " histo__barra--hoy" if k == hoy else ""
+        dias = "1 día" if n == 1 else f"{n} días"
+        titulo = f"{_tramo_barra(i, k == len(h.barras) - 1, h.desde)}: {dias}"
+        etiqueta = f"{i:+d}".replace("+0", "0")
+        barras.append(
+            f'<li class="histo__barra histo__barra--{lado}{marca}" '
+            f'style="--alto:{n / tope:.3f};--f:{fuerza}%;--i:{k}" title="{titulo}">'
+            f'<span class="histo__columna"></span><small>{etiqueta}</small></li>'
+        )
+    mediana = _pct(h.mediana, signo=False)
+    lectura = ""
+    if h.menos_que_hoy is not None:
+        q = h.menos_que_hoy
+        como = (
+            "un día de los movidos"
+            if q >= 90
+            else "un día tranquilo"
+            if q < 50
+            else "un día normal"
+        )
+        lectura = (
+            f'<p class="histo__hoy">Hoy, <b class="num--{_tono(h.hoy)}">'
+            f"{_pct(h.hoy)}</b>: se ha movido más que el {q:.0f} % de los días, "
+            f"{como}.</p>"
+        )
+    cuerpo = f"""
+{lectura}
+<ol class="histo" aria-label="Cuántos días se ha movido tu cartera cada %">
+  {"".join(barras)}
+</ol>
+<p class="nota">La mitad de los días tu cartera se mueve menos de un {mediana}, para
+  arriba o para abajo. Con los {h.dias} días del calendario; cada barra es un
+  punto, y lo que pasa de ±{TOPE_HISTOGRAMA} % va en la del borde.</p>"""
+    return _tarjeta("Cómo son tus días", cuerpo, 2, "ancha", clave="histograma")
+
+
 # El deslizador va de ×0,2 a ×5: con una escala lineal, de -80 % a +400 %, casi
 # todo el recorrido sería para subidas y las bajadas quedarían en un rincón.
 SIM_TOPE = 5
@@ -2212,6 +2275,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _cartera(p, ahora.astimezone().date()),
             _mosaico(p),
             _calendario(p, ahora.astimezone().date()),
+            _histograma(p),
             _apilada(p),
             _comparadas(p),
             _correlacion(p),
@@ -3910,6 +3974,67 @@ kbd {
 .cal__dia--baja-4 { background: var(--baja); }
 .cal__dia--hoy { outline: 2px solid var(--texto); outline-offset: 1px; }
 
+/* El histograma de los días: cada barra crece desde abajo hasta su --alto. */
+.histo {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 150px;
+  margin: 14px 0 6px;
+  padding: 18px 0 0;
+  list-style: none;
+}
+.histo__barra {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  position: relative;
+}
+.histo__columna {
+  width: 100%;
+  /* Una raya mínima: sin ella, una barra de cero días ni se ve que existe. */
+  height: max(3px, calc(var(--alto) * (100% - 20px)));
+  border-radius: 6px 6px 3px 3px;
+  background: color-mix(in srgb, var(--color) var(--f), var(--neutro-fondo));
+  transform-origin: bottom;
+  animation: histo var(--lento) var(--muelle) both;
+  animation-delay: calc(var(--i, 0) * 30ms + 200ms);
+}
+.histo__barra--sube { --color: var(--sube); }
+.histo__barra--baja { --color: var(--baja); }
+.histo__barra small {
+  font-size: 10.5px;
+  color: var(--suave);
+  font-variant-numeric: tabular-nums;
+}
+.histo__barra--hoy .histo__columna {
+  box-shadow: 0 0 0 2px var(--fondo), 0 0 0 4px var(--acento);
+}
+.histo__barra--hoy .histo__columna { position: relative; }
+/* Pegada a su columna: arriba del todo quedaba lejos si la barra es baja. */
+.histo__barra--hoy .histo__columna::before {
+  content: "hoy";
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 7px;
+  border-radius: var(--radio-chico);
+  background: var(--acento);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.histo__barra--hoy small { color: var(--acento); font-weight: 700; }
+.histo__hoy { margin: 0; font-size: 15px; }
+.recargado .histo__columna { animation: none; }
+@keyframes histo { from { transform: scaleY(0); } }
+
 /* Media cuadrícula de correlaciones: en la diagonal, el nombre de cada una. */
 .corr {
   display: flex;
@@ -4249,6 +4374,9 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   /* Que quepan 8 en 390 px sin scroll de lado. */
   .corr__rejilla { grid-template-columns: repeat(var(--n), minmax(0, 40px)); }
   .corr__c { font-size: 10px; }
+  /* Con muchas barras, las cifras de una sí y otra no, o se montan. */
+  .histo { gap: 2px; }
+  .histo__barra:nth-child(even):not(.histo__barra--hoy) small { visibility: hidden; }
   .tarjeta, .cabecera { padding: 18px; }
   .fila { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
   .fila .mini { display: none; }
@@ -4452,6 +4580,7 @@ PLEGABLES = (
     "mosaico",
     "correlacion",
     "calendario",
+    "histograma",
     "vigilo",
     "alertas",
     "movimientos",

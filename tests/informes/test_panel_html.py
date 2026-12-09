@@ -1972,3 +1972,42 @@ def test_la_lectura_de_la_correlacion_y_sin_matriz():
     assert "Van casi como una sola" in html
 
     assert 'id="t-correlacion"' not in pagina(_panel(), AHORA, parado=False)
+
+
+def _dias_de_histo(*cambios):
+    from datetime import date as fecha
+
+    return [
+        panel.Dia(fecha(2026, 9, 1) + timedelta(days=i), 100.0, c)
+        for i, c in enumerate(cambios)
+    ]
+
+
+def test_el_histograma_de_los_dias_marca_hoy():
+    dias = _dias_de_histo(*([0.5] * 12), *([-1.5] * 8))
+    # Hoy de 5.880 a 6.000: un +2,04 %
+    html = pagina(_panel(calendario=dias, total_antes=5880.0), AHORA, parado=False)
+
+    assert 'id="t-histograma"' in html
+    assert "se ha movido más que el 100 % de los días, un día de los movidos" in html
+    assert (
+        'style="--alto:0.667;--f:48%;--i:0" title="entre -2 % y -1 %: 8 días"' in html
+    )
+    assert 'title="entre 0 % y +1 %: 12 días"' in html
+    assert 'histo__barra--sube histo__barra--hoy" style="--alto:0.000' in html
+    # 12 de 0,5 y 8 de 1,5: el 10.º y el 11.º son 0,5
+    assert "se mueve menos de un 0,5 %" in html
+
+
+def test_sin_dias_bastantes_no_hay_histograma():
+    html = pagina(_panel(calendario=_dias_de_histo(*([1.0] * 5))), AHORA, parado=False)
+
+    assert 'id="t-histograma"' not in html
+
+
+def test_las_barras_del_borde_juntan_lo_de_fuera():
+    from crypto_tracker.informes.panel_html import _tramo_barra
+
+    assert _tramo_barra(-10, False, -10) == "menos de -9 %"
+    assert _tramo_barra(9, True, -3) == "más de +9 %"
+    assert _tramo_barra(-1, False, -3) == "entre -1 % y 0 %"

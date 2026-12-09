@@ -4,6 +4,7 @@ import calendar
 import hashlib
 import hmac
 import json
+import math
 import os
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
@@ -532,6 +533,56 @@ def escala_grafica(
     Lo metido entra aunque quede lejos: el hueco hasta ahí es lo que ganas."""
     todos = valores + btc + ([metido] if metido else [])
     return min(todos), max(todos)
+
+
+# Con menos días, el histograma es un puñado de barras sueltas.
+MIN_HISTOGRAMA = 20
+# Más allá, todo junto en la barra del borde: un -25 % no merece diez barras vacías.
+TOPE_HISTOGRAMA = 10
+
+
+def _corte(cambio: float) -> int:
+    """La barra de un %, con lo de fuera del tope en la del borde."""
+    return math.floor(max(-TOPE_HISTOGRAMA, min(TOPE_HISTOGRAMA - 0.001, cambio)))
+
+
+@dataclass(frozen=True)
+class Histograma:
+    desde: int  # el % de la primera barra; cada una es de 1 punto
+    barras: list[int]  # cuántos días caen en cada una
+    hoy: float | None
+    dias: int
+    mediana: float  # la mitad de los días se mueve menos que esto, arriba o abajo
+    menos_que_hoy: float | None  # el % de días que se movieron menos que hoy
+
+    def barra(self, cambio: float) -> int:
+        """En qué barra cae un %."""
+        return min(max(_corte(cambio) - self.desde, 0), len(self.barras) - 1)
+
+
+def histograma(dias: list[Dia], hoy: float | None) -> Histograma | None:
+    """Cuántos días se ha movido la cartera cada %. None con pocos días."""
+    cambios = [d.cambio for d in dias if d.cambio is not None]
+    if len(cambios) < MIN_HISTOGRAMA:
+        return None
+
+    # De la barra del más bajo a la del más alto, y que entre la de hoy.
+    extremos = [*cambios, *([hoy] if hoy is not None else [])]
+    desde = _corte(min(extremos))
+    barras = [0] * (_corte(max(extremos)) - desde + 1)
+    for c in cambios:
+        barras[_corte(c) - desde] += 1
+    sueltos = sorted(abs(c) for c in cambios)
+    mitad = len(sueltos) // 2
+    mediana = (
+        sueltos[mitad]
+        if len(sueltos) % 2
+        else (sueltos[mitad - 1] + sueltos[mitad]) / 2
+    )
+    menos = None
+    if hoy is not None:
+        menos = sum(abs(c) < abs(hoy) for c in cambios) / len(cambios) * 100
+    return Histograma(desde, barras, hoy, len(cambios), mediana, menos)
 
 
 # Las de la cuadrícula: un mes de cierres, como /correlacion a secas.

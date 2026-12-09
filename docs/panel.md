@@ -25,6 +25,9 @@ Debajo, qué parte de la cartera ha sido cada cripto en el tramo de la gráfica,
 en bandas apiladas, con cuánto ha ganado o perdido de peso cada una.
 Y lo que vigilas y lo que tienes (hasta 6) empezando en el mismo punto, como
 `/comparar`, de la que mejor va a la que peor; al pasar por una, se resalta su línea.
+Debajo del calendario, cómo son tus días: cuántos se ha movido la cartera cada
+punto, en barras, con la de hoy marcada y si es un día tranquilo, normal o de los
+movidos.
 Debajo, si se mueven juntas lo que tienes y lo que vigilas (hasta 8), en media
 cuadrícula como `/correlacion todas`: naranja las que van juntas y azul las que
 van al revés, con la media, qué quiere decir y la pareja más junta y la más por libre.
