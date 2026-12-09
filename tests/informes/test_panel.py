@@ -1442,3 +1442,9 @@ def test_mosaico_con_una_sobrante_va_con_su_nombre_y_con_una_sola_no_sale():
     piezas = panel.mosaico(_con_valor(*pares, ("x", 2, None)))
     assert "x" in [p.coin_id for p in piezas]
     assert panel.mosaico(_con_valor(("bitcoin", 1, None))) == []
+
+
+def test_la_escala_de_la_grafica_llega_a_lo_metido():
+    assert panel.escala_grafica([100, 120], [110], None) == (100, 120)
+    assert panel.escala_grafica([100, 120], [], 200) == (100, 200)
+    assert panel.escala_grafica([100, 120], [90], 50) == (50, 120)

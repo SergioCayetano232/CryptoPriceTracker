@@ -519,6 +519,16 @@ def aportes(filas: list[Fila]) -> list[Aporte]:
     return sorted(lista, key=lambda a: a.ganancia, reverse=True)
 
 
+def escala_grafica(
+    valores: list[float], btc: list[float], metido: float | None
+) -> tuple[float, float]:
+    """Una sola escala para todo lo que va en la gráfica de la cartera.
+
+    Lo metido entra aunque quede lejos: el hueco hasta ahí es lo que ganas."""
+    todos = valores + btc + ([metido] if metido else [])
+    return min(todos), max(todos)
+
+
 def _peor_forma(areas: list[float], lado: float) -> float:
     """Lo alargada que queda la pieza más alargada de una tira."""
     s = sum(areas)

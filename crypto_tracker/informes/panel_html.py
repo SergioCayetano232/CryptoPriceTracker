@@ -42,6 +42,7 @@ from .panel import (
     colores_comparar,
     en_bitcoin,
     escala_detalle,
+    escala_grafica,
     extremos_24h,
     fiesta,
     hace,
@@ -659,19 +660,33 @@ def _marcas_grafica(
     return "".join(puntos), etiquetas
 
 
-def _leyenda(valores: list[float], btc: list[float], desde, moneda: str) -> str:
-    diferencia = btc[-1] - valores[-1]
-    if abs(diferencia) < 0.005:
-        cuanto = "lo mismo que tienes"
-    else:
-        lado = "más" if diferencia > 0 else "menos"
-        cuanto = f"{_dinero(abs(diferencia), moneda)} {lado} de lo que tienes"
+def _leyenda(
+    valores: list[float], btc: list[float], desde, moneda: str, metido: float | None
+) -> str:
+    partes = []
+    if btc:
+        diferencia = btc[-1] - valores[-1]
+        if abs(diferencia) < 0.005:
+            cuanto = "lo mismo que tienes"
+        else:
+            lado = "más" if diferencia > 0 else "menos"
+            cuanto = f"{_dinero(abs(diferencia), moneda)} {lado} de lo que tienes"
+        partes.append(
+            '<span class="leyenda leyenda--btc">'
+            f"Todo en bitcoin desde el {desde:%d/%m}: {_dinero(btc[-1], moneda)}, "
+            f"{cuanto}</span>"
+        )
+    if metido:
+        partes.append(
+            '<span class="leyenda leyenda--metido">'
+            f"Lo que metiste: {_dinero(metido, moneda)}</span>"
+        )
+    if not partes:
+        return ""
     return (
         '<p class="grafica__leyenda">'
         '<span class="leyenda leyenda--tuya">Tu cartera</span>'
-        '<span class="leyenda leyenda--btc">'
-        f"Todo en bitcoin desde el {desde:%d/%m}: {_dinero(btc[-1], moneda)}, "
-        f"{cuanto}</span></p>"
+        f"{''.join(partes)}</p>"
     )
 
 
@@ -719,8 +734,8 @@ def _grafica(p: Panel) -> str:
     # Si solo tienes bitcoin, las dos líneas serían la misma.
     solo_btc = all(f.coin_id == "bitcoin" for f in p.filas)
     btc = [] if solo_btc else en_bitcoin(puntos, p.serie_btc)
-    # Una sola escala para las dos, o no se podrían comparar a ojo.
-    escala = (min(valores + btc), max(valores + btc))
+    metido = p.invertido or None
+    escala = escala_grafica(valores, btc, metido)
     linea = trazo(valores, ANCHO, ALTO, escala)
     area = f"{linea} L{ANCHO},{ALTO} L0,{ALTO} Z"
     linea_btc = (
@@ -738,14 +753,23 @@ def _grafica(p: Panel) -> str:
             ensure_ascii=False,
         )
     )
-    leyenda = _leyenda(valores, btc, desde, p.moneda) if btc else ""
+    leyenda = _leyenda(valores, btc, desde, p.moneda, metido)
+    raya, etiqueta = "", ""
+    if metido:
+        y = _altura(metido, escala)
+        raya = (
+            f'<line class="grafica__metido" x1="0" x2="{ANCHO}" y1="{y * ALTO / 100}" '
+            f'y2="{y * ALTO / 100}" vector-effect="non-scaling-stroke"/>'
+        )
+        etiqueta = f'<span class="metido" style="top:{y}%">lo que metiste</span>'
+
     en_el_tramo = cambio(p.serie[-1][1], p.serie[0][1])
     png = _boton_png(p.tramo, en_el_tramo, desde, hasta, bool(btc))
 
     cuerpo = f"""
 <div class="grafica grafica--{tono}">
   <div class="grafica__zona" data-puntos="{datos}">
-  {_picos(valores, p.moneda, escala, movs)}
+  {_picos(valores, p.moneda, escala, movs + etiqueta)}
   <svg viewBox="0 0 {ANCHO} {ALTO}" preserveAspectRatio="none" role="img"
        aria-label="Lo que ha valido tu cartera en los últimos días">
     <defs>
@@ -758,7 +782,7 @@ def _grafica(p: Panel) -> str:
     </defs>
     <g clip-path="url(#corte)">
       <path class="grafica__area" d="{area}"/>
-      {linea_btc}
+      {raya}{linea_btc}
       <path class="grafica__linea" d="{linea}" vector-effect="non-scaling-stroke"/>
     </g>
   </svg>
@@ -3076,6 +3100,32 @@ h2 {
 .grafica--sube .leyenda--tuya::before { border-top-color: var(--sube); }
 .grafica--baja .leyenda--tuya::before { border-top-color: var(--baja); }
 .leyenda--btc::before { border-top: 2px dashed var(--aviso); }
+.leyenda--metido::before { border-top: 2px dotted var(--suave); }
+/* Lo metido: el hueco entre esta raya y la línea es lo que ganas o pierdes. */
+.grafica__metido {
+  stroke: var(--suave);
+  stroke-width: 1.5;
+  stroke-dasharray: 1 5;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+.metido {
+  position: absolute;
+  right: 0;
+  transform: translateY(-120%);
+  padding: 1px 8px;
+  border-radius: var(--radio-chico);
+  background: var(--cristal);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--suave);
+  font-size: 11px;
+  white-space: nowrap;
+  animation: metido 600ms var(--suave-curva) both 500ms;
+}
+@keyframes metido { from { opacity: 0; } }
+.recargado .metido { animation: none; }
+.repitiendo .metido { opacity: 0; }
 
 .grafica__zona { touch-action: pan-y; }
 .cursor, .cursor__punto, .cursor__texto {

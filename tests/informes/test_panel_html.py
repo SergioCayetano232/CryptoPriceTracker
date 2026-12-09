@@ -1509,7 +1509,13 @@ def test_la_grafica_de_la_cartera_marca_compras_y_ventas():
         panel.Marca("compra", 0.1, 50000.0, AHORA, 0.5, "bitcoin"),
         panel.Marca("venta", 2, 150.0, AHORA, 0.5, "solana"),
     ]
-    html = pagina(_panel(serie=serie, marcas_cartera=marcas), AHORA, parado=False)
+    # Sin coste: lo metido estiraría la escala y movería el punto.
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, None)], {"bitcoin": 60000.0}, {}, {}
+    )
+    html = pagina(
+        _panel(filas=filas, serie=serie, marcas_cartera=marcas), AHORA, parado=False
+    )
 
     assert 'class="mov mov--compra" style="left:50.0%;top:50.0%"' in html
     assert 'title="Venta de 2 Solana a €150,00 · 20/11"' in html
@@ -1889,3 +1895,26 @@ def test_el_mosaico_con_una_sola_no_sale_y_otras_no_es_boton():
     html = pagina(_panel(filas=filas), AHORA, parado=False)
     assert '<span class="pieza pieza--sube-2" style=' in html
     assert 'title="Otras:' in html
+
+
+def test_la_grafica_marca_lo_que_metiste():
+    # Metiste 5.000 y ha ido de 6.001 a 6.010: la raya queda abajo del todo.
+    serie = [(AHORA - timedelta(hours=h), 6000.0 + h) for h in range(10, 0, -1)]
+
+    html = pagina(_panel(serie=serie), AHORA, parado=False)
+
+    assert 'class="grafica__metido" x1="0" x2="600" y1="180.0"' in html
+    assert '<span class="metido" style="top:100.0%">lo que metiste</span>' in html
+    assert 'Lo que metiste: <span class="dinero">€5.000,00</span>' in html
+
+
+def test_sin_lo_que_costo_no_hay_raya_de_lo_metido():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, None)], {"bitcoin": 60000.0}, {}, {}
+    )
+    serie = [(AHORA - timedelta(hours=h), 6000.0 + h) for h in range(10, 0, -1)]
+
+    html = pagina(_panel(filas=filas, serie=serie), AHORA, parado=False)
+
+    assert "grafica__metido" not in html.split("</style>")[1]
+    assert "grafica__leyenda" not in html.split("</style>")[1]
