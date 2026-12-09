@@ -107,6 +107,7 @@ from crypto_tracker.respuestas.alertas import (
     _stop,
 )
 from crypto_tracker.respuestas.analisis import (
+    _adx,
     _ahr999,
     _arcoiris,
     _atr,
@@ -1878,6 +1879,7 @@ COMANDOS: dict[str, Callable[[Config, str], Respuesta]] = {
     "macd": lambda c, a: _macd(c, a),
     "estocastico": lambda c, a: _estocastico(c, a),
     "atr": lambda c, a: _atr(c, a),
+    "adx": lambda c, a: _adx(c, a),
     "bollinger": lambda c, a: _bollinger(c, a),
     "rsi": lambda c, a: _rsi(c, a),
     "semaforo": lambda c, a: _semaforo(c, a),

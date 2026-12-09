@@ -13,6 +13,7 @@ from ..mensajes.analisis import (
     _redondo_alerta,
     _rsi_antes,
     _saldo,
+    formatear_adx,
     formatear_ahr999,
     formatear_arcoiris,
     formatear_atr,

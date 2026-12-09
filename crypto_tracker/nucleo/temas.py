@@ -168,6 +168,7 @@ TEMAS = [
             "macd",
             "estocastico",
             "atr",
+            "adx",
             "tormenta",
             "fibonacci",
             "caida",

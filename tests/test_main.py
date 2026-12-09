@@ -11795,6 +11795,33 @@ def test_atr_sin_historia(config, enviados):
     assert "Necesito 15 días seguidos" in enviados[0]
 
 
+# --- /adx ---
+
+
+def test_adx_con_una_que_sube_todos_los_dias(config):
+    from datetime import timedelta
+
+    # Cada día un 1% más arriba, con su meneo dentro del día.
+    ahora = datetime.now().astimezone()
+    hoy = ahora.replace(hour=0, minute=0, second=0, microsecond=0)
+    for dias in range(1, 35):
+        base = 100 * 1.01 ** (35 - dias)
+        for horas, precio in ((1, base), (8, base * 1.01), (16, base * 0.995)):
+            cuando = hoy - timedelta(days=dias, hours=-horas)
+            _precio_de(config, "bitcoin", precio, (ahora - cuando).total_seconds() / 60)
+
+    texto = main.responder(config, "adx", "btc")
+
+    assert "🧭 <b>Bitcoin</b>: ADX de 14 días" in texto
+    assert "Tendencia al alza" in texto
+    assert "va de lado" not in texto.lower()
+
+
+def test_adx_sin_historia(config):
+    assert "Necesito 29 días seguidos" in main.responder(config, "adx", "")
+    assert "De una en una" in main.responder(config, "adx", "btc eth")
+
+
 # --- /beta ---
 
 

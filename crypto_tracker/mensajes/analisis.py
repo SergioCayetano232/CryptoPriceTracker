@@ -8,6 +8,9 @@ from ..avisos.direccion import Saldo, Vigilada, a_moneda, coin_id, es_eth, ver
 from ..avisos.perdido import Perdido
 from ..avisos.puntuales import CARTERA
 from ..avisos.recordar import DIAS as DIAS_SEMANA
+from ..indicadores.adx import ATRAS as ATRAS_ADX
+from ..indicadores.adx import PERIODO as PERIODO_ADX
+from ..indicadores.adx import Adx
 from ..indicadores.ahr999 import COMPRAR, ESPERAR, Ahr999
 from ..indicadores.arcoiris import FRANJAS, Arcoiris
 from ..indicadores.atr import PERIODO as PERIODO_ATR
@@ -1199,6 +1202,41 @@ def formatear_atr(coin_id: str, a: Atr, currency: str) -> str:
         f"<i>Lo que se mueve de media en un día, contando también el salto desde el "
         f"cierre de ayer. Un stop a menos de {_x_atr(VECES_ATR[0])} ATR suele saltar "
         "con el meneo de un día normal. Sale de lo guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+def formatear_adx(coin_id: str, a: Adx) -> str:
+    """Respuesta de /adx."""
+    valor = f"{a.adx:.0f}"
+    lado = "al alza" if a.sube else "a la baja"
+    titulo = {
+        "lado": "😴 <b>Va de lado</b>: no hay tendencia",
+        "debil": f"🌱 <b>Asoma una tendencia {lado}</b>, todavía floja",
+        "tendencia": f"{'📈' if a.sube else '📉'} <b>Tendencia {lado}</b>",
+        "fuerte": f"{'🚀' if a.sube else '🧨'} <b>Tendencia {lado} muy fuerte</b>",
+    }[a.fuerza]
+    texto = [
+        f"🧭 <b>{_nombre(coin_id)}</b>: ADX de {PERIODO_ADX} días, <b>{valor}</b>",
+        "",
+        titulo,
+    ]
+    mas, menos = f"{a.mas:.0f}", f"{a.menos:.0f}"
+    texto.append(f"Fuerza de las subidas {mas} · de las bajadas {menos}")
+    if a.cambio is not None and abs(a.cambio) >= 2:
+        verbo = "ganando" if a.cambio > 0 else "perdiendo"
+        texto.append(
+            f"Va {verbo} fuerza: hace {ATRAS_ADX} días estaba en {a.antes:.0f}"
+        )
+    if a.fuerza == "lado":
+        texto.append(
+            "Con el precio así, los cruces de medias y las rupturas suelen fallar"
+        )
+    texto.append(
+        "<i>De 0 a 100, cuánta fuerza tiene el movimiento, sin decir hacia dónde: "
+        "eso lo dicen las subidas contra las bajadas. Por debajo de 20 no hay "
+        "tendencia y de 40 para arriba es de las fuertes. Sale de lo guardado y no "
+        "es un consejo</i>"
     )
     return "\n".join(texto)
 

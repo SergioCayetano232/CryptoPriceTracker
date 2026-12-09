@@ -137,6 +137,7 @@ crypto_tracker/
     sivendo.py          lo que ganarías y pagarías antes de vender, para /sivendo
 
   indicadores/          precios, mercado e indicadores para analizar cada cripto
+    adx.py              si hay tendencia de verdad o va de lado, para /adx
     ahr999.py           el índice de comprar fuerte, DCA o esperar, para /ahr999
     altseason.py        cuántas grandes le ganan a bitcoin, para /altseason
     arcoiris.py         la curva de bitcoin y sus nueve franjas, para /arcoiris
