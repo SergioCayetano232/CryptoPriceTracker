@@ -17,6 +17,7 @@ from ..curiosidades import prediccion as prediccion_
 from ..hacienda import impuestos as impuestos_
 from ..indicadores import atr as atr_
 from ..indicadores import caida as caida_
+from ..indicadores import correlacion as correlacion_
 from ..indicadores import dominancia as dominancia_
 from ..indicadores import estocastico, halving
 from ..indicadores import racha as racha_
@@ -299,6 +300,7 @@ class Panel:
     )
     # El stop a dos veces lo que se mueve al día, de cada una que tienes.
     stops_atr: dict[str, float] = field(default_factory=dict)
+    correlacion: correlacion_.Matriz | None = None
 
     @property
     def total(self) -> float | None:
@@ -530,6 +532,27 @@ def escala_grafica(
     Lo metido entra aunque quede lejos: el hueco hasta ahí es lo que ganas."""
     todos = valores + btc + ([metido] if metido else [])
     return min(todos), max(todos)
+
+
+# Las de la cuadrícula: un mes de cierres, como /correlacion a secas.
+DIAS_CORRELACION = 30
+# Con dos, la cuadrícula sería una sola casilla: para eso ya está /correlacion.
+MIN_CORRELACION = 3
+
+
+def correlaciones(
+    cierres: list[tuple[date, str, float]], ids: list[str]
+) -> correlacion_.Matriz | None:
+    """Todas contra todas, con las que tienen días bastantes. None si no llegan
+    a MIN_CORRELACION o no hay ninguna pareja que medir."""
+    series: dict[str, list[tuple[date, float]]] = {}
+    for dia, coin_id, precio in cierres:
+        series.setdefault(coin_id, []).append((dia, precio))
+    con_dias = [c for c in ids if len(series.get(c, [])) > correlacion_.MINIMO]
+    if len(con_dias) < MIN_CORRELACION:
+        return None
+    m = correlacion_.matriz({c: series[c] for c in con_dias})
+    return m if m.con_valor else None
 
 
 def _peor_forma(areas: list[float], lado: float) -> float:

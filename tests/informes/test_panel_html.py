@@ -1936,3 +1936,39 @@ def test_el_detalle_lleva_el_stop_que_sugiere_el_atr():
     assert 'class="detalle__raya detalle__raya--atr"' in html
     assert 'title="Stop sugerido por el ATR a €58.500,00">📏 €58.500,00' in html
     assert "<dt>Stop sugerido</dt><dd>€58.500,00</dd>" in html
+
+
+def _matriz(**valores):
+    from crypto_tracker.indicadores.correlacion import Correlacion, Matriz
+
+    ids = ["bitcoin", "ethereum", "tether"]
+    parejas = {
+        ("bitcoin", "ethereum"): Correlacion(valores.get("be", 0.9), 30),
+        ("bitcoin", "tether"): Correlacion(valores.get("bt", -0.7), 30),
+        ("ethereum", "tether"): None,
+    }
+    return Matriz(ids, parejas)
+
+
+def test_la_cuadricula_de_correlacion():
+    html = pagina(_panel(correlacion=_matriz()), AHORA, parado=False)
+
+    assert 'id="t-correlacion"' in html
+    assert '<span class="corr__nombre" title="Bitcoin">BTC</span>' in html
+    assert (
+        'class="corr__c corr__c--junta corr__c--fuerte" style="--f:76%" '
+        'title="Bitcoin y Ethereum: +0,90">+0,90</span>'
+    ) in html
+    assert 'title="Bitcoin y Tether: -0,70">-0,70</span>' in html
+    assert "Ethereum y Tether: sin días en común" in html
+    # (0,9 - 0,7) / 2
+    assert "De media <b>+0,10</b>" in html
+    assert "Cada una va bastante a lo suyo" in html
+    assert "Más juntas: <b>Bitcoin y Ethereum</b>, +0,90" in html
+
+
+def test_la_lectura_de_la_correlacion_y_sin_matriz():
+    html = pagina(_panel(correlacion=_matriz(be=0.9, bt=0.8)), AHORA, parado=False)
+    assert "Van casi como una sola" in html
+
+    assert 'id="t-correlacion"' not in pagina(_panel(), AHORA, parado=False)

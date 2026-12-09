@@ -60,7 +60,16 @@ from crypto_tracker.curiosidades import (
     tarot,
     whitepaper,
 )
-from crypto_tracker.indicadores import atr, comparar, halving, maximo, miedo, rsi, velas
+from crypto_tracker.indicadores import (
+    atr,
+    comparar,
+    correlacion,
+    halving,
+    maximo,
+    miedo,
+    rsi,
+    velas,
+)
 from crypto_tracker.informes import exportar, grafica, icono_app, panel, panel_html
 from crypto_tracker.inversion import (
     cartera,
@@ -2446,7 +2455,22 @@ def datos_panel(
         apilada=cartera.serie_por_cripto(posiciones, del_tramo),
         comparadas=comparar_panel(config, horas, series),
         stops_atr=stops_atr_panel(config, posiciones),
+        correlacion=correlacion_panel(config, posiciones),
     )
+
+
+def correlacion_panel(config: Config, posiciones: list):
+    """Lo tuyo primero y luego lo que vigilas, hasta 8, como /correlacion todas."""
+    ids = correlacion.juntar(
+        [p.coin_id for p in posiciones], [w.coin_id for w in config.watchlist]
+    )
+    cierres = database.cierres_diarios(
+        config.database_path,
+        ids,
+        panel.DIAS_CORRELACION + 1,
+        config.vs_currency,
+    )
+    return panel.correlaciones(cierres, ids)
 
 
 def stops_atr_panel(config: Config, posiciones: list) -> dict[str, float]:

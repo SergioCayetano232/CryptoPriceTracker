@@ -901,6 +901,92 @@ def _comparadas(p: Panel) -> str:
     return _tarjeta(titulo, cuerpo, 2, "ancha", clave="comparar")
 
 
+# Lo mismo que en /correlacion todas: de aquí para arriba, tenerlas todas reparte poco.
+MUY_JUNTAS, POCO_JUNTAS = 0.7, 0.3
+
+
+def _r(valor: float) -> str:
+    return f"{valor:+.2f}".replace(".", ",")
+
+
+def _corto(coin_id: str) -> str:
+    return escape((de_id(coin_id) or _nombre(coin_id)).upper())
+
+
+def _casilla_corr(una: str, otra: str, valor: float | None) -> str:
+    if valor is None:
+        return (
+            '<span class="corr__c corr__c--sin" '
+            f'title="{_nombre(una)} y {_nombre(otra)}: sin días en común"></span>'
+        )
+    lado = "junta" if valor >= 0 else "reves"
+    # Hasta el 85 %: al 100 la casilla del 1 se come el número.
+    fuerza = f"{abs(valor) * 85:.0f}%"
+    fuerte = " corr__c--fuerte" if abs(valor) >= 0.6 else ""
+    return (
+        f'<span class="corr__c corr__c--{lado}{fuerte}" style="--f:{fuerza}" '
+        f'title="{_nombre(una)} y {_nombre(otra)}: {_r(valor)}">'
+        f"{_r(valor)}</span>"
+    )
+
+
+def _correlacion(p: Panel) -> str:
+    """Todas contra todas, como /correlacion todas, en media cuadrícula."""
+    m = p.correlacion
+    if m is None:
+        return ""
+    n = len(m.ids)
+    casillas = []
+    for i, una in enumerate(m.ids):
+        for j, otra in enumerate(m.ids):
+            if j < i:
+                casillas.append(_casilla_corr(otra, una, m.de(una, otra)))
+            elif j == i:
+                casillas.append(
+                    f'<span class="corr__nombre" title="{_nombre(una)}">'
+                    f"{_corto(una)}</span>"
+                )
+            else:
+                casillas.append('<span class="corr__vacia"></span>')
+    media = m.media
+    if media >= MUY_JUNTAS:
+        lectura = "Van casi como una sola: tenerlas todas reparte poco el riesgo."
+    elif media >= POCO_JUNTAS:
+        lectura = "Se mueven bastante juntas, pero no del todo."
+    else:
+        lectura = "Cada una va bastante a lo suyo: el riesgo está repartido."
+    juntas, sueltas = m.con_valor[0], m.con_valor[-1]
+    pareja = (
+        f"<li>Más juntas: <b>{_nombre(juntas[0])} y {_nombre(juntas[1])}</b>, "
+        f"{_r(juntas[2])}</li>"
+    )
+    if len(m.con_valor) > 1:
+        pareja += (
+            f"<li>Más por libre: <b>{_nombre(sueltas[0])} y "
+            f"{_nombre(sueltas[1])}</b>, {_r(sueltas[2])}</li>"
+        )
+    cuerpo = f"""
+<div class="corr">
+  <div class="corr__rejilla" style="--n:{n}" role="img"
+       aria-label="Lo que se mueven juntas, de dos en dos">{"".join(casillas)}</div>
+  <div class="corr__lado">
+    <p class="corr__media">De media <b>{_r(media)}</b></p>
+    <p>{lectura}</p>
+    <ul class="corr__parejas">{pareja}</ul>
+    <p class="corr__escala"><span>al revés</span>
+      <span class="corr__c corr__c--reves corr__c--fuerte" style="--f:85%"></span>
+      <span class="corr__c corr__c--reves" style="--f:35%"></span>
+      <span class="corr__c corr__c--junta" style="--f:0%"></span>
+      <span class="corr__c corr__c--junta" style="--f:35%"></span>
+      <span class="corr__c corr__c--junta corr__c--fuerte" style="--f:85%"></span>
+      <span>juntas</span></p>
+    <p class="nota">Con los cierres de los últimos 30 días, de -1 (van al revés) a
+      +1 (van iguales). Como <code>/correlacion todas</code>.</p>
+  </div>
+</div>"""
+    return _tarjeta("Si se mueven juntas", cuerpo, 2, "ancha", clave="correlacion")
+
+
 def _boton_png(
     tramo: str, en_el_tramo: float | None, desde: datetime, hasta: datetime, btc: bool
 ) -> str:
@@ -2128,6 +2214,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _calendario(p, ahora.astimezone().date()),
             _apilada(p),
             _comparadas(p),
+            _correlacion(p),
             _vigiladas(p),
             _alertas(p, ahora),
             _recientes(p, ahora.astimezone().year),
@@ -3823,6 +3910,66 @@ kbd {
 .cal__dia--baja-4 { background: var(--baja); }
 .cal__dia--hoy { outline: 2px solid var(--texto); outline-offset: 1px; }
 
+/* Media cuadrícula de correlaciones: en la diagonal, el nombre de cada una. */
+.corr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 18px 28px;
+  --base: color-mix(in srgb, var(--cristal) 70%, var(--fondo));
+}
+.corr__rejilla {
+  display: grid;
+  grid-template-columns: repeat(var(--n), 52px);
+  grid-auto-rows: 40px;
+  gap: 4px;
+}
+.corr__c, .corr__nombre, .corr__vacia {
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.corr__c {
+  background: color-mix(in srgb, var(--corr) var(--f), var(--base));
+  box-shadow: inset 0 0 0 1px var(--linea-fila);
+  transition: transform var(--rapido) var(--muelle);
+  animation: pieza var(--lento) var(--muelle) both 200ms;
+}
+.corr__c:hover { transform: scale(1.12); }
+.recargado .corr__c { animation: none; }
+/* Los colores de /correlacion todas: naranja juntas, azul al revés. */
+.corr__c--junta { --corr: var(--reparto-2); }
+.corr__c--reves { --corr: var(--reparto-1); }
+.corr__c--fuerte { color: #fff; font-weight: 600; }
+.corr__c--sin { background: var(--linea-fila); }
+.corr__nombre { font-weight: 700; color: var(--suave); font-size: 11px; }
+.corr__lado { flex: 1 1 240px; min-width: 0; }
+.corr__lado p { margin: 0 0 8px; }
+.corr__media { font-size: 13px; color: var(--suave); }
+.corr__media b {
+  font-size: 24px;
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
+}
+.corr__parejas { margin: 0 0 12px; padding-left: 18px; font-size: 13.5px; }
+.corr__escala {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--suave);
+}
+.corr__escala .corr__c {
+  width: 18px;
+  height: 14px;
+  border-radius: 4px;
+  animation: none;
+}
+.corr__escala span:first-child { margin-right: 4px; }
+.corr__escala span:last-child { margin-left: 4px; }
+
 /* El mosaico: las piezas van en % de la caja, que sale hecho de panel.py. */
 .mosaico {
   position: relative;
@@ -4099,6 +4246,9 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   .panel { grid-template-columns: minmax(0, 1fr); gap: 14px; padding-top: 18px; }
   /* Más alto en el móvil: a 2:1 las piezas pequeñas se quedan en una raya. */
   .mosaico { aspect-ratio: 4 / 3; }
+  /* Que quepan 8 en 390 px sin scroll de lado. */
+  .corr__rejilla { grid-template-columns: repeat(var(--n), minmax(0, 40px)); }
+  .corr__c { font-size: 10px; }
   .tarjeta, .cabecera { padding: 18px; }
   .fila { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
   .fila .mini { display: none; }
@@ -4300,6 +4450,7 @@ PLEGABLES = (
     "grafica",
     "cartera",
     "mosaico",
+    "correlacion",
     "calendario",
     "vigilo",
     "alertas",

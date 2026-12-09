@@ -1478,3 +1478,37 @@ def test_raya_del_stop_atr():
     assert raya.altura == 0.75
     assert panel.raya_atr(70.0, (80.0, 120.0)).zona == "abajo"
     assert panel.raya_atr(None, (80.0, 120.0)) is None
+
+
+def _cierres(**cambios):
+    """Cierres de 20 días: cada cripto repite su lista de cambios diarios."""
+    from datetime import date as fecha
+
+    salen = []
+    for coin_id, lista in cambios.items():
+        precio = 100.0
+        for d in range(20):
+            precio *= 1 + lista[d % len(lista)]
+            salen.append((fecha(2026, 11, 1) + timedelta(days=d), coin_id, precio))
+    return salen
+
+
+def test_correlaciones_todas_contra_todas():
+    base = [0.01, -0.02, 0.03, -0.01, 0.02]
+    cierres = _cierres(
+        bitcoin=base,
+        ethereum=[2 * c for c in base],
+        tether=[-c for c in base],
+    )
+
+    m = panel.correlaciones(cierres, ["bitcoin", "ethereum", "tether", "nada"])
+
+    assert m.ids == ["bitcoin", "ethereum", "tether"]
+    assert m.de("bitcoin", "ethereum") == pytest.approx(1)
+    assert m.de("tether", "bitcoin") == pytest.approx(-1)
+
+
+def test_correlaciones_con_menos_de_tres_no_salen():
+    cierres = _cierres(bitcoin=[0.01, -0.02], ethereum=[0.02, -0.01])
+
+    assert panel.correlaciones(cierres, ["bitcoin", "ethereum"]) is None
