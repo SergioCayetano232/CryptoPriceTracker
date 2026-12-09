@@ -40,6 +40,7 @@ TEMAS = [
             "reparto",
             "tarjeta",
             "riesgo",
+            "escenario",
             "futuro",
             "sharpe",
             "rebalanceo",

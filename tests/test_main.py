@@ -10013,6 +10013,53 @@ def test_riesgo_sin_cartera(config, enviados):
     assert enviados[0] == main.SIN_CARTERA
 
 
+# --- /escenario ---
+
+
+def test_escenario_con_la_beta_de_cada_una(con_semana, monkeypatch):
+    btc, sol = [60000.0], [100.0]
+    for c in [0.01, -0.02, 0.03, 0.005, -0.01, 0.02, -0.03, 0.015] * 2:
+        btc.append(btc[-1] * (1 + c))
+        sol.append(sol[-1] * (1 + 2 * c))
+    _dias_de(con_semana, "bitcoin", btc)
+    _dias_de(con_semana, "solana", sol)
+    # Al consultar guarda el precio de hoy: el mismo que ayer, para no tocar la beta.
+    monkeypatch.setattr(
+        coingecko,
+        "get_prices",
+        lambda ids, cur: {"bitcoin": btc[-1], "solana": sol[-1]},
+    )
+
+    texto = main.responder(con_semana, "escenario", "btc -30%")
+
+    assert "🌪 <b>Si bitcoin cae un 30%</b>" in texto
+    assert "Solana  -60,0%" in texto
+    assert "<i>(beta 2,00)</i>" in texto
+    assert "Bitcoin  -30,0%" in texto
+    # 0,1 BTC y 10 SOL: el total cae lo que pesa cada una por lo que cae
+    a, b = 0.1 * btc[-1], 10 * sol[-1]
+    total = (a * -0.3 + b * -0.6) / (a + b) * 100
+    assert f"({total:+.1f}%)".replace(".", ",") in texto
+    assert "Sin días bastantes" not in texto
+
+
+def test_escenario_sin_historia_y_mal_escrito(con_semana, monkeypatch):
+    monkeypatch.setattr(
+        coingecko, "get_prices", lambda ids, cur: {"bitcoin": 66000.0, "solana": 100.0}
+    )
+
+    texto = main.responder(con_semana, "escenario", "+10")
+
+    assert "Si bitcoin sube un 10%" in texto
+    assert "cuento que van como bitcoin: Solana" in texto
+    assert "Dime cuánto" in main.responder(con_semana, "escenario", "")
+    assert "entre -99%" in main.responder(con_semana, "escenario", "-100")
+
+
+def test_escenario_sin_cartera(config):
+    assert main.responder(config, "escenario", "-30") == main.SIN_CARTERA
+
+
 # con_semana: 0,1 BTC por 5.000 (50.000 de media) y 10 SOL por 1.000
 def test_stop(con_semana, enviados, monkeypatch):
     _precio(monkeypatch, {"bitcoin": 66000.0})

@@ -32,6 +32,7 @@ from ..inversion.compras import Compra, Resumen
 from ..inversion.corregir import CANTIDAD, Correccion
 from ..inversion.cuenta_binance import Comparacion
 from ..inversion.deposito import Contra as ContraDeposito
+from ..inversion.escenario import Escenario
 from ..inversion.ganancias import Ganancias
 from ..inversion.hodl import Hodl
 from ..inversion.ideal import Ideal, Parte, fuera
@@ -749,6 +750,44 @@ def formatear_riesgo(r: Riesgo, currency: str) -> str:
     icono = {"bajo": "🟢", "medio": "🟠", "alto": "🔴"}[r.nivel]
     texto += ["", f"{icono} Riesgo {r.nivel}"]
     texto.append(f"<i>Con los precios de los últimos {m.dias + 1} días</i>")
+    return "\n".join(texto)
+
+
+def formatear_escenario(e: Escenario, currency: str, dias: int) -> str:
+    """Respuesta de /escenario."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    verbo = "cae" if e.movimiento < 0 else "sube"
+    texto = [
+        f"🌪 <b>Si bitcoin {verbo} un {_decimal(abs(e.movimiento))}%</b>",
+        "",
+        f"Tu cartera pasaría de {simbolo}{_num(e.antes)} a "
+        f"<b>{simbolo}{_num(e.despues)}</b>",
+        f"{_flecha(e.porcentaje)} {_ganancia(e.despues - e.antes, simbolo)} "
+        f"({_signo(e.porcentaje)})",
+        "",
+    ]
+    for f in e.filas:
+        cambio = f.cambio(e.movimiento)
+        if not cambio:
+            texto.append(f"{_nombre(f.coin_id)}  se queda igual")
+            continue
+        linea = (
+            f"{_nombre(f.coin_id)}  {_signo(cambio)} · "
+            f"{_ganancia(f.despues(e.movimiento) - f.valor, simbolo)}"
+        )
+        if f.beta is not None and f.coin_id != "bitcoin":
+            linea += f"  <i>(beta {f.beta:.2f})</i>".replace(".", ",")
+        texto.append(linea)
+    if e.sin_datos:
+        nombres = ", ".join(_nombre(c) for c in e.sin_datos)
+        texto.append(
+            f"<i>Sin días bastantes, cuento que van como bitcoin: {nombres}</i>"
+        )
+    # La beta es la media de días normales; en un desplome casi todo cae a la vez.
+    texto.append(
+        f"<i>Con lo que se ha movido cada una con bitcoin en {dias} días (/beta). "
+        "Es una media: en las caídas fuertes las altcoins suelen caer más</i>"
+    )
     return "\n".join(texto)
 
 

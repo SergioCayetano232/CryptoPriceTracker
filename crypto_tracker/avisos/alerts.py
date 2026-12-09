@@ -150,6 +150,7 @@ from ..mensajes.cartera import (
     formatear_cruce,
     formatear_deposito,
     formatear_deshecho,
+    formatear_escenario,
     formatear_estable,
     formatear_ganancias,
     formatear_historico,

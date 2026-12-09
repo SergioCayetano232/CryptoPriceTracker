@@ -18,7 +18,7 @@ from ..hacienda import (
     renta,
     sivendo,
 )
-from ..indicadores import miedo, volatilidad
+from ..indicadores import beta, miedo, volatilidad
 from ..informes import grafica, tarjeta
 from ..inversion import (
     apy,
@@ -33,6 +33,7 @@ from ..inversion import (
     doble,
     emocion,
     equilibrio,
+    escenario,
     fantasma,
     ganancias,
     herencia,
@@ -1276,6 +1277,45 @@ def _riesgo(config: Config) -> str:
     if resultado is None:
         return "Tu cartera ahora mismo no vale nada, no hay riesgo que medir."
     return alerts.con_fuente(alerts.formatear_riesgo(resultado, config.vs_currency))
+
+
+def _escenario(config: Config, argumento: str) -> str:
+    try:
+        movimiento = escenario.interpretar(argumento)
+    except escenario.EscenarioError as e:
+        return telegram.escape(str(e))
+    posiciones = list(config.cartera)
+    precios = _consultar(config, [p.coin_id for p in posiciones])
+    if precios is None:
+        return "No he podido consultar los precios. Prueba en un rato."
+    valores, faltan = cartera.valorar(posiciones, precios)
+    if faltan:
+        return (
+            "No tengo el precio de "
+            + ", ".join(f"<b>{telegram.escape(c)}</b>" for c in faltan)
+            + " y sin ella las cuentas saldrían mal. Prueba en un rato."
+        )
+
+    def dias(c: str) -> list:
+        serie = database.get_serie(
+            config.database_path, c, beta.POR_DEFECTO, config.vs_currency
+        )
+        return volatilidad.por_dias(serie)
+
+    btc = dias(beta.BITCOIN)
+    betas = {}
+    for v in valores:
+        if v.coin_id != beta.BITCOIN:
+            b = beta.calcular(v.coin_id, dias(v.coin_id), btc)
+            betas[v.coin_id] = b.beta if b else None
+    resultado = escenario.calcular(valores, betas, movimiento)
+    if resultado is None:
+        return "Tu cartera ahora mismo no vale nada, no hay nada que mover."
+    return alerts.con_fuente(
+        alerts.formatear_escenario(
+            resultado, config.vs_currency, int(beta.POR_DEFECTO // 24)
+        )
+    )
 
 
 def _rebalanceo(config: Config, argumento: str) -> str:

@@ -88,6 +88,7 @@ crypto_tracker/
     doble.py            a qué precio doblas lo que metiste, para /doble
     emocion.py          con qué ánimo compras y vendes, para /emociones
     equilibrio.py       a qué precio dejas de perder, para /equilibrio
+    escenario.py        lo que haría tu cartera si bitcoin se mueve, para /escenario
     fantasma.py         la cartera de mentira de /fantasma
     futuro.py           entre qué cifras puede estar tu cartera, para /futuro
     ganancias.py        lo ganado con lo vendido, para /ganancias
