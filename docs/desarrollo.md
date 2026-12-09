@@ -185,6 +185,7 @@ crypto_tracker/
     oi.py               lo apostado en futuros de Binance, para /oi
     paciencia.py        cuántas veces salía bien comprar y aguantar, para /paciencia
     picycle.py          la media de 111 días contra el doble de la de 350, para /picycle
+    pivotes.py          los niveles del día con los precios de ayer, para /pivotes
     precio.py           /precio: lo que vale una cripto y como va en 1 h, en 24 h y en una semana
     premium.py          lo que se paga de más en Coinbase, para /premium
     profundidad.py      lo que cuesta mover el precio en Binance, para /profundidad

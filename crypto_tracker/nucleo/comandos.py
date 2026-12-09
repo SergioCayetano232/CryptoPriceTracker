@@ -105,6 +105,7 @@ COMANDOS = {
     "horas": "A qué hora suele estar más barata (ej: /horas btc 30d)",
     "rango": "Entre qué precios se ha movido y dónde está hoy (ej: /rango btc 30d)",
     "soporte": "Dónde ha girado varias veces arriba y abajo (ej: /soporte btc)",
+    "pivotes": "Los niveles del día con los precios de ayer (ej: /pivotes btc)",
     "dia": "A cuánto estaba un día concreto (ej: /dia btc 01/09 o ayer)",
     "cuando": "La última vez que estuvo a un precio (ej: /cuando btc 60000)",
     "redondo": "Cuánto le falta para la siguiente cifra redonda (ej: /redondo btc)",
@@ -450,6 +451,8 @@ ALIAS = {
     "soportes": "soporte",
     "resistencia": "soporte",
     "resistencias": "soporte",
+    "pivote": "pivotes",
+    "pivots": "pivotes",
     "diadelmes": "diames",
     "breakeven": "equilibrio",
     "x2": "doble",
@@ -1002,6 +1005,10 @@ EJEMPLOS = {
         ("/ratio eth btc", "cuánto bitcoin vale un ethereum y cómo ha ido en 30 días"),
         ("/ratio eth btc 7d", "del tramo que digas"),
         ("/ratio", "a secas, las dos primeras que vigilo"),
+    ],
+    "pivotes": [
+        ("/pivotes bitcoin", "el pivote, las resistencias y los soportes de hoy"),
+        ("/pivotes", "a secas, la primera que vigilo"),
     ],
     "soporte": [
         ("/soporte bitcoin", "dónde ha girado varias veces en 90 días"),

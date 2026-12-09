@@ -59,6 +59,7 @@ from ..mensajes.analisis import (
     formatear_paciencia,
     formatear_perdido,
     formatear_picycle,
+    formatear_pivotes,
     formatear_premium,
     formatear_profundidad,
     formatear_racha,

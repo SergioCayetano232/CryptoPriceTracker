@@ -54,6 +54,7 @@ from ..indicadores.mercado import grande
 from ..indicadores.oi import Interes, lectura
 from ..indicadores.paciencia import Paciencia
 from ..indicadores.picycle import PiCycle
+from ..indicadores.pivotes import Pivotes
 from ..indicadores.premium import Premium
 from ..indicadores.profundidad import Profundidad
 from ..indicadores.racha import Racha
@@ -1237,6 +1238,48 @@ def formatear_adx(coin_id: str, a: Adx) -> str:
         "eso lo dicen las subidas contra las bajadas. Por debajo de 20 no hay "
         "tendencia y de 40 para arriba es de las fuertes. Sale de lo guardado y no "
         "es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+def formatear_pivotes(coin_id: str, v: Pivotes, currency: str) -> str:
+    """Respuesta de /pivotes: los niveles de arriba abajo, con el precio en su sitio."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    texto = [
+        f"📐 <b>{_nombre(coin_id)}</b>: puntos pivote de hoy",
+        f"<i>Con el máximo, el mínimo y el cierre de ayer, {v.ayer:%d/%m}</i>",
+        "",
+    ]
+    puesto = False
+    for nombre, valor in v.niveles:
+        if not puesto and v.ahora >= valor:
+            texto.append(f"▶️ <b>Ahora {simbolo}{_num(v.ahora)}</b>")
+            puesto = True
+        lejos = _signo((valor / v.ahora - 1) * 100)
+        negrita = ("<b>", "</b>") if nombre == "P" else ("", "")
+        texto.append(
+            f"{negrita[0]}{nombre}{negrita[1]}  {simbolo}{_num(valor)}  <i>{lejos}</i>"
+        )
+    if not puesto:
+        texto.append(f"▶️ <b>Ahora {simbolo}{_num(v.ahora)}</b>")
+
+    arriba, abajo = v.entre
+    texto.append("")
+    if arriba is None:
+        texto.append("🚀 Por encima de todos: hoy está rompiendo por arriba")
+    elif abajo is None:
+        texto.append("🧨 Por debajo de todos: hoy está rompiendo por abajo")
+    else:
+        if v.ahora >= v.p:
+            sesgo = "alcista, que por encima del pivote suelen mandar los que compran"
+        else:
+            sesgo = "bajista, que por debajo del pivote suelen mandar los que venden"
+        texto.append(f"Entre {abajo} y {arriba}: va con sesgo {sesgo}")
+    texto.append(
+        "<i>P es el precio medio de ayer. Las R son resistencias y las S soportes: "
+        "donde muchos ponen sus órdenes, y por eso el precio a veces frena ahí. "
+        "Se recalculan "
+        "cada día. Sale de lo guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

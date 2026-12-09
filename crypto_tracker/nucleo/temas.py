@@ -160,6 +160,7 @@ TEMAS = [
             "horas",
             "rango",
             "soporte",
+            "pivotes",
             "dia",
             "cuando",
             "redondo",

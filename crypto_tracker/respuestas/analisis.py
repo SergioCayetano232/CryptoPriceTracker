@@ -37,6 +37,7 @@ from ..indicadores import (
     mvrv,
     paciencia,
     picycle,
+    pivotes,
     quieta,
     racha,
     rango,
@@ -633,6 +634,33 @@ def _macd(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} bajo los que faltan"
         )
     return alerts.formatear_macd(coin_id, resultado, config.vs_currency)
+
+
+def _pivotes(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /pivotes bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /pivotes bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, pivotes.HORAS, config.vs_currency
+    )
+    resultado = None
+    if serie:
+        resultado = pivotes.calcular(
+            estocastico.velas(serie), serie[-1][1], datetime.now().astimezone().date()
+        )
+    if resultado is None:
+        return (
+            f"No tengo los precios de ayer de <b>{telegram.escape(coin_id)}</b>. "
+            f"Con /rellenar {telegram.escape(coin_id)} 3d los bajo"
+        )
+    return alerts.formatear_pivotes(coin_id, resultado, config.vs_currency)
 
 
 def _adx(config: Config, argumento: str) -> str:

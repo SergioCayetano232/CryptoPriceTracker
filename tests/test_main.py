@@ -11795,6 +11795,39 @@ def test_atr_sin_historia(config, enviados):
     assert "Necesito 15 días seguidos" in enviados[0]
 
 
+# --- /pivotes ---
+
+
+def test_pivotes_con_lo_de_ayer(config):
+    from datetime import timedelta
+
+    # Ayer de 90 a 110 y cerró en 100; hoy va por 104.
+    ahora = datetime.now().astimezone()
+    ayer = (ahora - timedelta(days=1)).replace(hour=0, minute=0, second=0)
+    for horas, precio in ((2, 95.0), (8, 110.0), (14, 90.0), (22, 100.0)):
+        cuando = ayer + timedelta(hours=horas)
+        _precio_de(config, "bitcoin", precio, (ahora - cuando).total_seconds() / 60)
+    _precio_de(config, "bitcoin", 104.0, 1)
+
+    texto = main.responder(config, "pivotes", "btc")
+
+    assert "📐 <b>Bitcoin</b>: puntos pivote de hoy" in texto
+    assert "<b>P</b>  €100,00  <i>-3,8%</i>" in texto
+    assert "R1  €110,00" in texto and "S3  €70,00" in texto
+    # El precio va entre R1 y P
+    assert texto.index("R1  €110,00") < texto.index("▶️ <b>Ahora €104,00</b>")
+    assert texto.index("▶️ <b>Ahora") < texto.index("<b>P</b>")
+    assert "Entre P y R1: va con sesgo alcista" in texto
+
+
+def test_pivotes_sin_lo_de_ayer_y_con_otro_nombre(config, enviados):
+    assert "No tengo los precios de ayer" in main.responder(config, "pivotes", "btc")
+    assert "De una en una" in main.responder(config, "pivotes", "btc eth")
+
+    main.atender(config, _mensaje("/pivote btc"))
+    assert "No tengo los precios de ayer" in enviados[0]
+
+
 # --- /adx ---
 
 
