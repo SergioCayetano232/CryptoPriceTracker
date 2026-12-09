@@ -146,6 +146,7 @@ from ..mensajes.cartera import (
     formatear_compra,
     formatear_compras,
     formatear_concentracion,
+    formatear_contribucion,
     formatear_corregido,
     formatear_cruce,
     formatear_deposito,

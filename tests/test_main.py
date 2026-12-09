@@ -10013,6 +10013,31 @@ def test_riesgo_sin_cartera(config, enviados):
     assert enviados[0] == main.SIN_CARTERA
 
 
+# --- /contribucion ---
+
+
+def test_contribucion(con_semana):
+    # 0,1 BTC y 10 SOL: bitcoin de 60.000 a 63.000 y solana de 100 a 95
+    _semana_guardada(con_semana)
+
+    texto = main.responder(con_semana, "contribucion", "")
+
+    assert "🧮 <b>Quién mueve tu cartera</b>, últimos 30 días" in texto
+    assert "<b>+€250,00</b> (+3,6%)" in texto
+    assert "🔺 Bitcoin  +€300,00 · +4,3 puntos" in texto
+    assert "🔻 Solana  -€50,00 · -0,7 puntos" in texto
+    assert "<b>Bitcoin</b> pone el 120% de lo que has ganado" in texto
+    # La semana guardada no llega a los 30 días
+    assert "Solo tengo precios de todas desde el" in texto
+    assert "Solo tengo" not in main.responder(con_semana, "contribucion", "7d")
+
+
+def test_contribucion_sin_precios_y_mal_escrito(con_semana, config):
+    assert "Con /rellenar" in main.responder(con_semana, "contribucion", "")
+    assert "Como mucho un año" in main.responder(con_semana, "contribucion", "900d")
+    assert main.responder(config, "contribucion", "") == main.SIN_CARTERA
+
+
 # --- /escenario ---
 
 

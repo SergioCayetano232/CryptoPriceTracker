@@ -27,6 +27,7 @@ from ..inversion import (
     comision,
     comisiones,
     compras,
+    contribucion,
     corregir,
     cuenta_binance,
     deposito,
@@ -1277,6 +1278,29 @@ def _riesgo(config: Config) -> str:
     if resultado is None:
         return "Tu cartera ahora mismo no vale nada, no hay riesgo que medir."
     return alerts.con_fuente(alerts.formatear_riesgo(resultado, config.vs_currency))
+
+
+def _contribucion(config: Config, argumento: str) -> str:
+    try:
+        horas = periodo.leer(argumento) if argumento else contribucion.POR_DEFECTO
+    except periodo.PeriodoError as e:
+        return telegram.escape(str(e))
+    posiciones = list(config.cartera)
+    filas = database.get_series(
+        config.database_path, [p.coin_id for p in posiciones], horas, config.vs_currency
+    )
+    resultado = contribucion.calcular(cartera.serie_por_cripto(posiciones, filas))
+    if resultado is None:
+        return (
+            "Aún no tengo precios guardados de todas las tuyas "
+            f"({periodo.nombre(horas)}). Con /rellenar bajo los que faltan."
+        )
+    incompleto = periodo.falta_principio(
+        resultado.desde, datetime.now(timezone.utc), horas
+    )
+    return alerts.formatear_contribucion(
+        resultado, horas, config.vs_currency, incompleto
+    )
 
 
 def _escenario(config: Config, argumento: str) -> str:

@@ -21,6 +21,7 @@ COMANDOS = {
     "reparto": "Qué parte de tu cartera es cada cripto, con gráfica",
     "tarjeta": "Una imagen de tu cartera para enseñar, solo con %",
     "riesgo": "Cuánto depende tu cartera de una cripto y cuánto se mueve",
+    "contribucion": "Qué cripto explica lo que ganas o pierdes (ej: /contribucion 30d)",
     "escenario": "Lo que haría tu cartera si bitcoin se mueve (ej: /escenario -30%)",
     "futuro": "Entre qué cifras puede estar tu cartera (ej: /futuro 30d)",
     "sharpe": "Cuánto gana tu cartera para lo que se mueve (ej: /sharpe 90d)",
@@ -1076,6 +1077,10 @@ EJEMPLOS = {
         ("/funding", "a secas, la primera que vigilo"),
         ("/funding btc avisa", "te aviso cuando se vaya a un extremo"),
         ("/funding btc no", "quitar ese aviso"),
+    ],
+    "contribucion": [
+        ("/contribucion", "quién ha movido tu cartera en los últimos 30 días"),
+        ("/contribucion 7d", "del tramo que digas"),
     ],
     "escenario": [
         ("/escenario -30%", "lo que haría tu cartera si bitcoin cae un 30 %"),

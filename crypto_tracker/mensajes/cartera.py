@@ -29,6 +29,7 @@ from ..inversion.arrepentido import Arrepentido
 from ..inversion.cartera import Valor, mejor_y_peor, peso
 from ..inversion.comisiones import Comisiones
 from ..inversion.compras import Compra, Resumen
+from ..inversion.contribucion import Contribucion
 from ..inversion.corregir import CANTIDAD, Correccion
 from ..inversion.cuenta_binance import Comparacion
 from ..inversion.deposito import Contra as ContraDeposito
@@ -750,6 +751,44 @@ def formatear_riesgo(r: Riesgo, currency: str) -> str:
     icono = {"bajo": "🟢", "medio": "🟠", "alto": "🔴"}[r.nivel]
     texto += ["", f"{icono} Riesgo {r.nivel}"]
     texto.append(f"<i>Con los precios de los últimos {m.dias + 1} días</i>")
+    return "\n".join(texto)
+
+
+def formatear_contribucion(
+    c: Contribucion, horas: float, currency: str, incompleto: bool = False
+) -> str:
+    """Respuesta de /contribucion."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    texto = [
+        f"🧮 <b>Quién mueve tu cartera</b>, {nombre_periodo(horas)}",
+        "",
+        f"Desde el {c.desde:%d/%m}: {_flecha(c.cambio)} "
+        f"<b>{_ganancia(c.cambio, simbolo)}</b> ({_signo(c.porcentaje)})",
+        "",
+    ]
+    for p in c.partes:
+        puntos = f"{c.puntos(p):+.1f}".replace(".", ",")
+        texto.append(
+            f"{_flecha(p.cambio)} {_nombre(p.coin_id)}  "
+            f"{_ganancia(p.cambio, simbolo)} · {puntos} puntos"
+        )
+    if c.manda and len(c.partes) > 1:
+        parte, cuanto = c.manda
+        verbo = "ganado" if c.cambio > 0 else "perdido"
+        texto += [
+            "",
+            f"<b>{_nombre(parte.coin_id)}</b> pone el {cuanto:.0f}% de lo "
+            f"que has {verbo}",
+        ]
+    texto.append(
+        "<i>Con lo que tienes hoy, como la gráfica de /cartera. Los puntos de todas "
+        "suman el % de la cartera. Sale de lo guardado y no gasta consultas</i>"
+    )
+    if incompleto:
+        texto.append(
+            f"<i>Solo tengo precios de todas desde el {c.desde:%d/%m}. "
+            "Con /rellenar bajo los que faltan</i>"
+        )
     return "\n".join(texto)
 
 

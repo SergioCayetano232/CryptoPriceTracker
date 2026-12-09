@@ -41,6 +41,7 @@ TEMAS = [
             "tarjeta",
             "riesgo",
             "escenario",
+            "contribucion",
             "futuro",
             "sharpe",
             "rebalanceo",
