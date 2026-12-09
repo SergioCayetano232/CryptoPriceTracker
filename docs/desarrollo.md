@@ -42,6 +42,7 @@ crypto_tracker/
     alertaratio.py      /alerta eth/btc 0.05: avisa una vez cuando una valga eso en la otra
     alerts.py           decide cuándo avisar y escribe los avisos
     avisados.py         el último aviso de cada una, para /ultimo
+    aviso_racha.py      /racha btc avisa 5: cuándo avisar de una racha larga
     aviso_tendencias.py cuándo avisar de que algo tuyo está de moda
     avisorsi.py         cuándo avisar de sobrecompra o sobreventa
     bajon.py            aviso de cuando la cartera cae mucho desde su récord, sin tener que preguntar

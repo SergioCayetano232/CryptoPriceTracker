@@ -16,6 +16,7 @@ from ..avisos import (
     alerts,
     aviso_dominancia,
     aviso_miedo,
+    aviso_racha,
     aviso_tendencias,
     avisorsi,
     bajon,
@@ -39,6 +40,7 @@ from ..indicadores import (
     gwei,
     longshort,
     miedo,
+    racha,
     rsi,
     volatilidad,
 )
@@ -930,6 +932,50 @@ def revisar_alertas_media(
         # Si no llega, se queda puesta y lo intenta el siguiente ciclo.
         if not _avisar(config, texto, sueltos, quitar):
             logger.error("No se pudo avisar de la media de %s", a.coin_id)
+
+
+def revisar_rachas(
+    config: Config, calladas: set[str], sueltos: buzon.Buzon | None = None
+) -> None:
+    """Las de /racha btc avisa 5: una vez por racha, con los días ya cerrados."""
+    if _silenciado(config):
+        return
+    try:
+        lista = database.avisos_racha(config.database_path)
+        if not lista:
+            return
+        cierres = database.cierres_diarios(
+            config.database_path,
+            [a.coin_id for a in lista],
+            racha.HORAS // 24,
+            config.vs_currency,
+        )
+    except database.DatabaseError as e:
+        logger.error("No se pudieron mirar los avisos de racha: %s", e)
+        return
+    hoy = datetime.now().astimezone().date()
+    for a in lista:
+        if a.coin_id in calladas:
+            continue
+        dias = [(d, p) for d, c, p in cierres if c == a.coin_id]
+        r = racha.calcular(aviso_racha.cerrados(dias, hoy))
+        avisado = aviso_racha.revisar(a, r)
+        if avisado is None:
+            continue
+
+        def apuntar(avisado: aviso_racha.AvisoRacha = avisado) -> None:
+            try:
+                actuales = database.avisos_racha(config.database_path)
+                database.guardar_avisos_racha(
+                    config.database_path,
+                    [avisado if x.coin_id == avisado.coin_id else x for x in actuales],
+                )
+            except database.DatabaseError as e:
+                logger.error("No se pudo apuntar el aviso de racha: %s", e)
+
+        texto = alerts.formatear_aviso_racha(a.coin_id, r, config.vs_currency)
+        if not _avisar(config, texto, sueltos, apuntar):
+            logger.error("No se pudo avisar de la racha de %s", a.coin_id)
 
 
 def revisar_rezagadas(

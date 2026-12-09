@@ -11795,6 +11795,63 @@ def test_atr_sin_historia(config, enviados):
     assert "Necesito 15 días seguidos" in enviados[0]
 
 
+# --- /racha ... avisa ---
+
+
+def _dias_subiendo(config, coin_id, cuantos):
+    """Un precio a mediodía de cada día pasado, cada vez más alto; hoy, uno que baja."""
+    from datetime import timedelta
+
+    ahora = datetime.now().astimezone()
+    for atras in range(cuantos + 1, 0, -1):
+        dia = (ahora - timedelta(days=atras)).replace(hour=12, minute=0, second=0)
+        precio = 100.0 + (cuantos + 1 - atras) * 10
+        _precio_de(config, coin_id, precio, (ahora - dia).total_seconds() / 60)
+    _precio_de(config, coin_id, 50.0, 1)
+
+
+def test_racha_avisa_poner_listar_y_quitar(config, enviados):
+    _precio_de(config, "bitcoin", 100.0, 1)
+
+    main.atender(config, _mensaje("/racha btc avisa 4"))
+    main.atender(config, _mensaje("/racha avisa"))
+    main.atender(config, _mensaje("/racha sol avisa"))
+    main.atender(config, _mensaje("/racha btc avisa no"))
+    main.atender(config, _mensaje("/racha btc avisa 99"))
+
+    assert "lleve 4 días seguidos subiendo o bajando" in enviados[0]
+    assert "Bitcoin: al llevar 4 días seguidos" in enviados[1]
+    assert "No tengo precios guardados de <b>solana</b>" in enviados[2]
+    assert "ya no te aviso de las rachas de <b>bitcoin</b>" in enviados[3]
+    assert "De 3 a 30 días" in enviados[4]
+    assert database.avisos_racha(config.database_path) == []
+
+
+def test_racha_avisa_una_vez_y_sin_contar_hoy(config, enviados):
+    _dias_subiendo(config, "bitcoin", 5)
+    main.atender(config, _mensaje("/racha btc avisa 5"))
+
+    main.revisar_rachas(config, set())
+    main.revisar_rachas(config, set())
+
+    # Hoy baja a 50, pero el día no ha acabado: cuentan los 5 de antes
+    assert len(enviados) == 2
+    assert "🔥 <b>Bitcoin</b> lleva 5 días seguidos subiendo" in enviados[1]
+    assert "de €100,00 a €150,00, un +50,0%" in enviados[1]
+    assert database.avisos_racha(config.database_path)[0].avisada.startswith("sube:")
+
+
+def test_racha_avisa_corta_o_callada_no_salta(config, enviados):
+    _dias_subiendo(config, "bitcoin", 3)
+    main.atender(config, _mensaje("/racha btc avisa 5"))
+    main.revisar_rachas(config, set())
+    _dias_subiendo(config, "ethereum", 6)
+    main.atender(config, _mensaje("/racha eth avisa 5"))
+    main.revisar_rachas(config, {"ethereum"})
+
+    assert len(enviados) == 2
+
+
 # --- /pivotes ---
 
 

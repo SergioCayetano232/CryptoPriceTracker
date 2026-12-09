@@ -4,6 +4,8 @@ from datetime import date, datetime, time
 
 from ..avisos.alerta_media import AlertaMedia
 from ..avisos.alertaratio import AlertaRatio
+from ..avisos.aviso_racha import EJEMPLO as EJEMPLO_RACHA
+from ..avisos.aviso_racha import AvisoRacha
 from ..avisos.cada import EJEMPLO as EJEMPLO_CADA
 from ..avisos.cada import Programado
 from ..avisos.calma import VENTANA as VENTANA_CALMA
@@ -25,6 +27,7 @@ from ..curiosidades.prediccion import Marcador, Prediccion
 from ..indicadores.maximo import hace
 from ..indicadores.miedo import Indice
 from ..indicadores.miedo import nombre as nombre_miedo
+from ..indicadores.racha import Racha
 from ..inversion.emocion import EMOCIONES, Emociones, en_frase
 from ..inversion.emocion import Grupo as GrupoEmocion
 from ..inversion.fantasma import BITCOIN as BITCOIN_FANTASMA
@@ -913,6 +916,43 @@ def formatear_aviso_media(
         f"{cabecera} de {a.dias} días\n"
         f"Está a {simbolo}{_num(precio)} y la media, a {simbolo}{_num(media)}.\n"
         "<i>Ya he quitado la alerta.</i>"
+    )
+
+
+def formatear_racha_puesta(a: AvisoRacha) -> str:
+    """Respuesta al poner /racha btc avisa 5."""
+    return (
+        f"🔔 Te aviso cuando <b>{_nombre(a.coin_id)}</b> lleve {a.dias} días "
+        "seguidos subiendo o bajando, una vez por racha.\n"
+        "<i>Cuento días ya cerrados: el de hoy, a medias, aún puede darse la "
+        f"vuelta.</i>\nPara quitarlo: /racha {escape(a.coin_id)} avisa no"
+    )
+
+
+def formatear_avisos_racha(lista: list[AvisoRacha]) -> str:
+    """/racha avisa a secas: las que tienes puestas."""
+    if not lista:
+        return f"No tienes ningún aviso de racha. Ponlo así: {EJEMPLO_RACHA}"
+    lineas = ["🔥 <b>Avisos de racha</b>", ""]
+    for a in lista:
+        lineas.append(f"{_nombre(a.coin_id)}: al llevar {a.dias} días seguidos")
+    lineas += ["", "<i>Para quitar uno: /racha btc avisa no</i>"]
+    return "\n".join(lineas)
+
+
+def formatear_aviso_racha(coin_id: str, r: Racha, currency: str) -> str:
+    """El aviso cuando una llega a los días de racha que pediste."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    if r.sube:
+        cabecera = f"🔥 <b>{_nombre(coin_id)}</b> lleva {r.dias} días seguidos subiendo"
+    else:
+        cabecera = f"🧊 <b>{_nombre(coin_id)}</b> lleva {r.dias} días seguidos bajando"
+    cambio = f"{r.cambio:+.1f}".replace(".", ",")
+    return (
+        f"{cabecera}\n"
+        f"Desde el {r.desde:%d/%m}: de {simbolo}{_num(r.antes)} a "
+        f"{simbolo}{_num(r.ahora)}, un {cambio}%.\n"
+        f"<i>No te vuelvo a avisar de esta racha. Más en /racha {escape(coin_id)}</i>"
     )
 
 

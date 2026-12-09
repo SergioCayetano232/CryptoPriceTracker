@@ -3,7 +3,7 @@
 import logging
 from datetime import date, datetime, timedelta, timezone
 
-from ..avisos import alerts, puntuales, ruido, voto
+from ..avisos import alerts, aviso_racha, puntuales, ruido, voto
 from ..indicadores import (
     adx,
     ahr999,
@@ -361,7 +361,36 @@ def _media(config: Config, argumento: str) -> str:
     return alerts.formatear_media(coin_id, dias[-1][1], medias, config.vs_currency)
 
 
+def _racha_avisa(config: Config, argumento: str) -> str:
+    try:
+        coin_id, dias = aviso_racha.interpretar(argumento)
+    except aviso_racha.AvisoRachaError as e:
+        return telegram.escape(str(e))
+    lista = database.avisos_racha(config.database_path)
+    if coin_id is None:
+        return alerts.formatear_avisos_racha(lista)
+    nombre = f"<b>{telegram.escape(coin_id)}</b>"
+    if dias is None:
+        if not any(a.coin_id == coin_id for a in lista):
+            return f"No tenías ningún aviso de racha de {nombre}."
+        database.guardar_avisos_racha(
+            config.database_path, aviso_racha.sin(lista, coin_id)
+        )
+        return f"Hecho, ya no te aviso de las rachas de {nombre}."
+    # Sin precios guardados nunca contaría ningún día: mejor decirlo ya.
+    if database.get_last_price(config.database_path, coin_id) is None:
+        return (
+            f"No tengo precios guardados de {nombre}, así que no podría contar sus "
+            "días. Solo sé de las que vigilo o tienes: ponla con /vigilar"
+        )
+    lista = aviso_racha.poner(lista, coin_id, dias)
+    database.guardar_avisos_racha(config.database_path, lista)
+    return alerts.formatear_racha_puesta(lista[-1])
+
+
 def _racha(config: Config, argumento: str) -> str:
+    if aviso_racha.es_aviso(argumento):
+        return _racha_avisa(config, argumento)
     if len(argumento.split()) > 1:
         return "De una en una. Por ejemplo: /racha bitcoin"
     if argumento.lower() == puntuales.CARTERA:

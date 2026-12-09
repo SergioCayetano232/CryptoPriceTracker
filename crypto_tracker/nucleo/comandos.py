@@ -906,6 +906,8 @@ EJEMPLOS = {
         ("/racha bitcoin", "cuántos días seguidos lleva subiendo o bajando"),
         ("/racha", "a secas, la primera que vigilo"),
         ("/racha cartera", "lo mismo con tu cartera entera"),
+        ("/racha bitcoin avisa 5", "te aviso cuando lleve 5 días seguidos"),
+        ("/racha avisa", "los avisos de racha que tienes"),
     ],
     "extremo": [
         ("/extremo bitcoin", "el día que más subió y el que más bajó en 30 días"),
