@@ -15,9 +15,10 @@ from ..avisos.avisados import Aviso, Ultimo, juntar
 from ..avisos.puntuales import CARTERA, Puntual
 from ..curiosidades import prediccion as prediccion_
 from ..hacienda import impuestos as impuestos_
+from ..indicadores import atr as atr_
 from ..indicadores import caida as caida_
 from ..indicadores import dominancia as dominancia_
-from ..indicadores import halving
+from ..indicadores import estocastico, halving
 from ..indicadores import racha as racha_
 from ..indicadores import rsi as rsi_
 from ..indicadores import velas as velas_
@@ -296,6 +297,8 @@ class Panel:
     comparadas: list[tuple[str, list[tuple[datetime, float]]]] = field(
         default_factory=list
     )
+    # El stop a dos veces lo que se mueve al día, de cada una que tienes.
+    stops_atr: dict[str, float] = field(default_factory=dict)
 
     @property
     def total(self) -> float | None:
@@ -650,6 +653,7 @@ class Raya:
     nota: str | None
     altura: float  # de 0 arriba a 1 abajo
     zona: str  # "dentro", "arriba" o "abajo"
+    atr: bool = False  # el stop que sugiere /atr, que no has puesto tú
 
 
 def rayas(
@@ -675,6 +679,25 @@ def rayas(
         if otra is None or abs(raya.objetivo - borde) < abs(otra.objetivo - borde):
             fuera[raya.zona] = raya
     return sorted([*dentro, *fuera.values()], key=lambda r: r.altura)
+
+
+# El de en medio de /atr: con 1,5 salta en un día movido normal.
+VECES_ATR = atr_.VECES[1]
+
+
+def stop_atr(serie: list[tuple[datetime, float]]) -> float | None:
+    """Donde pondría /atr el stop, redondeado como allí. None sin días bastantes."""
+    medida = atr_.calcular(estocastico.velas(serie))
+    if medida is None or medida.stop(VECES_ATR) <= 0:
+        return None
+    return float(f"{medida.stop(VECES_ATR):.4g}")
+
+
+def raya_atr(stop: float | None, escala: tuple[float, float]) -> Raya | None:
+    donde = posicion_medio(list(escala), stop)
+    if donde is None:
+        return None
+    return Raya(stop, False, None, *donde, atr=True)
 
 
 def velas_detalle(serie: list[tuple[datetime, float]], horas: float) -> list[Vela]:

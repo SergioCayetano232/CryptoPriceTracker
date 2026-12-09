@@ -60,7 +60,7 @@ from crypto_tracker.curiosidades import (
     tarot,
     whitepaper,
 )
-from crypto_tracker.indicadores import comparar, halving, maximo, miedo, rsi, velas
+from crypto_tracker.indicadores import atr, comparar, halving, maximo, miedo, rsi, velas
 from crypto_tracker.informes import exportar, grafica, icono_app, panel, panel_html
 from crypto_tracker.inversion import (
     cartera,
@@ -2443,7 +2443,21 @@ def datos_panel(
         ),
         apilada=cartera.serie_por_cripto(posiciones, del_tramo),
         comparadas=comparar_panel(config, horas, series),
+        stops_atr=stops_atr_panel(config, posiciones),
     )
+
+
+def stops_atr_panel(config: Config, posiciones: list) -> dict[str, float]:
+    """El stop de /atr de cada una que tienes, para su detalle."""
+    stops = {}
+    for p in posiciones:
+        serie = database.get_serie(
+            config.database_path, p.coin_id, atr.HORAS, config.vs_currency
+        )
+        stop = panel.stop_atr(serie)
+        if stop is not None:
+            stops[p.coin_id] = stop
+    return stops
 
 
 def comparar_panel(

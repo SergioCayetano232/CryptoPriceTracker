@@ -1918,3 +1918,21 @@ def test_sin_lo_que_costo_no_hay_raya_de_lo_metido():
 
     assert "grafica__metido" not in html.split("</style>")[1]
     assert "grafica__leyenda" not in html.split("</style>")[1]
+
+
+def test_el_detalle_lleva_el_stop_que_sugiere_el_atr():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, 5000.0)],
+        {"bitcoin": 60000.0},
+        {},
+        {},
+        {"bitcoin": [58000.0, 61000.0, 60000.0]},
+    )
+
+    html = pagina(
+        _panel(filas=filas, stops_atr={"bitcoin": 58500.0}), AHORA, parado=False
+    )
+
+    assert 'class="detalle__raya detalle__raya--atr"' in html
+    assert 'title="Stop sugerido por el ATR a €58.500,00">📏 €58.500,00' in html
+    assert "<dt>Stop sugerido</dt><dd>€58.500,00</dd>" in html

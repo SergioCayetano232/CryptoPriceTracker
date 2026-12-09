@@ -35,7 +35,7 @@ que ya vendiste y lo que rinde al año, como `/rentabilidad`. Debajo del
 total, lo lejos que está del récord de la cartera, con una barra, su peor caída (la de `/caida cartera`), y si tienes
 una `/meta`, lo que te falta para llegar. Al batir el récord o llegar a la meta cae confeti, una vez. Y la parte
 del mercado que es bitcoin, de la foto que guarda el bot una vez al día. Al pulsar una cripto de la cartera
-se abre su gráfica del tramo con tu precio medio, tus compras y ventas como puntos (al tocar uno, dice cuál es), tus alertas y tus `/stop` como rayas, el máximo, el mínimo, lo que
+se abre su gráfica del tramo con tu precio medio, tus compras y ventas como puntos (al tocar uno, dice cuál es), tus alertas y tus `/stop` como rayas (y, más flojita, la del stop que sugiere `/atr`, a dos veces lo que se mueve al día), el máximo, el mínimo, lo que
 metiste y los días que llevas sin vender. Debajo, un botón para verla en velas, como `/historico ... velas`; se acuerda para todas. En lo que vigilas sale el RSI de 14 días de cada una, en naranja si
 está en sobrecompra y en morado si está en sobreventa. Si lleva tres días o más subiendo o bajando, su racha va al lado. Debajo de cada una, a qué precio
 saltará el siguiente aviso, por arriba y por abajo. La que más sube en 24 h y la

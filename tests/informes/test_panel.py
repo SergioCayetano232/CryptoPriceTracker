@@ -1448,3 +1448,33 @@ def test_la_escala_de_la_grafica_llega_a_lo_metido():
     assert panel.escala_grafica([100, 120], [110], None) == (100, 120)
     assert panel.escala_grafica([100, 120], [], 200) == (100, 200)
     assert panel.escala_grafica([100, 120], [90], 50) == (50, 120)
+
+
+def test_stop_atr_como_el_de_atr():
+    from datetime import date as fecha
+
+    from crypto_tracker.indicadores import atr
+    from crypto_tracker.indicadores.estocastico import Vela
+
+    # Cada día de 98 a 102, y cierra en 100: se mueve 4 al día
+    inicio = datetime(2026, 10, 1, 12, tzinfo=timezone.utc)
+    serie = []
+    for d in range(20):
+        dia = inicio + timedelta(days=d)
+        serie += [(dia, 98.0), (dia + timedelta(hours=1), 102.0)]
+        serie.append((dia + timedelta(hours=2), 100.0))
+
+    assert panel.stop_atr(serie) == 92.0
+    velas = [Vela(fecha(2026, 10, d), 102, 98, 100) for d in range(1, 21)]
+    assert atr.calcular(velas).stop(2.0) == 92.0
+    assert panel.stop_atr(serie[:9]) is None
+
+
+def test_raya_del_stop_atr():
+    raya = panel.raya_atr(90.0, (80.0, 120.0))
+
+    assert raya.atr and not raya.stop
+    assert raya.zona == "dentro"
+    assert raya.altura == 0.75
+    assert panel.raya_atr(70.0, (80.0, 120.0)).zona == "abajo"
+    assert panel.raya_atr(None, (80.0, 120.0)) is None

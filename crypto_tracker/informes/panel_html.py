@@ -51,6 +51,7 @@ from .panel import (
     muestrear,
     posicion_medio,
     rachas,
+    raya_atr,
     rayas,
     trazo,
     trazo_en_tiempo,
@@ -960,11 +961,14 @@ def _marcas(marcas: list[Marca], escala: tuple[float, float], moneda: str) -> st
     return "".join(puntos)
 
 
+ICONOS_RAYA = {"alerta": "🔔", "stop": "🛑", "atr": "📏"}
+
+
 def _rayas(lista: list[Raya], moneda: str) -> tuple[str, str]:
     """(las líneas, para dentro del SVG; las cifras, fuera, que no se estiren)."""
     lineas, cifras = [], []
     for r in lista:
-        clase = "stop" if r.stop else "alerta"
+        clase = "atr" if r.atr else "stop" if r.stop else "alerta"
         y = r.altura * DETALLE_ALTO
         if r.zona == "dentro":
             lineas.append(
@@ -973,7 +977,7 @@ def _rayas(lista: list[Raya], moneda: str) -> tuple[str, str]:
                 'vector-effect="non-scaling-stroke"/>'
             )
         flecha = {"arriba": "↑ ", "abajo": "↓ "}.get(r.zona, "")
-        que = "Stop" if r.stop else "Alerta"
+        que = "Stop sugerido por el ATR" if r.atr else "Stop" if r.stop else "Alerta"
         titulo = f"{que} a {_importe(r.objetivo, moneda)}"
         if r.nota:
             titulo += f": {r.nota}"
@@ -984,7 +988,7 @@ def _rayas(lista: list[Raya], moneda: str) -> tuple[str, str]:
         cifras.append(
             f'<span class="raya raya--{clase}{lado}" '
             f'style="top:{r.altura * 100:.1f}%" title="{escape(titulo)}">'
-            f"{flecha}{'🛑' if r.stop else '🔔'} {_importe(r.objetivo, moneda)}</span>"
+            f"{flecha}{ICONOS_RAYA[clase]} {_importe(r.objetivo, moneda)}</span>"
         )
     return "".join(lineas), "".join(cifras)
 
@@ -1033,6 +1037,7 @@ def _detalle(
     hoy: date,
     marcas: list[Marca] | None = None,
     alertas: list[Alerta] | None = None,
+    stop: float | None = None,
 ) -> str:
     """Lo que se abre debajo de la fila al pulsarla."""
     id_ = f"d-{escape(f.coin_id)}"
@@ -1048,7 +1053,11 @@ def _detalle(
                 f'<line class="detalle__medio" x1="0" x2="{ANCHO}" y1="{y:.1f}" '
                 f'y2="{y:.1f}" vector-effect="non-scaling-stroke"/>'
             )
-        lineas, cifras = _rayas(rayas(alertas or [], f.coin_id, escala), moneda)
+        todas = rayas(alertas or [], f.coin_id, escala)
+        sugerida = raya_atr(stop, escala)
+        if sugerida:
+            todas.append(sugerida)
+        lineas, cifras = _rayas(todas, moneda)
         raya += lineas
         leyenda = _leyenda_movs(marcas)
         grafica = f"""
@@ -1078,6 +1087,10 @@ def _detalle(
             ("Máximo", _importe(max(f.larga), moneda), tramo, ""),
             ("Mínimo", _importe(min(f.larga), moneda), tramo, ""),
         ]
+    if stop:
+        datos.append(
+            ("Stop sugerido", _importe(stop, moneda), "dos veces el ATR, como /atr", "")
+        )
     if f.invertido is not None:
         datos.append(("Metiste", _dinero(f.invertido, moneda), "", ""))
     if h is not None:
@@ -1220,6 +1233,7 @@ def _cartera(p: Panel, hoy: date) -> str:
             hoy,
             p.marcas.get(f.coin_id),
             p.alertas,
+            p.stops_atr.get(f.coin_id),
         )
         for f in p.filas
     )
@@ -3364,6 +3378,8 @@ h2 {
 .detalle__raya { stroke-width: 1; stroke-dasharray: 2 4; }
 .detalle__raya--alerta { stroke: var(--acento); }
 .detalle__raya--stop { stroke: var(--aviso); }
+/* La sugerida, más floja que la tuya: es una idea, no algo que hayas puesto. */
+.detalle__raya--atr { stroke: var(--suave); stroke-dasharray: 6 4; opacity: 0.7; }
 .detalle__velas { display: none; }
 [data-vista="velas"] .detalle__velas { display: inline; }
 [data-vista="velas"] .detalle__grafica path { display: none; }
@@ -3398,6 +3414,7 @@ h2 {
 }
 .raya--alerta { color: var(--acento); }
 .raya--stop { color: var(--aviso); }
+.raya--atr { color: var(--suave); }
 .raya--debajo { margin-top: 2px; transform: none; }
 .mov {
   display: inline-block;
