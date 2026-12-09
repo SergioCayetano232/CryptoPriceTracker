@@ -38,6 +38,8 @@ class Sharpe:
     se_mueve: float  # lo que se mueve al año, en %
     contados: int
     nota: str
+    # Como el Sharpe, pero solo cuenta como susto lo que baja. None sin días en rojo.
+    sortino: float | None = None
 
 
 def interpretar(argumento: str) -> int:
@@ -73,10 +75,15 @@ def calcular(dias: list[tuple[date, float]]) -> Sharpe | None:
 
     # Sin restar lo que daría un depósito: así se compara igual con bitcoin.
     ratio = mean(cambios) / desviacion * math.sqrt(AL_AÑO)
+    # Las subidas cuentan como cero y no como "meneo": dividiendo entre todos los
+    # días, que es como lo hace todo el mundo.
+    hacia_abajo = math.sqrt(sum(min(c, 0) ** 2 for c in cambios) / len(cambios))
+    sortino = mean(cambios) / hacia_abajo * math.sqrt(AL_AÑO) if hacia_abajo else None
     return Sharpe(
         ratio=ratio,
         gana=(math.exp(sum(cambios)) - 1) * 100,
         se_mueve=desviacion * math.sqrt(AL_AÑO) * 100,
         contados=len(cambios),
         nota=nota(ratio),
+        sortino=sortino,
     )

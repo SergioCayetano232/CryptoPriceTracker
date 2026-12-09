@@ -56,6 +56,9 @@ def test_cuentas():
     assert s.se_mueve == pytest.approx(desviacion * math.sqrt(365) * 100)
     assert s.ratio == pytest.approx(media / desviacion * math.sqrt(365))
     assert s.nota == "muy bueno"
+    # Las caídas, y las subidas como cero, entre todos los días
+    abajo = math.sqrt(20 * math.log(0.99) ** 2 / 40)
+    assert s.sortino == pytest.approx(media / abajo * math.sqrt(365))
 
 
 def test_el_signo_cuadra_con_lo_ganado():
@@ -111,8 +114,8 @@ def test_nota(ratio, empieza):
     assert nota(ratio).startswith(empieza)
 
 
-def _hecho(ratio, nota_):
-    return Sharpe(ratio, 45.2, 32.1, 89, nota_)
+def _hecho(ratio, nota_, sortino=None):
+    return Sharpe(ratio, 45.2, 32.1, 89, nota_, sortino)
 
 
 def test_formatear():
@@ -139,3 +142,32 @@ def test_formatear_casi_igual():
 
 def test_formatear_sin_bitcoin():
     assert "Bitcoin" not in formatear_sharpe(_hecho(1.4, "bueno"), None, 90)
+
+
+def test_sin_dias_en_rojo_no_hay_sortino():
+    assert calcular(_dias(_serie(40, 0.02, 0.01))).sortino is None
+
+
+@pytest.mark.parametrize(
+    "sortino, dice",
+    [
+        (3.0, "buena parte de lo que se mueve es para arriba"),
+        (1.4, "las caídas pesan más que las subidas"),
+        (2.0, None),
+    ],
+)
+def test_formatear_el_sortino(sortino, dice):
+    texto = formatear_sharpe(_hecho(1.4, "bueno", sortino), None, 90)
+
+    linea = next(x for x in texto.splitlines() if x.startswith("🛡"))
+    assert linea.startswith(
+        f"🛡 Sortino, contando solo las caídas: {sortino:.2f}".replace(".", ",")
+    )
+    assert (dice in linea) if dice else ("·" not in linea)
+
+
+def test_formatear_sin_sortino_ni_comparar_en_perdidas():
+    assert "Sortino" not in formatear_sharpe(_hecho(1.4, "bueno"), None, 90)
+    texto = formatear_sharpe(_hecho(-0.5, "pierdes", -0.4), None, 90)
+    assert "Sortino, contando solo las caídas: -0,40" in texto
+    assert "pesan" not in texto

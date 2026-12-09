@@ -1369,6 +1369,11 @@ def formatear_bollinger(coin_id: str, b: Bandas, currency: str) -> str:
     return "\n".join(texto)
 
 
+# Con subidas y bajadas parecidas, el Sortino sale como 1,4 veces el Sharpe: solo
+# si se aleja bastante de eso dice algo de cómo se mueve.
+PESAN_SUBIDAS, PESAN_CAIDAS = 1.8, 1.1
+
+
 def formatear_sharpe(s: Sharpe, btc: Sharpe | None, dias: int) -> str:
     """Respuesta de /sharpe. btc a None si no hay con qué comparar."""
     ratio = f"{s.ratio:.2f}".replace(".", ",")
@@ -1380,6 +1385,15 @@ def formatear_sharpe(s: Sharpe, btc: Sharpe | None, dias: int) -> str:
         f"{_flecha(s.gana)} En estos días: {_decimal(s.gana)}%",
         f"🎢 Se mueve al año: {_decimal(s.se_mueve)}%",
     ]
+    if s.sortino is not None:
+        sortino = f"{s.sortino:.2f}".replace(".", ",")
+        linea = f"🛡 Sortino, contando solo las caídas: {sortino}"
+        # Con pérdidas los dos salen negativos y compararlos no dice nada.
+        if s.ratio > 0 and s.sortino >= s.ratio * PESAN_SUBIDAS:
+            linea += " · buena parte de lo que se mueve es para arriba"
+        elif s.ratio > 0 and s.sortino <= s.ratio * PESAN_CAIDAS:
+            linea += " · las caídas pesan más que las subidas"
+        texto.append(linea)
     if btc:
         suyo = f"{btc.ratio:.2f}".replace(".", ",")
         # Por debajo de 0,1 de diferencia es ruido de unos pocos días.
