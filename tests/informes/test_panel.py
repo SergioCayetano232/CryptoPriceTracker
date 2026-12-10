@@ -1627,3 +1627,34 @@ def test_bajo_record_al_recortar_no_pierde_el_peor_momento():
     assert len(b.puntos) <= 20
     assert min(v for _, v in b.puntos) == -50.0
     assert b.puntos[-1] == (AHORA - timedelta(days=1), 0.0)
+
+
+def test_volumenes_por_trozos_de_tiempo():
+    desde = AHORA - timedelta(hours=4)
+    serie = [
+        (desde, 100.0),
+        (desde + timedelta(minutes=30), 300.0),
+        (desde + timedelta(hours=2), 400.0),
+        (AHORA, 800.0),
+    ]
+
+    v = panel.volumenes(serie, desde, AHORA, n=4)
+
+    # Media de cada hora; la segunda no tiene nada y el último cae en la cuarta.
+    assert v.barras == [0.25, 0.0, 0.5, 1.0]
+    assert v.ahora == 800.0
+    assert v.normal == 350.0
+    assert round(v.veces, 2) == 2.29
+    assert v.tope == 800.0
+    assert round(v.veces_barra(0), 2) == 0.57
+
+
+def test_volumenes_sin_bastante_no_salen():
+    desde = AHORA - timedelta(hours=4)
+    assert panel.volumenes([], desde, AHORA) is None
+    # Dos datos, pero en el mismo trozo: no hay barras que comparar.
+    junto = [(AHORA, 5.0), (AHORA - timedelta(minutes=1), 6.0)]
+    assert panel.volumenes(junto, desde, AHORA, n=4) is None
+    # Los ceros y lo de fuera del tramo no cuentan.
+    fuera = [(desde - timedelta(hours=1), 5.0), (desde, 0.0), (AHORA, 6.0)]
+    assert panel.volumenes(fuera, desde, AHORA, n=4) is None

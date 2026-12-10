@@ -2100,3 +2100,30 @@ def test_en_record_lo_dice_y_sin_caida_no_hay_tarjeta():
 
     html = pagina(_panel(), AHORA, parado=False)
     assert 'data-tarjeta="bajo"' not in html
+
+
+def test_el_detalle_lleva_el_volumen_en_barras():
+    # La última barra es el triple de lo normal: va marcada y la cifra avisa.
+    v = panel.Volumenes([0.25, 0.0, 0.3, 1.0], 900.0, 300.0, 900.0)
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, 5000.0)],
+        {"bitcoin": 60000.0},
+        {},
+        {},
+        {"bitcoin": [58000.0, 61000.0, 60000.0]},
+    )
+
+    html = pagina(_panel(filas=filas, volumenes={"bitcoin": v}), AHORA, parado=False)
+
+    cuerpo = html.split("</style>")[1]
+    assert cuerpo.count('class="detalle__vol"') == 2
+    assert cuerpo.count('class="detalle__vol detalle__vol--fuerte"') == 1
+    assert 'x="451.0" y="0.0" width="148.0" height="32.0"' in html
+    assert '<dt>Volumen 24 h</dt><dd class="num--aviso">' in html
+    assert "×3,0 lo normal del tramo" in html
+    assert '<dd class="num--aviso">€900</dd>' in html
+
+
+def test_sin_volumen_no_hay_barras():
+    html = pagina(_panel(), AHORA, parado=False)
+    assert "detalle__volumen" not in html.split("</style>")[1]

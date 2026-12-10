@@ -12,6 +12,7 @@ from ..curiosidades.prediccion import EJEMPLO as EJEMPLO_PREDICCION
 from ..curiosidades.prediccion import EnJuego
 from ..hacienda import impuestos
 from ..indicadores import miedo
+from ..indicadores.mercado import grande
 from ..indicadores.velas import Vela
 from ..inversion.herencia import Sitio, en_exchanges
 from ..inversion.hodl import Hodl
@@ -37,6 +38,7 @@ from .panel import (
     Raya,
     Reciente,
     Vigilada,
+    Volumenes,
     aportes,
     busca,
     cambio,
@@ -1163,6 +1165,33 @@ def _rayas(lista: list[Raya], moneda: str) -> tuple[str, str]:
     return "".join(lineas), "".join(cifras)
 
 
+VOLUMEN_ALTO = 32
+# Desde aquí la barra se marca: el doble de lo normal ya es un día con noticia.
+VOLUMEN_FUERTE = 2.0
+
+
+def _volumen(v: Volumenes | None) -> str:
+    if v is None:
+        return ""
+    paso = ANCHO / len(v.barras)
+    barras = []
+    for i, alto in enumerate(v.barras):
+        if not alto:
+            continue
+        fuerte = v.veces_barra(i) >= VOLUMEN_FUERTE
+        clase = " detalle__vol--fuerte" if fuerte else ""
+        h = max(1.0, alto * VOLUMEN_ALTO)
+        barras.append(
+            f'<rect class="detalle__vol{clase}" x="{i * paso + 1:.1f}" '
+            f'y="{VOLUMEN_ALTO - h:.1f}" width="{paso - 2:.1f}" height="{h:.1f}"/>'
+        )
+    return (
+        f'<svg class="detalle__volumen" viewBox="0 0 {ANCHO} {VOLUMEN_ALTO}" '
+        'preserveAspectRatio="none" role="img" aria-label="Lo negociado en el tramo">'
+        f"{''.join(barras)}</svg>"
+    )
+
+
 def _velas(velas: list[Vela], escala: tuple[float, float]) -> str:
     """Dentro del mismo SVG que la línea: así comparten escala y rayas."""
     paso = ANCHO / len(velas)
@@ -1209,6 +1238,7 @@ def _detalle(
     alertas: list[Alerta] | None = None,
     stop: float | None = None,
     niveles: Niveles | None = None,
+    volumen: Volumenes | None = None,
 ) -> str:
     """Lo que se abre debajo de la fila al pulsarla."""
     id_ = f"d-{escape(f.coin_id)}"
@@ -1242,7 +1272,7 @@ def _detalle(
     {_velas(f.velas, escala) if f.velas else ""}
   </svg>
   {_marcas(marcas, escala, moneda)}{cifras}
-  </div>{_vistas() if f.velas else ""}{leyenda}"""
+  </div>{_volumen(volumen)}{_vistas() if f.velas else ""}{leyenda}"""
     else:
         grafica = '<p class="vacio">Aún no hay precios de este tramo.</p>'
 
@@ -1271,6 +1301,16 @@ def _detalle(
         )
     if niveles and niveles.pivote:
         datos.append(("Pivote", _importe(niveles.pivote, moneda), "de hoy", ""))
+    if volumen:
+        veces = f"{volumen.veces:.1f}".replace(".", ",")
+        datos.append(
+            (
+                "Volumen 24 h",
+                SIMBOLOS.get(moneda, moneda.upper() + " ") + grande(volumen.ahora),
+                f"×{veces} lo normal del tramo",
+                "aviso" if volumen.veces >= VOLUMEN_FUERTE else "",
+            )
+        )
     if f.invertido is not None:
         datos.append(("Metiste", _dinero(f.invertido, moneda), "", ""))
     if h is not None:
@@ -1415,6 +1455,7 @@ def _cartera(p: Panel, hoy: date) -> str:
             p.alertas,
             p.stops_atr.get(f.coin_id),
             p.niveles.get(f.coin_id),
+            p.volumenes.get(f.coin_id),
         )
         for f in p.filas
     )
@@ -3702,6 +3743,16 @@ h2 {
 .raya--pivote { color: var(--suave); }
 .raya--debajo { margin-top: 2px; transform: none; }
 .raya--derecha { left: auto; right: 0; }
+.detalle__volumen {
+  display: block;
+  width: 100%;
+  height: 32px;
+  margin-top: 4px;
+}
+.detalle__vol { fill: var(--suave); fill-opacity: 0.35; }
+.detalle__datos .num--aviso { color: var(--aviso); }
+/* El doble de lo normal: algo ha pasado ese rato. */
+.detalle__vol--fuerte { fill: var(--aviso); fill-opacity: 0.8; }
 .mov {
   display: inline-block;
   width: 9px;

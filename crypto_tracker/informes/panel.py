@@ -8,6 +8,7 @@ import math
 import os
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
+from statistics import median
 from urllib.parse import parse_qs, parse_qsl, urlsplit
 
 from ..avisos import proximo, recordar
@@ -247,6 +248,23 @@ class BajoRecord:
 
 
 @dataclass(frozen=True)
+class Volumenes:
+    """Lo negociado en el tramo del detalle, en barras."""
+
+    barras: list[float]  # de 0 a 1; 0 es un trozo sin datos
+    ahora: float  # lo de las últimas 24 h
+    normal: float  # la mediana del tramo
+    tope: float  # lo de la barra más alta
+
+    @property
+    def veces(self) -> float:
+        return self.ahora / self.normal
+
+    def veces_barra(self, i: int) -> float:
+        return self.barras[i] * self.tope / self.normal
+
+
+@dataclass(frozen=True)
 class Niveles:
     """Lo más cercano de /soporte por cada lado y el pivote del día de /pivotes."""
 
@@ -326,6 +344,7 @@ class Panel:
     # El stop a dos veces lo que se mueve al día, de cada una que tienes.
     stops_atr: dict[str, float] = field(default_factory=dict)
     niveles: dict[str, Niveles] = field(default_factory=dict)
+    volumenes: dict[str, Volumenes] = field(default_factory=dict)
     correlacion: correlacion_.Matriz | None = None
 
     @property
@@ -864,6 +883,34 @@ def rayas_niveles(n: Niveles | None, escala: tuple[float, float]) -> list[Raya]:
         if donde and donde[1] == "dentro":
             lista.append(Raya(precio, False, None, *donde, nivel=nivel))
     return lista
+
+
+BARRAS_VOLUMEN = 40
+
+
+def volumenes(
+    serie: list[tuple[datetime, float]],
+    desde: datetime,
+    hasta: datetime,
+    n: int = BARRAS_VOLUMEN,
+) -> Volumenes | None:
+    """Por trozos de tiempo, para que casen con la gráfica de encima. None si
+    no hay volumen guardado en al menos dos trozos."""
+    serie = [(c, v) for c, v in serie if v > 0 and desde <= c <= hasta]
+    total = (hasta - desde).total_seconds()
+    if len(serie) < 2 or total <= 0:
+        return None
+    trozos: list[list[float]] = [[] for _ in range(n)]
+    for cuando, v in serie:
+        i = min(n - 1, int((cuando - desde).total_seconds() / total * n))
+        trozos[i].append(v)
+    medias = [sum(t) / len(t) if t else 0.0 for t in trozos]
+    if sum(1 for m in medias if m) < 2:
+        return None
+    tope = max(medias)
+    return Volumenes(
+        [m / tope for m in medias], serie[-1][1], median(v for _, v in serie), tope
+    )
 
 
 def velas_detalle(serie: list[tuple[datetime, float]], horas: float) -> list[Vela]:

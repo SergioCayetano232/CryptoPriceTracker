@@ -2462,6 +2462,7 @@ def datos_panel(
         comparadas=comparar_panel(config, horas, series),
         stops_atr=stops_atr_panel(config, posiciones),
         niveles=niveles_panel(config, posiciones),
+        volumenes=volumenes_panel(config, horas, tramos),
         correlacion=correlacion_panel(config, posiciones),
     )
 
@@ -2491,6 +2492,21 @@ def stops_atr_panel(config: Config, posiciones: list) -> dict[str, float]:
         if stop is not None:
             stops[p.coin_id] = stop
     return stops
+
+
+def volumenes_panel(
+    config: Config, horas: float, tramos: dict[str, tuple[datetime, datetime]]
+) -> dict[str, panel.Volumenes]:
+    """Lo negociado en el tramo de cada una que tienes, para su detalle."""
+    lista = {}
+    for coin_id, (desde, hasta) in tramos.items():
+        serie = database.get_volumenes(
+            config.database_path, coin_id, horas, config.vs_currency
+        )
+        v = panel.volumenes(serie, desde, hasta)
+        if v is not None:
+            lista[coin_id] = v
+    return lista
 
 
 def niveles_panel(config: Config, posiciones: list) -> dict[str, panel.Niveles]:
