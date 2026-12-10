@@ -170,6 +170,7 @@ TEMAS = [
             "estocastico",
             "atr",
             "adx",
+            "supertrend",
             "tormenta",
             "fibonacci",
             "caida",

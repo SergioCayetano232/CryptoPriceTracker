@@ -47,6 +47,7 @@ from ..indicadores import (
     soporte,
     sube,
     suelo,
+    supertrend,
     verdes,
     volatilidad,
 )
@@ -714,6 +715,31 @@ def _adx(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} bajo los que faltan"
         )
     return alerts.formatear_adx(coin_id, resultado)
+
+
+def _supertrend(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /supertrend bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /supertrend bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, supertrend.HORAS, config.vs_currency
+    )
+    resultado = supertrend.calcular(estocastico.velas(serie))
+    if resultado is None:
+        return (
+            f"Necesito {supertrend.MINIMO} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. Con /rellenar "
+            f"{telegram.escape(coin_id)} bajo los que faltan"
+        )
+    hoy = datetime.now().astimezone().date()
+    return alerts.formatear_supertrend(coin_id, resultado, config.vs_currency, hoy)
 
 
 def _atr(config: Config, argumento: str) -> str | comandos.ConBotones:

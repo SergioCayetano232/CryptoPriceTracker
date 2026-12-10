@@ -11951,6 +11951,36 @@ def test_adx_sin_historia(config):
     assert "De una en una" in main.responder(config, "adx", "btc eth")
 
 
+# --- /supertrend ---
+
+
+def test_supertrend_con_una_que_sube_y_luego_se_hunde(config):
+    from datetime import timedelta
+
+    ahora = datetime.now().astimezone()
+    hoy = ahora.replace(hour=0, minute=0, second=0, microsecond=0)
+    for dias in range(1, 30):
+        # Sube un 1 % al día y los últimos tres cae un 8 % cada uno.
+        base = 50000 * 1.01 ** (30 - dias) if dias > 3 else 60000 * 0.92 ** (4 - dias)
+        for horas, precio in ((1, base), (8, base * 1.01), (16, base * 0.995)):
+            cuando = hoy - timedelta(days=dias, hours=-horas)
+            _precio_de(config, "bitcoin", precio, (ahora - cuando).total_seconds() / 60)
+
+    texto = main.responder(config, "supertrend", "btc")
+
+    assert "🧵 <b>Bitcoin</b>: Supertrend" in texto
+    assert "🔴 <b>A la baja</b>" in texto
+    assert "por encima del precio: si cierra un día por encima" in texto
+    assert "Se dio la vuelta el " in texto
+    assert "ATR de 10 días" in texto
+
+
+def test_supertrend_sin_historia(config):
+    assert "Necesito 12 días seguidos" in main.responder(config, "supertrend", "")
+    assert "De una en una" in main.responder(config, "supertrend", "btc eth")
+    assert "supertrend" in main.responder(config, "ayuda", "supertrend")
+
+
 # --- /beta ---
 
 

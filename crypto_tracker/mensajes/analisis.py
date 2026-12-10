@@ -65,6 +65,9 @@ from ..indicadores.semaforo import AMBAR, VERDE, Voto
 from ..indicadores.soporte import Nivel, Soportes
 from ..indicadores.sube import Subida
 from ..indicadores.suelo import Suelo
+from ..indicadores.supertrend import PERIODO as PERIODO_SUPERTREND
+from ..indicadores.supertrend import VECES as VECES_SUPERTREND
+from ..indicadores.supertrend import Supertrend
 from ..indicadores.verdes import Verdes
 from ..informes.mes import MESES as NOMBRES_MESES
 from ..informes.tarjeta import Tarjeta
@@ -1203,6 +1206,41 @@ def formatear_atr(coin_id: str, a: Atr, currency: str) -> str:
         f"<i>Lo que se mueve de media en un día, contando también el salto desde el "
         f"cierre de ayer. Un stop a menos de {_x_atr(VECES_ATR[0])} ATR suele saltar "
         "con el meneo de un día normal. Sale de lo guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+def formatear_supertrend(coin_id: str, s: Supertrend, currency: str, hoy: date) -> str:
+    """Respuesta de /supertrend."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    if s.sube:
+        titulo = "🟢 <b>Al alza</b>"
+        cruce = "si cierra un día por debajo, se da la vuelta"
+    else:
+        titulo = "🔴 <b>A la baja</b>"
+        cruce = "si cierra un día por encima, se da la vuelta"
+    lado = "por debajo" if s.sube else "por encima"
+    distancia = f"{abs(s.distancia):.1f}".replace(".", ",")
+    texto = [
+        f"🧵 <b>{_nombre(coin_id)}</b>: Supertrend",
+        "",
+        titulo,
+        f"La línea está en <b>{simbolo}{_num(s.linea)}</b>, un {distancia}% "
+        f"{lado} del precio: {cruce}",
+    ]
+    if s.giro is None:
+        dias = (hoy - s.desde).days
+        texto.append(f"No ha cambiado en lo que tengo guardado ({dias} días)")
+    else:
+        dias = (hoy - s.giro).days
+        cuando = "hoy" if dias == 0 else "ayer" if dias == 1 else f"hace {dias} días"
+        texto.append(f"Se dio la vuelta el {s.giro:%d/%m}, {cuando}")
+    veces = f"{VECES_SUPERTREND:g}".replace(".", ",")
+    texto.append(
+        f"<i>Sigue al precio a {veces} veces lo que se mueve al día (el ATR de "
+        f"{PERIODO_SUPERTREND} días) y solo se mueve a su favor, así que hace de "
+        "stop que se va subiendo. Con el precio de lado da muchas vueltas en "
+        "falso. Sale de lo guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

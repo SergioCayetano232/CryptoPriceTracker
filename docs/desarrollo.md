@@ -203,6 +203,7 @@ crypto_tracker/
     spread.py           CoinGecko contra Binance, para /spread
     sube.py             lo que ha subido desde el mínimo, para /sube
     suelo.py            bitcoin frente a su media de 200 semanas, para /suelo
+    supertrend.py       la línea que sigue al precio y se da la vuelta, para /supertrend
     tendencias.py       lo que más se busca, para /tendencias
     top.py              /top: las que mas suben y las que mas bajan hoy entre las mas grandes
     velas.py            el precio agrupado en velas, para /historico ... velas

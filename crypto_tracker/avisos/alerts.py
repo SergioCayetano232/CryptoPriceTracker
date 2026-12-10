@@ -73,6 +73,7 @@ from ..mensajes.analisis import (
     formatear_soporte,
     formatear_sube,
     formatear_suelo,
+    formatear_supertrend,
     formatear_tarjeta,
     formatear_verdes,
     formatear_vuelta,
