@@ -233,6 +233,20 @@ class Dominio:
 
 
 @dataclass(frozen=True)
+class BajoRecord:
+    """Lo lejos que ha estado la cartera de su récord en cada momento."""
+
+    puntos: list[tuple[datetime, float]]  # en %, 0 en récord y negativo debajo
+    peor: float
+    cuando_peor: datetime
+    ultimo_record: datetime
+
+    @property
+    def ahora(self) -> float:
+        return self.puntos[-1][1]
+
+
+@dataclass(frozen=True)
 class Niveles:
     """Lo más cercano de /soporte por cada lado y el pivote del día de /pivotes."""
 
@@ -291,6 +305,7 @@ class Panel:
     rebalanceo: list[rebalanceo_.Paso] = field(default_factory=list)
     # La peor caída de la cartera en lo guardado, la de /caida cartera.
     caida: caida_.Caida | None = None
+    bajo_record: BajoRecord | None = None
     # Lo que valían al llegar las /recompensa de este año; None si no hay.
     recompensas: float | None = None
     # Lo de /herencia por sitios; vacío si no has dicho dónde está ninguna.
@@ -383,6 +398,41 @@ def caida(
         serie = [*serie, (ahora, total)]
     c = caida_.calcular(serie)
     return c if c is not None and c.peor <= CAIDA_MINIMA else None
+
+
+def bajo_record(
+    serie: list[tuple[datetime, float]],
+    total: float | None,
+    ahora: datetime,
+    n: int = PUNTOS_GRAFICA,
+) -> BajoRecord | None:
+    """Con la serie del récord. None si nunca ha bajado más que CAIDA_MINIMA."""
+    if total is not None:
+        serie = [*serie, (ahora, total)]
+    serie = [(c, v) for c, v in serie if v > 0]
+    if len(serie) < 2:
+        return None
+    techo, ultimo, todos = 0.0, serie[0][0], []
+    for cuando, valor in serie:
+        if valor >= techo:
+            techo, ultimo = valor, cuando
+        todos.append((cuando, (valor / techo - 1) * 100))
+    cuando_peor, peor = min(todos, key=lambda p: p[1])
+    if peor > CAIDA_MINIMA:
+        return None
+    return BajoRecord(_lo_mas_hondo(todos, n), peor, cuando_peor, ultimo)
+
+
+def _lo_mas_hondo(
+    puntos: list[tuple[datetime, float]], n: int
+) -> list[tuple[datetime, float]]:
+    """Como mucho n. De cada trozo, el más hondo: muestreando a saltos se
+    perdería el peor momento, que es justo lo que se mira."""
+    if len(puntos) <= n:
+        return puntos
+    paso = len(puntos) / (n - 1)
+    trozos = [puntos[round(i * paso) : round((i + 1) * paso)] for i in range(n - 1)]
+    return [min(t, key=lambda p: p[1]) for t in trozos if t] + [puntos[-1]]
 
 
 def fiesta(

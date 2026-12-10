@@ -2074,3 +2074,29 @@ def test_arriba_del_todo_la_cifra_va_debajo_y_cuenta_para_no_pisar():
 
     assert ">S €57.000,00</span>" in html
     assert ">P €59.000,00</span>" not in html
+
+
+def _bajo(*vs: float, total: float | None = None):
+    serie = [(AHORA - timedelta(days=len(vs) - i), v) for i, v in enumerate(vs)]
+    return panel.bajo_record(serie, total, AHORA)
+
+
+def test_la_tarjeta_de_lejos_del_record():
+    b = _bajo(100, 120, 90, 108, total=114.0)
+
+    html = pagina(_panel(bajo_record=b), AHORA, parado=False)
+
+    assert 'data-tarjeta="bajo"' in html
+    # Lo más hondo, el -25 %, va abajo del todo.
+    assert 'class="bajo__peor" style="left:50.0%;top:100.0%"' in html
+    assert '<dt>Ahora</dt><dd class="num--baja">-5,00 %</dd>' in html
+    assert "<dt>Último récord</dt><dd>hace 3 días</dd>" in html
+
+
+def test_en_record_lo_dice_y_sin_caida_no_hay_tarjeta():
+    html = pagina(_panel(bajo_record=_bajo(100, 80, 120)), AHORA, parado=False)
+    assert '<dd class="num--sube">en su récord</dd>' in html
+    assert "<dt>Último récord</dt><dd>hoy</dd>" not in html
+
+    html = pagina(_panel(), AHORA, parado=False)
+    assert 'data-tarjeta="bajo"' not in html

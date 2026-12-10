@@ -856,6 +856,58 @@ def _apilada(p: Panel) -> str:
     return _tarjeta(titulo, cuerpo, 2, "ancha", clave="apilada")
 
 
+BAJO_ALTO = 120
+
+
+def _bajo_record(p: Panel, hoy: date) -> str:
+    b = p.bajo_record
+    if b is None:
+        return ""
+    t0, t1 = b.puntos[0][0], b.puntos[-1][0]
+    total = (t1 - t0).total_seconds() or 1
+
+    def xy(cuando: datetime, pct: float) -> tuple[float, float]:
+        x = (cuando - t0).total_seconds() / total * ANCHO
+        # + 0.0 para que el récord no salga como -0.0
+        return round(x, 1), round(pct / b.peor * BAJO_ALTO, 1) + 0.0
+
+    puntos = [xy(c, v) for c, v in b.puntos]
+    linea = "M" + " L".join(f"{x},{y}" for x, y in puntos)
+    area = f"{linea} L{ANCHO},0 L0,0 Z"
+    px, py = xy(b.cuando_peor, b.peor)
+    donde = f"left:{px / ANCHO * 100:.1f}%;top:{py / BAJO_ALTO * 100:.1f}%"
+    peor = b.cuando_peor.astimezone()
+    dias = (hoy - b.ultimo_record.astimezone().date()).days
+    if b.ahora > -0.05:
+        ahora = ("Ahora", "en su récord", "", "sube")
+    else:
+        ahora = ("Ahora", _pct(b.ahora), "de su récord", "baja")
+    cuando = "hoy" if dias <= 0 else f"hace {dias} {'día' if dias == 1 else 'días'}"
+    datos = [
+        ahora,
+        ("Lo más hondo", _pct(b.peor), f"el {peor:%d/%m/%y}", "baja"),
+        ("Último récord", cuando, f"el {b.ultimo_record.astimezone():%d/%m/%y}", ""),
+    ]
+    cuerpo = f"""
+<div class="bajo">
+  <div class="bajo__zona">
+  <svg viewBox="0 0 {ANCHO} {BAJO_ALTO}" preserveAspectRatio="none" role="img"
+       aria-label="Lo lejos que ha estado la cartera de su récord">
+    <path class="bajo__area" d="{area}"/>
+    <path class="bajo__linea" d="{linea}" vector-effect="non-scaling-stroke"/>
+  </svg>
+  <span class="bajo__peor" style="{donde}"
+    title="Lo más hondo: {_pct(b.peor)} el {peor:%d/%m/%y}"></span>
+  </div>
+  <div class="grafica__fechas"><span>{t0.astimezone():%d/%m/%y}</span>
+    <span>{t1.astimezone():%d/%m/%y}</span></div>
+  <dl class="detalle__datos">{"".join(_celda(*d) for d in datos)}</dl>
+  <p class="nota">Arriba del todo es estar en récord; cuanto más baja, más lejos
+    estaba de lo máximo que había valido hasta entonces. Con lo que tienes hoy.</p>
+</div>"""
+    return _tarjeta("Lejos del récord", cuerpo, 2, "ancha", clave="bajo")
+
+
 def _comparadas(p: Panel) -> str:
     """Lo vigilado y lo tuyo desde un mismo punto, como /comparar."""
     if len(p.comparadas) < 2:
@@ -2317,6 +2369,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _mosaico(p),
             _calendario(p, ahora.astimezone().date()),
             _histograma(p),
+            _bajo_record(p, ahora.astimezone().date()),
             _apilada(p),
             _comparadas(p),
             _correlacion(p),
@@ -3430,6 +3483,34 @@ h2 {
   animation: destapa 1.2s var(--suave-curva) both;
 }
 .recargado .apilada svg { animation: none; }
+/* Lejos del récord: el cero arriba y hacia abajo lo que faltaba. */
+.bajo__zona { position: relative; }
+.bajo svg {
+  display: block;
+  width: 100%;
+  height: 120px;
+  border-top: 1px solid var(--borde);
+  animation: destapa 1.2s var(--suave-curva) both;
+}
+.recargado .bajo svg { animation: none; }
+.bajo__area { fill: var(--baja); fill-opacity: 0.18; }
+.bajo__linea {
+  fill: none;
+  stroke: var(--baja);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.bajo__peor {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  background: var(--baja);
+  box-shadow: 0 0 0 3px var(--cristal);
+  cursor: help;
+}
+.bajo .detalle__datos { margin-top: 14px; }
 @keyframes destapa {
   from { clip-path: inset(0 100% 0 0); }
   to { clip-path: inset(0 0 0 0); }

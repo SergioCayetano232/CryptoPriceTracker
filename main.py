@@ -2445,6 +2445,7 @@ def datos_panel(
         objetivos=objetivos,
         rebalanceo=panel.rebalanceo(filas, suyo, objetivos, precios),
         caida=panel.caida(historia, valor, datetime.now(timezone.utc)),
+        bajo_record=panel.bajo_record(historia, valor, datetime.now(timezone.utc)),
         meta=meta_panel(config),
         hacienda=panel.hacienda(todos, date.today().year, config.vs_currency),
         recompensas=panel.recompensas(todos, date.today().year),

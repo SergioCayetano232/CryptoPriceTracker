@@ -1596,3 +1596,34 @@ def test_rayas_de_los_niveles_solo_las_de_dentro():
     assert [(r.nivel, r.altura) for r in lista] == [("soporte", 0.75), ("pivote", 0.5)]
     assert not any(r.stop or r.atr for r in lista)
     assert panel.rayas_niveles(None, (80.0, 120.0)) == []
+
+
+def _valores(*vs: float) -> list[tuple[datetime, float]]:
+    return [(AHORA - timedelta(days=len(vs) - i), v) for i, v in enumerate(vs)]
+
+
+def test_bajo_record_cuenta_desde_el_maximo_de_cada_momento():
+    b = panel.bajo_record(_valores(100, 120, 90, 108, 130), 117.0, AHORA)
+
+    assert [round(v, 1) for _, v in b.puntos] == [0, 0, -25.0, -10.0, 0, -10.0]
+    assert b.peor == -25.0
+    assert b.cuando_peor == AHORA - timedelta(days=3)
+    assert b.ultimo_record == AHORA - timedelta(days=1)
+    assert round(b.ahora, 1) == -10.0
+
+
+def test_bajo_record_sin_bajar_de_verdad_no_sale():
+    assert panel.bajo_record(_valores(100, 99, 101, 100), None, AHORA) is None
+    assert panel.bajo_record(_valores(100), None, AHORA) is None
+    assert panel.bajo_record([], None, AHORA) is None
+
+
+def test_bajo_record_al_recortar_no_pierde_el_peor_momento():
+    # 1.000 puntos con un solo hueco hondo en medio: a saltos se lo saltaría.
+    vs = [100.0] * 1000
+    vs[501] = 50.0
+    b = panel.bajo_record(_valores(*vs), None, AHORA, n=20)
+
+    assert len(b.puntos) <= 20
+    assert min(v for _, v in b.puntos) == -50.0
+    assert b.puntos[-1] == (AHORA - timedelta(days=1), 0.0)

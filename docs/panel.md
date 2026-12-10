@@ -28,6 +28,8 @@ Y lo que vigilas y lo que tienes (hasta 6) empezando en el mismo punto, como
 Debajo del calendario, cómo son tus días: cuántos se ha movido la cartera cada
 punto, en barras, con la de hoy marcada y si es un día tranquilo, normal o de los
 movidos.
+Debajo, lo lejos que ha estado la cartera de su récord en cada momento, con lo
+más hondo marcado y cuánto hace del último récord.
 Debajo, si se mueven juntas lo que tienes y lo que vigilas (hasta 8), en media
 cuadrícula como `/correlacion todas`: naranja las que van juntas y azul las que
 van al revés, con la media, qué quiere decir y la pareja más junta y la más por libre.
