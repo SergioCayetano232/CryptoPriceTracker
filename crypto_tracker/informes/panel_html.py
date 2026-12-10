@@ -30,6 +30,7 @@ from .panel import (
     Dia,
     Fila,
     Marca,
+    Niveles,
     Objetivo,
     Panel,
     Pieza,
@@ -55,6 +56,7 @@ from .panel import (
     rachas,
     raya_atr,
     rayas,
+    rayas_niveles,
     trazo,
     trazo_en_tiempo,
     ultimos_avisos,
@@ -1049,14 +1051,34 @@ def _marcas(marcas: list[Marca], escala: tuple[float, float], moneda: str) -> st
     return "".join(puntos)
 
 
-ICONOS_RAYA = {"alerta": "🔔", "stop": "🛑", "atr": "📏"}
+ICONOS_RAYA = {
+    "alerta": "🔔",
+    "stop": "🛑",
+    "atr": "📏",
+    "soporte": "S",
+    "resistencia": "R",
+    "pivote": "P",
+}
+QUE_RAYA = {
+    "alerta": "Alerta",
+    "stop": "Stop",
+    "atr": "Stop sugerido por el ATR",
+    "soporte": "Soporte de los últimos 90 días, como /soporte",
+    "resistencia": "Resistencia de los últimos 90 días, como /soporte",
+    "pivote": "Pivote de hoy, con los precios de ayer, como /pivotes",
+}
+
+
+# Lo que ocupa de alto una cifra en la gráfica del detalle, que mide unos 120 px.
+ALTO_CIFRA = 0.17
 
 
 def _rayas(lista: list[Raya], moneda: str) -> tuple[str, str]:
     """(las líneas, para dentro del SVG; las cifras, fuera, que no se estiren)."""
     lineas, cifras = [], []
+    puestas: list[float] = []
     for r in lista:
-        clase = "atr" if r.atr else "stop" if r.stop else "alerta"
+        clase = r.nivel or ("atr" if r.atr else "stop" if r.stop else "alerta")
         y = r.altura * DETALLE_ALTO
         if r.zona == "dentro":
             lineas.append(
@@ -1065,14 +1087,22 @@ def _rayas(lista: list[Raya], moneda: str) -> tuple[str, str]:
                 'vector-effect="non-scaling-stroke"/>'
             )
         flecha = {"arriba": "↑ ", "abajo": "↓ "}.get(r.zona, "")
-        que = "Stop sugerido por el ATR" if r.atr else "Stop" if r.stop else "Alerta"
-        titulo = f"{que} a {_importe(r.objetivo, moneda)}"
+        titulo = f"{QUE_RAYA[clase]} a {_importe(r.objetivo, moneda)}"
         if r.nota:
             titulo += f": {r.nota}"
         if r.zona != "dentro":
             titulo += ", fuera de lo que se ve"
         # Encima de su raya, salvo arriba del todo, que se saldría de la gráfica.
         lado = " raya--debajo" if r.altura < 0.2 else ""
+        if r.nivel:
+            # Van a la derecha, lejos de las tuyas. Si se pisan, queda la raya
+            # sola: la cifra está en los datos de abajo.
+            # Las de arriba del todo van debajo de su raya: cuenta dónde quedan.
+            centro = r.altura + (ALTO_CIFRA if lado else -ALTO_CIFRA) / 2
+            if any(abs(centro - c) < ALTO_CIFRA for c in puestas):
+                continue
+            puestas.append(centro)
+            lado += " raya--derecha"
         cifras.append(
             f'<span class="raya raya--{clase}{lado}" '
             f'style="top:{r.altura * 100:.1f}%" title="{escape(titulo)}">'
@@ -1126,6 +1156,7 @@ def _detalle(
     marcas: list[Marca] | None = None,
     alertas: list[Alerta] | None = None,
     stop: float | None = None,
+    niveles: Niveles | None = None,
 ) -> str:
     """Lo que se abre debajo de la fila al pulsarla."""
     id_ = f"d-{escape(f.coin_id)}"
@@ -1145,6 +1176,7 @@ def _detalle(
         sugerida = raya_atr(stop, escala)
         if sugerida:
             todas.append(sugerida)
+        todas += rayas_niveles(niveles, escala)
         lineas, cifras = _rayas(todas, moneda)
         raya += lineas
         leyenda = _leyenda_movs(marcas)
@@ -1179,6 +1211,14 @@ def _detalle(
         datos.append(
             ("Stop sugerido", _importe(stop, moneda), "dos veces el ATR, como /atr", "")
         )
+    if niveles and niveles.soporte:
+        datos.append(("Soporte", _importe(niveles.soporte, moneda), "90 días", ""))
+    if niveles and niveles.resistencia:
+        datos.append(
+            ("Resistencia", _importe(niveles.resistencia, moneda), "90 días", "")
+        )
+    if niveles and niveles.pivote:
+        datos.append(("Pivote", _importe(niveles.pivote, moneda), "de hoy", ""))
     if f.invertido is not None:
         datos.append(("Metiste", _dinero(f.invertido, moneda), "", ""))
     if h is not None:
@@ -1322,6 +1362,7 @@ def _cartera(p: Panel, hoy: date) -> str:
             p.marcas.get(f.coin_id),
             p.alertas,
             p.stops_atr.get(f.coin_id),
+            p.niveles.get(f.coin_id),
         )
         for f in p.filas
     )
@@ -3566,7 +3607,20 @@ h2 {
 .raya--alerta { color: var(--acento); }
 .raya--stop { color: var(--aviso); }
 .raya--atr { color: var(--suave); }
+/* Los niveles salen del precio, no de ti: más finos y sin el color de tus avisos. */
+.detalle__raya--soporte, .detalle__raya--resistencia, .detalle__raya--pivote {
+  stroke-dasharray: 1 3;
+  opacity: 0.6;
+}
+.detalle__raya--soporte { stroke: var(--sube); }
+.detalle__raya--resistencia { stroke: var(--baja); }
+.detalle__raya--pivote { stroke: var(--suave); }
+.raya--soporte, .raya--resistencia, .raya--pivote { font-weight: 600; opacity: 0.85; }
+.raya--soporte { color: var(--sube); }
+.raya--resistencia { color: var(--baja); }
+.raya--pivote { color: var(--suave); }
 .raya--debajo { margin-top: 2px; transform: none; }
+.raya--derecha { left: auto; right: 0; }
 .mov {
   display: inline-block;
   width: 9px;

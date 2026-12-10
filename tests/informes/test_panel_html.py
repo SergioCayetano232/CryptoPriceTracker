@@ -2011,3 +2011,66 @@ def test_las_barras_del_borde_juntan_lo_de_fuera():
     assert _tramo_barra(-10, False, -10) == "menos de -9 %"
     assert _tramo_barra(9, True, -3) == "más de +9 %"
     assert _tramo_barra(-1, False, -3) == "entre -1 % y 0 %"
+
+
+def test_el_detalle_lleva_soporte_resistencia_y_pivote():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, 5000.0)],
+        {"bitcoin": 60000.0},
+        {},
+        {},
+        {"bitcoin": [58000.0, 61000.0, 60000.0]},
+    )
+    # La resistencia se sale de la gráfica: no hay raya, pero sí la cifra.
+    niveles = {"bitcoin": panel.Niveles(58500.0, 65000.0, 60500.0)}
+
+    html = pagina(_panel(filas=filas, niveles=niveles), AHORA, parado=False)
+
+    assert 'class="detalle__raya detalle__raya--soporte"' in html
+    assert 'class="detalle__raya detalle__raya--pivote"' in html
+    assert "detalle__raya--resistencia" not in html.split("</style>")[1]
+    assert "como /soporte" in html and ">S €58.500,00</span>" in html
+    assert "<dt>Resistencia</dt><dd>€65.000,00</dd>" in html
+    assert "<dt>Pivote</dt><dd>€60.500,00</dd>" in html
+
+
+def test_sin_niveles_el_detalle_sigue_igual():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert "<dt>Soporte</dt>" not in html
+    assert "detalle__raya--pivote" not in html.split("</style>")[1]
+
+
+def test_las_cifras_de_los_niveles_no_se_pisan():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, 5000.0)],
+        {"bitcoin": 60000.0},
+        {},
+        {},
+        {"bitcoin": [58000.0, 61000.0, 60000.0]},
+    )
+    # El pivote queda pegado al soporte: su raya sí, su cifra no.
+    niveles = {"bitcoin": panel.Niveles(58500.0, None, 58600.0)}
+
+    html = pagina(_panel(filas=filas, niveles=niveles), AHORA, parado=False)
+
+    assert 'class="detalle__raya detalle__raya--pivote"' in html
+    assert ">P €58.600,00</span>" not in html
+    assert 'class="raya raya--soporte raya--derecha"' in html
+
+
+def test_arriba_del_todo_la_cifra_va_debajo_y_cuenta_para_no_pisar():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, 5000.0)],
+        {"bitcoin": 60000.0},
+        {},
+        {},
+        {"bitcoin": [50000.0, 60000.0]},
+    )
+    # Pivote al 10 % de arriba (su cifra baja) y soporte al 30 %: chocarían.
+    niveles = {"bitcoin": panel.Niveles(57000.0, None, 59000.0)}
+
+    html = pagina(_panel(filas=filas, niveles=niveles), AHORA, parado=False)
+
+    assert ">S €57.000,00</span>" in html
+    assert ">P €59.000,00</span>" not in html

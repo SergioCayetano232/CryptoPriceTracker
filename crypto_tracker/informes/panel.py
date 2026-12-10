@@ -20,7 +20,7 @@ from ..indicadores import atr as atr_
 from ..indicadores import caida as caida_
 from ..indicadores import correlacion as correlacion_
 from ..indicadores import dominancia as dominancia_
-from ..indicadores import estocastico, halving
+from ..indicadores import estocastico, halving, pivotes, soporte
 from ..indicadores import racha as racha_
 from ..indicadores import rsi as rsi_
 from ..indicadores import velas as velas_
@@ -233,6 +233,15 @@ class Dominio:
 
 
 @dataclass(frozen=True)
+class Niveles:
+    """Lo más cercano de /soporte por cada lado y el pivote del día de /pivotes."""
+
+    soporte: float | None
+    resistencia: float | None
+    pivote: float | None
+
+
+@dataclass(frozen=True)
 class Panel:
     moneda: str
     filas: list[Fila]
@@ -301,6 +310,7 @@ class Panel:
     )
     # El stop a dos veces lo que se mueve al día, de cada una que tienes.
     stops_atr: dict[str, float] = field(default_factory=dict)
+    niveles: dict[str, Niveles] = field(default_factory=dict)
     correlacion: correlacion_.Matriz | None = None
 
     @property
@@ -728,6 +738,7 @@ class Raya:
     altura: float  # de 0 arriba a 1 abajo
     zona: str  # "dentro", "arriba" o "abajo"
     atr: bool = False  # el stop que sugiere /atr, que no has puesto tú
+    nivel: str = ""  # "soporte", "resistencia" o "pivote": tampoco son tuyos
 
 
 def rayas(
@@ -772,6 +783,37 @@ def raya_atr(stop: float | None, escala: tuple[float, float]) -> Raya | None:
     if donde is None:
         return None
     return Raya(stop, False, None, *donde, atr=True)
+
+
+def niveles(serie: list[tuple[datetime, float]], hoy: date) -> Niveles | None:
+    """Con la serie de 90 días de /soporte, que ya trae el ayer de /pivotes."""
+    if not serie:
+        return None
+    s = soporte.calcular(serie)
+    p = pivotes.calcular(estocastico.velas(serie), serie[-1][1], hoy)
+    n = Niveles(
+        s.soportes[0].precio if s and s.soportes else None,
+        s.resistencias[0].precio if s and s.resistencias else None,
+        p.p if p else None,
+    )
+    return n if any((n.soporte, n.resistencia, n.pivote)) else None
+
+
+def rayas_niveles(n: Niveles | None, escala: tuple[float, float]) -> list[Raya]:
+    """Solo los que caen dentro: pegados al borde se pisarían con las alertas.
+    El pivote, el último: cambia cada día y es el primero que sobra."""
+    if n is None:
+        return []
+    lista = []
+    for nivel, precio in (
+        ("resistencia", n.resistencia),
+        ("soporte", n.soporte),
+        ("pivote", n.pivote),
+    ):
+        donde = posicion_medio(list(escala), precio)
+        if donde and donde[1] == "dentro":
+            lista.append(Raya(precio, False, None, *donde, nivel=nivel))
+    return lista
 
 
 def velas_detalle(serie: list[tuple[datetime, float]], horas: float) -> list[Vela]:

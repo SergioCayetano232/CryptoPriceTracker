@@ -68,6 +68,7 @@ from crypto_tracker.indicadores import (
     maximo,
     miedo,
     rsi,
+    soporte,
     velas,
 )
 from crypto_tracker.informes import exportar, grafica, icono_app, panel, panel_html
@@ -2459,6 +2460,7 @@ def datos_panel(
         apilada=cartera.serie_por_cripto(posiciones, del_tramo),
         comparadas=comparar_panel(config, horas, series),
         stops_atr=stops_atr_panel(config, posiciones),
+        niveles=niveles_panel(config, posiciones),
         correlacion=correlacion_panel(config, posiciones),
     )
 
@@ -2488,6 +2490,20 @@ def stops_atr_panel(config: Config, posiciones: list) -> dict[str, float]:
         if stop is not None:
             stops[p.coin_id] = stop
     return stops
+
+
+def niveles_panel(config: Config, posiciones: list) -> dict[str, panel.Niveles]:
+    """El soporte, la resistencia y el pivote de cada una que tienes."""
+    hoy = datetime.now().astimezone().date()
+    niveles = {}
+    for p in posiciones:
+        serie = database.get_serie(
+            config.database_path, p.coin_id, soporte.POR_DEFECTO, config.vs_currency
+        )
+        n = panel.niveles(serie, hoy)
+        if n is not None:
+            niveles[p.coin_id] = n
+    return niveles
 
 
 def comparar_panel(

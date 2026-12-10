@@ -1,6 +1,6 @@
 """Tests de los datos del panel web."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
@@ -1553,3 +1553,46 @@ def test_histograma_junta_lo_de_fuera_en_los_bordes():
 
 def test_histograma_con_pocos_dias():
     assert panel.histograma(_dias_histo(*([1.0] * 19)), 1.0) is None
+
+
+def _zigzag(dias: int) -> list[tuple[datetime, float]]:
+    # Rebota entre 90 y 110 cada tres días, y hoy acaba en 100.
+    inicio = datetime(2026, 9, 1, 12, tzinfo=timezone.utc)
+    precios = [90.0, 100.0, 110.0, 100.0]
+    serie = [(inicio + timedelta(days=d), precios[d % 4]) for d in range(dias)]
+    return serie + [(serie[-1][0] + timedelta(hours=1), 100.0)]
+
+
+def test_niveles_del_detalle_como_soporte_y_pivotes():
+    serie = _zigzag(40)
+    hoy = serie[-1][0].astimezone().date()
+
+    n = panel.niveles(serie, hoy)
+
+    assert n.soporte == 90.0
+    assert n.resistencia == 110.0
+    # Ayer fue un solo precio: sin rango no hay pivote.
+    assert n.pivote is None
+
+
+def test_niveles_con_pivote_de_ayer():
+    ayer = datetime(2026, 10, 9, 12, tzinfo=timezone.utc)
+    serie = [(ayer, 90.0), (ayer + timedelta(hours=1), 120.0)]
+    serie.append((ayer + timedelta(hours=2), 105.0))
+    serie.append((ayer + timedelta(days=1), 100.0))
+
+    n = panel.niveles(serie, ayer.astimezone().date() + timedelta(days=1))
+
+    assert n == panel.Niveles(None, None, 105.0)
+    assert panel.niveles([], date(2026, 10, 10)) is None
+    assert panel.niveles(serie[:1], date(2026, 10, 10)) is None
+
+
+def test_rayas_de_los_niveles_solo_las_de_dentro():
+    n = panel.Niveles(soporte=90.0, resistencia=130.0, pivote=100.0)
+
+    lista = panel.rayas_niveles(n, (80.0, 120.0))
+
+    assert [(r.nivel, r.altura) for r in lista] == [("soporte", 0.75), ("pivote", 0.5)]
+    assert not any(r.stop or r.atr for r in lista)
+    assert panel.rayas_niveles(None, (80.0, 120.0)) == []
