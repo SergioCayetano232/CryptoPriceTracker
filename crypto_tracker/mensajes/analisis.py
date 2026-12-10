@@ -40,6 +40,8 @@ from ..indicadores.estocastico import Estocastico
 from ..indicadores.fibonacci import Fibonacci
 from ..indicadores.funding import Funding
 from ..indicadores.horas import Horas
+from ..indicadores.hurst import RETARDOS as RETARDOS_HURST
+from ..indicadores.hurst import Hurst
 from ..indicadores.kimchi import Kimchi
 from ..indicadores.longshort import LongShort
 from ..indicadores.longshort import lectura as lectura_longshort
@@ -1271,6 +1273,38 @@ def formatear_obv(coin_id: str, o: Obv) -> str:
         "Cuando el precio va por un lado y el volumen por otro, el movimiento suele "
         "durar poco. El volumen es el de 24 h de CoinGecko al acabar cada día. Sale "
         "de lo guardado y no es un consejo</i>",
+    ]
+    return "\n".join(texto)
+
+
+LECTURAS_HURST = {
+    "sigue": (
+        "📈 <b>Suele seguir la tendencia</b>: tras subir, es más fácil que siga "
+        "subiendo, y al revés. Aquí funcionan mejor las medias y las rupturas"
+    ),
+    "vuelve": (
+        "🪃 <b>Suele volver a donde estaba</b>: tras un tirón, tiende a deshacerlo. "
+        "Aquí funciona mejor comprar abajo y vender arriba dentro del rango"
+    ),
+    "azar": (
+        "🎲 <b>Va al azar</b>: lo de los últimos días no dice nada de lo que vendrá"
+    ),
+}
+
+
+def formatear_hurst(coin_id: str, h: Hurst) -> str:
+    """Respuesta de /hurst."""
+    valor = f"{h.h:.2f}".replace(".", ",")
+    hasta = RETARDOS_HURST[-1]
+    texto = [
+        f"🌀 <b>{_nombre(coin_id)}</b>: exponente de Hurst <b>{valor}</b>",
+        "",
+        LECTURAS_HURST[h.tipo],
+        "",
+        f"<i>De 0 a 1: 0,5 es azar puro, por encima sigue la tendencia y por debajo "
+        f"vuelve. Mide cuánto se separa el precio de 1 a {hasta} días, con los "
+        f"últimos {h.dias} días. Cambia con el tiempo, sale de lo guardado y no es un "
+        "consejo</i>",
     ]
     return "\n".join(texto)
 

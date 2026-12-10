@@ -172,6 +172,7 @@ TEMAS = [
             "adx",
             "supertrend",
             "obv",
+            "hurst",
             "tormenta",
             "fibonacci",
             "caida",

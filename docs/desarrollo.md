@@ -169,6 +169,7 @@ crypto_tracker/
     hashribbons.py      las medias de 30 y 60 días del hashrate, para /hashribbons
     horas.py            la hora más barata y la más cara, para /horas
     hoy.py              cómo van desde las 00:00, para /hoy
+    hurst.py            si suele seguir la tendencia o volver atrás, para /hurst
     kimchi.py           lo que se paga de más en Corea, para /kimchi
     lightning.py        cuánto bitcoin hay en Lightning, de 1ml.com, para /lightning
     longshort.py        cuántos apuestan a cada lado en Binance, para /longshort

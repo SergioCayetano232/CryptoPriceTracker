@@ -12016,6 +12016,30 @@ def test_obv_sin_volumen(config):
     assert "De una en una" in main.responder(config, "obv", "btc eth")
 
 
+# --- /hurst ---
+
+
+def test_hurst_con_una_que_deshace_cada_dia_lo_del_anterior(config):
+    import random
+
+    azar, cambio, precio = random.Random(3), 0.0, 100.0
+    for dias in range(100, 0, -1):
+        cambio = -0.6 * cambio + azar.gauss(0, 0.03)
+        precio *= 1 + cambio
+        _precio_de(config, "bitcoin", precio, dias * 24 * 60)
+
+    texto = main.responder(config, "hurst", "btc")
+
+    assert "🌀 <b>Bitcoin</b>: exponente de Hurst" in texto
+    assert "🪃 <b>Suele volver a donde estaba</b>" in texto
+    assert "de 1 a 5 días, con los últimos 100 días" in texto
+
+
+def test_hurst_sin_historia(config):
+    assert "Necesito 80 días seguidos" in main.responder(config, "hurst", "")
+    assert "De una en una" in main.responder(config, "hurst", "btc eth")
+
+
 # --- /beta ---
 
 

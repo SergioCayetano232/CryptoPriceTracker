@@ -28,6 +28,7 @@ from ..indicadores import (
     funding,
     hashribbons,
     horas,
+    hurst,
     macd,
     maxpain,
     mayer,
@@ -768,6 +769,30 @@ def _obv(config: Config, argumento: str) -> str:
             "guardo al consultar los precios, así que se va llenando solo"
         )
     return alerts.formatear_obv(coin_id, resultado)
+
+
+def _hurst(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /hurst bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /hurst bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, hurst.HORAS, config.vs_currency
+    )
+    resultado = hurst.calcular(volatilidad.por_dias(serie))
+    if resultado is None:
+        return (
+            f"Necesito {hurst.MINIMO} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. Con /rellenar "
+            f"{telegram.escape(coin_id)} 180d bajo los que faltan"
+        )
+    return alerts.formatear_hurst(coin_id, resultado)
 
 
 def _atr(config: Config, argumento: str) -> str | comandos.ConBotones:
