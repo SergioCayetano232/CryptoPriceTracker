@@ -55,6 +55,7 @@ from ..mensajes.analisis import (
     formatear_media,
     formatear_mitad,
     formatear_movimiento_direccion,
+    formatear_obv,
     formatear_oi,
     formatear_paciencia,
     formatear_perdido,

@@ -116,6 +116,7 @@ COMANDOS = {
     "estocastico": "Si está cerca del techo o del suelo de 14 días (ej: /stoch btc)",
     "atr": "Cuánto se mueve al día y dónde poner el stop (ej: /atr btc)",
     "adx": "Si hay tendencia de verdad o va de lado (ej: /adx btc)",
+    "obv": "Si el volumen acompaña a lo que hace el precio (ej: /obv btc)",
     "supertrend": "Hacia dónde va y dónde daría la vuelta (ej: /supertrend btc)",
     "tormenta": "Si alguna está mucho más quieta de lo normal (ej: /tormenta btc)",
     "fibonacci": "Dónde podría frenar el precio (ej: /fibonacci btc 90d)",
@@ -1120,6 +1121,10 @@ EJEMPLOS = {
     "supertrend": [
         ("/supertrend bitcoin", "hacia dónde va y a qué precio se daría la vuelta"),
         ("/supertrend", "a secas, la primera que vigilo"),
+    ],
+    "obv": [
+        ("/obv bitcoin", "si el dinero va con el precio en los últimos 20 días"),
+        ("/obv", "a secas, la primera que vigilo"),
     ],
     "adx": [
         ("/adx bitcoin", "si tiene tendencia, hacia dónde y con cuánta fuerza"),

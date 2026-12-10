@@ -35,6 +35,7 @@ from ..indicadores import (
     mejor,
     miedo,
     mvrv,
+    obv,
     paciencia,
     picycle,
     pivotes,
@@ -740,6 +741,33 @@ def _supertrend(config: Config, argumento: str) -> str:
         )
     hoy = datetime.now().astimezone().date()
     return alerts.formatear_supertrend(coin_id, resultado, config.vs_currency, hoy)
+
+
+def _obv(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /obv bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /obv bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    ruta, moneda = config.database_path, config.vs_currency
+    dias = obv.dias(
+        database.get_serie(ruta, coin_id, obv.HORAS, moneda),
+        database.get_volumenes(ruta, coin_id, obv.HORAS, moneda),
+    )
+    resultado = obv.calcular(dias)
+    if resultado is None:
+        # /rellenar baja precios pero no volumen: solo queda esperar.
+        return (
+            f"Necesito {obv.DIAS + 1} días seguidos con precio y volumen de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. El volumen lo "
+            "guardo al consultar los precios, así que se va llenando solo"
+        )
+    return alerts.formatear_obv(coin_id, resultado)
 
 
 def _atr(config: Config, argumento: str) -> str | comandos.ConBotones:

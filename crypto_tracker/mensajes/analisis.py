@@ -51,6 +51,8 @@ from ..indicadores.mayer import BURBUJA, Mayer
 from ..indicadores.media import lado_de_todas
 from ..indicadores.mejor import Extremo
 from ..indicadores.mercado import grande
+from ..indicadores.obv import DIAS as DIAS_OBV
+from ..indicadores.obv import Obv
 from ..indicadores.oi import Interes, lectura
 from ..indicadores.paciencia import Paciencia
 from ..indicadores.picycle import PiCycle
@@ -1242,6 +1244,34 @@ def formatear_supertrend(coin_id: str, s: Supertrend, currency: str, hoy: date) 
         "stop que se va subiendo. Con el precio de lado da muchas vueltas en "
         "falso. Sale de lo guardado y no es un consejo</i>"
     )
+    return "\n".join(texto)
+
+
+LECTURAS_OBV = {
+    "acompaña": "✅ <b>El volumen acompaña</b>: el dinero va en la misma dirección",
+    "sin_fuerza": "⚠️ <b>Sube sin fuerza</b>: se mueve más volumen en los días que baja",
+    "aguanta": "🛟 <b>Baja, pero se compra</b>: hay más volumen en los días que sube",
+    "igual": "🤷 <b>El volumen no se inclina</b> a ningún lado",
+}
+
+
+def formatear_obv(coin_id: str, o: Obv) -> str:
+    """Respuesta de /obv."""
+    cambio = f"{o.cambio:+.1f}".replace(".", ",")
+    compra = f"{o.compra:.0f}"
+    texto = [
+        f"📦 <b>{_nombre(coin_id)}</b>: el volumen en {DIAS_OBV} días",
+        "",
+        f"Precio {_flecha(o.cambio)} {cambio}% · {o.sube} días arriba, {o.baja} abajo",
+        f"El {compra}% del volumen fue en días de subida",
+        f"<code>{sparkline(o.obv)}</code>  OBV",
+        "",
+        LECTURAS_OBV[o.lectura],
+        "<i>El OBV suma el volumen de los días que sube y resta el de los que baja. "
+        "Cuando el precio va por un lado y el volumen por otro, el movimiento suele "
+        "durar poco. El volumen es el de 24 h de CoinGecko al acabar cada día. Sale "
+        "de lo guardado y no es un consejo</i>",
+    ]
     return "\n".join(texto)
 
 

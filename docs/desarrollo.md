@@ -183,6 +183,7 @@ crypto_tracker/
     miedo.py            /miedo: el indice de miedo y codicia del mercado cripto, de alternative.me
     millonario.py       lo que hace falta para un millón, para /millonario
     mvrv.py             el precio frente al realizado y su Z-score, para /mvrv
+    obv.py              si el volumen acompaña al precio, para /obv
     oi.py               lo apostado en futuros de Binance, para /oi
     paciencia.py        cuántas veces salía bien comprar y aguantar, para /paciencia
     picycle.py          la media de 111 días contra el doble de la de 350, para /picycle

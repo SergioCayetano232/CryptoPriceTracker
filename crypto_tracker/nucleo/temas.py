@@ -171,6 +171,7 @@ TEMAS = [
             "atr",
             "adx",
             "supertrend",
+            "obv",
             "tormenta",
             "fibonacci",
             "caida",

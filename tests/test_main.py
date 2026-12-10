@@ -11981,6 +11981,41 @@ def test_supertrend_sin_historia(config):
     assert "supertrend" in main.responder(config, "ayuda", "supertrend")
 
 
+# --- /obv ---
+
+
+def test_obv_sube_pero_el_volumen_va_con_las_bajadas(config):
+    import sqlite3
+    from datetime import timedelta
+
+    ahora = datetime.now().astimezone()
+    mediodia = ahora.replace(hour=12, minute=0, second=0, microsecond=0)
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(22, 0, -1):
+            # Sube 3 y baja 1, pero los días de bajada mueven cuatro veces más.
+            sube = dias % 2 == 0
+            precio = 1000 + (22 - dias) // 2 * 2 + (3 if sube else 0)
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at, volume) "
+                "VALUES (?, ?, ?, ?, ?)",
+                ("bitcoin", precio, "eur", cuando, 100 if sube else 400),
+            )
+
+    texto = main.responder(config, "obv", "btc")
+
+    assert "📦 <b>Bitcoin</b>: el volumen en 20 días" in texto
+    assert "días de subida" in texto
+    assert "⚠️ <b>Sube sin fuerza</b>" in texto
+
+
+def test_obv_sin_volumen(config):
+    texto = main.responder(config, "obv", "")
+    assert "Necesito 21 días seguidos con precio y volumen" in texto
+    assert "De una en una" in main.responder(config, "obv", "btc eth")
+
+
 # --- /beta ---
 
 
