@@ -119,6 +119,7 @@ COMANDOS = {
     "obv": "Si el volumen acompaña a lo que hace el precio (ej: /obv btc)",
     "hurst": "Si suele seguir la tendencia o volver atrás (ej: /hurst btc)",
     "donchian": "El canal de 20 días y si lo rompe (ej: /donchian btc)",
+    "aroon": "Cuánto hace del último máximo y del último mínimo (ej: /aroon btc)",
     "supertrend": "Hacia dónde va y dónde daría la vuelta (ej: /supertrend btc)",
     "tormenta": "Si alguna está mucho más quieta de lo normal (ej: /tormenta btc)",
     "fibonacci": "Dónde podría frenar el precio (ej: /fibonacci btc 90d)",
@@ -1123,6 +1124,10 @@ EJEMPLOS = {
     "supertrend": [
         ("/supertrend bitcoin", "hacia dónde va y a qué precio se daría la vuelta"),
         ("/supertrend", "a secas, la primera que vigilo"),
+    ],
+    "aroon": [
+        ("/aroon bitcoin", "si mandan los máximos nuevos o los mínimos"),
+        ("/aroon", "a secas, la primera que vigilo"),
     ],
     "donchian": [
         ("/donchian bitcoin", "lo más alto y lo más bajo de 20 días, y si se sale"),

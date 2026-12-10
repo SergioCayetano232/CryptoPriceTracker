@@ -12066,6 +12066,35 @@ def test_donchian_sin_historia(config):
     assert "De una en una" in main.responder(config, "donchian", "btc eth")
 
 
+# --- /aroon ---
+
+
+def test_aroon_con_una_que_sube_todos_los_dias(config):
+    from datetime import timedelta
+
+    ahora = datetime.now().astimezone()
+    hoy = ahora.replace(hour=0, minute=0, second=0, microsecond=0)
+    for dias in range(0, 30):
+        base = 100 * 1.01 ** (30 - dias)
+        for horas in (1, 8):
+            cuando = hoy - timedelta(days=dias, hours=-horas)
+            if cuando < ahora:
+                minutos = (ahora - cuando).total_seconds() / 60
+                _precio_de(config, "bitcoin", base, minutos)
+
+    texto = main.responder(config, "aroon", "btc")
+
+    assert "⏳ <b>Bitcoin</b>: Aroon de 25 días" in texto
+    assert "Aroon arriba <b>100</b>" in texto
+    assert "hace 25 días · Aroon abajo <b>0</b>" in texto
+    assert "📈 <b>Manda la subida</b>" in texto
+
+
+def test_aroon_sin_historia(config):
+    assert "Necesito 26 días seguidos" in main.responder(config, "aroon", "")
+    assert "De una en una" in main.responder(config, "aroon", "btc eth")
+
+
 # --- /beta ---
 
 

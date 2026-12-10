@@ -13,6 +13,8 @@ from ..indicadores.adx import PERIODO as PERIODO_ADX
 from ..indicadores.adx import Adx
 from ..indicadores.ahr999 import COMPRAR, ESPERAR, Ahr999
 from ..indicadores.arcoiris import FRANJAS, Arcoiris
+from ..indicadores.aroon import PERIODO as PERIODO_AROON
+from ..indicadores.aroon import Aroon
 from ..indicadores.atr import PERIODO as PERIODO_ATR
 from ..indicadores.atr import VECES as VECES_ATR
 from ..indicadores.atr import Atr
@@ -1343,6 +1345,37 @@ def formatear_donchian(coin_id: str, d: Donchian, currency: str) -> str:
         "«tortugas» y por abajo, la de venta. Sale de lo guardado y no es un "
         "consejo</i>"
     )
+    return "\n".join(texto)
+
+
+LECTURAS_AROON = {
+    "sube": "📈 <b>Manda la subida</b>: máximos recientes y el mínimo ya queda lejos",
+    "baja": "📉 <b>Manda la bajada</b>: mínimos recientes y el máximo ya queda lejos",
+    "quieta": "😴 <b>Sin tendencia</b>: hace tiempo que no marca ni máximo ni mínimo",
+    "mixta": "🤔 <b>Sin una dirección clara</b>: ni lo uno ni lo otro manda",
+}
+
+
+def _hace_dias(dias: int) -> str:
+    return "hoy" if dias == 0 else "ayer" if dias == 1 else f"hace {dias} días"
+
+
+def formatear_aroon(coin_id: str, a: Aroon, currency: str) -> str:
+    """Respuesta de /aroon."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    texto = [
+        f"⏳ <b>{_nombre(coin_id)}</b>: Aroon de {PERIODO_AROON} días",
+        "",
+        f"🔺 Máximo de {simbolo}{_num(a.maximo)} {_hace_dias(a.desde_maximo)} · "
+        f"Aroon arriba <b>{a.arriba:.0f}</b>",
+        f"🔻 Mínimo de {simbolo}{_num(a.minimo)} {_hace_dias(a.desde_minimo)} · "
+        f"Aroon abajo <b>{a.abajo:.0f}</b>",
+        "",
+        LECTURAS_AROON[a.lectura],
+        f"<i>De 0 a 100: 100 si el máximo (o el mínimo) de {PERIODO_AROON} días es "
+        f"de hoy y 0 si es de hace {PERIODO_AROON}. Sale de lo guardado y no es un "
+        "consejo</i>",
+    ]
     return "\n".join(texto)
 
 

@@ -174,6 +174,7 @@ TEMAS = [
             "obv",
             "hurst",
             "donchian",
+            "aroon",
             "tormenta",
             "fibonacci",
             "caida",

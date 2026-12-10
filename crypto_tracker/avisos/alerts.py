@@ -16,6 +16,7 @@ from ..mensajes.analisis import (
     formatear_adx,
     formatear_ahr999,
     formatear_arcoiris,
+    formatear_aroon,
     formatear_atr,
     formatear_aviso_funding,
     formatear_aviso_longshort,
