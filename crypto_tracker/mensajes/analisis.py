@@ -46,6 +46,8 @@ from ..indicadores.funding import Funding
 from ..indicadores.horas import Horas
 from ..indicadores.hurst import RETARDOS as RETARDOS_HURST
 from ..indicadores.hurst import Hurst
+from ..indicadores.ichimoku import MEDIA as MEDIA_ICHIMOKU
+from ..indicadores.ichimoku import Ichimoku
 from ..indicadores.kimchi import Kimchi
 from ..indicadores.longshort import LongShort
 from ..indicadores.longshort import lectura as lectura_longshort
@@ -1375,6 +1377,47 @@ def formatear_aroon(coin_id: str, a: Aroon, currency: str) -> str:
         f"<i>De 0 a 100: 100 si el máximo (o el mínimo) de {PERIODO_AROON} días es "
         f"de hoy y 0 si es de hace {PERIODO_AROON}. Sale de lo guardado y no es un "
         "consejo</i>",
+    ]
+    return "\n".join(texto)
+
+
+LADOS_ICHIMOKU = {
+    "encima": "🟢 <b>Por encima de la nube</b>",
+    "debajo": "🔴 <b>Por debajo de la nube</b>",
+    "dentro": "🌫️ <b>Dentro de la nube</b>: sin dirección clara",
+}
+
+
+def _voto(v: bool | None) -> str:
+    return "➖" if v is None else "✅" if v else "❌"
+
+
+def formatear_ichimoku(coin_id: str, i: Ichimoku, currency: str) -> str:
+    """Respuesta de /ichimoku."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    s = i.señales
+    abajo, arriba = sorted((i.nube_a, i.nube_b))
+    rapida = "encima" if i.tenkan >= i.kijun else "debajo"
+    chikou = "más alto" if i.ahora >= i.hace else "más bajo"
+    futura = "verde" if i.futura_a >= i.futura_b else "roja"
+    texto = [
+        f"☁️ <b>{_nombre(coin_id)}</b>: Ichimoku",
+        "",
+        LADOS_ICHIMOKU[i.lado],
+        f"A {simbolo}{_num(i.ahora)}; la nube de hoy va de {simbolo}{_num(abajo)} "
+        f"a {simbolo}{_num(arriba)}",
+        "",
+        f"{_voto(s['nube'])} El precio contra la nube",
+        f"{_voto(s['lineas'])} La línea rápida, {simbolo}{_num(i.tenkan)}, por "
+        f"{rapida} de la lenta, {simbolo}{_num(i.kijun)}",
+        f"{_voto(s['chikou'])} El precio, {chikou} que hace {MEDIA_ICHIMOKU} días "
+        f"({simbolo}{_num(i.hace)})",
+        f"{_voto(s['futura'])} La nube que viene es {futura}",
+        "",
+        f"<b>{i.a_favor} de 4</b> a favor de subir, {i.en_contra} en contra",
+        "<i>La nube marca dónde suele frenar el precio: por encima, manda la "
+        "subida; por debajo, la bajada. Son los 9, 26 y 52 días de siempre. Sale "
+        "de lo guardado y no es un consejo</i>",
     ]
     return "\n".join(texto)
 

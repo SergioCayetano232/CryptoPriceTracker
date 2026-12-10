@@ -175,6 +175,7 @@ TEMAS = [
             "hurst",
             "donchian",
             "aroon",
+            "ichimoku",
             "tormenta",
             "fibonacci",
             "caida",

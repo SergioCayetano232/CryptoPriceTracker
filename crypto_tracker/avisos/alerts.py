@@ -50,6 +50,7 @@ from ..mensajes.analisis import (
     formatear_futuro,
     formatear_horas,
     formatear_hurst,
+    formatear_ichimoku,
     formatear_kimchi,
     formatear_longshort,
     formatear_macd,

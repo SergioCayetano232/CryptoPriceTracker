@@ -172,6 +172,7 @@ crypto_tracker/
     horas.py            la hora más barata y la más cara, para /horas
     hoy.py              cómo van desde las 00:00, para /hoy
     hurst.py            si suele seguir la tendencia o volver atrás, para /hurst
+    ichimoku.py         la nube y sus cuatro señales, para /ichimoku
     kimchi.py           lo que se paga de más en Corea, para /kimchi
     lightning.py        cuánto bitcoin hay en Lightning, de 1ml.com, para /lightning
     longshort.py        cuántos apuestan a cada lado en Binance, para /longshort

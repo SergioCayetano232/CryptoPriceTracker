@@ -12095,6 +12095,35 @@ def test_aroon_sin_historia(config):
     assert "De una en una" in main.responder(config, "aroon", "btc eth")
 
 
+# --- /ichimoku ---
+
+
+def test_ichimoku_con_una_que_sube_todos_los_dias(config):
+    from datetime import timedelta
+
+    ahora = datetime.now().astimezone()
+    hoy = ahora.replace(hour=0, minute=0, second=0, microsecond=0)
+    for dias in range(0, 85):
+        base = 100 * 1.01 ** (85 - dias)
+        for horas in (1, 8):
+            cuando = hoy - timedelta(days=dias, hours=-horas)
+            if cuando < ahora:
+                minutos = (ahora - cuando).total_seconds() / 60
+                _precio_de(config, "bitcoin", base, minutos)
+
+    texto = main.responder(config, "ichimoku", "btc")
+
+    assert "☁️ <b>Bitcoin</b>: Ichimoku" in texto
+    assert "🟢 <b>Por encima de la nube</b>" in texto
+    assert "✅ La nube que viene es verde" in texto
+    assert "<b>4 de 4</b> a favor de subir, 0 en contra" in texto
+
+
+def test_ichimoku_sin_historia(config):
+    assert "Necesito 78 días seguidos" in main.responder(config, "ichimoku", "")
+    assert "De una en una" in main.responder(config, "ichimoku", "btc eth")
+
+
 # --- /beta ---
 
 
