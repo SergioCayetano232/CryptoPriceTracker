@@ -1658,3 +1658,18 @@ def test_volumenes_sin_bastante_no_salen():
     # Los ceros y lo de fuera del tramo no cuentan.
     fuera = [(desde - timedelta(hours=1), 5.0), (desde, 0.0), (AHORA, 6.0)]
     assert panel.volumenes(fuera, desde, AHORA, n=4) is None
+
+
+def test_rsis_del_detalle_los_ultimos_dias_de_cada_una():
+    hoy = date(2026, 11, 20)
+    cierres = [
+        (hoy - timedelta(days=40 - i), "bitcoin", 100.0 + (i % 3)) for i in range(41)
+    ]
+    cierres += [(hoy - timedelta(days=i), "solana", 50.0) for i in range(5, 0, -1)]
+
+    salen = panel.rsis_detalle(cierres, n=10)
+
+    assert list(salen) == ["bitcoin"]  # a solana le faltan días
+    assert len(salen["bitcoin"]) == 10
+    assert salen["bitcoin"][-1][0] == hoy
+    assert all(0 <= v <= 100 for _, v in salen["bitcoin"])

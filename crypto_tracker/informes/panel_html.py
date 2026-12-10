@@ -12,6 +12,7 @@ from ..curiosidades.prediccion import EJEMPLO as EJEMPLO_PREDICCION
 from ..curiosidades.prediccion import EnJuego
 from ..hacienda import impuestos
 from ..indicadores import miedo
+from ..indicadores import rsi as rsi_
 from ..indicadores.mercado import grande
 from ..indicadores.velas import Vela
 from ..inversion.herencia import Sitio, en_exchanges
@@ -1192,6 +1193,36 @@ def _volumen(v: Volumenes | None) -> str:
     )
 
 
+RSI_ALTO = 40
+
+
+def _rsi_detalle(lista: list[tuple[date, float]] | None) -> str:
+    """El RSI de los últimos días, de 0 abajo a 100 arriba, con las dos zonas."""
+    if not lista:
+        return ""
+    paso = ANCHO / (len(lista) - 1)
+
+    def y(valor: float) -> float:
+        return round(RSI_ALTO * (1 - valor / 100), 1)
+
+    linea = "M" + " L".join(f"{i * paso:.1f},{y(v)}" for i, (_, v) in enumerate(lista))
+    alto = y(rsi_.SOBRECOMPRA)
+    bajo = y(rsi_.SOBREVENTA)
+    dia, hoy = lista[-1]
+    return f"""
+  <div class="detalle__rsi">
+    <svg viewBox="0 0 {ANCHO} {RSI_ALTO}" preserveAspectRatio="none" role="img"
+         aria-label="El RSI de {len(lista)} días">
+      <rect class="rsi__zona rsi__zona--caliente" x="0" y="0" width="{ANCHO}"
+            height="{alto}"/>
+      <rect class="rsi__zona rsi__zona--fria" x="0" y="{bajo}" width="{ANCHO}"
+            height="{RSI_ALTO - bajo:.1f}"/>
+      <path class="rsi__linea" d="{linea}" vector-effect="non-scaling-stroke"/>
+    </svg>
+    {_rsi(hoy)}<small>{len(lista)} días, hasta el {dia:%d/%m}</small>
+  </div>"""
+
+
 def _velas(velas: list[Vela], escala: tuple[float, float]) -> str:
     """Dentro del mismo SVG que la línea: así comparten escala y rayas."""
     paso = ANCHO / len(velas)
@@ -1239,6 +1270,7 @@ def _detalle(
     stop: float | None = None,
     niveles: Niveles | None = None,
     volumen: Volumenes | None = None,
+    rsi: list[tuple[date, float]] | None = None,
 ) -> str:
     """Lo que se abre debajo de la fila al pulsarla."""
     id_ = f"d-{escape(f.coin_id)}"
@@ -1272,7 +1304,7 @@ def _detalle(
     {_velas(f.velas, escala) if f.velas else ""}
   </svg>
   {_marcas(marcas, escala, moneda)}{cifras}
-  </div>{_volumen(volumen)}{_vistas() if f.velas else ""}{leyenda}"""
+  </div>{_volumen(volumen)}{_rsi_detalle(rsi)}{_vistas() if f.velas else ""}{leyenda}"""
     else:
         grafica = '<p class="vacio">Aún no hay precios de este tramo.</p>'
 
@@ -1456,6 +1488,7 @@ def _cartera(p: Panel, hoy: date) -> str:
             p.stops_atr.get(f.coin_id),
             p.niveles.get(f.coin_id),
             p.volumenes.get(f.coin_id),
+            p.rsi_cartera.get(f.coin_id),
         )
         for f in p.filas
     )
@@ -3751,6 +3784,20 @@ h2 {
 }
 .detalle__vol { fill: var(--suave); fill-opacity: 0.35; }
 .detalle__datos .num--aviso { color: var(--aviso); }
+.detalle__rsi {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 8px;
+}
+.detalle__rsi svg { grid-column: 1 / -1; display: block; width: 100%; height: 40px; }
+.detalle__rsi small { font-size: 11px; color: var(--suave); justify-self: end; }
+.detalle__rsi .pastilla { justify-self: start; }
+.rsi__zona { opacity: 0.5; }
+.rsi__zona--caliente { fill: var(--aviso-fondo); }
+.rsi__zona--fria { fill: var(--acento-fondo); }
+.rsi__linea { fill: none; stroke: var(--texto); stroke-width: 1.5; opacity: 0.75; }
 /* El doble de lo normal: algo ha pasado ese rato. */
 .detalle__vol--fuerte { fill: var(--aviso); fill-opacity: 0.8; }
 .mov {

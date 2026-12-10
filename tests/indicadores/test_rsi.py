@@ -5,7 +5,7 @@ from datetime import date, timedelta
 import pytest
 
 from crypto_tracker.avisos.alerts import formatear_rsi
-from crypto_tracker.indicadores.rsi import Rsi, calcular, hasta_zona
+from crypto_tracker.indicadores.rsi import Rsi, calcular, hasta_zona, serie
 
 HOY = date(2026, 10, 12)
 
@@ -120,3 +120,18 @@ def test_formatear_con_pocos_dias_lo_avisa():
     texto = formatear_rsi("bitcoin", Rsi(60, 110, 20), "eur")
 
     assert "Con solo 20 días" in texto
+
+
+def test_la_serie_acaba_en_el_rsi_de_hoy():
+    dias = _dias(*WILDER, 47.0, 46.0, 46.5)
+
+    lista = serie(dias, 3)
+
+    assert [d for d, _ in lista] == [d for d, _ in dias[-3:]]
+    assert lista[-1][1] == pytest.approx(calcular(dias).valor)
+    # El primero de todos es el del ejemplo de Wilder.
+    assert serie(dias, 10)[0][1] == pytest.approx(70.53, abs=0.01)
+
+
+def test_la_serie_sin_dias_bastantes_va_vacia():
+    assert serie(_dias(*WILDER[:-1]), 5) == []

@@ -345,6 +345,8 @@ class Panel:
     stops_atr: dict[str, float] = field(default_factory=dict)
     niveles: dict[str, Niveles] = field(default_factory=dict)
     volumenes: dict[str, Volumenes] = field(default_factory=dict)
+    # El RSI de cada día de las que tienes, para su detalle.
+    rsi_cartera: dict[str, list[tuple[date, float]]] = field(default_factory=dict)
     correlacion: correlacion_.Matriz | None = None
 
     @property
@@ -993,6 +995,25 @@ def rsis(cierres: list[tuple[date, str, float]]) -> dict[str, float]:
         r = rsi_.calcular(dias)
         if r is not None:
             salen[coin_id] = r.valor
+    return salen
+
+
+# Un mes: con menos no se ve si viene de sobrecompra; con más, se aplasta.
+DIAS_RSI_DETALLE = 30
+
+
+def rsis_detalle(
+    cierres: list[tuple[date, str, float]], n: int = DIAS_RSI_DETALLE
+) -> dict[str, list[tuple[date, float]]]:
+    """El RSI de cada uno de los últimos n días. Sin días bastantes, no sale."""
+    por_cripto: dict[str, list[tuple[date, float]]] = {}
+    for dia, coin_id, precio in cierres:
+        por_cripto.setdefault(coin_id, []).append((dia, precio))
+    salen = {}
+    for coin_id, dias in por_cripto.items():
+        lista = rsi_.serie(dias, n)
+        if len(lista) >= 2:
+            salen[coin_id] = lista
     return salen
 
 

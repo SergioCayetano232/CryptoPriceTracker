@@ -2473,6 +2473,14 @@ def datos_panel(
         stops_atr=stops_atr_panel(config, posiciones),
         niveles=niveles_panel(config, posiciones),
         volumenes=volumenes_panel(config, horas, tramos),
+        rsi_cartera=panel.rsis_detalle(
+            database.cierres_diarios(
+                config.database_path,
+                [p.coin_id for p in posiciones],
+                rsi.HORAS // 24,
+                config.vs_currency,
+            )
+        ),
         correlacion=correlacion_panel(config, posiciones),
     )
 

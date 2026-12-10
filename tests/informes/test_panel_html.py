@@ -2127,3 +2127,31 @@ def test_el_detalle_lleva_el_volumen_en_barras():
 def test_sin_volumen_no_hay_barras():
     html = pagina(_panel(), AHORA, parado=False)
     assert "detalle__volumen" not in html.split("</style>")[1]
+
+
+def test_el_detalle_lleva_el_rsi_de_los_ultimos_dias():
+    from datetime import date
+
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, 5000.0)],
+        {"bitcoin": 60000.0},
+        {},
+        {},
+        {"bitcoin": [58000.0, 61000.0, 60000.0]},
+    )
+    lista = [(date(2026, 11, 18), 50.0), (date(2026, 11, 19), 100.0)]
+    lista.append((date(2026, 11, 20), 75.0))
+
+    html = pagina(
+        _panel(filas=filas, rsi_cartera={"bitcoin": lista}), AHORA, parado=False
+    )
+
+    # De 0 abajo a 100 arriba, en 40 de alto: 50 a media altura y 100 arriba.
+    assert 'd="M0.0,20.0 L300.0,0.0 L600.0,10.0"' in html
+    assert 'class="rsi__zona rsi__zona--caliente" x="0" y="0"' in html
+    assert "RSI 75 · sobrecompra</span><small>3 días, hasta el 20/11" in html
+
+
+def test_sin_rsi_el_detalle_no_lo_pinta():
+    html = pagina(_panel(), AHORA, parado=False)
+    assert 'class="detalle__rsi"' not in html
