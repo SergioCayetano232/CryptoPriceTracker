@@ -12040,6 +12040,32 @@ def test_hurst_sin_historia(config):
     assert "De una en una" in main.responder(config, "hurst", "btc eth")
 
 
+# --- /donchian ---
+
+
+def test_donchian_quieta_y_hoy_se_dispara(config):
+    from datetime import timedelta
+
+    ahora = datetime.now().astimezone()
+    hoy = ahora.replace(hour=0, minute=0, second=0, microsecond=0)
+    for dias in range(1, 22):
+        for horas, precio in ((2, 60000), (10, 61000), (18, 59000)):
+            cuando = hoy - timedelta(days=dias, hours=-horas)
+            _precio_de(config, "bitcoin", precio, (ahora - cuando).total_seconds() / 60)
+    _precio_de(config, "bitcoin", 64000, 1)
+
+    texto = main.responder(config, "donchian", "btc")
+
+    assert "🛤️ <b>Bitcoin</b>: canal de 20 días" in texto
+    assert "Techo €61.000,00 · suelo €59.000,00" in texto
+    assert "🚀 <b>Rompe por arriba</b>: a €64.000,00" in texto
+
+
+def test_donchian_sin_historia(config):
+    assert "Necesito 21 días seguidos" in main.responder(config, "donchian", "")
+    assert "De una en una" in main.responder(config, "donchian", "btc eth")
+
+
 # --- /beta ---
 
 

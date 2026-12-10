@@ -30,6 +30,8 @@ from ..indicadores.diames import POCOS_MESES as POCOS_MESES_DIAMES
 from ..indicadores.diames import DiasMes
 from ..indicadores.diasemana import DiasSemana
 from ..indicadores.dominancia import Dominancia
+from ..indicadores.donchian import DIAS as DIAS_DONCHIAN
+from ..indicadores.donchian import Donchian
 from ..indicadores.dvol import Dvol
 from ..indicadores.estacional import MESES as MESES_ESTACIONAL
 from ..indicadores.estacional import POCOS_AÑOS, Estacional
@@ -1306,6 +1308,41 @@ def formatear_hurst(coin_id: str, h: Hurst) -> str:
         f"últimos {h.dias} días. Cambia con el tiempo, sale de lo guardado y no es un "
         "consejo</i>",
     ]
+    return "\n".join(texto)
+
+
+def formatear_donchian(coin_id: str, d: Donchian, currency: str) -> str:
+    """Respuesta de /donchian."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    ancho = f"{d.ancho:.1f}".replace(".", ",")
+    texto = [
+        f"🛤️ <b>{_nombre(coin_id)}</b>: canal de {DIAS_DONCHIAN} días",
+        "",
+        f"Techo {simbolo}{_num(d.techo)} · suelo {simbolo}{_num(d.suelo)}",
+        f"Del uno al otro, un {ancho}%",
+        "",
+    ]
+    if d.rompe == "arriba":
+        texto.append(
+            f"🚀 <b>Rompe por arriba</b>: a {simbolo}{_num(d.ahora)}, por encima de "
+            f"lo más alto de {DIAS_DONCHIAN} días"
+        )
+    elif d.rompe == "abajo":
+        texto.append(
+            f"🧨 <b>Rompe por abajo</b>: a {simbolo}{_num(d.ahora)}, por debajo de "
+            f"lo más bajo de {DIAS_DONCHIAN} días"
+        )
+    else:
+        texto += [
+            f"Ahora {simbolo}{_num(d.ahora)}, dentro del canal",
+            f"{_barra_progreso(d.posicion)} del suelo al techo",
+        ]
+    texto.append(
+        f"<i>El techo es lo más alto de los {DIAS_DONCHIAN} días de antes de hoy y "
+        "el suelo, lo más bajo. Salirse por arriba era la señal de compra de las "
+        "«tortugas» y por abajo, la de venta. Sale de lo guardado y no es un "
+        "consejo</i>"
+    )
     return "\n".join(texto)
 
 

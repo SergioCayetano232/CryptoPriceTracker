@@ -159,6 +159,7 @@ crypto_tracker/
     diasemana.py        lo que cambia cada día de la semana, para /diasemana
     dificultad.py       el próximo ajuste y la potencia de minado, para /dificultad
     dominancia.py       cómo cambia la parte de bitcoin, para /dominancia
+    donchian.py         el canal de 20 días y si lo rompe, para /donchian
     dvol.py             lo que las opciones de Deribit esperan que se mueva, para /dvol
     estacional.py       qué meses suele subir, con las velas de Binance, para /estacional
     estocastico.py      dónde está dentro del rango de 14 días, para /estocastico

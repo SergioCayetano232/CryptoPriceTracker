@@ -173,6 +173,7 @@ TEMAS = [
             "supertrend",
             "obv",
             "hurst",
+            "donchian",
             "tormenta",
             "fibonacci",
             "caida",
