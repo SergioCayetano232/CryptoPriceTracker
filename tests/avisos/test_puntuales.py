@@ -29,6 +29,7 @@ from crypto_tracker.avisos.puntuales import (
     numero,
     numeros,
     objetivo_relativo,
+    olvidadas,
     otras_de_pareja,
     otro_de_pareja,
     por_cercania,
@@ -594,3 +595,33 @@ def test_mover_despierta_una_de_siempre_que_ya_salto():
 def test_mover_justo_al_precio_de_ahora_no_vale():
     with pytest.raises(PuntualError):
         mover(Puntual(3, "bitcoin", 70000, True), 65000, 65000)
+
+
+def test_olvidadas_las_viejas_y_lejos():
+    ahora = datetime(2026, 12, 6, 9, tzinfo=timezone.utc)
+    vieja = ahora - timedelta(days=120)
+    alertas = [
+        Puntual(1, "bitcoin", 150000, True, creada=vieja),  # +50 %: sale
+        Puntual(2, "bitcoin", 110000, True, creada=vieja),  # +10 %: está cerca
+        Puntual(3, "bitcoin", 50000, False, creada=ahora - timedelta(days=200)),
+        Puntual(4, "bitcoin", 150000, True, creada=ahora - timedelta(days=30)),
+        Puntual(5, "bitcoin", 150000, True),  # de antes, sin fecha
+        Puntual(6, "bitcoin", 150000, True, creada=vieja, caduca=ahora),
+        Puntual(7, "solana", 500, True, creada=vieja),  # sin precio
+    ]
+
+    lista = olvidadas(alertas, {"bitcoin": 100000}, ahora)
+
+    assert [(a.id, round(f)) for a, f in lista] == [(3, -50), (1, 50)]
+
+
+def test_olvidadas_como_mucho_cinco():
+    ahora = datetime(2026, 12, 6, 9, tzinfo=timezone.utc)
+    alertas = [
+        Puntual(i, "bitcoin", 200000, True, creada=ahora - timedelta(days=100 + i))
+        for i in range(8)
+    ]
+
+    lista = olvidadas(alertas, {"bitcoin": 100000}, ahora)
+
+    assert [a.id for a, _ in lista] == [7, 6, 5, 4, 3]

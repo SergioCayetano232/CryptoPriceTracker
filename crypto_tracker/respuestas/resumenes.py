@@ -183,6 +183,7 @@ def resumen_diario(config: Config, ahora: datetime | None = None) -> None:
         pie=_linea_miedo(),
         con_cerca=True,
         aniversarios=ahora.date(),
+        olvidadas=ahora if ahora.weekday() == semanal.DOMINGO else None,
     )
     if texto is None:
         return
@@ -714,11 +715,13 @@ def montar_resumen(
     pie: str | None = None,
     con_cerca: bool = False,
     aniversarios: date | None = None,
+    olvidadas: datetime | None = None,
 ) -> str | None:
     """El texto del resumen con los precios de ahora. None si no hay precios.
 
     con_cerca añade las /alerta que estan a punto de saltar. Con aniversarios,
-    las compras que cumplen años ese día.
+    las compras que cumplen años ese día. Con olvidadas, la hora de ahora, las
+    alertas viejas que siguen lejos (va con con_cerca, que es quien las lee).
     """
     config = _con_cambios(config)
     coin_ids = [w.coin_id for w in config.watchlist]
@@ -763,6 +766,13 @@ def montar_resumen(
             a, falta = todas[0]
             texto += "\n\n" + alerts.formatear_lejos(
                 len(pendientes), a, falta, config.vs_currency
+            )
+        viejas = (
+            puntuales.olvidadas(pendientes, con_valor, olvidadas) if olvidadas else []
+        )
+        if viejas:
+            texto += "\n\n" + alerts.formatear_olvidadas(
+                viejas, config.vs_currency, olvidadas
             )
     if cumplen:
         lista = aniversario.calcular(cumplen, precios, aniversarios)

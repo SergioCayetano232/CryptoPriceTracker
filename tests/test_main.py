@@ -7113,6 +7113,45 @@ def test_resumen_sin_alertas_a_punto_dice_la_mas_cerca(con_resumen, enviados):
     assert "90.000" not in enviados[0]
 
 
+def _vieja(config, alerta, cuando):
+    import sqlite3
+
+    with sqlite3.connect(config.database_path) as conn:
+        conn.execute(
+            "UPDATE alertas_puntuales SET created_at = ? WHERE id = ?",
+            (cuando.isoformat(), alerta.id),
+        )
+    return alerta.id
+
+
+def test_el_domingo_el_resumen_trae_las_alertas_olvidadas(con_resumen, enviados):
+    ruta = con_resumen.database_path
+    vieja = database.crear_puntual(ruta, "bitcoin", 100000, True, "eur")
+    vieja = _vieja(con_resumen, vieja, _dia(9, dia=1).replace(month=5))
+    nueva = database.crear_puntual(ruta, "bitcoin", 100000, True, "eur")
+    nueva = _vieja(con_resumen, nueva, _dia(9, dia=1))
+
+    # El 27/09/2026 es domingo; el 29, martes.
+    main.resumen_diario(con_resumen, _dia(9, 5, dia=27))
+
+    assert "🕸️ Esta alerta lleva meses puesta y le queda mucho:" in enviados[0]
+    assert f"<code>{vieja}</code>  <b>Bitcoin</b> 🔺 €100.000,00" in enviados[0]
+    assert "(falta +59%, hace 4 meses)" in enviados[0]
+    assert f"Si no: /quitar {vieja}" in enviados[0]
+    assert f"<code>{nueva}</code>" not in enviados[0]
+    assert enviados[0].index("🕸️") < enviados[0].index("CoinGecko")
+
+
+def test_entre_semana_no_salen_las_olvidadas(con_resumen, enviados):
+    ruta = con_resumen.database_path
+    vieja = database.crear_puntual(ruta, "bitcoin", 100000, True, "eur")
+    _vieja(con_resumen, vieja, _dia(9, dia=1).replace(month=5))
+
+    main.resumen_diario(con_resumen, _dia(9, 5))
+
+    assert "🕸️" not in enviados[0]
+
+
 def test_resumen_diario_lleva_las_alertas_a_punto(con_resumen, enviados):
     database.crear_puntual(con_resumen.database_path, "bitcoin", 62000, False, "eur")
 

@@ -321,6 +321,32 @@ def por_cercania(alertas: list[Puntual], precios: dict[str, float]) -> list[Punt
     return sorted(alertas, key=distancia)
 
 
+# Más vieja que esto y tan lejos del precio, lo normal es que ya no te acuerdes.
+DIAS_OLVIDADA = 90
+LEJOS_OLVIDADA = 30.0
+MAX_OLVIDADAS = 5
+
+
+def olvidadas(
+    alertas: list[Puntual], precios: dict[str, float], ahora: datetime
+) -> list[tuple[Puntual, float]]:
+    """Las viejas que siguen lejos, con lo que les falta en %. La más vieja primero.
+
+    Las que caducan se van solas, y las de antes de guardar la fecha no sé
+    cuándo se pusieron: esas no salen."""
+    lista = []
+    for a in alertas:
+        precio = precios.get(a.coin_id)
+        if not precio or a.creada is None or a.caduca is not None:
+            continue
+        if ahora - a.creada < timedelta(days=DIAS_OLVIDADA):
+            continue
+        falta = (a.objetivo - precio) / precio * 100
+        if abs(falta) >= LEJOS_OLVIDADA:
+            lista.append((a, falta))
+    return sorted(lista, key=lambda x: x[0].creada)[:MAX_OLVIDADAS]
+
+
 def cerca(
     alertas: list[Puntual], precios: dict[str, float], margen: float = CERCA
 ) -> list[tuple[Puntual, float]]:

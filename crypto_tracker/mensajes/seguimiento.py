@@ -1231,6 +1231,32 @@ def formatear_lejos(cuantas: int, a: Puntual, falta: float, currency: str) -> st
     )
 
 
+def formatear_olvidadas(
+    lista: list[tuple[Puntual, float]], currency: str, ahora: datetime
+) -> str:
+    """Las de hace meses que siguen lejos, por si ya no te sirven."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    if len(lista) == 1:
+        lineas = ["🕸️ Esta alerta lleva meses puesta y le queda mucho:"]
+    else:
+        lineas = ["🕸️ Estas alertas llevan meses puestas y les queda mucho:"]
+    for a, falta in lista:
+        nombre = (
+            "Tu cartera"
+            if a.coin_id == CARTERA
+            else escape(a.coin_id.replace("-", " ").title())
+        )
+        flecha = "🔺" if a.sube else "🔻"
+        puesta = hace(a.creada, ahora) if a.creada else ""
+        lineas.append(
+            f"<code>{a.id}</code>  <b>{nombre}</b> {flecha} {simbolo}{_num(a.objetivo)}"
+            f"  <i>(falta {falta:+.0f}%, {puesta})</i>"
+        )
+    ids = " ".join(str(a.id) for a, _ in lista)
+    lineas.append(f"¿Siguen valiendo? Si no: /quitar {ids}")
+    return "\n".join(lineas)
+
+
 def formatear_caducadas(alertas: list[Puntual], currency: str) -> str:
     """Las de /alerta que se han borrado por tiempo sin llegar a su precio."""
     simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")

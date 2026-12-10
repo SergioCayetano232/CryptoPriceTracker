@@ -388,7 +388,8 @@ qué la pusiste.
 
 El resumen del día (y `/resumen`) te enseña las que están a menos de un 3 % de
 saltar. Si no hay ninguna tan cerca, te dice cuántas tienes y cuál está más
-cerca, para que no se te olviden.
+cerca, para que no se te olviden. Los domingos, además, las que llevan más de tres
+meses puestas y siguen a más de un 30 %, con el `/quitar` listo por si ya no te sirven.
 
 Con `cartera` en vez de una cripto, mira lo que vale todo lo que tienes junto:
 `/alerta cartera 5000` o `/alerta cartera -10%`. Si en un ciclo falta el precio
