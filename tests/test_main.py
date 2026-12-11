@@ -12208,6 +12208,30 @@ def test_williams_sin_historia(config):
     assert "De una en una" in main.responder(config, "williams", "btc eth")
 
 
+# --- /cci ---
+
+
+def test_cci_con_un_tiron_hoy(config):
+    _dias_de_precios(config, "bitcoin", lambda dias, horas: 130 if dias == 0 else 100)
+
+    texto = main.responder(config, "cci", "btc")
+
+    assert "📐 <b>Bitcoin</b>: CCI de 20 días <b>+" in texto
+    assert "🚀 <b>Muy por encima de lo normal</b>" in texto
+    assert "Hoy ha pasado de +100" in texto
+
+
+def test_cci_quieta_sale_en_cero(config):
+    _dias_de_precios(config, "bitcoin", lambda dias, horas: 100)
+
+    assert "CCI de 20 días <b>0</b>" in main.responder(config, "cci", "")
+
+
+def test_cci_sin_historia(config):
+    assert "Necesito 21 días seguidos" in main.responder(config, "cci", "")
+    assert "De una en una" in main.responder(config, "cci", "btc eth")
+
+
 # --- /beta ---
 
 

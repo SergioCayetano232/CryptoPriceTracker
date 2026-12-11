@@ -26,6 +26,7 @@ from ..mensajes.analisis import (
     formatear_bollinger,
     formatear_caida,
     formatear_cambio,
+    formatear_cci,
     formatear_ciclo,
     formatear_cme,
     formatear_conversion,

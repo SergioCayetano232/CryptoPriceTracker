@@ -173,6 +173,7 @@ crypto_tracker/
     hoy.py              cómo van desde las 00:00, para /hoy
     hurst.py            si suele seguir la tendencia o volver atrás, para /hurst
     ichimoku.py         la nube y sus cuatro señales, para /ichimoku
+    cci.py              lo lejos que está de su media en días normales, para /cci
     williams.py         si cierra cerca del techo o del suelo de 14 días, para /williams
     sar.py              el stop que se acerca cada día, para /sar
     keltner.py          el canal de la media y el ATR, y si está apretada, para /keltner

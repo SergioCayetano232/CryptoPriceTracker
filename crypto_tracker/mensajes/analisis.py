@@ -24,6 +24,10 @@ from ..indicadores.beta import POCO_JUNTAS, Beta
 from ..indicadores.bollinger import PERIODO as PERIODO_BOLLINGER
 from ..indicadores.bollinger import Bandas
 from ..indicadores.caida import Caida
+from ..indicadores.cci import EXTREMO as EXTREMO_CCI
+from ..indicadores.cci import FUERTE as FUERTE_CCI
+from ..indicadores.cci import PERIODO as PERIODO_CCI
+from ..indicadores.cci import Cci
 from ..indicadores.ciclo import FONDO, TECHO
 from ..indicadores.cme import Cme
 from ..indicadores.correlacion import Correlacion, Matriz
@@ -1525,6 +1529,49 @@ def formatear_williams(coin_id: str, w: Williams, currency: str) -> str:
         f"lo más bajo). Por encima de {SOBRECOMPRA_WILLIAMS} es sobrecompra y por "
         f"debajo de {SOBREVENTA_WILLIAMS}, sobreventa; en una tendencia fuerte se "
         "puede quedar ahí semanas. Sale de lo guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+LECTURAS_CCI = {
+    "extremo_alto": "🚀 <b>Muy por encima de lo normal</b>: de las subidas que se "
+    "ven pocas veces",
+    "alto": "📈 <b>Por encima de lo normal</b>: empuja hacia arriba",
+    "medio": "😐 <b>En lo normal</b>: cerca de su media",
+    "bajo": "📉 <b>Por debajo de lo normal</b>: empuja hacia abajo",
+    "extremo_bajo": "🧨 <b>Muy por debajo de lo normal</b>: de las caídas que se "
+    "ven pocas veces",
+}
+CRUCES_CCI = {
+    "entra_alto": "Hoy ha pasado de +100: para unos es el principio de una subida, "
+    "para otros que se está calentando",
+    "entra_bajo": "Hoy ha bajado de -100: para unos es el principio de una bajada, "
+    "para otros que se está enfriando de más",
+    "sale_alto": "Hoy ha vuelto por debajo de +100: la subida pierde fuerza",
+    "sale_bajo": "Hoy ha vuelto por encima de -100: la bajada pierde fuerza",
+}
+
+
+def formatear_cci(coin_id: str, c: Cci, currency: str) -> str:
+    """Respuesta de /cci."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    valor = round(c.valor)
+    texto = [
+        f"📐 <b>{_nombre(coin_id)}</b>: CCI de {PERIODO_CCI} días "
+        f"<b>{f'{valor:+d}' if valor else '0'}</b>",
+        "",
+        f"Ahora {simbolo}{_num(c.ahora)} · su media de {PERIODO_CCI} días, "
+        f"{simbolo}{_num(c.media)}",
+        "",
+        LECTURAS_CCI[c.zona],
+    ]
+    if c.cruza:
+        texto.append(CRUCES_CCI[c.cruza])
+    texto.append(
+        f"<i>Cuánto se aparta el precio de su media de {PERIODO_CCI} días, contado "
+        f"en lo que se suele apartar. Casi tres de cada cuatro días está entre "
+        f"-{FUERTE_CCI} y +{FUERTE_CCI}; de ±{EXTREMO_CCI} para fuera es raro. Sale de "
+        "lo guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

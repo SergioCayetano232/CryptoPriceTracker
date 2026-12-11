@@ -121,6 +121,7 @@ COMANDOS = {
     "donchian": "El canal de 20 días y si lo rompe (ej: /donchian btc)",
     "aroon": "Cuánto hace del último máximo y del último mínimo (ej: /aroon btc)",
     "ichimoku": "Si va por encima o por debajo de la nube (ej: /ichimoku btc)",
+    "cci": "Lo lejos que está de su media, en días normales (ej: /cci btc)",
     "williams": "Si cierra cerca del techo o del suelo de 14 días (ej: /williams btc)",
     "sar": "El Parabolic SAR: un stop que se acerca solo (ej: /sar btc)",
     "keltner": "El canal de la media y el ATR, y si está apretada (ej: /keltner btc)",
@@ -1142,6 +1143,10 @@ EJEMPLOS = {
     "williams": [
         ("/williams bitcoin", "si está en sobrecompra, en sobreventa o saliendo"),
         ("/williams", "a secas, la primera que vigilo"),
+    ],
+    "cci": [
+        ("/cci bitcoin", "si se aparta de su media más de lo normal"),
+        ("/cci", "a secas, la primera que vigilo"),
     ],
     "ichimoku": [
         ("/ichimoku bitcoin", "la nube y cuántas señales van a favor de subir"),
