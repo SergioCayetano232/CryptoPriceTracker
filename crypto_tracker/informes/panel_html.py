@@ -45,6 +45,7 @@ from .panel import (
     busca,
     cambio,
     capas,
+    cascada,
     cinta,
     colores_comparar,
     en_bitcoin,
@@ -901,6 +902,74 @@ def _apilada(p: Panel) -> str:
 </div>"""
     titulo = f"Cómo se ha movido el reparto · {p.tramo[:-1]} {p.tramo[-1]}"
     return _tarjeta(titulo, cuerpo, 2, "ancha", clave="apilada")
+
+
+def _paso(clase: str, abajo: float, alto: float, i: int, nombre: str, bajo: str) -> str:
+    return (
+        f'<li class="cascada__paso cascada__paso--{clase}" '
+        f'style="--abajo:{abajo:.3f};--alto:{alto:.3f};--i:{i}">'
+        f'<span class="cascada__carril"><span class="cascada__barra"></span></span>'
+        f"<b>{nombre}</b>{bajo}</li>"
+    )
+
+
+def _cascada(p: Panel) -> str:
+    c = cascada(p.apilada)
+    if c is None:
+        return ""
+    tramo = f"{p.tramo[:-1]} {p.tramo[-1]}"
+    pasos = [
+        _paso(
+            "total",
+            0,
+            c.altura(c.antes),
+            0,
+            f"Hace {tramo}",
+            f"<small>{_dinero(c.antes, p.moneda)}</small>",
+        )
+    ]
+    for i, e in enumerate(c.escalones, 1):
+        tono = _tono(e.puntos)
+        nombre = "Otras" if e.coin_id == OTRAS else escape(_simbolo(e.coin_id))
+        puntos = f"{e.puntos:+.1f}".replace(".", ",")
+        mas = "+" if e.cambio >= 0 else ""
+        pasos.append(
+            _paso(
+                tono,
+                c.altura(min(e.desde, e.hasta)),
+                abs(c.altura(e.hasta) - c.altura(e.desde)),
+                i,
+                nombre,
+                f'<small class="num--{tono}">{puntos} pts</small>'
+                f"<small>{mas}{_dinero(e.cambio, p.moneda)}</small>",
+            )
+        )
+    pasos.append(
+        _paso(
+            "total",
+            0,
+            c.altura(c.ahora),
+            len(pasos),
+            "Ahora",
+            f"<small>{_dinero(c.ahora, p.moneda)}</small>",
+        )
+    )
+    primera = c.escalones[0]
+    quien = "Otras" if primera.coin_id == OTRAS else _nombre(primera.coin_id)
+    cuerpo = f"""
+<p class="cascada__dice">La cartera ha ido
+  <b class="num--{_tono(c.porcentaje)}">{_pct(c.porcentaje)}</b>, y lo que más ha
+  empujado hacia ahí es {quien}.</p>
+<ol class="cascada" style="--base:{c.altura(c.antes):.3f}"
+    aria-label="Lo que ha puesto cada una en lo que ha ganado o perdido la cartera">
+  {"".join(pasos)}
+</ol>
+<p class="nota">Como <code>/contribucion</code>: con lo que tienes hoy, así que solo
+  cuenta lo que se ha movido el precio. Los puntos de todas suman el % de la
+  cartera. La raya es lo que valía al principio.</p>"""
+    return _tarjeta(
+        f"Qué ha movido la cartera · {tramo}", cuerpo, 2, "ancha", clave="cascada"
+    )
 
 
 BAJO_ALTO = 120
@@ -2513,6 +2582,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _histograma(p),
             _bajo_record(p, ahora.astimezone().date()),
             _apilada(p),
+            _cascada(p),
             _comparadas(p),
             _correlacion(p),
             _vigiladas(p),
@@ -4335,6 +4405,76 @@ kbd {
 .histo__hoy { margin: 0; font-size: 15px; }
 .recargado .histo__columna { animation: none; }
 @keyframes histo { from { transform: scaleY(0); } }
+
+.cascada__dice { margin: 0; font-size: 15px; }
+.cascada {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0 4px;
+  padding: 0;
+  list-style: none;
+}
+.cascada__paso {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+.cascada__paso--total { --color: var(--acento); }
+.cascada__paso--sube { --color: var(--sube); }
+.cascada__paso--baja { --color: var(--baja); }
+.cascada__paso--neutro { --color: var(--suave); }
+.cascada__carril {
+  position: relative;
+  width: 100%;
+  height: 160px;
+  margin-bottom: 6px;
+}
+/* Lo que valía al principio, de lado a lado: cada escalón se lee contra ella. */
+.cascada__carril::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  bottom: calc(var(--base) * 100%);
+  border-top: 1px dashed var(--linea-fila);
+}
+.cascada__barra {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: calc(var(--abajo) * 100%);
+  /* Una raya como poco: si no, una que casi no se ha movido no se ve. */
+  height: max(3px, calc(var(--alto) * 100%));
+  border-radius: 6px;
+  background: linear-gradient(
+    180deg,
+    var(--color),
+    color-mix(in srgb, var(--color) 70%, transparent)
+  );
+  transform-origin: bottom;
+  animation: histo var(--lento) var(--muelle) both;
+  animation-delay: calc(var(--i) * 70ms + 200ms);
+}
+.cascada__paso--total .cascada__barra { opacity: 0.85; }
+.cascada__paso b { font-size: 12.5px; }
+.cascada__paso small {
+  font-size: 11px;
+  color: var(--suave);
+  font-variant-numeric: tabular-nums;
+}
+.cascada__paso small.num--sube { color: var(--sube); }
+.cascada__paso small.num--baja { color: var(--baja); }
+.recargado .cascada__barra { animation: none; }
+@media (max-width: 560px) {
+  .cascada { gap: 3px; }
+  .cascada__carril { height: 130px; }
+  .cascada__paso b { font-size: 11px; }
+  .cascada__paso small { font-size: 9.5px; }
+}
 
 /* Media cuadrícula de correlaciones: en la diagonal, el nombre de cada una. */
 .corr {

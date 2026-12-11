@@ -464,6 +464,67 @@ def test_rsi_de_cada_una_con_sus_cierres():
     assert sale == {"bitcoin": 100.0}
 
 
+def _serie_cascada(antes, ahora):
+    t0 = datetime(2026, 11, 1, tzinfo=timezone.utc)
+    return [(t0, antes), (t0 + timedelta(days=7), ahora)]
+
+
+def test_cascada_de_lo_que_valia_a_lo_que_vale():
+    serie = _serie_cascada(
+        {"bitcoin": 1000.0, "ethereum": 500.0, "solana": 200.0},
+        {"bitcoin": 1100.0, "ethereum": 450.0, "solana": 230.0},
+    )
+
+    c = panel.cascada(serie)
+
+    assert (c.antes, c.ahora) == (1700.0, 1780.0)
+    # Primero las que empujan hacia donde ha ido: ha subido.
+    assert [(e.coin_id, e.desde, e.hasta) for e in c.escalones] == [
+        ("bitcoin", 1700.0, 1800.0),
+        ("solana", 1800.0, 1830.0),
+        ("ethereum", 1830.0, 1780.0),
+    ]
+    assert sum(e.puntos for e in c.escalones) == pytest.approx(c.porcentaje)
+    # El eje va de un poco por debajo de lo más bajo a lo más alto.
+    assert c.alto == 1830.0
+    assert c.bajo == pytest.approx(1700 - 130 * 0.4)
+    assert c.altura(c.alto) == 1
+    assert 0 < c.altura(c.antes) < c.altura(c.ahora) < 1
+
+
+def test_cascada_junta_en_otras_las_que_menos_ponen():
+    antes = {f"c{i}": 100.0 for i in range(8)}
+    ahora = {f"c{i}": 100.0 + i for i in range(8)}
+
+    c = panel.cascada(_serie_cascada(antes, ahora))
+
+    nombres = [e.coin_id for e in c.escalones]
+    assert len(nombres) == panel.ESCALONES
+    assert nombres[:5] == ["c7", "c6", "c5", "c4", "c3"]
+    otras = c.escalones[-1]
+    assert otras.coin_id == "otras"
+    assert otras.cambio == 0 + 1 + 2
+    assert c.escalones[-1].hasta == c.ahora == 828.0
+
+
+@pytest.mark.parametrize(
+    "antes, ahora",
+    [
+        ({"bitcoin": 1000.0}, {"bitcoin": 1100.0}),  # una sola: sería la cartera
+        ({"bitcoin": 10.0, "eth": 5.0}, {"bitcoin": 10.0, "eth": 5.0}),  # quieta
+    ],
+)
+def test_sin_cascada(antes, ahora):
+    assert panel.cascada(_serie_cascada(antes, ahora)) is None
+
+
+def test_cascada_sin_bastante_tramo():
+    t0 = datetime(2026, 11, 1, tzinfo=timezone.utc)
+    serie = [(t0, {"a": 1.0, "b": 1.0}), (t0 + timedelta(minutes=5), {"a": 2, "b": 1})]
+
+    assert panel.cascada(serie) is None
+
+
 def _vigilada(coin_id, precio, cambio=1.0):
     return panel.Vigilada(coin_id, Watch(coin_id, percent=5), precio, cambio)
 

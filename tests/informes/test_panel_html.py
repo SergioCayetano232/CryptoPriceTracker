@@ -489,6 +489,42 @@ def test_lo_que_vigilo_con_su_rsi():
     assert html.count('pastilla--rsi"') == 2
 
 
+def test_la_cascada_de_lo_que_ha_movido_la_cartera():
+    t0 = AHORA - timedelta(days=7)
+    apilada = [
+        (t0, {"bitcoin": 1000.0, "ethereum": 500.0, "solana": 200.0}),
+        (AHORA, {"bitcoin": 1100.0, "ethereum": 450.0, "solana": 230.0}),
+    ]
+
+    html = pagina(_panel(apilada=apilada, tramo="7d"), AHORA, parado=False)
+
+    assert "Qué ha movido la cartera · 7 d" in html
+    assert 'data-tarjeta="cascada"' in html
+    assert "lo que más ha empujado hacia ahí es Bitcoin" in " ".join(html.split())
+    # Antes, tres escalones y ahora, por ese orden.
+    pasos = html.split('class="cascada__paso cascada__paso--')[1:]
+    assert [x.split('"')[0] for x in pasos] == [
+        "total",
+        "sube",
+        "sube",
+        "baja",
+        "total",
+    ]
+    assert "<b>Hace 7 d</b>" in pasos[0]
+    assert "<b>BTC</b>" in pasos[1]
+    assert '<small class="num--sube">+5,9 pts</small>' in pasos[1]
+    assert '<small class="num--baja">-2,9 pts</small>' in pasos[3]
+    # El dinero, tapable con el ojo.
+    assert '<small>+<span class="dinero">' in pasos[1]
+    assert "<b>Ahora</b>" in pasos[4]
+
+
+def test_sin_tramo_no_hay_cascada():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert 'class="cascada"' not in html
+
+
 def test_la_cinta_de_arriba_con_lo_que_vigilo():
     vigiladas = [
         panel.Vigilada("bitcoin", Watch("bitcoin", percent=5), 60000.0, 1.94),

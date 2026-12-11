@@ -32,6 +32,7 @@ from ..indicadores import velas as velas_
 from ..indicadores.miedo import Indice
 from ..indicadores.velas import Vela
 from ..inversion import comisiones as comisiones_
+from ..inversion import contribucion as contribucion_
 from ..inversion import ganancias as ganancias_
 from ..inversion import herencia as herencia_
 from ..inversion import hodl as hodl_
@@ -1448,6 +1449,72 @@ def capas(
         resultado.append(Capa(t.coin_id, t.color, suelo, techo))
         suelo = techo
     return resultado
+
+
+# Más escalones no caben en el móvil: el resto va junto en "Otras".
+ESCALONES = 6
+
+
+@dataclass(frozen=True)
+class Escalon:
+    coin_id: str  # reparto_.OTRAS si junta varias
+    desde: float
+    hasta: float
+    puntos: float  # lo que pone en el % de la cartera
+
+    @property
+    def cambio(self) -> float:
+        return self.hasta - self.desde
+
+
+@dataclass(frozen=True)
+class Cascada:
+    desde: datetime
+    antes: float
+    ahora: float
+    escalones: list[Escalon]
+    bajo: float  # dónde empieza el eje: desde cero las diferencias no se verían
+    alto: float
+
+    @property
+    def porcentaje(self) -> float:
+        return (self.ahora / self.antes - 1) * 100
+
+    def altura(self, valor: float) -> float:
+        """De 0 a 1, dentro del eje."""
+        return (valor - self.bajo) / (self.alto - self.bajo)
+
+
+def cascada(serie: list[tuple[datetime, dict[str, float]]]) -> Cascada | None:
+    """Lo de /contribucion en escalones: de lo que valía a lo que vale.
+
+    None con una sola cripto (sería la cartera otra vez) o si no se ha movido.
+    """
+    c = contribucion_.calcular(serie)
+    if c is None or len(c.partes) < 2 or not c.cambio:
+        return None
+    partes = c.partes
+    if len(partes) > ESCALONES:
+        grandes = sorted(partes, key=lambda p: abs(p.cambio), reverse=True)
+        sueltas = {p.coin_id for p in grandes[: ESCALONES - 1]}
+        resto = [p for p in partes if p.coin_id not in sueltas]
+        partes = [p for p in partes if p.coin_id in sueltas]
+        partes.append(
+            contribucion_.Parte(
+                reparto_.OTRAS,
+                sum(p.antes for p in resto),
+                sum(p.ahora for p in resto),
+            )
+        )
+    escalones, va = [], c.antes
+    for p in partes:
+        escalones.append(Escalon(p.coin_id, va, va + p.cambio, c.puntos(p)))
+        va += p.cambio
+    cifras = [c.antes] + [e.hasta for e in escalones]
+    bajo, alto = min(cifras), max(cifras)
+    # Un poco de aire por abajo, para que la barra más baja no se quede en nada.
+    bajo = max(0.0, bajo - (alto - bajo) * 0.4)
+    return Cascada(c.desde, c.antes, va, escalones, bajo, alto)
 
 
 # Con más, la gráfica de comparar es un plato de espaguetis.

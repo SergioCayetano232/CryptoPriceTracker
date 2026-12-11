@@ -23,6 +23,7 @@ Debajo de lo que tienes, un mosaico: cada una ocupa lo que pesa y el color es
 cómo va en 24 h, más intenso cuanto más se mueve; al tocar una, se abre su detalle.
 Debajo, qué parte de la cartera ha sido cada cripto en el tramo de la gráfica,
 en bandas apiladas, con cuánto ha ganado o perdido de peso cada una.
+Debajo, qué ha movido la cartera en ese tramo, en escalones como `/contribucion`: de lo que valía a lo que vale, lo que ha puesto cada una.
 Y lo que vigilas y lo que tienes (hasta 6) empezando en el mismo punto, como
 `/comparar`, de la que mejor va a la que peor; al pasar por una, se resalta su línea.
 Debajo del calendario, cómo son tus días: cuántos se ha movido la cartera cada
