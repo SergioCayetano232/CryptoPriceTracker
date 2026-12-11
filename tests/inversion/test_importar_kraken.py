@@ -146,5 +146,5 @@ def test_leer_distingue_kraken_y_binance():
 
 
 def test_leer_otro_csv():
-    with pytest.raises(ImportarError, match="ni el de Kraken"):
+    with pytest.raises(ImportarError, match="de Kraken ni de Coinbase"):
         leer("fecha;importe\n2024-01-01;5\n", "eur")

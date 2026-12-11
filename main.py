@@ -1218,12 +1218,12 @@ def atender(config: Config, mensaje: dict) -> None:
 
 
 def recibir_archivo(config: Config, documento: dict) -> None:
-    """Un archivo en el chat: solo sé qué hacer con el CSV de Binance o de Kraken."""
+    """Un archivo en el chat: solo sé qué hacer con el CSV de un exchange."""
     nombre = documento.get("file_name") or ""
     logger.info("Archivo recibido: %s", nombre)
     contenido = None
     if not nombre.lower().endswith(".csv"):
-        respuesta = "Solo sé leer el CSV de Binance o de Kraken. Mira /importar"
+        respuesta = "Solo sé leer el CSV de Binance, Kraken o Coinbase. Mira /importar"
     elif (documento.get("file_size") or 0) > MAX_CSV:
         respuesta = "Ese CSV es demasiado grande. Mira /importar"
     else:
@@ -1293,7 +1293,10 @@ def _comando_importar(config: Config, argumento: str) -> str:
     if orden != "si":
         return IMPORTAR_AYUDA
     if not _importacion:
-        return "No tengo nada pendiente. Mándame primero el CSV de Binance o de Kraken."
+        return (
+            "No tengo nada pendiente. Mándame primero el CSV de Binance, Kraken "
+            "o Coinbase."
+        )
 
     pendientes, _importacion = _importacion, None
     apuntadas = fallidas = 0
@@ -1326,10 +1329,11 @@ def _comando_importar(config: Config, argumento: str) -> str:
 
 
 IMPORTAR_AYUDA = (
-    "📥 <b>Importar de Binance o de Kraken</b>\n"
+    "📥 <b>Importar de Binance, Kraken o Coinbase</b>\n"
     "1. En Binance: Órdenes → Historial de operaciones → Exportar. "
     "En Kraken: exporta las operaciones (Trades) en CSV; si llega en un .zip, "
-    "el que vale es el trades.csv de dentro\n"
+    "el que vale es el trades.csv de dentro. En Coinbase: Perfil → Informes → "
+    "Generar informe, el de transacciones en CSV\n"
     "2. Mándame aquí el CSV como archivo\n"
     "3. Te digo lo que he leído y, si te cuadra, pulsas Importar"
 )

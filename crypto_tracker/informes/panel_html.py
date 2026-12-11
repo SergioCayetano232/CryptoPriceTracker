@@ -1463,8 +1463,8 @@ def _cartera_vacia(p: Panel) -> str:
             "lo que pagaste</span></li>"
             "<li><code>/venta bitcoin 0.005 350</code><span>cuando vendas, y lo "
             "que te dieron</span></li>"
-            "<li><code>/importar</code><span>y le mandas el CSV de Binance o "
-            "Kraken</span></li>"
+            "<li><code>/importar</code><span>y le mandas el CSV de Binance, "
+            "Kraken o Coinbase</span></li>"
             "</ul>"
         )
     cuerpo = f'<div class="vacia">{DIBUJO_VACIO}<div>{texto}</div></div>'

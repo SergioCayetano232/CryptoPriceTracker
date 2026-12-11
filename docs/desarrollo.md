@@ -98,7 +98,7 @@ crypto_tracker/
     hodl.py             los días que llevas sin vender, para /hodl
     hubiera.py          entiende lo que le pides a /si
     ideal.py            el reparto que quieres y cuándo avisar de que te alejas, para /ideal
-    importar.py         lee el CSV de Binance o de Kraken, para /importar
+    importar.py         lee el CSV de Binance, Kraken o Coinbase, para /importar
     inflacion.py        tu cartera contra el IPC de España, para /inflacion
     limite.py           lo que llevas comprado este mes, para /limite
     meta.py             cuánto le falta a tu cartera para una cifra, para /meta
