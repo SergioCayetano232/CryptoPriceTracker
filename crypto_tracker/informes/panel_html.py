@@ -6433,12 +6433,57 @@ def _grafica_compartida(p: Panel) -> str:
     return _tarjeta(titulo, cuerpo, 1, "grafica")
 
 
-def pagina_compartida(p: Panel, caduca: datetime) -> str:
-    """Lo que ve quien abre tu enlace: cómo te va, pero ni una cifra de dinero."""
-    grande, nota, dia = p.porcentaje, "desde que compró", ""
-    if grande is None:
-        grande, nota = p.cambio_24h, "en 24 h"
-    elif p.cambio_24h is not None:
+def _lo_grande(p: Panel) -> tuple[float | None, str]:
+    if p.porcentaje is None:
+        return p.cambio_24h, "en 24 h"
+    return p.porcentaje, "desde que compró"
+
+
+def vista_previa(p: Panel) -> tuple[str, str]:
+    """El título y la línea de debajo cuando pegas el enlace en un chat."""
+    grande, nota = _lo_grande(p)
+    titulo = "Una cartera" if grande is None else f"Una cartera: {_pct(grande)} {nota}"
+    partes = []
+    if p.porcentaje is not None and p.cambio_24h is not None:
+        partes.append(f"{_pct(p.cambio_24h)} en 24 h")
+    if p.filas:
+        n = len(p.filas)
+        partes.append("1 cripto" if n == 1 else f"{n} criptos")
+    partes.append("Solo porcentajes, sin dinero")
+    return titulo, " · ".join(partes)
+
+
+# Lo que mide la imagen de /tarjeta: así el chat sabe el hueco antes de bajarla.
+LADO_TARJETA = 1080
+
+
+def _metas_compartida(p: Panel, imagen: str | None) -> str:
+    titulo, linea = (escape(x) for x in vista_previa(p))
+    metas = [
+        '<meta property="og:type" content="website">',
+        '<meta property="og:site_name" content="CryptoPriceTracker">',
+        f'<meta property="og:title" content="{titulo}">',
+        f'<meta property="og:description" content="{linea}">',
+        f'<meta name="description" content="{linea}">',
+    ]
+    if imagen:
+        metas += [
+            f'<meta property="og:image" content="{escape(imagen)}">',
+            f'<meta property="og:image:width" content="{LADO_TARJETA}">',
+            f'<meta property="og:image:height" content="{LADO_TARJETA}">',
+            '<meta property="og:image:alt" content="Cómo va la cartera, en %">',
+            '<meta name="twitter:card" content="summary_large_image">',
+        ]
+    return "\n".join(metas)
+
+
+def pagina_compartida(p: Panel, caduca: datetime, imagen: str | None = None) -> str:
+    """Lo que ve quien abre tu enlace: cómo te va, pero ni una cifra de dinero.
+
+    imagen es la dirección entera de su /tarjeta, para la vista previa del chat."""
+    grande, nota = _lo_grande(p)
+    dia = ""
+    if p.porcentaje is not None and p.cambio_24h is not None:
         dia = (
             f'<span class="pastilla pastilla--{_tono(p.cambio_24h)}">'
             f'{_pct(p.cambio_24h)}</span><span class="detalle__nota">en 24 h</span>'
@@ -6471,6 +6516,7 @@ def pagina_compartida(p: Panel, caduca: datetime) -> str:
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
+{_metas_compartida(p, imagen)}
 <title>Una cartera · CryptoPriceTracker</title>
 <style>{CSS}</style>
 </head>

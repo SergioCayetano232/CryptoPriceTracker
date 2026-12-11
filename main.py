@@ -23,6 +23,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import urlsplit
 
 from crypto_tracker import version
 from crypto_tracker.avisos import (
@@ -71,7 +72,14 @@ from crypto_tracker.indicadores import (
     soporte,
     velas,
 )
-from crypto_tracker.informes import exportar, grafica, icono_app, panel, panel_html
+from crypto_tracker.informes import (
+    exportar,
+    grafica,
+    icono_app,
+    panel,
+    panel_html,
+    tarjeta,
+)
 from crypto_tracker.inversion import (
     cartera,
     herencia,
@@ -2646,10 +2654,48 @@ def pagina_panel(config: Config, ruta: str = "/") -> str:
     )
 
 
-def pagina_enlace(config: Config, caduca: int) -> str:
+def pagina_enlace(config: Config, caduca: int, imagen: str | None = None) -> str:
     return panel_html.pagina_compartida(
-        datos_panel(config), datetime.fromtimestamp(caduca, timezone.utc)
+        datos_panel(config), datetime.fromtimestamp(caduca, timezone.utc), imagen
     )
+
+
+# La semana, como la gráfica de la página compartida.
+HORAS_IMAGEN_ENLACE = 7 * 24
+
+
+def imagen_enlace(config: Config) -> bytes | None:
+    """La de /tarjeta, para la vista previa del enlace. None si no hay qué enseñar."""
+    config = _con_cambios(config)
+    posiciones = list(config.cartera)
+    precios = {}
+    for p in posiciones:
+        precio = database.get_last_price(config.database_path, p.coin_id)
+        if precio:
+            precios[p.coin_id] = precio
+    valores, faltan = cartera.valorar(posiciones, precios)
+    # Sin una, los % de las demás saldrían inflados.
+    if not posiciones or faltan:
+        return None
+    filas = database.get_series(
+        config.database_path,
+        [p.coin_id for p in posiciones],
+        HORAS_IMAGEN_ENLACE,
+        config.vs_currency,
+    )
+    t = tarjeta.calcular(
+        valores,
+        cartera.serie_valor(posiciones, filas),
+        HORAS_IMAGEN_ENLACE,
+        date.today(),
+    )
+    if t is None or (t.total is None and t.tramo is None):
+        return None
+    try:
+        return grafica.dibujar_tarjeta(t)
+    except grafica.GraficaError as e:
+        logger.warning("El enlace va sin imagen: %s", e)
+        return None
 
 
 def json_panel(config: Config) -> str:
@@ -2733,6 +2779,9 @@ def servir_panel(config: Config, puerto: int, red: bool = False) -> int:
             if ruta == "/ver":
                 self._enlace()
                 return
+            if ruta == "/ver.png":
+                self._imagen_enlace()
+                return
             if ruta.removeprefix("/app") == "/movimientos.csv":
                 # Desde Telegram no hay clave: vale la sesión que dio /app/entrar.
                 desde_app = app and panel.sesion_valida(self.path, secreto, time.time())
@@ -2775,13 +2824,32 @@ def servir_panel(config: Config, puerto: int, red: bool = False) -> int:
             if not panel.sesion_valida(self.path, enlaces, time.time(), "pase"):
                 self.send_error(403, "Este enlace ha caducado o no vale")
                 return
+            # La pide el chat al pegar el enlace, con el mismo pase. Sin
+            # PANEL_URL no sabría dar su dirección entera, y sin ella no vale.
+            imagen = f"{app}/ver.png?{urlsplit(self.path).query}" if app else None
             try:
-                cuerpo = pagina_enlace(config, panel.caducidad(self.path, "pase"))
+                cuerpo = pagina_enlace(
+                    config, panel.caducidad(self.path, "pase"), imagen
+                )
             except database.DatabaseError as e:
                 logger.error("No se pudo montar el enlace: %s", e)
                 self.send_error(500, "No se pudo leer la base de datos")
                 return
             self._mandar(cuerpo.encode(), "text/html; charset=utf-8")
+
+        def _imagen_enlace(self) -> None:
+            if not panel.sesion_valida(self.path, enlaces, time.time(), "pase"):
+                self.send_error(403, "Este enlace ha caducado o no vale")
+                return
+            try:
+                png = imagen_enlace(config)
+            except database.DatabaseError as e:
+                logger.error("No se pudo hacer la imagen del enlace: %s", e)
+                png = None
+            if png is None:
+                self.send_error(404)
+                return
+            self._mandar(png, "image/png")
 
         def _pagina(self, ruta: str) -> None:
             try:

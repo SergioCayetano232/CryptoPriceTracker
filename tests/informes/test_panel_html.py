@@ -146,6 +146,63 @@ def test_la_pagina_compartida_no_lleva_dinero():
     assert "<script" not in html
 
 
+def test_la_pagina_compartida_con_su_vista_previa():
+    from crypto_tracker.informes.panel_html import pagina_compartida
+
+    html = pagina_compartida(
+        _panel(total_antes=5800.0),
+        AHORA + timedelta(hours=24),
+        "https://mi-panel.example/ver.png?pase=1.ab&x=<y>",
+    )
+
+    cabeza = html.split("</head>", 1)[0]
+    assert (
+        '<meta property="og:title" content="Una cartera: +20,00 % desde que compró">'
+        in cabeza
+    )
+    assert (
+        '<meta property="og:description" content="+3,45 % en 24 h · 1 cripto · '
+        'Solo porcentajes, sin dinero">' in cabeza
+    )
+    assert (
+        '<meta property="og:image" content="https://mi-panel.example/ver.png?'
+        'pase=1.ab&amp;x=&lt;y&gt;">' in cabeza
+    )
+    assert '<meta property="og:image:width" content="1080">' in cabeza
+    assert '<meta name="twitter:card" content="summary_large_image">' in cabeza
+    assert "€" not in cabeza
+
+
+def test_sin_imagen_la_vista_previa_va_solo_con_texto():
+    from crypto_tracker.informes.panel_html import pagina_compartida, vista_previa
+
+    html = pagina_compartida(_panel(filas=[]), AHORA + timedelta(hours=24))
+
+    assert 'property="og:title" content="Una cartera"' in html
+    assert "og:image" not in html
+    assert "twitter:card" not in html
+    assert vista_previa(_panel(filas=[])) == (
+        "Una cartera",
+        "Solo porcentajes, sin dinero",
+    )
+
+
+def test_vista_previa_sin_lo_que_costo_va_con_las_24_h():
+    from crypto_tracker.informes.panel_html import vista_previa
+
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1), Posicion("solana", 1)],
+        {"bitcoin": 60000.0, "solana": 100.0},
+        {},
+        {},
+    )
+
+    titulo, linea = vista_previa(_panel(filas=filas, total_antes=5000.0))
+
+    assert titulo == "Una cartera: +22,00 % en 24 h"
+    assert linea == "2 criptos · Solo porcentajes, sin dinero"
+
+
 def test_el_icono_va_en_rojo_si_baja_en_el_dia():
     assert "%23e0445a" in pagina(_panel(total_antes=7000.0), AHORA, parado=False)
 

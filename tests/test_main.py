@@ -13733,14 +13733,58 @@ def test_enlace_se_abre_sin_clave_y_caduca(config, enviados, monkeypatch):
     base = f"http://127.0.0.1:{servidor['este'].server_address[1]}"
     try:
         with urllib.request.urlopen(base + ruta) as r:
-            assert "Una cartera, en porcentajes" in r.read().decode()
+            html = r.read().decode()
+        assert "Una cartera, en porcentajes" in html
+        # La vista previa apunta a su imagen, con el mismo pase.
+        imagen = ruta.replace("/ver?", "/ver.png?")
+        assert f'content="https://mi-panel.example{imagen}"' in html
         for mala in ("/ver", "/ver?pase=1.mal", ruta.replace("pase=1", "pase=2")):
             with pytest.raises(urllib.error.HTTPError) as e:
                 urllib.request.urlopen(base + mala)
             assert e.value.code == 403
+        # Sin cartera no hay tarjeta que enseñar; con un pase malo, ni eso.
+        with pytest.raises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(base + imagen)
+        assert e.value.code == 404
+        with pytest.raises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(base + "/ver.png?pase=1.mal")
+        assert e.value.code == 403
     finally:
         servidor["este"].shutdown()
         hilo.join()
+
+
+def test_la_imagen_del_enlace_es_la_tarjeta(config, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    config = _con_cartera(config, Posicion("bitcoin", 0.1, 5000))
+    ahora = datetime.now(timezone.utc)
+    pintadas = []
+    monkeypatch.setattr(
+        main.grafica, "dibujar_tarjeta", lambda t: pintadas.append(t) or b"PNG"
+    )
+    monkeypatch.setattr(
+        main.database,
+        "get_series",
+        lambda *a: (
+            [(ahora - timedelta(days=6), "bitcoin", 50000.0)]
+            + [(ahora, "bitcoin", 60000.0)]
+        ),
+    )
+    monkeypatch.setattr(main.database, "get_last_price", lambda *a: 60000.0)
+
+    assert main.imagen_enlace(config) == b"PNG"
+    (t,) = pintadas
+    assert t.total == pytest.approx(20.0)
+    assert t.tramo == pytest.approx(20.0)
+    assert t.horas == 7 * 24
+
+
+def test_sin_precio_de_todas_no_hay_imagen_del_enlace(config, monkeypatch):
+    config = _con_cartera(config, Posicion("bitcoin", 0.1, 5000))
+    monkeypatch.setattr(main.database, "get_last_price", lambda *a: None)
+
+    assert main.imagen_enlace(config) is None
 
 
 # --- /impuestos csv ---
