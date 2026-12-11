@@ -15,6 +15,8 @@ from ..indicadores import miedo
 from ..indicadores import rsi as rsi_
 from ..indicadores.mercado import grande
 from ..indicadores.velas import Vela
+from ..inversion import riesgo as riesgo_
+from ..inversion import sharpe as sharpe_
 from ..inversion.herencia import Sitio, en_exchanges
 from ..inversion.hodl import Hodl
 from ..inversion.meta import Meta
@@ -970,6 +972,81 @@ def _cascada(p: Panel) -> str:
     return _tarjeta(
         f"Qué ha movido la cartera · {tramo}", cuerpo, 2, "ancha", clave="cascada"
     )
+
+
+def _ratio(valor: float) -> str:
+    return f"{valor:.2f}".replace(".", ",")
+
+
+def _ficha(titulo: str, grande: str, debajo: str, tono: str = "") -> str:
+    clase = f" riesgo__cifra--{tono}" if tono else ""
+    return (
+        f'<div class="riesgo__ficha"><span>{titulo}</span>'
+        f'<b class="riesgo__cifra{clase}">{grande}</b><small>{debajo}</small></div>'
+    )
+
+
+def _riesgo(p: Panel) -> str:
+    r = p.riesgo
+    if r is None:
+        return ""
+    s, rep = r.sharpe, r.reparto
+    fichas = []
+    if s is None:
+        fichas.append(
+            _ficha(
+                "Sharpe",
+                "—",
+                "hace falta un mes de días seguidos de tu cartera",
+            )
+        )
+    else:
+        contra = ""
+        if r.sharpe_btc is not None:
+            mejor = "mejor" if s.ratio > r.sharpe_btc.ratio else "peor"
+            contra = f" · {mejor} que bitcoin ({_ratio(r.sharpe_btc.ratio)})"
+        fichas.append(
+            _ficha("Sharpe", _ratio(s.ratio), f"{s.nota}{contra}", _tono(s.ratio))
+        )
+        if s.sortino is not None:
+            fichas.append(
+                _ficha(
+                    "Sortino",
+                    _ratio(s.sortino),
+                    "lo mismo, contando como susto solo lo que baja",
+                    _tono(s.sortino),
+                )
+            )
+        fichas.append(
+            _ficha(
+                "Se mueve al año",
+                _pct(s.se_mueve, signo=False),
+                f"y ha ido {_pct(s.gana)} en {s.contados} días",
+            )
+        )
+    nombre = _nombre(rep.mayor)
+    if rep.cuantas == 1:
+        debajo = "todo lo que tienes: lo que haga, lo hace tu cartera"
+    else:
+        debajo = (
+            f"si cae un {riesgo_.CAIDA} %, tu cartera cae un "
+            f"{_pct(rep.si_cae, signo=False)}; es como tener "
+            f"{f'{rep.equivalentes:.1f}'.replace('.', ',')} a partes iguales"
+        )
+    fichas.append(
+        f'<div class="riesgo__ficha riesgo__ficha--peso" style="--peso:{rep.peso:.1f}">'
+        f"<span>Lo que más pesa</span>"
+        f'<b class="riesgo__cifra">{nombre} · {_pct(rep.peso, signo=False)}</b>'
+        f'<span class="riesgo__barra" aria-hidden="true"><span></span></span>'
+        f"<small>{debajo}</small></div>"
+    )
+    cuerpo = f"""
+<div class="riesgo">{"".join(fichas)}</div>
+<p class="nota">Como <code>/sharpe</code> y <code>/riesgo</code>: lo que gana la
+  cartera para lo que se mueve, con lo que tienes hoy y sin restar lo que daría un
+  depósito. De 1 para arriba está bien.</p>"""
+    dias = s.contados if s else sharpe_.DIAS
+    return _tarjeta(f"Riesgo · {dias} d", cuerpo, 2, "ancha", clave="riesgo")
 
 
 DIAS_MAPA = ("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
@@ -2640,6 +2717,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _mosaico(p),
             _calendario(p, ahora.astimezone().date()),
             _histograma(p),
+            _riesgo(p),
             _bajo_record(p, ahora.astimezone().date()),
             _apilada(p),
             _cascada(p),
@@ -4633,6 +4711,56 @@ button.pieza:hover { transform: scale(1.025); filter: brightness(1.06); z-index:
 button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -2px; }
 .recargado .pieza { animation: none; }
 @keyframes pieza { from { opacity: 0; transform: scale(0.85); } }
+
+.riesgo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+.riesgo__ficha {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: var(--radio-medio);
+  background: var(--neutro-fondo);
+  animation: pieza var(--lento) var(--muelle) both;
+}
+.riesgo__ficha:nth-child(2) { animation-delay: 60ms; }
+.riesgo__ficha:nth-child(3) { animation-delay: 120ms; }
+.riesgo__ficha:nth-child(4) { animation-delay: 180ms; }
+.riesgo__ficha > span:first-child {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--suave);
+}
+.riesgo__cifra {
+  font-size: 26px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.riesgo__ficha--peso .riesgo__cifra { font-size: 20px; }
+.riesgo__cifra--sube { color: var(--sube); }
+.riesgo__cifra--baja { color: var(--baja); }
+.riesgo__ficha small { font-size: 12.5px; color: var(--suave); }
+.riesgo__barra {
+  height: 6px;
+  border-radius: var(--radio-chico);
+  background: var(--linea-fila);
+  overflow: hidden;
+}
+.riesgo__barra span {
+  display: block;
+  height: 100%;
+  width: calc(var(--peso) * 1%);
+  border-radius: inherit;
+  background: var(--acento);
+  transform-origin: left;
+  animation: crece var(--lento) var(--suave-curva) both 200ms;
+}
+.recargado .riesgo__ficha, .recargado .riesgo__barra span { animation: none; }
 
 .mapa__dice { margin: 0; font-size: 15px; }
 .mapa__barata { color: var(--acento); }

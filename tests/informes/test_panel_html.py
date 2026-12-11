@@ -627,6 +627,50 @@ def test_sin_dias_bastantes_no_hay_mapa():
     assert 'class="mapa"' not in html
 
 
+def _riesgo(sharpe=1.37, btc=0.8, cuantas=2):
+    from crypto_tracker.inversion.riesgo import Riesgo
+    from crypto_tracker.inversion.sharpe import Sharpe
+
+    s = Sharpe(sharpe, 12.5, 55.0, 90, "bueno", 2.1) if sharpe is not None else None
+    b = Sharpe(btc, 5.0, 45.0, 90, "flojo", 1.0) if btc is not None else None
+    return panel.RiesgoPanel(
+        s, b, Riesgo(1000.0, "bitcoin", 72.0, 1.7, cuantas, None, None)
+    )
+
+
+def test_la_tarjeta_de_riesgo():
+    html = pagina(_panel(riesgo=_riesgo()), AHORA, parado=False)
+    plano = " ".join(html.split())
+
+    assert "Riesgo · 90 d" in html
+    assert 'data-tarjeta="riesgo"' in html
+    assert 'riesgo__cifra--sube">1,37</b><small>bueno · mejor que bitcoin (0,80)' in (
+        plano
+    )
+    assert 'riesgo__cifra--sube">2,10</b>' in plano
+    assert ">55,0 %</b><small>y ha ido +12,50 % en 90 días</small>" in plano
+    assert "Bitcoin · 72,0 %" in plano
+    assert 'style="--peso:72.0"' in html
+    assert "si cae un 20 %, tu cartera cae un 14,4 %; es como tener 1,7" in plano
+
+
+def test_riesgo_sin_sharpe_y_con_una_sola():
+    html = pagina(
+        _panel(riesgo=_riesgo(sharpe=None, btc=None, cuantas=1)), AHORA, parado=False
+    )
+    plano = " ".join(html.split())
+
+    assert "hace falta un mes de días seguidos" in plano
+    assert "Sortino" not in plano
+    assert "todo lo que tienes: lo que haga, lo hace tu cartera" in plano
+
+
+def test_riesgo_peor_que_bitcoin_y_en_negativo():
+    html = pagina(_panel(riesgo=_riesgo(sharpe=-0.4, btc=0.8)), AHORA, parado=False)
+
+    assert 'riesgo__cifra--baja">-0,40</b><small>bueno · peor que bitcoin' in html
+
+
 def test_sin_tramo_no_hay_cascada():
     html = pagina(_panel(), AHORA, parado=False)
 

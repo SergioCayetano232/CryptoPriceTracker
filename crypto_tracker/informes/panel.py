@@ -44,6 +44,8 @@ from ..inversion import rebalanceo as rebalanceo_
 from ..inversion import record as record_
 from ..inversion import rentabilidad as rentabilidad_
 from ..inversion import reparto as reparto_
+from ..inversion import riesgo as riesgo_
+from ..inversion import sharpe as sharpe_
 from ..inversion import tesis as tesis_
 from ..inversion.cartera import Valor
 from ..inversion.movimientos import Movimiento
@@ -287,6 +289,13 @@ class Niveles:
 
 
 @dataclass(frozen=True)
+class RiesgoPanel:
+    sharpe: sharpe_.Sharpe | None  # None sin un mes de días seguidos
+    sharpe_btc: sharpe_.Sharpe | None  # el de bitcoin en esos mismos días
+    reparto: riesgo_.Riesgo
+
+
+@dataclass(frozen=True)
 class Panel:
     moneda: str
     filas: list[Fila]
@@ -350,6 +359,8 @@ class Panel:
     marcador: prediccion_.Marcador | None = None
     # Lo que valía cada una en el tramo de la gráfica, para la del reparto.
     apilada: list[tuple[datetime, dict[str, float]]] = field(default_factory=list)
+    # El Sharpe de la cartera y de bitcoin, y cuánto depende de una sola.
+    riesgo: RiesgoPanel | None = None
     # A qué hora de cada día suele estar más barata la primera que vigilas.
     mapa_horas: horas_.Mapa | None = None
     mapa_de: str = ""
@@ -1453,6 +1464,29 @@ def capas(
         resultado.append(Capa(t.coin_id, t.color, suelo, techo))
         suelo = techo
     return resultado
+
+
+def riesgo(
+    filas: list[Fila],
+    calendario: list[Dia],
+    btc: list[tuple[date, float]],
+    dias: int = sharpe_.DIAS,
+) -> RiesgoPanel | None:
+    """Lo de /sharpe y /riesgo con lo que ya tiene el panel. None sin cartera."""
+    reparto = riesgo_.calcular(
+        [Valor(f.coin_id, f.valor) for f in filas], movimiento=None, btc=None
+    )
+    if reparto is None:
+        return None
+    suyos = [(d.dia, d.valor) for d in calendario if d.valor is not None]
+    suyos = suyos[-(dias + 1) :]
+    mios = sharpe_.calcular(suyos)
+    de_btc = None
+    # Solo si tienes algo más que bitcoin: si no, sería el mismo número dos veces.
+    if mios is not None and any(f.coin_id != "bitcoin" for f in filas):
+        desde = suyos[0][0]
+        de_btc = sharpe_.calcular([(d, p) for d, p in btc if d >= desde])
+    return RiesgoPanel(mios, de_btc, reparto)
 
 
 # Más escalones no caben en el móvil: el resto va junto en "Otras".

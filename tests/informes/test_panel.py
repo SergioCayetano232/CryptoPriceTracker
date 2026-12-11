@@ -464,6 +464,64 @@ def test_rsi_de_cada_una_con_sus_cierres():
     assert sale == {"bitcoin": 100.0}
 
 
+def _calendario(n, cambio):
+    """n días seguidos de cartera; cambio(i) es el % de cada día."""
+    from datetime import date
+
+    hoy, valor, dias = date(2026, 12, 1), 1000.0, []
+    for i in range(n):
+        valor *= 1 + cambio(i) / 100
+        dias.append(panel.Dia(hoy - timedelta(days=n - 1 - i), valor, None))
+    return dias
+
+
+def _filas_riesgo(*pares):
+    filas, _ = panel.filas_cartera(
+        [Posicion(c, 1) for c, _ in pares], dict(pares), {}, {}
+    )
+    return filas
+
+
+def test_riesgo_con_sharpe_de_la_cartera_y_de_bitcoin():
+    calendario = _calendario(100, lambda i: 2 if i % 2 else -1)
+    btc = [(d.dia, 100.0 * (1.01 if i % 2 else 0.99)) for i, d in enumerate(calendario)]
+    filas = _filas_riesgo(("bitcoin", 700.0), ("solana", 300.0))
+
+    r = panel.riesgo(filas, calendario, btc)
+
+    # Los últimos 91 días: 90 cambios, como /sharpe a secas.
+    assert r.sharpe.contados == 90
+    assert r.sharpe.ratio > 1
+    assert r.sharpe_btc is not None
+    assert r.reparto.mayor == "bitcoin"
+    assert r.reparto.peso == pytest.approx(70)
+    assert r.reparto.equivalentes == pytest.approx(1 / (0.7**2 + 0.3**2))
+
+
+def test_riesgo_sin_un_mes_va_sin_sharpe():
+    filas = _filas_riesgo(("bitcoin", 700.0), ("solana", 300.0))
+
+    r = panel.riesgo(filas, _calendario(20, lambda i: 1), [])
+
+    assert r.sharpe is None
+    assert r.sharpe_btc is None
+    assert r.reparto.cuantas == 2
+
+
+def test_riesgo_solo_con_bitcoin_no_se_compara_consigo():
+    calendario = _calendario(60, lambda i: 2 if i % 2 else -1)
+    btc = [(d.dia, d.valor) for d in calendario]
+
+    r = panel.riesgo(_filas_riesgo(("bitcoin", 1000.0)), calendario, btc)
+
+    assert r.sharpe is not None
+    assert r.sharpe_btc is None
+
+
+def test_sin_cartera_no_hay_riesgo():
+    assert panel.riesgo([], _calendario(60, lambda i: 1), []) is None
+
+
 def _serie_cascada(antes, ahora):
     t0 = datetime(2026, 11, 1, tzinfo=timezone.utc)
     return [(t0, antes), (t0 + timedelta(days=7), ahora)]

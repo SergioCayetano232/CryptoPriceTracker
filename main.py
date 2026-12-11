@@ -91,6 +91,7 @@ from crypto_tracker.inversion import (
     movimientos,
     record,
     rentabilidad,
+    sharpe,
     tesis,
 )
 from crypto_tracker.nucleo import (
@@ -2428,6 +2429,16 @@ def datos_panel(
     valor = cartera.valor_total(posiciones, precios)
     suyo = ideal.de_texto(database.reparto_ideal(config.database_path))
     objetivos = panel.objetivos(filas, trozos, suyo, faltan)
+    calendario = panel.dias_cartera(
+        posiciones,
+        database.cierres_diarios(
+            config.database_path,
+            [p.coin_id for p in posiciones],
+            371,
+            config.vs_currency,
+        ),
+        date.today(),
+    )
     return panel.Panel(
         config.vs_currency,
         panel.ordenar(filas, orden),
@@ -2444,16 +2455,7 @@ def datos_panel(
                 config.database_path, ["bitcoin"], horas, config.vs_currency
             )
         ],
-        panel.dias_cartera(
-            posiciones,
-            database.cierres_diarios(
-                config.database_path,
-                [p.coin_id for p in posiciones],
-                371,
-                config.vs_currency,
-            ),
-            date.today(),
-        ),
+        calendario,
         miedo_panel(time.time()),
         tramo,
         panel.recientes(ultimos, precios),
@@ -2494,6 +2496,7 @@ def datos_panel(
             )
         ),
         apilada=cartera.serie_por_cripto(posiciones, del_tramo),
+        riesgo=riesgo_panel(config, filas, calendario),
         **mapa_panel(config),
         comparadas=comparar_panel(config, horas, series),
         stops_atr=stops_atr_panel(config, posiciones),
@@ -2662,6 +2665,19 @@ def pagina_panel(config: Config, ruta: str = "/") -> str:
     return panel_html.pagina(
         datos, ahora, panel.parado(datos.actualizado, ahora, config.check_interval)
     )
+
+
+def riesgo_panel(
+    config: Config, filas: list[panel.Fila], calendario: list[panel.Dia]
+) -> panel.RiesgoPanel | None:
+    """Lo de /sharpe y /riesgo, con los cierres que ya tiene y los de bitcoin."""
+    btc = [
+        (dia, precio)
+        for dia, _, precio in database.cierres_diarios(
+            config.database_path, ["bitcoin"], sharpe.DIAS + 1, config.vs_currency
+        )
+    ]
+    return panel.riesgo(filas, calendario, btc)
 
 
 # Trece semanas: cada casilla del mapa sale de unos trece días.
