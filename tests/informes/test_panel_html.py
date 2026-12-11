@@ -489,6 +489,48 @@ def test_lo_que_vigilo_con_su_rsi():
     assert html.count('pastilla--rsi"') == 2
 
 
+def test_la_cinta_de_arriba_con_lo_que_vigilo():
+    vigiladas = [
+        panel.Vigilada("bitcoin", Watch("bitcoin", percent=5), 60000.0, 1.94),
+        panel.Vigilada("solana", Watch("solana", percent=5), 150.0, -1.5),
+        panel.Vigilada("mi-<moneda>", Watch("mi-<moneda>", percent=5), 2.0, 0.0),
+    ]
+
+    html = pagina(_panel(vigiladas=vigiladas), AHORA, parado=False)
+
+    # Tres no llenan los ocho huecos: van tres veces, y la vuelta dura por las nueve.
+    assert 'class="cinta seccion" style="--i:0; --vuelta:45s"' in html
+    assert html.count('<li class="cinta__eco" aria-hidden="true">') == 12
+    # Va antes que la cabecera, y dos veces: la copia, callada para el lector.
+    assert html.index('class="cinta seccion"') < html.index('<header class="cabecera')
+    assert html.count('class="cinta__tramo">') == 1
+    assert html.count('class="cinta__tramo" aria-hidden="true">') == 1
+    assert html.count('<span class="num--sube">▲ +1,94 %</span>') == 6
+    assert html.count('<span class="num--baja">▼ -1,50 %</span>') == 6
+    assert "<b>BTC</b>" in html
+    assert "<b>MI &lt;MONEDA&gt;</b>" in html
+
+
+def test_con_una_sola_no_hay_cinta():
+    vigiladas = [panel.Vigilada("bitcoin", Watch("bitcoin", percent=5), 6.0, 1.0)]
+
+    html = pagina(_panel(vigiladas=vigiladas), AHORA, parado=False)
+
+    assert 'class="cinta' not in html
+
+
+def test_la_cinta_se_para_sin_movimiento_y_no_se_imprime():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    quieto = html[html.index("@media (prefers-reduced-motion: reduce)") :]
+    oculta = ".cinta__tramo[aria-hidden], .cinta__tramo .cinta__eco { display: none; }"
+    assert oculta in quieto
+    imprimir = html[html.index("@media print") :]
+    assert ".cinta { display: none; }" in imprimir
+    # El refresco la rehace: tiene que seguir por donde iba.
+    assert html.count("seguirCinta();") == 2
+
+
 def test_lo_que_vigilo_con_su_semaforo():
     from crypto_tracker.indicadores.semaforo import Voto
 

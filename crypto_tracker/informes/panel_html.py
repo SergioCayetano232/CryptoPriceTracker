@@ -26,6 +26,7 @@ from .mes import MESES
 from .panel import (
     ORDENES,
     PUNTOS_GRAFICA,
+    SEGUNDOS_CINTA,
     TOPE_HISTOGRAMA,
     TRAMOS,
     Alerta,
@@ -44,6 +45,7 @@ from .panel import (
     busca,
     cambio,
     capas,
+    cinta,
     colores_comparar,
     en_bitcoin,
     escala_detalle,
@@ -63,6 +65,7 @@ from .panel import (
     trazo,
     trazo_en_tiempo,
     ultimos_avisos,
+    vueltas_cinta,
     zona_rsi,
 )
 
@@ -461,6 +464,47 @@ def _saltos(p: Panel) -> str:
         if hay
     )
     return f'<nav class="saltos" aria-label="Ir a">{enlaces}</nav>'
+
+
+def _simbolo(coin_id: str) -> str:
+    return de_id(coin_id) or coin_id.replace("-", " ").upper()
+
+
+# La flecha además del color: con daltonismo, o en la foto en blanco y negro.
+FLECHAS_CINTA = {"sube": "▲", "baja": "▼", "neutro": "•"}
+
+
+def _cinta(p: Panel) -> str:
+    """Lo que vigilas pasando arriba, como en la tele."""
+    salen = cinta(p.vigiladas)
+    if not salen:
+        return ""
+
+    def item(v: Vigilada, eco: bool) -> str:
+        tono = _tono(v.cambio_24h)
+        # Las repetidas, para llenar el ancho: el lector las leería dos veces.
+        marca = ' class="cinta__eco" aria-hidden="true"' if eco else ""
+        return (
+            f"<li{marca}><b>{escape(_simbolo(v.coin_id))}</b>"
+            f"<span>{_importe(v.precio, p.moneda)}</span>"
+            f'<span class="num--{tono}">{FLECHAS_CINTA[tono]} '
+            f"{_pct(v.cambio_24h)}</span></li>"
+        )
+
+    vueltas = vueltas_cinta(len(salen))
+    items = "".join(item(v, i > 0) for i in range(vueltas) for v in salen)
+    vuelta = vueltas * len(salen) * SEGUNDOS_CINTA
+    # Va dos veces: al llegar la primera a la mitad, la segunda está donde empezó.
+    return f"""
+<div class="cinta seccion" style="--i:0; --vuelta:{vuelta}s"
+     aria-label="Lo que vigilo, en 24 h">
+  <div class="cinta__ventana">
+    <div class="cinta__pista">
+      <ul class="cinta__tramo">{items}</ul>
+      <ul class="cinta__tramo" aria-hidden="true">{items}</ul>
+    </div>
+  </div>
+</div>"""
 
 
 def _fija(p: Panel) -> str:
@@ -2460,6 +2504,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
     contenido = "".join(
         [
             _fija(p),
+            _cinta(p),
             _cabecera(p, ahora, parado),
             _grafica(p),
             _cartera(p, ahora.astimezone().date()),
@@ -4521,6 +4566,49 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 .fija { display: none; }
 .saltos { display: none; }
 
+.cinta {
+  grid-column: 1 / -1;
+  border-radius: var(--radio-chico);
+  background: var(--cristal);
+  border: 1px solid var(--borde);
+  box-shadow: var(--sombra);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+}
+/* La máscara va dentro: puesta en la cinta, se comía también el borde. */
+.cinta__ventana {
+  --fundido: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  overflow: hidden;
+  -webkit-mask-image: var(--fundido);
+  mask-image: var(--fundido);
+}
+.cinta__pista {
+  display: flex;
+  width: max-content;
+  animation: cinta var(--vuelta) linear infinite;
+}
+@media (hover: hover) {
+  .cinta:hover .cinta__pista { animation-play-state: paused; }
+}
+/* El hueco del final de cada tramo, igual que el de dentro: si no, salta al volver. */
+.cinta__tramo {
+  display: flex;
+  gap: 30px;
+  margin: 0;
+  padding: 8px 30px 8px 0;
+  list-style: none;
+  font-size: 13px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.cinta__tramo li { display: flex; gap: 7px; align-items: baseline; }
+.cinta__tramo b { font-weight: 700; letter-spacing: 0.02em; }
+.cinta__tramo span:first-of-type { color: var(--suave); }
+.cinta__tramo .num--sube { color: var(--sube); }
+.cinta__tramo .num--baja { color: var(--baja); }
+.cinta__tramo .num--neutro { color: var(--suave); }
+@keyframes cinta { to { transform: translateX(-50%); } }
+
 .tirar {
   position: fixed;
   z-index: 6;
@@ -4709,6 +4797,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   .ojo, .copiar, .campana, .tema, .simulador, .repetir, .png, .tramos, .ordenes {
     display: none;
   }
+  .cinta { display: none; }
   .tarjeta, .cabecera {
     box-shadow: none;
     -webkit-backdrop-filter: none;
@@ -4776,6 +4865,14 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
     animation: none !important;
     transition: none !important;
   }
+  /* Quieta: se pasa con el dedo, y sobran la copia y el fundido de los bordes. */
+  .cinta__ventana {
+    overflow-x: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .cinta__tramo { padding-left: 18px; }
+  .cinta__tramo[aria-hidden], .cinta__tramo .cinta__eco { display: none; }
   .tarjeta::after, .cabecera::after { display: none; }
 }
 """
@@ -5750,6 +5847,14 @@ JS = f"""
     fija.classList.toggle('fija--ver', cabecera.getBoundingClientRect().bottom < 0);
   }}
   addEventListener('scroll', verFija, {{ passive: true }});
+  // El refresco rehace la cinta y volvería a empezar: la pongo donde toca por la hora.
+  function seguirCinta() {{
+    var pista = document.querySelector('.cinta__pista');
+    if (!pista) return;
+    var vuelta = parseFloat(getComputedStyle(pista).animationDuration) * 1000;
+    if (vuelta) pista.style.animationDelay = -(Date.now() % vuelta) + 'ms';
+  }}
+  seguirCinta();
   // Instalada no hay barra del navegador, y con ella se iba la forma de recargar.
   (function () {{
     var app = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
@@ -5978,6 +6083,7 @@ JS = f"""
         pintarTema();
         alFinal();
         verFija();
+        seguirCinta();
         simular();
         pintarCampana();
         pintarPlegadas();

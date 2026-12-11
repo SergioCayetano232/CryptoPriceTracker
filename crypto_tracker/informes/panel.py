@@ -480,6 +480,24 @@ def fiesta(
     return None
 
 
+# Segundos de vuelta por cada una: así va igual de rápida con tres que con diez.
+SEGUNDOS_CINTA = 5
+# Con menos, un tramo no llena una pantalla ancha y se ve el hueco al dar la vuelta.
+HUECOS_CINTA = 8
+
+
+def cinta(vigiladas: list[Vigilada]) -> list[Vigilada]:
+    """Las que salen en la cinta de arriba: las que tienen precio, si hay dos."""
+    con = [v for v in vigiladas if v.precio is not None]
+    # Una sola dando vueltas no aporta nada que no diga ya su fila.
+    return con if len(con) >= 2 else []
+
+
+def vueltas_cinta(n: int) -> int:
+    """Las veces que va cada una en un tramo de la cinta."""
+    return max(1, math.ceil(HUECOS_CINTA / n)) if n else 0
+
+
 def extremos_24h(vigiladas: list[Vigilada]) -> tuple[str | None, str | None]:
     """(la que más sube, la que más baja) en 24 h, para marcarlas en el panel."""
     con = [v for v in vigiladas if v.cambio_24h is not None]

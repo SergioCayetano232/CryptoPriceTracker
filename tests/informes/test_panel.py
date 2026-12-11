@@ -464,6 +464,30 @@ def test_rsi_de_cada_una_con_sus_cierres():
     assert sale == {"bitcoin": 100.0}
 
 
+def _vigilada(coin_id, precio, cambio=1.0):
+    return panel.Vigilada(coin_id, Watch(coin_id, percent=5), precio, cambio)
+
+
+def test_la_cinta_lleva_las_que_tienen_precio():
+    vigiladas = [
+        _vigilada("bitcoin", 60000.0),
+        _vigilada("cardano", None),
+        _vigilada("solana", 150.0),
+    ]
+
+    assert [v.coin_id for v in panel.cinta(vigiladas)] == ["bitcoin", "solana"]
+
+
+def test_sin_dos_con_precio_no_hay_cinta():
+    assert panel.cinta([_vigilada("bitcoin", 60000.0), _vigilada("eth", None)]) == []
+    assert panel.cinta([]) == []
+
+
+@pytest.mark.parametrize("n, sale", [(0, 0), (1, 8), (2, 4), (3, 3), (8, 1), (12, 1)])
+def test_vueltas_de_la_cinta_hasta_llenar_el_ancho(n, sale):
+    assert panel.vueltas_cinta(n) == sale
+
+
 def _cierres_semaforo():
     from datetime import date
 
