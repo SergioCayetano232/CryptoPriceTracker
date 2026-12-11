@@ -49,6 +49,7 @@ from ..indicadores import (
     rango,
     ratio,
     rsi,
+    sar,
     semaforo,
     soporte,
     sube,
@@ -893,6 +894,34 @@ def _keltner(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} bajo los que faltan"
         )
     return alerts.formatear_keltner(coin_id, resultado, config.vs_currency)
+
+
+def _sar(config: Config, argumento: str) -> str | comandos.ConBotones:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /sar bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /sar bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, sar.HORAS, config.vs_currency
+    )
+    resultado = sar.calcular(estocastico.velas(serie))
+    if resultado is None:
+        return (
+            f"Necesito {sar.MINIMO} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. Con /rellenar "
+            f"{telegram.escape(coin_id)} bajo los que faltan"
+        )
+    # Redondeado, como en /atr: un aviso a 58.123,4567 no lo pone nadie.
+    return comandos.ConBotones(
+        alerts.formatear_sar(coin_id, resultado, config.vs_currency),
+        botones.para_atr(coin_id, [float(f"{resultado.sar:.4g}")], config.vs_currency),
+    )
 
 
 def _atr(config: Config, argumento: str) -> str | comandos.ConBotones:

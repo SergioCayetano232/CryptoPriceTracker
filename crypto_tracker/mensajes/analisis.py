@@ -75,6 +75,9 @@ from ..indicadores.racha import Racha
 from ..indicadores.rango import Rango, barra
 from ..indicadores.ratio import Ratio
 from ..indicadores.rsi import PERIODO, SOBRECOMPRA, SOBREVENTA, Rsi, hasta_zona
+from ..indicadores.sar import PASO as PASO_SAR
+from ..indicadores.sar import TOPE as TOPE_SAR
+from ..indicadores.sar import Sar
 from ..indicadores.semaforo import AMBAR, VERDE, Voto
 from ..indicadores.soporte import Nivel, Soportes
 from ..indicadores.sube import Subida
@@ -1441,6 +1444,47 @@ def formatear_keltner(coin_id: str, k: Keltner, currency: str) -> str:
         f"«squeeze»: las de Bollinger dentro de {_x_atr(VECES_SQUEEZE)} ATR. Sale "
         "de lo guardado y no es un consejo</i>"
     )
+    return "\n".join(texto)
+
+
+def formatear_sar(coin_id: str, s: Sar, currency: str) -> str:
+    """Respuesta de /sar."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    distancia = f"{s.distancia:.1f}".replace(".", ",")
+    lado, punta = ("arriba", "alto") if s.sube else ("abajo", "bajo")
+    if s.giro:
+        desde = (
+            f"Se dio la vuelta hacia {lado} {_hace_dias(s.dias_giro)} "
+            f"({s.desde:%d/%m}) y lo más {punta} desde entonces es "
+            f"{simbolo}{_num(s.extremo)}"
+        )
+    else:
+        # Sin un giro en lo guardado, no sé cuándo empezó: como en /racha.
+        desde = (
+            f"Va hacia {lado} desde el primer día que tengo, hace al menos "
+            f"{s.dias_giro} días, y lo más {punta} es {simbolo}{_num(s.extremo)}"
+        )
+    if s.sube:
+        cabeza = "subiendo"
+        donde = f"el stop, en <b>{simbolo}{_num(s.sar)}</b> ({distancia}% por debajo)"
+        si = "Si mañana baja de ese precio, el SAR pasa a decir que baja"
+    else:
+        cabeza = "bajando"
+        donde = f"la vuelta, en <b>{simbolo}{_num(s.sar)}</b> ({distancia}% por encima)"
+        si = "Si mañana sube de ese precio, el SAR pasa a decir que sube"
+    paso, tope = (f"{x:g}".replace(".", ",") for x in (PASO_SAR, TOPE_SAR))
+    texto = [
+        f"🪂 <b>{_nombre(coin_id)}</b>: Parabolic SAR, <b>{cabeza}</b>",
+        "",
+        f"Ahora {simbolo}{_num(s.ahora)} · {donde}",
+        desde,
+        si,
+        "",
+        f"<i>El de Wilder: cada día se acerca al precio, y más deprisa cuanto más "
+        f"dura la tendencia ({paso} más con cada máximo o mínimo nuevo, hasta "
+        f"{tope}). Por eso sirve de stop que se va subiendo solo. Sale de lo "
+        "guardado y no es un consejo</i>",
+    ]
     return "\n".join(texto)
 
 

@@ -12158,6 +12158,37 @@ def test_keltner_sin_historia(config):
     assert "De una en una" in main.responder(config, "keltner", "btc eth")
 
 
+# --- /sar ---
+
+
+def test_sar_subiendo_con_su_boton(config):
+    _dias_de_precios(config, "bitcoin", lambda dias, horas: 100 * 1.01 ** (40 - dias))
+
+    r = main.responder(config, "sar", "btc")
+
+    assert "🪂 <b>Bitcoin</b>: Parabolic SAR, <b>subiendo</b>" in r.texto
+    assert "% por debajo)" in r.texto
+    assert "(0,02 más con cada máximo o mínimo nuevo, hasta 0,2). Por eso" in r.texto
+    assert "desde el primer día que tengo, hace al menos" in r.texto
+    ((texto, orden),) = r.botones[0]
+    assert texto.startswith("🔔 Avisar a ")
+    assert orden.startswith("/alerta bitcoin ")
+
+
+def test_sar_bajando(config):
+    _dias_de_precios(config, "bitcoin", lambda dias, horas: 100 * 0.99 ** (40 - dias))
+
+    r = main.responder(config, *comandos.interpretar("/parabólico btc"))
+
+    assert "<b>bajando</b>" in r.texto
+    assert "% por encima)" in r.texto
+
+
+def test_sar_sin_historia(config):
+    assert "Necesito 20 días seguidos" in main.responder(config, "sar", "")
+    assert "De una en una" in main.responder(config, "sar", "btc eth")
+
+
 # --- /beta ---
 
 

@@ -74,6 +74,7 @@ from ..mensajes.analisis import (
     formatear_rebalanceo,
     formatear_reparto,
     formatear_rsi,
+    formatear_sar,
     formatear_semaforo,
     formatear_sharpe,
     formatear_soporte,
