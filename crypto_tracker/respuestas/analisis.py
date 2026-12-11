@@ -57,6 +57,7 @@ from ..indicadores import (
     supertrend,
     verdes,
     volatilidad,
+    williams,
 )
 from ..informes import grafica
 from ..inversion import cartera, dca, futuro, hubiera, sharpe
@@ -922,6 +923,30 @@ def _sar(config: Config, argumento: str) -> str | comandos.ConBotones:
         alerts.formatear_sar(coin_id, resultado, config.vs_currency),
         botones.para_atr(coin_id, [float(f"{resultado.sar:.4g}")], config.vs_currency),
     )
+
+
+def _williams(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /williams bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /williams bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, williams.HORAS, config.vs_currency
+    )
+    resultado = williams.calcular(estocastico.velas(serie))
+    if resultado is None:
+        return (
+            f"Necesito {williams.MINIMO} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. Con /rellenar "
+            f"{telegram.escape(coin_id)} bajo los que faltan"
+        )
+    return alerts.formatear_williams(coin_id, resultado, config.vs_currency)
 
 
 def _atr(config: Config, argumento: str) -> str | comandos.ConBotones:

@@ -12189,6 +12189,25 @@ def test_sar_sin_historia(config):
     assert "De una en una" in main.responder(config, "sar", "btc eth")
 
 
+# --- /williams ---
+
+
+def test_williams_subiendo_en_sobrecompra(config):
+    _dias_de_precios(config, "bitcoin", lambda dias, horas: 100 + (40 - dias))
+
+    texto = main.responder(config, "williams", "btc")
+
+    # Cierra en lo más alto: 0, no "-0".
+    assert "〽️ <b>Bitcoin</b>: %R de Williams <b>0</b>" in texto
+    assert "🔥 <b>Sobrecompra</b>" in texto
+    assert "Por encima de -20 es sobrecompra y por debajo de -80" in texto
+
+
+def test_williams_sin_historia(config):
+    assert "Necesito 15 días seguidos" in main.responder(config, "williams", "")
+    assert "De una en una" in main.responder(config, "williams", "btc eth")
+
+
 # --- /beta ---
 
 

@@ -86,6 +86,10 @@ from ..indicadores.supertrend import PERIODO as PERIODO_SUPERTREND
 from ..indicadores.supertrend import VECES as VECES_SUPERTREND
 from ..indicadores.supertrend import Supertrend
 from ..indicadores.verdes import Verdes
+from ..indicadores.williams import PERIODO as PERIODO_WILLIAMS
+from ..indicadores.williams import SOBRECOMPRA as SOBRECOMPRA_WILLIAMS
+from ..indicadores.williams import SOBREVENTA as SOBREVENTA_WILLIAMS
+from ..indicadores.williams import Williams
 from ..informes.mes import MESES as NOMBRES_MESES
 from ..informes.tarjeta import Tarjeta
 from ..inversion.doble import Cartera as CarteraDoble
@@ -1485,6 +1489,43 @@ def formatear_sar(coin_id: str, s: Sar, currency: str) -> str:
         f"{tope}). Por eso sirve de stop que se va subiendo solo. Sale de lo "
         "guardado y no es un consejo</i>",
     ]
+    return "\n".join(texto)
+
+
+LECTURAS_WILLIAMS = {
+    "alta": "🔥 <b>Sobrecompra</b>: cierra pegada a lo más alto de dos semanas",
+    "baja": "🧊 <b>Sobreventa</b>: cierra pegada a lo más bajo de dos semanas",
+    "media": "😐 <b>En medio</b>: ni cerca del techo ni del suelo",
+}
+SALIDAS_WILLIAMS = {
+    "de_baja": "↗️ Ayer estaba en sobreventa y hoy ya no: es la señal de compra "
+    "de los que lo usan, si viene acompañada",
+    "de_alta": "↘️ Ayer estaba en sobrecompra y hoy ya no: es la señal de venta "
+    "de los que lo usan, si viene acompañada",
+}
+
+
+def formatear_williams(coin_id: str, w: Williams, currency: str) -> str:
+    """Respuesta de /williams."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    texto = [
+        # Con round y no con :.0f, que en el techo justo saldría "-0".
+        f"〽️ <b>{_nombre(coin_id)}</b>: %R de Williams <b>{round(w.valor)}</b>",
+        "",
+        f"Techo de {PERIODO_WILLIAMS} días {simbolo}{_num(w.techo)} · suelo "
+        f"{simbolo}{_num(w.suelo)} · ahora {simbolo}{_num(w.ahora)}",
+        f"{_barra_progreso(w.valor + 100)} del suelo al techo",
+        "",
+        LECTURAS_WILLIAMS[w.zona],
+    ]
+    if w.sale:
+        texto.append(SALIDAS_WILLIAMS[w.sale])
+    texto.append(
+        f"<i>Va de 0 (cierra en lo más alto de {PERIODO_WILLIAMS} días) a -100 (en "
+        f"lo más bajo). Por encima de {SOBRECOMPRA_WILLIAMS} es sobrecompra y por "
+        f"debajo de {SOBREVENTA_WILLIAMS}, sobreventa; en una tendencia fuerte se "
+        "puede quedar ahí semanas. Sale de lo guardado y no es un consejo</i>"
+    )
     return "\n".join(texto)
 
 

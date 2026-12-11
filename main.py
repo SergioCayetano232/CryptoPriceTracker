@@ -181,6 +181,7 @@ from crypto_tracker.respuestas.analisis import (
     _verdes,
     _volatilidad,
     _voto,
+    _williams,
 )
 from crypto_tracker.respuestas.base import (
     SIN_CARTERA,
@@ -1921,6 +1922,7 @@ COMANDOS: dict[str, Callable[[Config, str], Respuesta]] = {
     "donchian": lambda c, a: _donchian(c, a),
     "aroon": lambda c, a: _aroon(c, a),
     "ichimoku": lambda c, a: _ichimoku(c, a),
+    "williams": lambda c, a: _williams(c, a),
     "sar": lambda c, a: _sar(c, a),
     "keltner": lambda c, a: _keltner(c, a),
     "bollinger": lambda c, a: _bollinger(c, a),

@@ -176,6 +176,7 @@ TEMAS = [
             "donchian",
             "aroon",
             "ichimoku",
+            "williams",
             "sar",
             "keltner",
             "tormenta",
