@@ -576,6 +576,57 @@ def test_la_cascada_de_lo_que_ha_movido_la_cartera():
     assert "<b>Ahora</b>" in pasos[4]
 
 
+def _mapa():
+    from crypto_tracker.indicadores.horas import Mapa
+
+    celdas = {(d, h): 0.1 for d in range(7) for h in range(24)}
+    celdas[(1, 3)] = -0.8
+    celdas[(4, 18)] = 0.4
+    del celdas[(6, 23)]
+    return Mapa(celdas, 85)
+
+
+def test_el_mapa_de_cuando_suele_estar_mas_barata():
+    html = pagina(_panel(mapa_horas=_mapa(), mapa_de="bitcoin"), AHORA, parado=False)
+    plano = " ".join(html.split())
+
+    assert "Cuándo suele estar más barata · Bitcoin" in html
+    assert 'data-tarjeta="mapa"' in html
+    assert (
+        'más barata <b class="mapa__barata">los martes a las 3:00</b> (-0,80 % '
+        "sobre su día) y más cara "
+        '<b class="mapa__cara">los viernes a las 18:00</b> (+0,40 %)' in plano
+    )
+    assert "<code>/horas bitcoin</code>, con los 85 días" in plano
+    # Siete filas de 24 y la de las horas encima.
+    assert html.count('class="mapa__fila"') == 7
+    assert html.count('class="mapa__celda ') == 7 * 24
+    cuerpo = html.split("<body", 1)[1]
+    assert cuerpo.count("mapa__celda--vacia") == 1
+    assert cuerpo.count("mapa__celda--punta") == 2
+    assert 'style="--f:1.00;--i:3" title="Martes a las 3:00: -0,80 % sobre su día"' in (
+        html
+    )
+    assert "<b>X</b>" in html  # el miércoles, para no repetir la M
+
+
+def test_el_mapa_marca_la_hora_de_ahora():
+    from datetime import datetime
+
+    ahora = datetime(2026, 12, 8, 3, 30).astimezone()  # un martes a las 3
+
+    html = pagina(_panel(mapa_horas=_mapa(), mapa_de="bitcoin"), ahora, parado=False)
+
+    assert html.split("<body", 1)[1].count("mapa__celda--ahora") == 1
+    assert "mapa__celda--barata mapa__celda--punta mapa__celda--ahora" in html
+
+
+def test_sin_dias_bastantes_no_hay_mapa():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert 'class="mapa"' not in html
+
+
 def test_sin_tramo_no_hay_cascada():
     html = pagina(_panel(), AHORA, parado=False)
 

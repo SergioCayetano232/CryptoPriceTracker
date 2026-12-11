@@ -972,6 +972,66 @@ def _cascada(p: Panel) -> str:
     )
 
 
+DIAS_MAPA = ("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
+
+
+def _cuando_mapa(celda: tuple[int, int]) -> str:
+    dia, hora = celda
+    return f"los {DIAS_MAPA[dia].lower().removesuffix('s')}s a las {hora}:00"
+
+
+def _mapa_horas(p: Panel, ahora: datetime) -> str:
+    m = p.mapa_horas
+    if m is None:
+        return ""
+    local = ahora.astimezone()
+    tope = m.tope or 1
+    filas = []
+    for dia, nombre in enumerate(DIAS_MAPA):
+        celdas = []
+        for hora in range(24):
+            valor = m.celdas.get((dia, hora))
+            if valor is None:
+                celdas.append('<span class="mapa__celda mapa__celda--vacia"></span>')
+                continue
+            lado = "barata" if valor < 0 else "cara"
+            marcas = ""
+            if (dia, hora) in (m.barata, m.cara):
+                marcas += " mapa__celda--punta"
+            if (dia, hora) == (local.weekday(), local.hour):
+                marcas += " mapa__celda--ahora"
+            celdas.append(
+                f'<span class="mapa__celda mapa__celda--{lado}{marcas}" '
+                f'style="--f:{abs(valor) / tope:.2f};--i:{hora}" '
+                f'title="{nombre} a las {hora}:00: {_pct(valor)} sobre su día">'
+                "</span>"
+            )
+        filas.append(
+            f'<div class="mapa__fila"><b>{nombre[0] if dia != 2 else "X"}</b>'
+            f"{''.join(celdas)}</div>"
+        )
+    horas = "".join(
+        f"<span>{h}</span>" if h % 6 == 0 else "<span></span>" for h in range(24)
+    )
+    barata, cara = m.barata, m.cara
+    cuerpo = f"""
+<p class="mapa__dice">Suele estar más barata
+  <b class="mapa__barata">{_cuando_mapa(barata)}</b> ({_pct(m.celdas[barata])}
+  sobre su día) y más cara <b class="mapa__cara">{_cuando_mapa(cara)}</b>
+  ({_pct(m.celdas[cara])}).</p>
+<div class="mapa" role="img" aria-label="Lo barata o cara que suele estar cada hora
+     de cada día de la semana">
+  <div class="mapa__fila mapa__horas"><b></b>{horas}</div>
+  {"".join(filas)}
+</div>
+<p class="nota">Como <code>/horas {escape(p.mapa_de)}</code>, con los {m.dias} días
+  enteros guardados: cada hora contra la media de su día. Morado, más barata de lo
+  normal; naranja, más cara. El recuadro es ahora. Son diferencias pequeñas y no
+  se cumplen siempre.</p>"""
+    titulo = f"Cuándo suele estar más barata · {_nombre(p.mapa_de)}"
+    return _tarjeta(titulo, cuerpo, 2, "ancha", clave="mapa")
+
+
 BAJO_ALTO = 120
 
 
@@ -2585,6 +2645,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _cascada(p),
             _comparadas(p),
             _correlacion(p),
+            _mapa_horas(p, ahora),
             _vigiladas(p),
             _alertas(p, ahora),
             _recientes(p, ahora.astimezone().year),
@@ -4572,6 +4633,50 @@ button.pieza:hover { transform: scale(1.025); filter: brightness(1.06); z-index:
 button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -2px; }
 .recargado .pieza { animation: none; }
 @keyframes pieza { from { opacity: 0; transform: scale(0.85); } }
+
+.mapa__dice { margin: 0; font-size: 15px; }
+.mapa__barata { color: var(--acento); }
+.mapa__cara { color: var(--aviso); }
+.mapa {
+  display: grid;
+  gap: 3px;
+  margin: 16px 0 4px;
+}
+.mapa__fila {
+  display: grid;
+  grid-template-columns: 18px repeat(24, minmax(0, 1fr));
+  gap: 3px;
+  align-items: center;
+}
+.mapa__fila b { font-size: 11px; color: var(--suave); font-weight: 600; }
+.mapa__horas span {
+  font-size: 10.5px;
+  color: var(--suave);
+  font-variant-numeric: tabular-nums;
+}
+.mapa__celda {
+  aspect-ratio: 1;
+  border-radius: 4px;
+  /* Más intensa cuanto más se aleja de su día; nunca del todo apagada. */
+  background: color-mix(
+    in srgb,
+    var(--color) calc(12% + var(--f) * 88%),
+    var(--neutro-fondo)
+  );
+  animation: pieza var(--lento) var(--suave-curva) both;
+  animation-delay: calc(var(--i) * 18ms + 200ms);
+}
+.mapa__celda--barata { --color: var(--acento); }
+.mapa__celda--cara { --color: var(--aviso); }
+.mapa__celda--vacia { background: transparent; border: 1px dashed var(--linea-fila); }
+.mapa__celda--punta { box-shadow: inset 0 0 0 1.5px var(--texto); }
+.mapa__celda--ahora { outline: 2px solid var(--texto); outline-offset: 1px; }
+.recargado .mapa__celda { animation: none; }
+@media (max-width: 560px) {
+  .mapa, .mapa__fila { gap: 2px; }
+  .mapa__celda { border-radius: 2px; }
+  .mapa__fila { grid-template-columns: 14px repeat(24, minmax(0, 1fr)); }
+}
 .pieza__dentro {
   position: absolute;
   inset: 0;

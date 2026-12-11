@@ -72,6 +72,7 @@ from crypto_tracker.indicadores import (
     soporte,
     velas,
 )
+from crypto_tracker.indicadores import horas as horas_
 from crypto_tracker.informes import (
     exportar,
     grafica,
@@ -2485,6 +2486,7 @@ def datos_panel(
             )
         ),
         apilada=cartera.serie_por_cripto(posiciones, del_tramo),
+        **mapa_panel(config),
         comparadas=comparar_panel(config, horas, series),
         stops_atr=stops_atr_panel(config, posiciones),
         niveles=niveles_panel(config, posiciones),
@@ -2652,6 +2654,21 @@ def pagina_panel(config: Config, ruta: str = "/") -> str:
     return panel_html.pagina(
         datos, ahora, panel.parado(datos.actualizado, ahora, config.check_interval)
     )
+
+
+# Trece semanas: cada casilla del mapa sale de unos trece días.
+DIAS_MAPA = 90
+
+
+def mapa_panel(config: Config) -> dict:
+    """El mapa de horas de la primera que vigilas, como /horas a secas."""
+    if not config.watchlist:
+        return {}
+    coin_id = config.watchlist[0].coin_id
+    serie = database.medias_por_hora(
+        config.database_path, coin_id, DIAS_MAPA, config.vs_currency
+    )
+    return {"mapa_horas": horas_.mapa(serie), "mapa_de": coin_id}
 
 
 def pagina_enlace(config: Config, caduca: int, imagen: str | None = None) -> str:

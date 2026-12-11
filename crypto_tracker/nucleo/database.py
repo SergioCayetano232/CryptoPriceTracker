@@ -573,6 +573,26 @@ def cierres_diarios(
     return [(date.fromisoformat(f["dia"]), f["coin_id"], f["price"]) for f in filas]
 
 
+def medias_por_hora(
+    db_path: str, coin_id: str, dias: int, currency: str
+) -> list[tuple[datetime, float]]:
+    """(hora de aquí, precio medio en esa hora). Para el mapa de horas del panel:
+    igual que cierres_diarios, que lo agrupe SQLite y no Python en cada refresco."""
+    desde = (datetime.now(timezone.utc) - timedelta(days=dias)).isoformat(
+        timespec="seconds"
+    )
+    with _connect(db_path) as conn:
+        filas = conn.execute(
+            "SELECT strftime('%Y-%m-%d %H:00', created_at, 'localtime') AS hora, "
+            "AVG(price) AS precio FROM prices "
+            "WHERE coin_id = ? AND currency = ? AND created_at >= ? "
+            "GROUP BY hora ORDER BY hora",
+            (coin_id, currency, desde),
+        ).fetchall()
+    # Sin zona: ya es la hora de aquí, y astimezone() la deja tal cual.
+    return [(datetime.fromisoformat(f["hora"]), f["precio"]) for f in filas]
+
+
 def get_prices_desde(
     db_path: str, coin_id: str, desde: datetime, currency: str
 ) -> list[float]:

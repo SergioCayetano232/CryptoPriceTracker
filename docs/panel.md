@@ -34,6 +34,7 @@ más hondo marcado y cuánto hace del último récord.
 Debajo, si se mueven juntas lo que tienes y lo que vigilas (hasta 8), en media
 cuadrícula como `/correlacion todas`: naranja las que van juntas y azul las que
 van al revés, con la media, qué quiere decir y la pareja más junta y la más por libre.
+Debajo, cuándo suele estar más barata la primera que vigilas: un mapa de cada hora de cada día de la semana, como `/horas` pero sin juntar los días, con la hora de ahora recuadrada. Sale con tres semanas enteras guardadas.
 Con el móvil tumbado, la gráfica se queda sola a pantalla completa. En el ordenador, el borde de cada tarjeta brilla donde pasas el ratón.
 Para usar otro puerto: `--panel 9000`. En la minigráfica de cada cripto, una raya
 punteada marca tu precio medio. Si has apuntado con `/herencia` dónde está cada una, debajo de la cartera sale cuánto hay en cada sitio (Ledger, Binance…) y qué parte está en exchanges. La cartera se puede ordenar por lo que

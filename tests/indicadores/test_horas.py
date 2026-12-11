@@ -5,7 +5,13 @@ from datetime import datetime, timedelta
 import pytest
 
 from crypto_tracker.avisos.alerts import formatear_horas
-from crypto_tracker.indicadores.horas import Horas, calcular, interpretar
+from crypto_tracker.indicadores.horas import (
+    MINIMO_MAPA,
+    Horas,
+    calcular,
+    interpretar,
+    mapa,
+)
 from crypto_tracker.nucleo.periodo import PeriodoError
 
 INICIO = datetime(2026, 10, 5).astimezone()  # medianoche de aquí
@@ -120,3 +126,54 @@ def test_formatear_sin_datos_de_la_hora_de_ahora():
     texto = formatear_horas("eth", Horas({1: -0.1, 2: 0.1}, 1), 7 * 24, INICIO)
 
     assert "Ahora son" not in texto
+
+
+# Otro lunes, en junio: con el cambio de hora por medio, las horas se correrían.
+LUNES_JUNIO = datetime(2026, 6, 1).astimezone()
+
+
+def _semanas(n, forma):
+    """n días seguidos desde un lunes; forma(día de la semana) da sus 24 precios."""
+    serie = []
+    for d in range(n):
+        base = LUNES_JUNIO + timedelta(days=d)
+        serie += [(base + timedelta(hours=h), p) for h, p in enumerate(forma(d % 7))]
+    return serie
+
+
+def test_mapa_separa_cada_dia_de_la_semana():
+    def forma(dia):
+        precios = [100.0] * 24
+        # Los martes a las 3, barata; los viernes a las 18, cara.
+        if dia == 1:
+            precios[3] = 97.0
+        if dia == 4:
+            precios[18] = 104.0
+        return precios
+
+    m = mapa(_semanas(28, forma))
+
+    assert LUNES_JUNIO.weekday() == 0
+    assert m.dias == 28
+    assert len(m.celdas) == 7 * 24
+    assert m.barata == (1, 3)
+    assert m.cara == (4, 18)
+    assert m.celdas[(1, 3)] == pytest.approx((97 / 99.875 - 1) * 100)
+    assert m.tope == pytest.approx(abs(m.celdas[(4, 18)]))
+    # Las 3 de los miércoles, como siempre: cerca de su día.
+    assert abs(m.celdas[(2, 3)]) < 0.01
+
+
+def test_mapa_pide_tres_semanas():
+    serie = _semanas(MINIMO_MAPA - 1, lambda dia: [100.0] * 24)
+
+    assert mapa(serie) is None
+    assert mapa(_semanas(MINIMO_MAPA, lambda dia: [100.0] * 24)) is not None
+
+
+def test_mapa_no_cuenta_los_dias_a_medias():
+    serie = _semanas(MINIMO_MAPA, lambda dia: [100.0] * 24)
+    ultimo = LUNES_JUNIO + timedelta(days=MINIMO_MAPA)
+    serie += [(ultimo + timedelta(hours=h), 100.0) for h in range(10)]
+
+    assert mapa(serie).dias == MINIMO_MAPA

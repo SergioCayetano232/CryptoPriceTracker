@@ -23,6 +23,7 @@ from ..indicadores import caida as caida_
 from ..indicadores import correlacion as correlacion_
 from ..indicadores import dominancia as dominancia_
 from ..indicadores import estocastico, halving, pivotes, soporte
+from ..indicadores import horas as horas_
 from ..indicadores import macd as macd_
 from ..indicadores import media as media_
 from ..indicadores import racha as racha_
@@ -349,6 +350,9 @@ class Panel:
     marcador: prediccion_.Marcador | None = None
     # Lo que valía cada una en el tramo de la gráfica, para la del reparto.
     apilada: list[tuple[datetime, dict[str, float]]] = field(default_factory=list)
+    # A qué hora de cada día suele estar más barata la primera que vigilas.
+    mapa_horas: horas_.Mapa | None = None
+    mapa_de: str = ""
     # Lo vigilado y lo tuyo en base 100, de la que mejor va a la que peor.
     comparadas: list[tuple[str, list[tuple[datetime, float]]]] = field(
         default_factory=list

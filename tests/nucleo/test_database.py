@@ -1301,6 +1301,38 @@ def test_tesis_rota_no_tumba_las_demas(db):
     assert [t.texto for t in database.get_tesis(db)] == ["bien"]
 
 
+def test_medias_por_hora_en_la_hora_de_aqui(db):
+    import sqlite3
+
+    hora = datetime.now().astimezone().replace(minute=0, second=0, microsecond=0)
+    hora -= timedelta(hours=3)
+    filas = [
+        (hora + timedelta(minutes=5), 100.0, "eur"),
+        (hora + timedelta(minutes=10), 110.0, "eur"),
+        (hora + timedelta(minutes=65), 90.0, "eur"),
+        (hora + timedelta(minutes=70), 1.0, "usd"),  # otra moneda: fuera
+        (hora - timedelta(days=3), 50.0, "eur"),  # más viejo que el tramo
+    ]
+    conn = sqlite3.connect(db)
+    for cuando, precio, moneda in filas:
+        conn.execute(
+            "INSERT INTO prices (coin_id, price, currency, created_at) "
+            "VALUES ('bitcoin', ?, ?, ?)",
+            (
+                precio,
+                moneda,
+                cuando.astimezone(timezone.utc).isoformat(timespec="seconds"),
+            ),
+        )
+    conn.commit()
+    conn.close()
+
+    medias = database.medias_por_hora(db, "bitcoin", 2, "eur")
+
+    sin_zona = hora.replace(tzinfo=None)
+    assert medias == [(sin_zona, 105.0), (sin_zona + timedelta(hours=1), 90.0)]
+
+
 def test_cierres_diarios_se_queda_con_el_ultimo_de_cada_dia(db):
     import sqlite3
 
