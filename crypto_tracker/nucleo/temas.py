@@ -176,6 +176,7 @@ TEMAS = [
             "donchian",
             "aroon",
             "ichimoku",
+            "keltner",
             "tormenta",
             "fibonacci",
             "caida",

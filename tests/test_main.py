@@ -12124,6 +12124,40 @@ def test_ichimoku_sin_historia(config):
     assert "De una en una" in main.responder(config, "ichimoku", "btc eth")
 
 
+# --- /keltner ---
+
+
+def _dias_de_precios(config, coin_id, cierre):
+    """Dos precios al día durante 40 días: cierre(días que faltan) da cada uno."""
+    from datetime import timedelta
+
+    ahora = datetime.now().astimezone()
+    hoy = ahora.replace(hour=0, minute=0, second=0, microsecond=0)
+    for dias in range(0, 40):
+        for horas in (1, 8):
+            cuando = hoy - timedelta(days=dias, hours=-horas)
+            if cuando < ahora:
+                minutos = (ahora - cuando).total_seconds() / 60
+                _precio_de(config, coin_id, cierre(dias, horas), minutos)
+
+
+def test_keltner_quieta_y_apretada(config):
+    _dias_de_precios(config, "bitcoin", lambda dias, horas: 100 + horas / 8)
+
+    texto = main.responder(config, "keltner", "btc")
+
+    assert "🎚️ <b>Bitcoin</b>: canal de Keltner" in texto
+    assert "dentro del canal" in texto
+    assert "🗜️ <b>Apretada</b>" in texto
+    assert "dos veces" not in texto  # el 2 sale en cifra
+    assert "La media exponencial de 20 días y 2 veces el ATR de 10" in texto
+
+
+def test_keltner_sin_historia(config):
+    assert "Necesito 31 días seguidos" in main.responder(config, "keltner", "")
+    assert "De una en una" in main.responder(config, "keltner", "btc eth")
+
+
 # --- /beta ---
 
 

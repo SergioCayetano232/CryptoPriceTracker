@@ -48,6 +48,10 @@ from ..indicadores.hurst import RETARDOS as RETARDOS_HURST
 from ..indicadores.hurst import Hurst
 from ..indicadores.ichimoku import MEDIA as MEDIA_ICHIMOKU
 from ..indicadores.ichimoku import Ichimoku
+from ..indicadores.keltner import PERIODO as PERIODO_KELTNER
+from ..indicadores.keltner import PERIODO_ATR as PERIODO_ATR_KELTNER
+from ..indicadores.keltner import VECES as VECES_KELTNER
+from ..indicadores.keltner import VECES_SQUEEZE, Keltner
 from ..indicadores.kimchi import Kimchi
 from ..indicadores.longshort import LongShort
 from ..indicadores.longshort import lectura as lectura_longshort
@@ -1390,6 +1394,54 @@ LADOS_ICHIMOKU = {
 
 def _voto(v: bool | None) -> str:
     return "➖" if v is None else "✅" if v else "❌"
+
+
+def formatear_keltner(coin_id: str, k: Keltner, currency: str) -> str:
+    """Respuesta de /keltner."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    texto = [
+        f"🎚️ <b>{_nombre(coin_id)}</b>: canal de Keltner",
+        "",
+        f"Arriba {simbolo}{_num(k.alta)} · media {simbolo}{_num(k.media)} · "
+        f"abajo {simbolo}{_num(k.baja)}",
+    ]
+    if k.zona == "encima":
+        texto.append(
+            f"🚀 <b>Por encima del canal</b>: a {simbolo}{_num(k.ahora)}, empuja "
+            "con más fuerza de lo que se suele mover"
+        )
+    elif k.zona == "debajo":
+        texto.append(
+            f"🧨 <b>Por debajo del canal</b>: a {simbolo}{_num(k.ahora)}, cae con "
+            "más fuerza de lo que se suele mover"
+        )
+    else:
+        texto += [
+            f"Ahora {simbolo}{_num(k.ahora)}, dentro del canal",
+            f"{_barra_progreso(k.posicion)} de abajo arriba",
+        ]
+    texto.append("")
+    if k.suelta:
+        texto.append(
+            "💥 <b>Se acaba de soltar</b>: ayer las bandas de Bollinger estaban "
+            "dentro del canal y hoy ya no. Suele venir un movimiento fuerte, sin "
+            "decir hacia dónde"
+        )
+    elif k.apretada:
+        dias = "hoy" if k.dias_apretada == 1 else f"{k.dias_apretada} días"
+        texto.append(
+            f"🗜️ <b>Apretada</b> ({dias}): las bandas de Bollinger caben dentro del "
+            "canal. Está cogiendo carrerilla"
+        )
+    else:
+        texto.append("Las bandas de Bollinger se salen del canal: nada apretado")
+    texto.append(
+        f"<i>La media exponencial de {PERIODO_KELTNER} días y {_x_atr(VECES_KELTNER)}"
+        f" veces el ATR de {PERIODO_ATR_KELTNER} a cada lado. Lo de apretada es el "
+        f"«squeeze»: las de Bollinger dentro de {_x_atr(VECES_SQUEEZE)} ATR. Sale "
+        "de lo guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
 
 
 def formatear_ichimoku(coin_id: str, i: Ichimoku, currency: str) -> str:

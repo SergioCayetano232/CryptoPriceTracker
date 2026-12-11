@@ -173,6 +173,7 @@ crypto_tracker/
     hoy.py              cómo van desde las 00:00, para /hoy
     hurst.py            si suele seguir la tendencia o volver atrás, para /hurst
     ichimoku.py         la nube y sus cuatro señales, para /ichimoku
+    keltner.py          el canal de la media y el ATR, y si está apretada, para /keltner
     kimchi.py           lo que se paga de más en Corea, para /kimchi
     lightning.py        cuánto bitcoin hay en Lightning, de 1ml.com, para /lightning
     longshort.py        cuántos apuestan a cada lado en Binance, para /longshort

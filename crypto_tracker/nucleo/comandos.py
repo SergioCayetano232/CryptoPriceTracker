@@ -121,6 +121,7 @@ COMANDOS = {
     "donchian": "El canal de 20 días y si lo rompe (ej: /donchian btc)",
     "aroon": "Cuánto hace del último máximo y del último mínimo (ej: /aroon btc)",
     "ichimoku": "Si va por encima o por debajo de la nube (ej: /ichimoku btc)",
+    "keltner": "El canal de la media y el ATR, y si está apretada (ej: /keltner btc)",
     "supertrend": "Hacia dónde va y dónde daría la vuelta (ej: /supertrend btc)",
     "tormenta": "Si alguna está mucho más quieta de lo normal (ej: /tormenta btc)",
     "fibonacci": "Dónde podría frenar el precio (ej: /fibonacci btc 90d)",
@@ -1125,6 +1126,10 @@ EJEMPLOS = {
     "supertrend": [
         ("/supertrend bitcoin", "hacia dónde va y a qué precio se daría la vuelta"),
         ("/supertrend", "a secas, la primera que vigilo"),
+    ],
+    "keltner": [
+        ("/keltner bitcoin", "el canal y si las de Bollinger caben dentro"),
+        ("/keltner", "a secas, la primera que vigilo"),
     ],
     "ichimoku": [
         ("/ichimoku bitcoin", "la nube y cuántas señales van a favor de subir"),
