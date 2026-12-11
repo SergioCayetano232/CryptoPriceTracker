@@ -18,12 +18,16 @@ from ..avisos.puntuales import CARTERA, Puntual
 from ..curiosidades import prediccion as prediccion_
 from ..hacienda import impuestos as impuestos_
 from ..indicadores import atr as atr_
+from ..indicadores import bollinger as bollinger_
 from ..indicadores import caida as caida_
 from ..indicadores import correlacion as correlacion_
 from ..indicadores import dominancia as dominancia_
 from ..indicadores import estocastico, halving, pivotes, soporte
+from ..indicadores import macd as macd_
+from ..indicadores import media as media_
 from ..indicadores import racha as racha_
 from ..indicadores import rsi as rsi_
+from ..indicadores import semaforo as semaforo_
 from ..indicadores import velas as velas_
 from ..indicadores.miedo import Indice
 from ..indicadores.velas import Vela
@@ -121,6 +125,12 @@ class Fila:
 
 
 @dataclass(frozen=True)
+class Semaforo:
+    luz: str
+    votos: list[semaforo_.Voto]
+
+
+@dataclass(frozen=True)
 class Vigilada:
     coin_id: str
     watch: Watch
@@ -132,6 +142,7 @@ class Vigilada:
     arriba: float | None = None
     abajo: float | None = None
     racha: racha_.Racha | None = None  # de tres días seguidos o más
+    semaforo: Semaforo | None = None
 
 
 @dataclass(frozen=True)
@@ -995,6 +1006,40 @@ def rsis(cierres: list[tuple[date, str, float]]) -> dict[str, float]:
         r = rsi_.calcular(dias)
         if r is not None:
             salen[coin_id] = r.valor
+    return salen
+
+
+def semaforos(
+    cierres: list[tuple[date, str, float]], indice: Indice | None
+) -> dict[str, Semaforo]:
+    """La luz de /semaforo de cada una, con lo guardado y el miedo de hoy."""
+    por_cripto: dict[str, list[tuple[date, float]]] = {}
+    for dia, coin_id, precio in cierres:
+        por_cripto.setdefault(coin_id, []).append((dia, precio))
+    salen = {}
+    for coin_id, dias in por_cripto.items():
+        dias.sort()
+        votos = []
+        for resultado, votar in (
+            (rsi_.calcular(dias), semaforo_.de_rsi),
+            (macd_.calcular(dias), semaforo_.de_macd),
+            (bollinger_.calcular(dias), semaforo_.de_bandas),
+        ):
+            if resultado is not None:
+                votos.append(votar(resultado))
+        medias = {v: media_.calcular(dias, v) for v in media_.VENTANAS}
+        voto = semaforo_.de_medias(dias[-1][1], medias)
+        if voto is not None:
+            votos.append(voto)
+        # Sin nada de sus precios, el miedo solo pintaría lo mismo en todas.
+        if not votos:
+            continue
+        # El funding no: el panel no sale a internet por cada una.
+        if indice is not None:
+            votos.append(semaforo_.de_miedo(indice))
+        luz = semaforo_.luz(votos)
+        if luz is not None:
+            salen[coin_id] = Semaforo(luz, votos)
     return salen
 
 

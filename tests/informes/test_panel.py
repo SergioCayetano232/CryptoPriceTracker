@@ -464,6 +464,59 @@ def test_rsi_de_cada_una_con_sus_cierres():
     assert sale == {"bitcoin": 100.0}
 
 
+def _cierres_semaforo():
+    from datetime import date
+
+    hoy = date(2026, 11, 20)
+    # Bitcoin sube un 2 % cada día, solana baja otro tanto y ethereum lleva tres.
+    cierres = [
+        (hoy - timedelta(days=89 - i), "bitcoin", 100.0 * 1.02**i) for i in range(90)
+    ]
+    cierres += [
+        (hoy - timedelta(days=89 - i), "solana", 100.0 * 0.98**i) for i in range(90)
+    ]
+    cierres += [(hoy - timedelta(days=i), "ethereum", 50.0) for i in range(3)]
+    return hoy, cierres
+
+
+def test_semaforo_de_cada_una_con_el_miedo_de_hoy():
+    from crypto_tracker.indicadores.miedo import Indice
+
+    hoy, cierres = _cierres_semaforo()
+
+    sale = panel.semaforos(cierres, Indice(10, "Extreme Fear", hoy))
+
+    assert sale["bitcoin"].luz == "verde"
+    assert [v.nombre for v in sale["bitcoin"].votos] == [
+        "RSI 100",
+        "MACD",
+        "Bollinger",
+        "Medias",
+        "Miedo 10",
+    ]
+    assert sale["solana"].luz == "ambar"
+    # Con tres días no vota ninguno de sus precios: el miedo solo no basta.
+    assert "ethereum" not in sale
+
+
+def test_semaforo_sin_el_miedo_vota_con_lo_suyo():
+    _, cierres = _cierres_semaforo()
+
+    sale = panel.semaforos(cierres, None)
+
+    assert sale["bitcoin"].luz == "ambar"
+    assert len(sale["bitcoin"].votos) == 4
+
+
+def test_semaforo_con_los_cierres_desordenados():
+    from crypto_tracker.indicadores.miedo import Indice
+
+    hoy, cierres = _cierres_semaforo()
+    indice = Indice(10, "Extreme Fear", hoy)
+
+    assert panel.semaforos(cierres[::-1], indice) == panel.semaforos(cierres, indice)
+
+
 @pytest.mark.parametrize(
     "valor, sale",
     [(75, "caliente"), (70, "caliente"), (50, ""), (30, "fria"), (12, "fria")],

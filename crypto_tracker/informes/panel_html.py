@@ -1613,8 +1613,31 @@ def _racha_cripto(v: Vigilada) -> str:
     )
 
 
+# El ámbar va con el naranja de los avisos: un amarillo no se lee en claro.
+LUCES = {
+    "verde": ("sube", "🟢 luz verde"),
+    "ambar": ("caliente", "🟡 luz ámbar"),
+    "rojo": ("baja", "🔴 luz roja"),
+}
+
+
+def _semaforo(v: Vigilada) -> str:
+    s = v.semaforo
+    if s is None:
+        return ""
+    clase, texto = LUCES[s.luz]
+    favor = sum(x.valor > 0 for x in s.votos)
+    contra = sum(x.valor < 0 for x in s.votos)
+    motivos = " · ".join(x.nombre for x in s.votos)
+    return (
+        f'<span class="pastilla pastilla--{clase} pastilla--rsi" '
+        f'title="Como /semaforo, sin el funding: {favor} a favor y {contra} en '
+        f'contra ({escape(motivos)})">{texto}</span>'
+    )
+
+
 def _insignias(v: Vigilada) -> str:
-    dentro = _rsi(v.rsi) + _racha_cripto(v)
+    dentro = _semaforo(v) + _rsi(v.rsi) + _racha_cripto(v)
     return f'<span class="fila__pastillas">{dentro}</span>' if dentro else ""
 
 

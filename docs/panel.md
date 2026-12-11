@@ -45,7 +45,7 @@ una `/meta`, lo que te falta para llegar. Al batir el récord o llegar a la meta
 del mercado que es bitcoin, de la foto que guarda el bot una vez al día. Al pulsar una cripto de la cartera
 se abre su gráfica del tramo con tu precio medio, tus compras y ventas como puntos (al tocar uno, dice cuál es), tus alertas y tus `/stop` como rayas (y, más flojita, la del stop que sugiere `/atr`, a dos veces lo que se mueve al día), el soporte y la resistencia más cercanos de `/soporte` y el pivote del día de `/pivotes`, en puntitos a la derecha; debajo, lo negociado en el tramo en barras, en naranja donde pasa del doble de lo normal, y el RSI de 14 días de cada uno de los últimos 30, con la sobrecompra y la sobreventa marcadas, el máximo, el mínimo, lo que
 metiste y los días que llevas sin vender. Debajo, un botón para verla en velas, como `/historico ... velas`; se acuerda para todas. En lo que vigilas sale el RSI de 14 días de cada una, en naranja si
-está en sobrecompra y en morado si está en sobreventa. Si lleva tres días o más subiendo o bajando, su racha va al lado. Debajo de cada una, a qué precio
+está en sobrecompra y en morado si está en sobreventa. Delante, la luz de `/semaforo` (con lo guardado y el miedo de hoy, sin el funding); al pasar por ella, qué ha votado. Si lleva tres días o más subiendo o bajando, su racha va al lado. Debajo de cada una, a qué precio
 saltará el siguiente aviso, por arriba y por abajo. La que más sube en 24 h y la
 que más baja llevan su marca. Si tienes un `/limite`, lo comprado
 este mes sale con una barra que se pone naranja al acercarte y roja al pasarte. Abajo, las próximas

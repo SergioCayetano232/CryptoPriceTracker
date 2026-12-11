@@ -489,6 +489,44 @@ def test_lo_que_vigilo_con_su_rsi():
     assert html.count('pastilla--rsi"') == 2
 
 
+def test_lo_que_vigilo_con_su_semaforo():
+    from crypto_tracker.indicadores.semaforo import Voto
+
+    votos = [
+        Voto("RSI 25", 1, ""),
+        Voto("MACD", 1, ""),
+        Voto("Medias", 0, ""),
+        Voto("Miedo <20>", -1, ""),
+    ]
+    vigiladas = [
+        panel.Vigilada(
+            "bitcoin",
+            Watch("bitcoin", percent=5),
+            60000.0,
+            1.0,
+            semaforo=panel.Semaforo("verde", votos),
+        ),
+        panel.Vigilada(
+            "solana",
+            Watch("solana", percent=5),
+            150.0,
+            1.0,
+            semaforo=panel.Semaforo("rojo", votos),
+        ),
+        panel.Vigilada("ethereum", Watch("ethereum", percent=5), 3000.0, 1.0),
+    ]
+
+    html = pagina(_panel(vigiladas=vigiladas), AHORA, parado=False)
+
+    assert 'class="pastilla pastilla--sube pastilla--rsi"' in html
+    assert "2 a favor y 1 en contra" in html
+    assert "(RSI 25 · MACD · Medias · Miedo &lt;20&gt;)" in html
+    assert ">🟢 luz verde</span>" in html
+    assert 'pastilla--baja pastilla--rsi" title="Como /semaforo' in html
+    assert ">🔴 luz roja</span>" in html
+    assert html.count("Como /semaforo") == 2
+
+
 def test_la_cartera_se_ordena_con_botones():
     filas, _ = panel.filas_cartera(
         [Posicion("bitcoin", 0.1, 5000.0), Posicion("solana", 10, 500.0)],
