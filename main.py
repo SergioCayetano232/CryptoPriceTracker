@@ -249,6 +249,7 @@ from crypto_tracker.respuestas.cartera import (
     _vender,
     _vsbolsa,
     _vsbtc,
+    betas,
 )
 from crypto_tracker.respuestas.datos import (
     _backup,
@@ -2497,6 +2498,7 @@ def datos_panel(
         ),
         apilada=cartera.serie_por_cripto(posiciones, del_tramo),
         riesgo=riesgo_panel(config, filas, calendario),
+        arrastre=panel.arrastre(filas, betas(config, [f.coin_id for f in filas])),
         **mapa_panel(config),
         comparadas=comparar_panel(config, horas, series),
         stops_atr=stops_atr_panel(config, posiciones),

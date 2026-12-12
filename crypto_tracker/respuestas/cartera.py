@@ -1303,6 +1303,24 @@ def _contribucion(config: Config, argumento: str) -> str:
     )
 
 
+def betas(config: Config, coin_ids: list[str]) -> dict[str, float | None]:
+    """La beta de 90 días de cada una contra bitcoin. None si no hay días bastantes."""
+
+    def dias(c: str) -> list:
+        serie = database.get_serie(
+            config.database_path, c, beta.POR_DEFECTO, config.vs_currency
+        )
+        return volatilidad.por_dias(serie)
+
+    btc = dias(beta.BITCOIN)
+    lista = {}
+    for c in coin_ids:
+        if c != beta.BITCOIN:
+            b = beta.calcular(c, dias(c), btc)
+            lista[c] = b.beta if b else None
+    return lista
+
+
 def _escenario(config: Config, argumento: str) -> str:
     try:
         movimiento = escenario.interpretar(argumento)
@@ -1320,19 +1338,9 @@ def _escenario(config: Config, argumento: str) -> str:
             + " y sin ella las cuentas saldrían mal. Prueba en un rato."
         )
 
-    def dias(c: str) -> list:
-        serie = database.get_serie(
-            config.database_path, c, beta.POR_DEFECTO, config.vs_currency
-        )
-        return volatilidad.por_dias(serie)
-
-    btc = dias(beta.BITCOIN)
-    betas = {}
-    for v in valores:
-        if v.coin_id != beta.BITCOIN:
-            b = beta.calcular(v.coin_id, dias(v.coin_id), btc)
-            betas[v.coin_id] = b.beta if b else None
-    resultado = escenario.calcular(valores, betas, movimiento)
+    resultado = escenario.calcular(
+        valores, betas(config, [v.coin_id for v in valores]), movimiento
+    )
     if resultado is None:
         return "Tu cartera ahora mismo no vale nada, no hay nada que mover."
     return alerts.con_fuente(

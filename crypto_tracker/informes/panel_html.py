@@ -2597,7 +2597,12 @@ def datos_simulador(p: Panel) -> dict:
         "simbolo": SIMBOLOS.get(p.moneda, p.moneda.upper() + " "),
         "tope": SIM_TOPE,
         "monedas": [
-            {"id": f.coin_id, "cantidad": f.cantidad, "precio": f.precio}
+            {
+                "id": f.coin_id,
+                "cantidad": f.cantidad,
+                "precio": f.precio,
+                "beta": p.arrastre.get(f.coin_id, 1.0),
+            }
             for f in p.filas
         ],
         "invertido": p.invertido,
@@ -2630,6 +2635,11 @@ def _simulador(p: Panel) -> str:
 </div>"""
 
     filas = fila("*", "Todas a la vez", "mueve todos los precios igual")
+    filas += fila(
+        "arrastre",
+        "Si se mueve bitcoin",
+        "las demás le siguen según su beta de 90 días, como /escenario",
+    )
     filas += "".join(
         fila(f.coin_id, _nombre(f.coin_id), f"hoy {_importe(f.precio, p.moneda)}")
         for f in p.filas
@@ -4894,7 +4904,8 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   gap: 16px;
   padding: 8px 0;
 }
-.sim__fila:first-child {
+/* Las dos primeras mueven todo: la raya va debajo de las dos. */
+.sim__fila:nth-child(2) {
   padding-bottom: 14px;
   margin-bottom: 6px;
   border-bottom: 1px solid var(--linea-fila);
@@ -5414,7 +5425,9 @@ JS = f"""
     function poner(id, pos) {{
       var input = sec.querySelector('input[data-id="' + id + '"]');
       if (!input) return;
-      input.value = pos;
+      // Con una beta alta se sale del deslizador: la barra se queda en el tope
+      // pero el % es el de verdad.
+      input.value = Math.max(-1, Math.min(1, pos));
       var cambio = (Math.pow(d.tope, pos) - 1) * 100;
       var etiqueta = input.parentNode.querySelector('.sim__pct');
       etiqueta.textContent = pct(cambio);
@@ -5433,6 +5446,7 @@ JS = f"""
       tono(el, (precio / m.precio - 1) * 100);
     }});
     poner('*', sim['*'] || 0);
+    poner('arrastre', sim.arrastre || 0);
     var dif = (total / hoy - 1) * 100;
     sec.querySelector('.sim__total').textContent = dinero(total);
     var difEl = sec.querySelector('.sim__dif');
@@ -5470,7 +5484,16 @@ JS = f"""
     var id = e.target.dataset && e.target.dataset.id;
     if (!id || !e.target.closest('[data-sim]')) return;
     var pos = parseFloat(e.target.value);
-    if (id === '*') {{
+    if (id === 'arrastre') {{
+      var d = JSON.parse(e.target.closest('[data-sim]').dataset.sim);
+      var btc = Math.pow(d.tope, pos) - 1;
+      sim = {{ arrastre: pos }};
+      d.monedas.forEach(function (m) {{
+        // Nada cae más de un 100 %: ahí el log da -Infinity y el precio, cero.
+        var veces = Math.max(0, 1 + m.beta * btc);
+        sim[m.id] = Math.log(veces) / Math.log(d.tope);
+      }});
+    }} else if (id === '*') {{
       // Mover "todas" las pone todas ahí; mover una suelta deja "todas" donde estaba.
       sim = {{ '*': pos }};
       JSON.parse(e.target.closest('[data-sim]').dataset.sim).monedas

@@ -1111,11 +1111,31 @@ def test_el_simulador_lleva_lo_que_necesita_el_js():
     datos = datos_simulador(_panel())
 
     assert datos["simbolo"] == "€"
-    assert datos["monedas"] == [{"id": "bitcoin", "cantidad": 0.1, "precio": 60000.0}]
+    assert datos["monedas"] == [
+        {"id": "bitcoin", "cantidad": 0.1, "precio": 60000.0, "beta": 1.0}
+    ]
     assert datos["invertido"] == 5000.0
     # Los de impuestos.py, con el último tramo sin techo.
     assert datos["tramos"][0] == [6000, 19]
     assert datos["tramos"][-1] == [None, 30]
+
+
+def test_el_simulador_mueve_las_demas_con_su_beta():
+    from crypto_tracker.informes.panel_html import datos_simulador
+
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1), Posicion("solana", 2.0)],
+        {"bitcoin": 60000.0, "solana": 150.0},
+        {},
+        {},
+    )
+    p = _panel(filas=filas, arrastre={"bitcoin": 1.0, "solana": 1.6})
+    html = pagina(p, AHORA, parado=False)
+
+    betas = {m["id"]: m["beta"] for m in datos_simulador(p)["monedas"]}
+    assert betas == {"bitcoin": 1.0, "solana": 1.6}
+    assert 'data-id="arrastre"' in html
+    assert "Si se mueve bitcoin" in html
 
 
 def test_el_simulador_no_cuenta_hacienda_en_otra_moneda():

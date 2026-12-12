@@ -34,6 +34,7 @@ from ..indicadores.miedo import Indice
 from ..indicadores.velas import Vela
 from ..inversion import comisiones as comisiones_
 from ..inversion import contribucion as contribucion_
+from ..inversion import escenario as escenario_
 from ..inversion import ganancias as ganancias_
 from ..inversion import herencia as herencia_
 from ..inversion import hodl as hodl_
@@ -361,6 +362,8 @@ class Panel:
     apilada: list[tuple[datetime, dict[str, float]]] = field(default_factory=list)
     # El Sharpe de la cartera y de bitcoin, y cuánto depende de una sola.
     riesgo: RiesgoPanel | None = None
+    # Cuánto se mueve cada una por cada 1 % de bitcoin, para el simulador.
+    arrastre: dict[str, float] = field(default_factory=dict)
     # A qué hora de cada día suele estar más barata la primera que vigilas.
     mapa_horas: horas_.Mapa | None = None
     mapa_de: str = ""
@@ -1464,6 +1467,15 @@ def capas(
         resultado.append(Capa(t.coin_id, t.color, suelo, techo))
         suelo = techo
     return resultado
+
+
+def arrastre(filas: list[Fila], betas: dict[str, float | None]) -> dict[str, float]:
+    """La beta con la que la mueve /escenario: bitcoin 1, las estables 0 y las
+    que no tienen días bastantes, como bitcoin."""
+    hecho = escenario_.calcular([Valor(f.coin_id, f.valor) for f in filas], betas, 1)
+    if hecho is None:
+        return {}
+    return {f.coin_id: 1.0 if f.beta is None else f.beta for f in hecho.filas}
 
 
 def riesgo(

@@ -518,6 +518,21 @@ def test_riesgo_solo_con_bitcoin_no_se_compara_consigo():
     assert r.sharpe_btc is None
 
 
+def test_arrastre_como_escenario():
+    filas = _filas_riesgo(
+        ("bitcoin", 500.0), ("solana", 300.0), ("tether", 100.0), ("pepe", 100.0)
+    )
+
+    sale = panel.arrastre(filas, {"solana": 1.6, "pepe": None})
+
+    # Las estables no se mueven y las que no tienen días van como bitcoin.
+    assert sale == {"bitcoin": 1.0, "solana": 1.6, "tether": 0.0, "pepe": 1.0}
+
+
+def test_sin_cartera_no_hay_arrastre():
+    assert panel.arrastre([], {}) == {}
+
+
 def test_sin_cartera_no_hay_riesgo():
     assert panel.riesgo([], _calendario(60, lambda i: 1), []) is None
 
