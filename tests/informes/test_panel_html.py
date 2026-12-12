@@ -951,6 +951,19 @@ def test_sin_una_semana_de_fotos_no_hay_grafica_de_bitcoin():
     assert "del mercado" in html
 
 
+def test_con_mas_contraste_y_colores_forzados():
+    from crypto_tracker.informes.panel_html import CSS
+
+    contraste = CSS.split("@media (prefers-contrast: more) {")[1].split("@media")[0]
+    assert "--suave: color-mix(in srgb, var(--texto) 82%, var(--fondo));" in contraste
+    assert "body::after { display: none; }" in contraste
+    forzados = CSS.split("@media (forced-colors: active) {")[1].split("@media")[0]
+    # Las barras de las tarjetas nuevas también, que el dato es su color.
+    for clase in (".lotes__trozo", ".equilibrio__barra span", ".plan__trozo"):
+        assert clase in forzados
+    assert "forced-color-adjust: none;" in forzados
+
+
 def test_sin_tramo_no_hay_cascada():
     html = pagina(_panel(), AHORA, parado=False)
 

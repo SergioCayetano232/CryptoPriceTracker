@@ -5855,6 +5855,53 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   mix-blend-mode: normal;
 }
 
+/* Si el sistema pide más contraste. Va con mezclas de --texto y --fondo, así
+   que vale en claro y en oscuro sin otra paleta. El :not() le da el peso de las
+   reglas del tema, y por ir después, gana. */
+@media (prefers-contrast: more) {
+  :root:not(.x) {
+    --suave: color-mix(in srgb, var(--texto) 82%, var(--fondo));
+    --borde: color-mix(in srgb, var(--texto) 55%, transparent);
+    --linea-fila: color-mix(in srgb, var(--texto) 30%, transparent);
+    --cristal: color-mix(in srgb, var(--fondo) 96%, transparent);
+    --neutro-fondo: color-mix(in srgb, var(--texto) 9%, var(--fondo));
+    --luz: transparent;
+  }
+  /* Ni manchas ni grano detrás del texto: son justo lo que lo emborrona. */
+  body { background-image: none; }
+  body::after { display: none; }
+  .tarjeta, .cabecera {
+    border-width: 2px;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .nota, small { font-weight: 500; }
+  a { text-decoration-thickness: 2px; }
+  :focus-visible { outline-width: 3px !important; }
+}
+
+/* Con los colores forzados de Windows el navegador pinta todos los fondos del
+   mismo color. Aquí el color es el dato: que se queden los suyos. */
+@media (forced-colors: active) {
+  .pieza, .cal__dia, .mapa__celda, .histo__columna, .cascada__barra,
+  .aporte__barra span, .limite__barra span, .peso__barra span,
+  .record__barra span, .riesgo__barra span, .equilibrio__barra span,
+  .tesis__plazo span, .lotes__trozo, .plan__trozo, .compras__regla,
+  .bajo__peor, .mov, .animo__punto, .estado__punto,
+  .anillo__leyenda li::before, .apilada__leyenda li::before,
+  .comparar__leyenda li::before, .abanico__dice li::before,
+  .plan__leyenda li::before {
+    forced-color-adjust: none;
+  }
+  /* El tramo elegido iba solo por el fondo. */
+  .tramo[aria-pressed="true"], .orden[aria-pressed="true"],
+  .vista[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation: none !important;
