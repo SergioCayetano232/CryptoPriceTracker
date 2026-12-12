@@ -82,6 +82,9 @@ def sin_miedo_de_verdad(monkeypatch):
     monkeypatch.setattr(miedo, "pedir", lambda: [])
     monkeypatch.setattr(miedo, "historico", lambda dias: [])
     monkeypatch.setattr(main, "_miedo_panel", {"cuando": None, "indice": None})
+    monkeypatch.setattr(
+        main, "_indices_panel", {"cuando": None, "dias": 0, "lista": []}
+    )
 
 
 @pytest.fixture(autouse=True)
@@ -13865,6 +13868,22 @@ def test_el_panel_pide_el_miedo_como_mucho_cada_hora(monkeypatch):
     # Pasada la hora vuelve a preguntar; si falla, se queda con el de antes.
     assert main.miedo_panel(1000 + main.CADA_MIEDO) == hoy
     assert pedidos == [1, 1]
+
+
+def test_el_panel_pide_los_indices_de_sesgo_como_mucho_cada_hora(monkeypatch):
+    from datetime import date
+
+    lista = [miedo.Indice(20, "Extreme Fear", date(2026, 11, 28))]
+    pedidos = []
+    monkeypatch.setattr(miedo, "historico", lambda dias: pedidos.append(dias) or lista)
+
+    assert main.indices_panel(30, 1000) == lista
+    assert main.indices_panel(30, 1000 + 60) == lista
+    assert pedidos == [30]
+    # Si hacen falta más días, vuelve a pedir aunque no haya pasado la hora.
+    main.indices_panel(40, 1000 + 120)
+    main.indices_panel(30, 1000 + 120 + main.CADA_MIEDO)
+    assert pedidos == [30, 40, 30]
 
 
 def test_enlace_sin_url_explica_como(config, enviados, monkeypatch):

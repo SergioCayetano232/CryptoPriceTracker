@@ -837,7 +837,7 @@ def test_muchas_compras_van_juntas_al_final():
     assert 'title="y 4 compras más"' in html
 
 
-@pytest.mark.parametrize("clave", ["abanico", "equilibrio", "lotes", "plan"])
+@pytest.mark.parametrize("clave", ["abanico", "equilibrio", "lotes", "plan", "compras"])
 def test_las_tarjetas_nuevas_se_pliegan(clave):
     from crypto_tracker.informes.panel_html import CSS
 
@@ -865,6 +865,50 @@ def test_sin_cartera_no_hay_calculadora_del_plan():
     html = pagina(_panel(filas=[]), AHORA, parado=False)
 
     assert "data-plan=" not in html
+
+
+def _compras_panel(dias_precios=60, indice=20):
+    from crypto_tracker.indicadores.miedo import Indice
+    from crypto_tracker.inversion.movimientos import Movimiento
+
+    movs = [
+        Movimiento(i, "bitcoin", "compra", 0.01, coste, None, AHORA - timedelta(i))
+        for i, coste in ((10, 500.0), (20, 700.0), (30, 550.0))
+    ]
+    serie = [(AHORA - timedelta(d), 60000.0) for d in range(dias_precios, -1, -1)]
+    indices = [
+        Indice(indice, "Extreme Fear", (AHORA - timedelta(i)).date())
+        for i in (10, 20, 30)
+    ]
+    return panel.compras(movs, {"bitcoin": serie}, indices, {"bitcoin": 60000.0})
+
+
+def test_la_tarjeta_que_tal_compras():
+    plano = " ".join(
+        pagina(_panel(compras=_compras_panel()), AHORA, parado=False).split()
+    )
+
+    assert "Qué tal compras" in plano
+    assert 'id="t-compras"' in plano
+    # 1.750 por lo que a la media serían 1.800: un 2,78 % menos.
+    assert 'riesgo__cifra--sube">+2,78 %</b>' in plano
+    assert "pagaste un 2,8 % menos que un día cualquiera · 2 de 3 más baratas" in plano
+    assert "😟 Con miedo</b><small>índice medio 20 en 3 compras</small>" in plano
+    assert "😱 Miedo extremo <b>3</b>" in plano
+    assert "👉 Tienes buen ojo" in plano
+    assert "👉 Compras sobre todo con miedo" in plano
+
+
+def test_que_tal_compras_sin_precios_alrededor():
+    c = _compras_panel(dias_precios=0)
+    plano = " ".join(pagina(_panel(compras=c), AHORA, parado=False).split())
+
+    assert "Contra los días de alrededor" not in plano
+    assert "Con qué humor compras" in plano
+
+
+def test_sin_compras_no_hay_tarjeta_que_tal_compras():
+    assert 'id="t-compras"' not in pagina(_panel(), AHORA, parado=False)
 
 
 def test_sin_tramo_no_hay_cascada():

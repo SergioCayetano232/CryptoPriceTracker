@@ -607,6 +607,50 @@ def test_la_meta_con_la_que_abre_el_plan(total, meta, sale):
     assert panel.meta_plan(total, meta) == sale
 
 
+def _movido(id_, dias, coste, cantidad=0.01, tipo="compra"):
+    return Movimiento(
+        id_, "bitcoin", tipo, cantidad, coste, None, AHORA - timedelta(days=dias)
+    )
+
+
+def _serie_btc(precio_de):
+    return [(AHORA - timedelta(days=d), precio_de(d)) for d in range(60, -1, -1)]
+
+
+def test_compras_como_timing_con_lo_guardado():
+    # La de hace 30 días salió a 500 (50.000) con todo alrededor a 60.000.
+    movs = [_movido(1, 30, 500.0), _movido(2, 400, 300.0)]
+
+    c = panel.compras(movs, {"bitcoin": _serie_btc(lambda d: 60000.0)}, [], {})
+
+    assert len(c.timing.compras) == 1
+    # La de hace 400 días no tiene precios guardados alrededor: fuera.
+    assert c.timing.fuera == 1
+    assert c.timing.ahorro == pytest.approx(100 / 6)
+    assert c.sesgo is None
+
+
+def test_compras_como_sesgo_con_los_indices():
+    from crypto_tracker.indicadores.miedo import Indice
+
+    movs = [_movido(i, i, 500.0) for i in (1, 2, 3)]
+    indices = [
+        Indice(20, "Extreme Fear", (AHORA - timedelta(days=i)).date())
+        for i in (1, 2, 3)
+    ]
+
+    c = panel.compras(movs, {}, indices, {"bitcoin": 60000.0})
+
+    assert c.timing is None
+    assert c.sesgo.compras.humor == "miedo"
+    assert c.sesgo.compras.grupos[0].cambio == pytest.approx(20)
+
+
+def test_sin_compras_ni_indices_no_hay_tarjeta():
+    assert panel.compras([], {}, [], {}) is None
+    assert panel.compras([_movido(1, 400, 300.0)], {}, [], {}) is None
+
+
 def test_equilibrio_como_el_comando():
     filas, _ = panel.filas_cartera(
         [

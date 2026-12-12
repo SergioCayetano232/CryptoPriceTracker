@@ -18,12 +18,15 @@ from ..indicadores.velas import Vela
 from ..inversion import plan as plan_
 from ..inversion import riesgo as riesgo_
 from ..inversion import sharpe as sharpe_
+from ..inversion import timing as timing_
 from ..inversion.herencia import Sitio, en_exchanges
 from ..inversion.hodl import Hodl
 from ..inversion.meta import Meta
 from ..inversion.reparto import OTRAS
 from ..inversion.tesis import EnCurso
 from ..mensajes.base import SIMBOLOS, _num, describir
+from ..mensajes.cartera import VEREDICTO_TIMING
+from ..mensajes.mercado import HUMOR_COMPRAS
 from ..nucleo.simbolos import de_id
 from .mes import MESES
 from .panel import (
@@ -1245,6 +1248,77 @@ def _lotes(p: Panel) -> str:
   que te queda de una compra, de la primera que saldría al vender a la última. Lo
   de Hacienda cuenta lo que ya llevas este año y vendiendo solo esa.</p>"""
     return _tarjeta("Si vendieras hoy", cuerpo, 2, clave="lotes")
+
+
+HUMORES = {
+    "miedo": "😟 Con miedo",
+    "codicia": "😏 Con codicia",
+    "neutral": "😐 Neutral",
+}
+
+
+def _compras(p: Panel) -> str:
+    c = p.compras
+    if c is None:
+        return ""
+    fichas, dicen = [], []
+    t = c.timing
+    if t is not None:
+        n = len(t.compras)
+        menos = "menos" if t.ahorro >= 0 else "más"
+        fichas.append(
+            _ficha(
+                "Contra los días de alrededor",
+                _pct(t.ahorro),
+                f"pagaste un {_pct(abs(t.ahorro), signo=False)} {menos} que un día "
+                f"cualquiera · {t.baratas} de {n} más baratas",
+                _tono(t.ahorro),
+            )
+        )
+        if t.posicion is not None:
+            fichas.append(
+                f'<div class="riesgo__ficha compras__donde" '
+                f'style="--donde:{t.posicion:.0f}"><span>Dónde caen</span>'
+                f'<b class="riesgo__cifra">{t.posicion:.0f} de 100</b>'
+                '<span class="compras__regla" aria-hidden="true"><span></span></span>'
+                "<small>0, el día más barato de esas semanas; 100, el más caro</small>"
+                "</div>"
+            )
+        dicen.append(VEREDICTO_TIMING[t.veredicto])
+    lado = c.sesgo.compras if c.sesgo else None
+    if lado is not None:
+        grupos = "".join(
+            f"<li>{' '.join(miedo.NOMBRES.get(g.clase, ('📊', g.clase)))}"
+            f" <b>{g.veces}</b>"
+            + (
+                f' <span class="num--{_tono(g.cambio)}">hoy {_pct(g.cambio)}</span>'
+                if g.cambio is not None
+                else ""
+            )
+            + "</li>"
+            for g in lado.grupos
+        )
+        humor = HUMORES[lado.humor] if lado.humor else "—"
+        fichas.append(
+            f'<div class="riesgo__ficha"><span>Con qué humor compras</span>'
+            f'<b class="riesgo__cifra compras__humor">{humor}</b>'
+            f"<small>índice medio {lado.media:.0f} en {lado.veces} compras</small>"
+            f'<ul class="compras__grupos">{grupos}</ul></div>'
+        )
+        if lado.humor:
+            dicen.append(HUMOR_COMPRAS[lado.humor])
+    fuera = ""
+    if t is not None and t.fuera:
+        cuantas = "1 compra" if t.fuera == 1 else f"{t.fuera} compras"
+        fuera = f" {cuantas} sin lo que costó o de antes de lo guardado, fuera."
+    dice = "".join(f'<p class="compras__dice">👉 {d}</p>' for d in dicen)
+    cuerpo = f"""
+<div class="riesgo">{"".join(fichas)}</div>
+{dice}
+<p class="nota">Como <code>/timing</code> y <code>/sesgo</code>: cada compra contra la
+  media de los {timing_.VENTANA} días de antes y de después, con los precios
+  guardados, y el índice de miedo de alternative.me del día.{fuera}</p>"""
+    return _tarjeta("Qué tal compras", cuerpo, 2, "ancha", clave="compras")
 
 
 DIAS_MAPA = ("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
@@ -2979,6 +3053,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _riesgo(p),
             _equilibrio(p),
             _lotes(p),
+            _compras(p),
             _bajo_record(p, ahora.astimezone().date()),
             _apilada(p),
             _cascada(p),
@@ -5196,6 +5271,38 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 }
 .plan__leyenda b { color: var(--texto); }
 
+.compras__regla {
+  position: relative;
+  height: 6px;
+  margin: 4px 0;
+  border-radius: var(--radio-chico);
+  background: linear-gradient(90deg, var(--sube), var(--linea-fila), var(--baja));
+}
+.compras__regla span {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--donde) * 1%);
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--texto);
+  border-radius: 50%;
+  background: var(--fondo);
+  transform: translate(-50%, -50%);
+  animation: pieza var(--lento) var(--muelle) both 250ms;
+}
+.compras__humor { font-size: 20px; }
+.compras__grupos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+}
+.compras__dice { margin: 12px 0 0; font-size: 14px; }
+.recargado .compras__regla span { animation: none; }
+
 .mapa__dice { margin: 0; font-size: 15px; }
 .mapa__barata { color: var(--acento); }
 .mapa__cara { color: var(--aviso); }
@@ -5753,6 +5860,7 @@ PLEGABLES = (
     "equilibrio",
     "lotes",
     "plan",
+    "compras",
 )
 CSS = con_tema(CSS.replace("__GRANO__", GRANO))
 # Una regla por tarjeta: CSS no sabe mirar si una lista contiene el nombre de otra.

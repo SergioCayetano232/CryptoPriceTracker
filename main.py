@@ -91,8 +91,10 @@ from crypto_tracker.inversion import (
     movimientos,
     record,
     rentabilidad,
+    sesgo,
     sharpe,
     tesis,
+    timing,
 )
 from crypto_tracker.nucleo import (
     ajustes,
@@ -2506,6 +2508,7 @@ def datos_panel(
         lotes=panel.lotes(
             filas, posiciones, todos, date.today().year, config.vs_currency
         ),
+        compras=compras_panel(config, todos, precios, time.time()),
         **mapa_panel(config),
         comparadas=comparar_panel(config, horas, series),
         stops_atr=stops_atr_panel(config, posiciones),
@@ -2665,6 +2668,44 @@ def miedo_panel(ahora: float) -> miedo.Indice | None:
         if lista:
             _miedo_panel["indice"] = lista[0]
     return _miedo_panel["indice"]
+
+
+_indices_panel: dict = {"cuando": None, "dias": 0, "lista": []}
+
+
+def indices_panel(dias: int, ahora: float) -> list[miedo.Indice]:
+    """Los índices de miedo de cada día para /sesgo, guardados una hora como el de
+    hoy: si no, sería una consulta a alternative.me por minuto."""
+    viejo = _indices_panel["cuando"] is None or ahora - _indices_panel["cuando"] >= (
+        CADA_MIEDO
+    )
+    if viejo or dias > _indices_panel["dias"]:
+        _indices_panel.update(cuando=ahora, dias=dias)
+        try:
+            _indices_panel["lista"] = miedo.historico(dias)
+        except miedo.MiedoError as e:
+            logger.debug("Sin índices de miedo para el panel: %s", e)
+    return _indices_panel["lista"]
+
+
+def compras_panel(
+    config: Config, todos: list, precios: dict[str, float], ahora: float
+) -> panel.Compras | None:
+    """Lo de /timing con lo guardado y lo de /sesgo, sin gastar consultas a
+    CoinGecko."""
+    if not todos:
+        return None
+    hoy = date.today()
+    hechas = timing.a_mirar(todos)
+    series = {}
+    if hechas:
+        horas = timing.dias_a_pedir(hechas, hoy) * 24
+        for coin_id in dict.fromkeys(m.coin_id for m in hechas):
+            series[coin_id] = database.get_serie(
+                config.database_path, coin_id, horas, config.vs_currency
+            )
+    indices = indices_panel(sesgo.dias_hacia_atras(todos, hoy), ahora)
+    return panel.compras(todos, series, indices, precios)
 
 
 def pagina_panel(config: Config, ruta: str = "/") -> str:

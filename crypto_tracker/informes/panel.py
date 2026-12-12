@@ -51,8 +51,10 @@ from ..inversion import record as record_
 from ..inversion import rentabilidad as rentabilidad_
 from ..inversion import reparto as reparto_
 from ..inversion import riesgo as riesgo_
+from ..inversion import sesgo as sesgo_
 from ..inversion import sharpe as sharpe_
 from ..inversion import tesis as tesis_
+from ..inversion import timing as timing_
 from ..inversion.cartera import Valor
 from ..inversion.movimientos import Movimiento
 from ..mensajes.base import SIMBOLOS, _num
@@ -311,6 +313,12 @@ class Abanico:
 
 
 @dataclass(frozen=True)
+class Compras:
+    timing: timing_.Timing | None  # None sin compras con precios alrededor guardados
+    sesgo: sesgo_.Sesgo | None  # None sin el índice de los días de tus movimientos
+
+
+@dataclass(frozen=True)
 class LotesPanel:
     lotes: lotes_.Lotes  # el que sale primero, delante
     ganancia: float | None  # vendiéndola entera hoy; None sin lo que costó
@@ -391,6 +399,8 @@ class Panel:
     equilibrio: equilibrio_.Cartera | None = None
     # Lo que queda de cada compra y lo que pasaría vendiendo cada una hoy.
     lotes: list[LotesPanel] = field(default_factory=list)
+    # Si compras más barato que la media y con qué humor, como /timing y /sesgo.
+    compras: Compras | None = None
     # A qué hora de cada día suele estar más barata la primera que vigilas.
     mapa_horas: horas_.Mapa | None = None
     mapa_de: str = ""
@@ -1523,6 +1533,24 @@ def abanico(
         banda(futuro_.PROBABLE),
         banda(futuro_.CASI_SEGURO),
     )
+
+
+def compras(
+    movimientos: list[Movimiento],
+    series: dict[str, list[tuple[datetime, float]]],
+    indices: list[Indice],
+    precios: dict[str, float],
+) -> Compras | None:
+    """Lo de /timing con los precios guardados y lo de /sesgo con los índices que
+    haya. None si no sale ninguna de las dos."""
+    hechas = timing_.a_mirar(movimientos)
+    t = timing_.calcular(hechas, series) if hechas else None
+    s = sesgo_.calcular(movimientos, indices, precios) if indices else None
+    if s is not None and s.compras is None and s.ventas is None:
+        s = None
+    if t is None and s is None:
+        return None
+    return Compras(t, s)
 
 
 def lotes(
