@@ -2629,11 +2629,15 @@ def tesis_panel(config: Config, precios: dict[str, float]) -> list[tesis.EnCurso
     return tesis.en_curso(lista, suyos, datetime.now(timezone.utc))
 
 
+DIAS_DOMINIO = 91
+
+
 def dominio_panel(config: Config) -> panel.Dominio | None:
     # La foto es del mercado: la de un invitado está en el archivo del dueño.
     try:
+        # 90 días, para la gráfica; lo de arriba del todo solo mira las últimas.
         fotos = database.get_dominancia(
-            config.archivo_dueño or config.database_path, 72
+            config.archivo_dueño or config.database_path, DIAS_DOMINIO * 24
         )
     except database.DatabaseError as e:
         logger.debug("Sin la dominancia en el panel: %s", e)

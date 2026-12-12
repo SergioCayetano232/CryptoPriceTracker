@@ -11,6 +11,7 @@ from ..avisos.recordar import DIAS
 from ..curiosidades.prediccion import EJEMPLO as EJEMPLO_PREDICCION
 from ..curiosidades.prediccion import EnJuego
 from ..hacienda import impuestos
+from ..indicadores import dominancia as dominancia_
 from ..indicadores import miedo
 from ..indicadores import rsi as rsi_
 from ..indicadores.mercado import grande
@@ -1319,6 +1320,61 @@ def _compras(p: Panel) -> str:
   media de los {timing_.VENTANA} días de antes y de después, con los precios
   guardados, y el índice de miedo de alternative.me del día.{fuera}</p>"""
     return _tarjeta("Qué tal compras", cuerpo, 2, "ancha", clave="compras")
+
+
+# Con menos fotos no se ve hacia dónde va: sería una raya.
+FOTOS_DOMINIO = 7
+HACIA_DOMINIO = {
+    "bitcoin": "🟠 El dinero vuelve a bitcoin: las altcoins pierden peso",
+    "altcoins": "🌈 El dinero se va a las altcoins: bitcoin pierde peso",
+    "": "Ni para un lado ni para otro: bitcoin se queda con lo suyo",
+}
+
+
+def _grafica_dominio(p: Panel) -> str:
+    d = p.dominio
+    if d is None or len(d.serie) < FOTOS_DOMINIO:
+        return ""
+    valores = [v for _, v in d.serie]
+    bajo, alto = min(valores), max(valores)
+    # Medio punto de aire: con 57,1 y 57,3 la línea iría de techo a suelo.
+    escala = (bajo - 0.5, alto + 0.5)
+    desde, hasta = d.serie[0][0], d.serie[-1][0]
+    linea = trazo_en_tiempo(d.serie, desde, hasta, ANCHO, ALTO, escala)
+    area = f"{linea} L{ANCHO},{ALTO} L0,{ALTO} Z"
+    dice = ""
+    if d.largo is not None:
+        dias, puntos = d.largo
+        if puntos >= dominancia_.PUNTOS:
+            hacia = "bitcoin"
+        elif puntos <= -dominancia_.PUNTOS:
+            hacia = "altcoins"
+        else:
+            hacia = ""
+        cuantos = f"{puntos:+.1f}".replace(".", ",")
+        dice = (
+            f'<p class="dominio__dice"><b class="num--{_tono(puntos)}">{cuantos} '
+            f"puntos</b> en {dias} días. {HACIA_DOMINIO[hacia]}</p>"
+        )
+    cuerpo = f"""
+<div class="dominio">
+  <svg viewBox="0 0 {ANCHO} {ALTO}" preserveAspectRatio="none" role="img"
+       aria-label="La parte del mercado que ha sido bitcoin cada día">
+    <path class="dominio__area" d="{area}"/>
+    <path class="dominio__linea" d="{linea}" vector-effect="non-scaling-stroke"/>
+  </svg>
+  <span class="dominio__cota dominio__cota--techo num"
+        style="top:{_altura(alto, escala)}%">{_pct(alto, signo=False)}</span>
+  <span class="dominio__cota num"
+        style="top:{_altura(bajo, escala)}%">{_pct(bajo, signo=False)}</span>
+</div>
+<div class="grafica__fechas"><span>{desde.astimezone():%d/%m}</span>
+  <span>{hasta.astimezone():%d/%m}</span></div>
+{dice}
+<p class="nota">Como <code>/dominancia</code>: una foto al día de qué parte de todo
+  el mercado cripto es bitcoin, la que guarda el bot en <code>--loop</code>.</p>"""
+    titulo = f"Bitcoin en el mercado · {_pct(d.bitcoin, signo=False)}"
+    return _tarjeta(titulo, cuerpo, 2, clave="dominio")
 
 
 DIAS_MAPA = ("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
@@ -3060,6 +3116,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _comparadas(p),
             _correlacion(p),
             _mapa_horas(p, ahora),
+            _grafica_dominio(p),
             _vigiladas(p),
             _alertas(p, ahora),
             _recientes(p, ahora.astimezone().year),
@@ -5303,6 +5360,29 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 .compras__dice { margin: 12px 0 0; font-size: 14px; }
 .recargado .compras__regla span { animation: none; }
 
+.dominio { position: relative; }
+.dominio svg { display: block; width: 100%; height: 150px; overflow: visible; }
+.dominio__linea {
+  fill: none;
+  stroke: var(--aviso);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.dominio__area { fill: var(--aviso); fill-opacity: 0.12; }
+.dominio__cota {
+  position: absolute;
+  left: 0;
+  padding: 1px 6px;
+  border-radius: var(--radio-chico);
+  background: var(--cristal);
+  font-size: 11.5px;
+  color: var(--suave);
+}
+/* El máximo encima de su punto y el mínimo debajo, para no pisar la línea. */
+.dominio__cota--techo { transform: translateY(-100%); }
+.dominio__dice { margin: 12px 0 0; font-size: 14px; }
+
 .mapa__dice { margin: 0; font-size: 15px; }
 .mapa__barata { color: var(--acento); }
 .mapa__cara { color: var(--aviso); }
@@ -5861,6 +5941,7 @@ PLEGABLES = (
     "lotes",
     "plan",
     "compras",
+    "dominio",
 )
 CSS = con_tema(CSS.replace("__GRANO__", GRANO))
 # Una regla por tarjeta: CSS no sabe mirar si una lista contiene el nombre de otra.

@@ -837,7 +837,9 @@ def test_muchas_compras_van_juntas_al_final():
     assert 'title="y 4 compras más"' in html
 
 
-@pytest.mark.parametrize("clave", ["abanico", "equilibrio", "lotes", "plan", "compras"])
+@pytest.mark.parametrize(
+    "clave", ["abanico", "equilibrio", "lotes", "plan", "compras", "dominio"]
+)
 def test_las_tarjetas_nuevas_se_pliegan(clave):
     from crypto_tracker.informes.panel_html import CSS
 
@@ -909,6 +911,44 @@ def test_que_tal_compras_sin_precios_alrededor():
 
 def test_sin_compras_no_hay_tarjeta_que_tal_compras():
     assert 'id="t-compras"' not in pagina(_panel(), AHORA, parado=False)
+
+
+def _dominio_panel(n=40, cambio=0.1):
+    from crypto_tracker.indicadores.dominancia import Foto
+
+    fotos = [
+        Foto(AHORA - timedelta(days=d, hours=1), 60.0 - d * cambio, None, None)
+        for d in range(n, -1, -1)
+    ]
+    return panel.dominio(fotos, AHORA)
+
+
+def test_la_grafica_de_bitcoin_en_el_mercado():
+    plano = " ".join(
+        pagina(_panel(dominio=_dominio_panel()), AHORA, parado=False).split()
+    )
+
+    assert "Bitcoin en el mercado · 60,0 %" in plano
+    assert 'id="t-dominio"' in plano
+    assert 'class="dominio__linea"' in plano
+    assert ">60,0 %</span>" in plano and ">56,0 %</span>" in plano
+    assert "+3,0 puntos</b> en 30 días. 🟠 El dinero vuelve a bitcoin" in plano
+
+
+def test_bitcoin_en_el_mercado_quieto_o_bajando():
+    quieto = pagina(_panel(dominio=_dominio_panel(cambio=0.01)), AHORA, parado=False)
+    baja = pagina(_panel(dominio=_dominio_panel(cambio=-0.1)), AHORA, parado=False)
+
+    assert "Ni para un lado ni para otro" in quieto
+    assert "🌈 El dinero se va a las altcoins" in baja
+
+
+def test_sin_una_semana_de_fotos_no_hay_grafica_de_bitcoin():
+    html = pagina(_panel(dominio=_dominio_panel(n=4)), AHORA, parado=False)
+
+    assert 'id="t-dominio"' not in html
+    # Lo de arriba del todo sigue saliendo.
+    assert "del mercado" in html
 
 
 def test_sin_tramo_no_hay_cascada():

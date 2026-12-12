@@ -254,6 +254,10 @@ class Dominio:
 
     bitcoin: float  # en %
     cambio: float | None  # en puntos, desde la foto del día antes
+    # Una foto al día, para la gráfica; vacía en lo de arriba del todo.
+    serie: list[tuple[datetime, float]] = field(default_factory=list)
+    # (días, puntos) del tramo más largo de /dominancia que haya, de 7 para arriba.
+    largo: tuple[int, float] | None = None
 
 
 @dataclass(frozen=True)
@@ -616,8 +620,16 @@ def dominio(fotos: list[dominancia_.Foto], ahora: datetime) -> Dominio | None:
         return None
     ultima = fotos[-1]
     antes = dominancia_.hace(fotos[:-1], ultima.cuando, 1)
+    largo = None
+    for dias in dominancia_.TRAMOS:
+        de_entonces = dominancia_.hace(fotos[:-1], ultima.cuando, dias)
+        if dias >= 7 and de_entonces is not None:
+            largo = (dias, ultima.bitcoin - de_entonces.bitcoin)
     return Dominio(
-        ultima.bitcoin, None if antes is None else ultima.bitcoin - antes.bitcoin
+        ultima.bitcoin,
+        None if antes is None else ultima.bitcoin - antes.bitcoin,
+        [(f.cuando, f.bitcoin) for f in fotos],
+        largo,
     )
 
 

@@ -1312,6 +1312,24 @@ def test_dominio_sin_la_de_ayer_no_hay_cambio():
     assert d.cambio is None
 
 
+def test_dominio_con_la_serie_y_lo_de_30_dias():
+    fotos = [_foto(24 * d + 5, 60.0 - d * 0.1) for d in range(40, -1, -1)]
+
+    d = panel.dominio(fotos, AHORA)
+
+    assert len(d.serie) == 41
+    assert d.serie[-1] == (fotos[-1].cuando, 60.0)
+    # Hace 30 días era 57: ha ganado 3 puntos.
+    assert d.largo == (30, pytest.approx(3.0))
+
+
+def test_dominio_con_una_semana_se_queda_en_7_dias():
+    fotos = [_foto(24 * d + 5, 58.0 + d) for d in range(8, -1, -1)]
+
+    assert panel.dominio(fotos, AHORA).largo == (7, pytest.approx(-7.0))
+    assert panel.dominio(fotos[-3:], AHORA).largo is None
+
+
 def test_dominio_vieja_o_sin_fotos_no_sale():
     assert panel.dominio([], AHORA) is None
     # Una de hace dos días ya no es la de hoy.

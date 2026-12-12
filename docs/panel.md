@@ -37,6 +37,7 @@ van al revés, con la media, qué quiere decir y la pareja más junta y la más 
 Debajo, cuándo suele estar más barata la primera que vigilas: un mapa de cada hora de cada día de la semana, como `/horas` pero sin juntar los días, con la hora de ahora recuadrada. Sale con tres semanas enteras guardadas.
 
 Encima, «Dentro de 30 días»: los últimos 30 días de la cartera y, desde hoy, un abanico con dónde puede estar dentro de un mes, como `/futuro` (2 de cada 3 veces y 9 de cada 10). Sale con dos semanas de días seguidos.
+Con una semana de fotos, «Bitcoin en el mercado»: la parte del mercado que ha sido bitcoin en los últimos 90 días, de la foto que guarda el bot una vez al día, con cuántos puntos ha ganado o perdido en 30 días y si el dinero se va a las altcoins, como `/dominancia`.
 Con cartera, una tarjeta de riesgo con lo de `/sharpe` y `/riesgo` juntos: el Sharpe y el Sortino de 90 días comparados con bitcoin, lo que se mueve al año y lo que pesa la cripto que más tienes, con una barra. El Sharpe sale con un mes de días seguidos.
 En «¿Y si…?» mueves los precios con deslizadores y ves lo que valdría la cartera, lo que ganarías y lo que le tocaría a Hacienda. Con «Si se mueve bitcoin», las demás le siguen según su beta de 90 días, como `/escenario`.
 Debajo, «Para dejar de perder», como `/equilibrio`: a qué precio sale sin perder cada cripto, con una barra de lo que le queda, y cuánto tendría que subir (o podría bajar) todo junto.
