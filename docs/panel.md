@@ -41,6 +41,7 @@ Con cartera, una tarjeta de riesgo con lo de `/sharpe` y `/riesgo` juntos: el Sh
 En «¿Y si…?» mueves los precios con deslizadores y ves lo que valdría la cartera, lo que ganarías y lo que le tocaría a Hacienda. Con «Si se mueve bitcoin», las demás le siguen según su beta de 90 días, como `/escenario`.
 Debajo, «Para dejar de perder», como `/equilibrio`: a qué precio sale sin perder cada cripto, con una barra de lo que le queda, y cuánto tendría que subir (o podría bajar) todo junto.
 Y «Si vendieras hoy», como `/lotes` y `/sivendo`: lo que te queda de cada compra en una barra, verde o roja, empezando por la que saldría primero, y lo que ganarías vendiendo cada cripto entera, con lo que le tocaría a Hacienda si pagas en euros.
+Al final, «¿Cuándo llegas?», como `/plan`: pones a cuánto quieres llegar (abre con tu `/meta`), lo que metes cada mes y lo que crees que dará al año, y te dice cuándo llegas, con lo que pone cada parte.
 Con el móvil tumbado, la gráfica se queda sola a pantalla completa. En el ordenador, el borde de cada tarjeta brilla donde pasas el ratón.
 Para usar otro puerto: `--panel 9000`. En la minigráfica de cada cripto, una raya
 punteada marca tu precio medio. Si has apuntado con `/herencia` dónde está cada una, debajo de la cartera sale cuánto hay en cada sitio (Ledger, Binance…) y qué parte está en exchanges. La cartera se puede ordenar por lo que

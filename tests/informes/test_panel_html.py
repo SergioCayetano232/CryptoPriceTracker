@@ -2,6 +2,8 @@
 
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
 from crypto_tracker.avisos.puntuales import Puntual
 from crypto_tracker.informes import panel
 from crypto_tracker.informes.panel_html import _importe, pagina
@@ -833,6 +835,36 @@ def test_muchas_compras_van_juntas_al_final():
 
     assert html.count('class="lotes__trozo ') == 9
     assert 'title="y 4 compras más"' in html
+
+
+@pytest.mark.parametrize("clave", ["abanico", "equilibrio", "lotes", "plan"])
+def test_las_tarjetas_nuevas_se_pliegan(clave):
+    from crypto_tracker.informes.panel_html import CSS
+
+    assert f'[data-plegadas~="{clave}"] [data-tarjeta="{clave}"]' in CSS
+
+
+def test_la_calculadora_del_plan_abre_con_tu_meta():
+    from crypto_tracker.informes.panel_html import datos_plan
+
+    p = _panel(meta=10000.0)
+    html = pagina(p, AHORA, parado=False)
+
+    assert datos_plan(p) == {
+        "simbolo": "€",
+        "inicio": 6000.0,
+        "meta": 10000.0,
+        "max_meses": 1200,
+    }
+    assert "¿Cuándo llegas?" in html
+    assert 'data-plan-campo="meta" min="1"' in html
+    assert 'value="10000"' in html
+
+
+def test_sin_cartera_no_hay_calculadora_del_plan():
+    html = pagina(_panel(filas=[]), AHORA, parado=False)
+
+    assert "data-plan=" not in html
 
 
 def test_sin_tramo_no_hay_cascada():

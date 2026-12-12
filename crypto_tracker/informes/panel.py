@@ -1555,6 +1555,18 @@ def lotes(
     return lista
 
 
+def meta_plan(total: float | None, meta: float | None) -> float:
+    """La cifra con la que abre la calculadora: tu /meta si aún no has llegado y,
+    si no, una redonda que sea el doble de lo que tienes, por arriba."""
+    if meta and (total is None or meta > total):
+        return meta
+    if not total:
+        return 10000.0
+    doble = total * 2
+    escalon = 10 ** math.floor(math.log10(doble))
+    return math.ceil(doble / escalon) * escalon
+
+
 def equilibrio(filas: list[Fila]) -> equilibrio_.Cartera | None:
     """Lo de /equilibrio con las filas de la cartera. None si no sé lo que costó
     ninguna."""

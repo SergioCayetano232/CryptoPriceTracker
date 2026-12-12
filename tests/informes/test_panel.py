@@ -592,6 +592,21 @@ def test_sin_cartera_no_hay_lotes():
     assert panel.lotes([], [], [], AHORA.year, "eur") == []
 
 
+@pytest.mark.parametrize(
+    "total, meta, sale",
+    [
+        (6000.0, 10000.0, 10000.0),  # tu /meta
+        (12000.0, 10000.0, 30000.0),  # ya la pasaste: el doble, redondo
+        (12500.0, None, 30000.0),
+        (430.0, None, 900.0),
+        (None, None, 10000.0),
+        (0.0, None, 10000.0),
+    ],
+)
+def test_la_meta_con_la_que_abre_el_plan(total, meta, sale):
+    assert panel.meta_plan(total, meta) == sale
+
+
 def test_equilibrio_como_el_comando():
     filas, _ = panel.filas_cartera(
         [

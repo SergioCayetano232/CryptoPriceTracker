@@ -15,6 +15,7 @@ from ..indicadores import miedo
 from ..indicadores import rsi as rsi_
 from ..indicadores.mercado import grande
 from ..indicadores.velas import Vela
+from ..inversion import plan as plan_
 from ..inversion import riesgo as riesgo_
 from ..inversion import sharpe as sharpe_
 from ..inversion.herencia import Sitio, en_exchanges
@@ -58,6 +59,7 @@ from .panel import (
     hace,
     histograma,
     meses,
+    meta_plan,
     mosaico,
     muestrear,
     posicion_medio,
@@ -2875,6 +2877,56 @@ def _simulador(p: Panel) -> str:
 </section>"""
 
 
+def datos_plan(p: Panel) -> dict:
+    """Con lo que abre la calculadora; las cuentas las hace el JS."""
+    return {
+        "simbolo": SIMBOLOS.get(p.moneda, p.moneda.upper() + " "),
+        "inicio": p.total or 0,
+        "meta": meta_plan(p.total, p.meta),
+        "max_meses": plan_.MAX_AÑOS * plan_.POR_AÑO["mensual"],
+    }
+
+
+def _plan(p: Panel) -> str:
+    if not p.filas:
+        return ""
+    d = datos_plan(p)
+    datos = escape(json.dumps(d))
+    cuerpo = f"""
+<div class="plan__mandos">
+  <label class="plan__mando"><span>Quiero llegar a</span>
+    <input type="number" class="plan__meta num" data-plan-campo="meta" min="1"
+           step="any" inputmode="decimal" value="{d["meta"]:g}"></label>
+  <label class="plan__mando"><span>Meto cada mes
+    <b class="plan__ver num" data-plan-ver="aporte"></b></span>
+    <input type="range" data-plan-campo="aporte" min="0" max="2000" step="10"
+           value="100"></label>
+  <label class="plan__mando"><span>Creo que dará al año
+    <b class="plan__ver num" data-plan-ver="anual"></b></span>
+    <input type="range" data-plan-campo="anual" min="0" max="30" step="1"
+           value="0"></label>
+</div>
+<p class="plan__dice" aria-live="polite"></p>
+<div class="plan__barra" aria-hidden="true">
+  <span class="plan__trozo plan__trozo--tienes"></span>
+  <span class="plan__trozo plan__trozo--metes"></span>
+  <span class="plan__trozo plan__trozo--rinde"></span>
+</div>
+<ul class="plan__leyenda">
+  <li class="plan__leyenda--tienes">Lo que ya tienes <b class="num"></b></li>
+  <li class="plan__leyenda--metes">Lo que meterás <b class="num"></b></li>
+  <li class="plan__leyenda--rinde">Lo que pone lo que da <b class="num"></b></li>
+</ul>
+<p class="nota">Como <code>/plan</code>, metiendo lo mismo cada mes. Es solo una
+  cuenta: lo que dé al año lo pones tú.</p>"""
+    return f"""
+<section class="tarjeta seccion plan" style="--i:5" data-plan="{datos}"
+         id="t-plan" data-tarjeta="plan">
+  <h2>{_plegable("plan", "¿Cuándo llegas?")}</h2>
+  {cuerpo}
+</section>"""
+
+
 # Fuera de <main>: el refresco de cada minuto lo cerraría.
 ATAJOS = """
 <dialog class="atajos" aria-labelledby="atajos-titulo">
@@ -2940,6 +2992,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _tesis(p),
             _prediccion(p, ahora),
             _simulador(p),
+            _plan(p),
         ]
     )
     return f"""<!doctype html>
@@ -5088,6 +5141,61 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 .lotes__dice { margin: 0; }
 .recargado .lotes__barra { animation: none; }
 
+.plan__mandos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px 20px;
+}
+.plan__mando { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.plan__mando > span {
+  display: flex;
+  justify-content: space-between;
+  color: var(--suave);
+}
+.plan__ver { color: var(--texto); }
+.plan__mando input[type="range"] { accent-color: var(--acento); cursor: pointer; }
+.plan__meta {
+  padding: 8px 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-chico);
+  background: var(--cristal);
+  color: var(--texto);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 650;
+}
+.plan__meta:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.plan__dice { margin: 18px 0 10px; font-size: 18px; font-weight: 650; }
+.plan__barra {
+  display: flex;
+  gap: 3px;
+  height: 12px;
+  border-radius: var(--radio-chico);
+  overflow: hidden;
+}
+.plan__trozo { min-width: 0; transition: flex-grow var(--rapido) var(--suave-curva); }
+.plan__trozo--tienes, .plan__leyenda--tienes::before { background: var(--acento); }
+.plan__trozo--metes, .plan__leyenda--metes::before { background: var(--sube); }
+.plan__trozo--rinde, .plan__leyenda--rinde::before { background: var(--aviso); }
+.plan__leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--suave);
+}
+.plan__leyenda li { display: flex; align-items: center; gap: 6px; }
+.plan__leyenda li::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.plan__leyenda b { color: var(--texto); }
+
 .mapa__dice { margin: 0; font-size: 15px; }
 .mapa__barata { color: var(--acento); }
 .mapa__cara { color: var(--aviso); }
@@ -5644,6 +5752,7 @@ PLEGABLES = (
     "abanico",
     "equilibrio",
     "lotes",
+    "plan",
 )
 CSS = con_tema(CSS.replace("__GRANO__", GRANO))
 # Una regla por tarjeta: CSS no sabe mirar si una lista contiene el nombre de otra.
@@ -5799,6 +5908,83 @@ JS = f"""
     }}
     sec.querySelector('.sim__volver').hidden = !movido;
   }}
+  // Como el simulador: fuera de <main>, para que el refresco no lo devuelva al
+  // principio mientras juegas con él.
+  var plan = {{}};
+  var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
+    'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  function cuanto(dias) {{
+    // Lo mismo que plan.cuanto().
+    if (dias < 60) {{
+      var semanas = Math.round(dias / 7);
+      if (semanas < 2) return dias === 1 ? '1 día' : dias + ' días';
+      return semanas + ' semanas';
+    }}
+    var total = Math.round(dias / 30.4), años = Math.floor(total / 12);
+    var meses = total % 12, trozos = [];
+    if (años) trozos.push(años === 1 ? '1 año' : años + ' años');
+    if (meses) trozos.push(meses === 1 ? '1 mes' : meses + ' meses');
+    return trozos.join(' y ');
+  }}
+  function calcularPlan() {{
+    var sec = document.querySelector('[data-plan]');
+    if (!sec) return;
+    var d = JSON.parse(sec.dataset.plan);
+    var tapado = oculto();
+    function dinero(v) {{
+      if (tapado) return '•••';
+      var p = Math.abs(v).toFixed(0);
+      return (v < 0 ? '-' : '') + d.simbolo + p.replace(/\B(?=(\d{{3}})+(?!\d))/g, '.');
+    }}
+    ['meta', 'aporte', 'anual'].forEach(function (k) {{
+      if (k in plan) sec.querySelector('[data-plan-campo="' + k + '"]').value = plan[k];
+    }});
+    var meta = parseFloat(sec.querySelector('[data-plan-campo="meta"]').value) || 0;
+    var aporte = parseFloat(sec.querySelector('[data-plan-campo="aporte"]').value);
+    var anual = parseFloat(sec.querySelector('[data-plan-campo="anual"]').value);
+    sec.querySelector('[data-plan-ver="aporte"]').textContent = dinero(aporte);
+    sec.querySelector('[data-plan-ver="anual"]').textContent = anual + ' %';
+    // Lo mismo que plan.calcular() con frecuencia mensual: primero crece lo que
+    // hay y luego entra lo del mes.
+    var tramo = Math.pow(1 + anual / 100, 1 / 12) - 1;
+    var valor = d.inicio, veces = 0, llega = true;
+    while (valor < meta) {{
+      if (veces >= d.max_meses || (!aporte && !tramo)) {{ llega = false; break; }}
+      valor = valor * (1 + tramo) + aporte;
+      veces++;
+    }}
+    var dice = sec.querySelector('.plan__dice');
+    var metido = veces * aporte, rinde = Math.max(0, valor - d.inicio - metido);
+    if (!meta) {{
+      dice.textContent = 'Pon a cuánto quieres llegar.';
+    }} else if (d.inicio >= meta) {{
+      dice.textContent = 'Ya has llegado: tu cartera vale ' + dinero(d.inicio) + '.';
+    }} else if (!llega) {{
+      dice.textContent = aporte || tramo
+        ? 'Así no llegas en 100 años. Prueba a meter más.'
+        : 'Sin meter nada ni que dé nada, no llegas nunca.';
+    }} else {{
+      var dias = veces * 30, cuando = new Date(Date.now() + dias * 864e5);
+      dice.textContent = 'Llegas en ' + cuanto(dias) + ', hacia ' +
+        MESES[cuando.getMonth()] + ' de ' + cuando.getFullYear() + '.';
+    }}
+    var fin = llega ? valor : d.inicio;
+    var partes = {{
+      tienes: d.inicio, metes: llega ? metido : 0, rinde: llega ? rinde : 0
+    }};
+    Object.keys(partes).forEach(function (k) {{
+      var trozo = sec.querySelector('.plan__trozo--' + k);
+      trozo.style.flexGrow = fin ? partes[k] / fin : 0;
+      sec.querySelector('.plan__leyenda--' + k + ' b').textContent = dinero(partes[k]);
+    }});
+  }}
+  document.addEventListener('input', function (e) {{
+    var campo = e.target.dataset && e.target.dataset.planCampo;
+    if (campo) {{
+      plan[campo] = e.target.value;
+      calcularPlan();
+    }}
+  }});
   document.addEventListener('input', function (e) {{
     var id = e.target.dataset && e.target.dataset.id;
     if (!id || !e.target.closest('[data-sim]')) return;
@@ -5842,6 +6028,7 @@ JS = f"""
       ojo.textContent = si ? '🙈' : '👁';
     }}
     simular();
+    calcularPlan();
   }}
   function copiarResumen(boton) {{
     var texto = oculto() ? boton.dataset.oculto : boton.dataset.texto;
@@ -6800,6 +6987,7 @@ JS = f"""
         verFija();
         seguirCinta();
         simular();
+        calcularPlan();
         pintarCampana();
         pintarPlegadas();
         avisarNuevos();
