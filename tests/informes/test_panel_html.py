@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 from crypto_tracker.avisos.puntuales import Puntual
 from crypto_tracker.informes import panel
-from crypto_tracker.informes.panel_html import pagina
+from crypto_tracker.informes.panel_html import _importe, pagina
 from crypto_tracker.nucleo.config import Posicion, Watch
 
 AHORA = datetime(2026, 11, 20, 12, 0, tzinfo=timezone.utc)
@@ -669,6 +669,44 @@ def test_riesgo_peor_que_bitcoin_y_en_negativo():
     html = pagina(_panel(riesgo=_riesgo(sharpe=-0.4, btc=0.8)), AHORA, parado=False)
 
     assert 'riesgo__cifra--baja">-0,40</b><small>bueno · peor que bitcoin' in html
+
+
+def _abanico():
+    from datetime import date
+
+    calendario = [
+        panel.Dia(
+            date(2026, 11, 20) - timedelta(days=59 - i), 6000.0 + 50 * (i % 2), None
+        )
+        for i in range(60)
+    ]
+    return panel.abanico(calendario, 6000.0)
+
+
+def test_la_tarjeta_del_abanico():
+    a = _abanico()
+    html = pagina(_panel(abanico=a), AHORA, parado=False)
+    plano = " ".join(html.split())
+
+    assert "Dentro de 30 días" in html
+    assert 'data-tarjeta="abanico"' in html
+    assert 'class="abanico__casi"' in html
+    assert 'class="abanico__probable"' in html
+    abajo, arriba = a.futuro.probable
+    assert (
+        f'2 de cada 3 veces</span> <b class="num">entre <span class="dinero">'
+        f'{_importe(abajo, "eur")}</span> y <span class="dinero">'
+        f"{_importe(arriba, 'eur')}</span>" in plano
+    )
+    # El abanico acaba 30 días después del último cierre.
+    assert "<span>22/10</span><span>hoy</span> <span>20/12</span>" in plano
+    assert "con 59 días" in plano
+
+
+def test_sin_dias_no_hay_abanico():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert 'data-tarjeta="abanico"' not in html
 
 
 def test_sin_tramo_no_hay_cascada():

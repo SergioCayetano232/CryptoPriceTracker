@@ -1,7 +1,7 @@
 """La página del panel. Los datos vienen hechos de panel.py."""
 
 import json
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from html import escape
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
@@ -1047,6 +1047,69 @@ def _riesgo(p: Panel) -> str:
   depósito. De 1 para arriba está bien.</p>"""
     dias = s.contados if s else sharpe_.DIAS
     return _tarjeta(f"Riesgo · {dias} d", cuerpo, 2, "ancha", clave="riesgo")
+
+
+def _abanico(p: Panel) -> str:
+    a = p.abanico
+    if a is None:
+        return ""
+    f = a.futuro
+    # Acaba en lo que vale ahora, que es donde nace el abanico, no en el cierre de ayer.
+    pasado = [v for _, v in a.pasado] + [f.valor]
+    suelo = min(pasado + [abajo for abajo, _ in a.casi_seguro])
+    techo = max(pasado + [arriba for _, arriba in a.casi_seguro])
+    escala = (suelo, techo)
+    mitad = ANCHO / 2
+
+    def y(v: float) -> str:
+        return f"{_altura(v, escala) * ALTO / 100:.1f}"
+
+    def zona(banda: list[tuple[float, float]]) -> str:
+        paso = mitad / (len(banda) - 1)
+        ida = [
+            f"{mitad + i * paso:.1f},{y(arriba)}" for i, (_, arriba) in enumerate(banda)
+        ]
+        vuelta = [
+            f"{mitad + i * paso:.1f},{y(abajo)}"
+            for i, (abajo, _) in reversed(list(enumerate(banda)))
+        ]
+        return f"M{' L'.join(ida)} L{' L'.join(vuelta)} Z"
+
+    antes = trazo(pasado, mitad, ALTO, escala)
+    hoy = y(f.valor)
+    desde = a.pasado[0][0]
+    hasta = a.pasado[-1][0] + timedelta(days=f.dias)
+    al_dia = f"{f.al_dia:.1f}".replace(".", ",")
+
+    def entre(banda: tuple[float, float]) -> str:
+        return f"{_dinero(banda[0], p.moneda)} y {_dinero(banda[1], p.moneda)}"
+
+    cuerpo = f"""
+<div class="abanico">
+  <svg viewBox="0 0 {ANCHO} {ALTO}" preserveAspectRatio="none" role="img"
+       aria-label="Entre qué cifras puede estar tu cartera dentro de {f.dias} días">
+    <line class="abanico__hoy" x1="{mitad}" x2="{mitad}" y1="0" y2="{ALTO}"
+          vector-effect="non-scaling-stroke"/>
+    <line class="abanico__igual" x1="{mitad}" x2="{ANCHO}" y1="{hoy}" y2="{hoy}"
+          vector-effect="non-scaling-stroke"/>
+    <g class="abanico__cono">
+      <path class="abanico__casi" d="{zona(a.casi_seguro)}"/>
+      <path class="abanico__probable" d="{zona(a.probable)}"/>
+    </g>
+    <path class="abanico__antes" d="{antes}" vector-effect="non-scaling-stroke"/>
+  </svg>
+  <div class="grafica__fechas"><span>{desde:%d/%m}</span><span>hoy</span>
+    <span>{hasta:%d/%m}</span></div>
+</div>
+<ul class="abanico__dice">
+  <li class="abanico__dice--probable"><span>2 de cada 3 veces</span>
+    <b class="num">entre {entre(f.probable)}</b></li>
+  <li class="abanico__dice--casi"><span>9 de cada 10</span>
+    <b class="num">entre {entre(f.casi_seguro)}</b></li>
+</ul>
+<p class="nota">Como <code>/futuro</code>: tu cartera se mueve un {al_dia} % al día
+  (con {f.contados} días). No dice si sube o baja, solo cuánto suele moverse.</p>"""
+    return _tarjeta(f"Dentro de {f.dias} días", cuerpo, 2, "ancha", clave="abanico")
 
 
 DIAS_MAPA = ("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
@@ -2727,6 +2790,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _mosaico(p),
             _calendario(p, ahora.astimezone().date()),
             _histograma(p),
+            _abanico(p),
             _riesgo(p),
             _bajo_record(p, ahora.astimezone().date()),
             _apilada(p),
@@ -4771,6 +4835,53 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   animation: crece var(--lento) var(--suave-curva) both 200ms;
 }
 .recargado .riesgo__ficha, .recargado .riesgo__barra span { animation: none; }
+
+.abanico svg { display: block; width: 100%; height: 180px; overflow: visible; }
+.abanico__antes {
+  fill: none;
+  stroke: var(--acento);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.abanico__hoy { stroke: var(--borde); stroke-width: 1; }
+.abanico__igual { stroke: var(--suave); stroke-width: 1; stroke-dasharray: 3 4; }
+.abanico__casi { fill: var(--acento); fill-opacity: 0.12; }
+.abanico__probable { fill: var(--acento); fill-opacity: 0.26; }
+/* Se abre desde hoy hacia la derecha, como lo que va a venir. */
+.abanico__cono {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: crece var(--lento) var(--suave-curva) both 150ms;
+}
+.recargado .abanico__cono { animation: none; }
+.abanico .grafica__fechas span:nth-child(2) { font-weight: 600; }
+.abanico__dice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.abanico__dice li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 14px;
+}
+.abanico__dice span { white-space: nowrap; }
+.abanico__dice li::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--acento);
+}
+.abanico__dice--probable::before { opacity: 0.5; }
+.abanico__dice--casi::before { opacity: 0.22; }
+.abanico__dice span { color: var(--suave); }
 
 .mapa__dice { margin: 0; font-size: 15px; }
 .mapa__barata { color: var(--acento); }

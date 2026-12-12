@@ -35,6 +35,7 @@ from ..indicadores.velas import Vela
 from ..inversion import comisiones as comisiones_
 from ..inversion import contribucion as contribucion_
 from ..inversion import escenario as escenario_
+from ..inversion import futuro as futuro_
 from ..inversion import ganancias as ganancias_
 from ..inversion import herencia as herencia_
 from ..inversion import hodl as hodl_
@@ -297,6 +298,15 @@ class RiesgoPanel:
 
 
 @dataclass(frozen=True)
+class Abanico:
+    pasado: list[tuple[date, float]]  # los últimos días, para la línea de antes
+    futuro: futuro_.Futuro
+    # Desde hoy hasta el último día: (abajo, arriba) de cada uno.
+    probable: list[tuple[float, float]]
+    casi_seguro: list[tuple[float, float]]
+
+
+@dataclass(frozen=True)
 class Panel:
     moneda: str
     filas: list[Fila]
@@ -364,6 +374,8 @@ class Panel:
     riesgo: RiesgoPanel | None = None
     # Cuánto se mueve cada una por cada 1 % de bitcoin, para el simulador.
     arrastre: dict[str, float] = field(default_factory=dict)
+    # Entre qué cifras puede estar dentro de un mes, como /futuro.
+    abanico: Abanico | None = None
     # A qué hora de cada día suele estar más barata la primera que vigilas.
     mapa_horas: horas_.Mapa | None = None
     mapa_de: str = ""
@@ -1467,6 +1479,35 @@ def capas(
         resultado.append(Capa(t.coin_id, t.color, suelo, techo))
         suelo = techo
     return resultado
+
+
+def abanico(
+    calendario: list[Dia], valor: float, dias: int = futuro_.DIAS
+) -> Abanico | None:
+    """Lo de /futuro con los cierres del calendario. None sin días bastantes."""
+    suyos = [(d.dia, d.valor) for d in calendario if d.valor is not None]
+    suyos = suyos[-(futuro_.HORAS // 24 + 1) :]
+    f = futuro_.calcular(valor, suyos, dias)
+    if f is None:
+        return None
+    # Se abre con la raíz de los días: a los 4 días, el doble que al primero.
+    al_dia = f.al_dia / 100
+
+    def banda(z: float) -> list[tuple[float, float]]:
+        return [
+            (
+                valor * math.exp(-z * al_dia * math.sqrt(k)),
+                valor * math.exp(z * al_dia * math.sqrt(k)),
+            )
+            for k in range(dias + 1)
+        ]
+
+    return Abanico(
+        suyos[-dias:],
+        f,
+        banda(futuro_.PROBABLE),
+        banda(futuro_.CASI_SEGURO),
+    )
 
 
 def arrastre(filas: list[Fila], betas: dict[str, float | None]) -> dict[str, float]:

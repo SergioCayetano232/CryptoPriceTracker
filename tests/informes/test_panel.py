@@ -518,6 +518,39 @@ def test_riesgo_solo_con_bitcoin_no_se_compara_consigo():
     assert r.sharpe_btc is None
 
 
+def test_abanico_como_futuro():
+    from crypto_tracker.inversion import futuro
+
+    calendario = _calendario(120, lambda i: 2 if i % 2 else -1)
+    suyos = [(d.dia, d.valor) for d in calendario][-91:]
+
+    a = panel.abanico(calendario, 5000.0)
+
+    # El último día del abanico es lo mismo que diría /futuro 30d.
+    f = futuro.calcular(5000.0, suyos, 30)
+    assert a.futuro == f
+    assert a.probable[-1] == pytest.approx(f.probable)
+    assert a.casi_seguro[-1] == pytest.approx(f.casi_seguro)
+    # Hoy empieza cerrado, en lo que vale.
+    assert a.probable[0] == (5000.0, 5000.0)
+    assert len(a.probable) == 31
+    assert len(a.pasado) == 30
+    assert a.pasado[-1] == suyos[-1]
+
+
+def test_el_abanico_se_abre_cada_vez_menos():
+    a = panel.abanico(_calendario(60, lambda i: 3 if i % 2 else -2), 1000.0)
+
+    anchos = [arriba - abajo for abajo, arriba in a.casi_seguro]
+    pasos = [d - c for c, d in zip(anchos, anchos[1:], strict=False)]
+    assert all(p > 0 for p in pasos)
+    assert pasos[-1] < pasos[0]
+
+
+def test_sin_dos_semanas_no_hay_abanico():
+    assert panel.abanico(_calendario(10, lambda i: 1), 1000.0) is None
+
+
 def test_arrastre_como_escenario():
     filas = _filas_riesgo(
         ("bitcoin", 500.0), ("solana", 300.0), ("tether", 100.0), ("pepe", 100.0)

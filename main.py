@@ -2499,6 +2499,7 @@ def datos_panel(
         apilada=cartera.serie_por_cripto(posiciones, del_tramo),
         riesgo=riesgo_panel(config, filas, calendario),
         arrastre=panel.arrastre(filas, betas(config, [f.coin_id for f in filas])),
+        abanico=panel.abanico(calendario, valor) if valor else None,
         **mapa_panel(config),
         comparadas=comparar_panel(config, horas, series),
         stops_atr=stops_atr_panel(config, posiciones),
