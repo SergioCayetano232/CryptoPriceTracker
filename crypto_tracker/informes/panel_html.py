@@ -435,6 +435,8 @@ def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
         <button class="campana" type="button" aria-pressed="false" hidden>🔕</button>
         {_copiar(p, ahora)}
         <button class="tema" type="button" title="Claro u oscuro (T)">🌗</button>
+        <button class="compacto" type="button" aria-pressed="false"
+                title="Más junto (C)">🗜️</button>
         <button class="ojo" type="button" aria-pressed="false"
                 title="Ocultar cifras (O)">👁</button>
       </span>
@@ -3074,6 +3076,7 @@ ATAJOS = """
     <dt><kbd>O</kbd></dt><dd>Ocultar o enseñar las cifras</dd>
     <dt><kbd>T</kbd></dt><dd>Claro, oscuro o el del sistema</dd>
     <dt><kbd>D</kbd></dt><dd>Colores para daltónicos</dd>
+    <dt><kbd>C</kbd></dt><dd>Más junto, para verlo de un vistazo</dd>
     <dt><kbd>/</kbd></dt><dd>Buscar una cripto</dd>
     <dt><kbd>?</kbd></dt><dd>Esta ayuda</dd>
     <dt><kbd>Esc</kbd></dt><dd>Cerrarla, o dejar de buscar</dd>
@@ -3512,7 +3515,8 @@ h2 {
 }
 
 .cabecera__lado, .botones { display: inline-flex; align-items: center; gap: 10px; }
-.ojo, .copiar, .campana, .tema, .lupa {
+.ojo, .copiar, .campana, .tema, .lupa,
+.compacto {
   display: inline-grid;
   place-items: center;
   width: 34px;
@@ -3526,10 +3530,12 @@ h2 {
   transition: transform var(--rapido) var(--muelle);
 }
 .campana[hidden] { display: none; }
-.ojo:hover, .copiar:hover, .campana:hover, .tema:hover, .lupa:hover {
+.ojo:hover, .copiar:hover, .campana:hover, .tema:hover, .lupa:hover,
+.compacto:hover {
   transform: scale(1.08);
 }
-.ojo:active, .copiar:active, .campana:active, .tema:active, .lupa:active {
+.ojo:active, .copiar:active, .campana:active, .tema:active, .lupa:active,
+.compacto:active {
   transform: scale(0.94);
 }
 .temblor { animation: temblor 400ms var(--suave-curva); }
@@ -3538,7 +3544,7 @@ h2 {
   40%, 80% { transform: translateX(3px); }
 }
 .ojo:focus-visible, .copiar:focus-visible, .campana:focus-visible,
-.tema:focus-visible, .lupa:focus-visible {
+.tema:focus-visible, .lupa:focus-visible, .compacto:focus-visible {
   outline: 2px solid var(--acento);
   outline-offset: 2px;
 }
@@ -5910,6 +5916,25 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   mix-blend-mode: normal;
 }
 
+/* Compacto: lo mismo, más junto, para verlo todo de un vistazo. Nada se esconde:
+   las notas también llevan datos. */
+:root[data-compacto] .panel { gap: 10px; padding-top: 16px; }
+:root[data-compacto] .tarjeta, :root[data-compacto] .cabecera {
+  padding: 14px 18px;
+  border-radius: 16px;
+}
+:root[data-compacto] h2, :root[data-compacto] .tarjeta__cabeza { margin-bottom: 8px; }
+:root[data-compacto] .total { font-size: clamp(28px, 5vw, 40px); }
+:root[data-compacto] .fila { padding: 7px 0; }
+:root[data-compacto] .grafica__zona { padding: 18px 0; }
+:root[data-compacto] .grafica svg { height: 130px; }
+:root[data-compacto] .apilada svg, :root[data-compacto] .comparar svg { height: 120px; }
+:root[data-compacto] .bajo svg { height: 90px; }
+:root[data-compacto] .histo { height: 100px; }
+:root[data-compacto] .mosaico { aspect-ratio: 3 / 1; }
+:root[data-compacto] .nota { margin-top: 6px; font-size: 12px; }
+.compacto[aria-pressed="true"] { background: var(--acento-fondo); }
+
 /* Si el sistema pide más contraste. Va con mezclas de --texto y --fondo, así
    que vale en claro y en oscuro sin otra paleta. El :not() le da el peso de las
    reglas del tema, y por ir después, gana. */
@@ -6024,6 +6049,7 @@ ORDEN = "panel-orden"
 FIESTA = "panel-fiesta"
 COLORES = "panel-colores"
 VISTA = "panel-vista"
+COMPACTO = "panel-compacto"
 # Las tarjetas que se pliegan. Van con nombre: la regla de CSS de cada una sale de aquí.
 PLEGABLES = (
     "grafica",
@@ -6070,6 +6096,8 @@ ANTES = (
     # El tema también aquí: si esperara al final, asomaría un instante el otro.
     f"var tema = localStorage.getItem('{TEMA}');"
     "if (tema) document.documentElement.dataset.tema = tema;"
+    f"if (localStorage.getItem('{COMPACTO}')) "
+    "document.documentElement.dataset.compacto = '1';"
     f"if (localStorage.getItem('{COLORES}')) "
     "document.documentElement.dataset.colores = 'daltonico';"
     # Las plegadas, también antes de pintar: si no, se verían abrirse y cerrarse.
@@ -6572,6 +6600,7 @@ JS = f"""
     }}
     if (e.target.closest('.plegar')) return plegar(e.target.closest('.tarjeta'));
     if (e.target.closest('.colores')) return cambiarColores();
+    if (e.target.closest('.compacto')) return cambiarCompacto();
     if (e.target.closest('.de-siempre')) return volverAlDeSiempre();
     var salto = e.target.closest('[data-salto]');
     if (salto) return saltar(e, salto);
@@ -6771,8 +6800,27 @@ JS = f"""
     else if (tecla === 'o') alternar();
     else if (tecla === 't') cambiarTema();
     else if (tecla === 'd') cambiarColores();
+    else if (tecla === 'c') cambiarCompacto();
     else if (tecla === '?') atajos();
   }});
+  function cambiarCompacto() {{
+    var raiz = document.documentElement;
+    if (raiz.dataset.compacto) {{
+      delete raiz.dataset.compacto;
+      localStorage.removeItem('{COMPACTO}');
+    }} else {{
+      raiz.dataset.compacto = '1';
+      localStorage.setItem('{COMPACTO}', '1');
+    }}
+    pintarCompacto();
+  }}
+  // El botón está en la cabecera, que el refresco cambia: se pinta tras cada uno.
+  function pintarCompacto() {{
+    var boton = document.querySelector('.compacto');
+    var si = !!document.documentElement.dataset.compacto;
+    if (boton) boton.setAttribute('aria-pressed', si);
+  }}
+  pintarCompacto();
   function cambiarColores() {{
     var raiz = document.documentElement;
     if (raiz.dataset.colores) {{
@@ -7403,6 +7451,7 @@ JS = f"""
         destellar(antesPrecios);
         deslizar(antesSitio);
         pintarTema();
+        pintarCompacto();
         alFinal();
         verFija();
         seguirCinta();

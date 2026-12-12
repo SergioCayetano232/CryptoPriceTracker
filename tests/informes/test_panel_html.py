@@ -975,6 +975,20 @@ def test_la_pagina_compartida_no_trae_asas():
     assert 'class="asa"' not in html
 
 
+def test_el_modo_compacto_tiene_boton_tecla_y_memoria():
+    from crypto_tracker.informes.panel_html import ANTES, COMPACTO, CSS, JS
+
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert '<button class="compacto" type="button" aria-pressed="false"' in html
+    assert "<dt><kbd>C</kbd></dt>" in html
+    # Antes de pintar, para que no se vea el panel crecer y encogerse.
+    assert f"localStorage.getItem('{COMPACTO}')" in ANTES
+    assert "else if (tecla === 'c') cambiarCompacto();" in JS
+    assert "pintarCompacto();\n        alFinal();" in JS
+    assert ":root[data-compacto] .grafica svg { height: 130px; }" in CSS
+
+
 def test_con_mas_contraste_y_colores_forzados():
     from crypto_tracker.informes.panel_html import CSS
 
