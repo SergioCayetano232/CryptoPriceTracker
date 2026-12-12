@@ -951,6 +951,30 @@ def test_sin_una_semana_de_fotos_no_hay_grafica_de_bitcoin():
     assert "del mercado" in html
 
 
+def test_las_tarjetas_se_mueven_y_el_panel_se_acuerda():
+    from crypto_tracker.informes.panel_html import JS, ORDEN
+
+    html = pagina(_panel(), AHORA, parado=False)
+
+    # El asa, en cada tarjeta que se puede plegar, fuera del título.
+    secciones = html.count('" data-tarjeta="')
+    assert secciones and html.count('class="asa"') == secciones
+    assert '<h2><button class="asa"' not in html
+    # Lo de volver al orden de siempre, escondido hasta que ordenes.
+    assert '<span class="de-siempre" hidden>' in html
+    assert f"localStorage.getItem('{ORDEN}')" in JS
+    # Tras el refresco, el orden se vuelve a poner.
+    assert "ordenar();\n        enganchar();" in JS
+
+
+def test_la_pagina_compartida_no_trae_asas():
+    from crypto_tracker.informes.panel_html import pagina_compartida
+
+    html = pagina_compartida(_panel(), AHORA + timedelta(days=1))
+
+    assert 'class="asa"' not in html
+
+
 def test_con_mas_contraste_y_colores_forzados():
     from crypto_tracker.informes.panel_html import CSS
 

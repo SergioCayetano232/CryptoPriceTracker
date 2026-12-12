@@ -44,6 +44,7 @@ Debajo, «Para dejar de perder», como `/equilibrio`: a qué precio sale sin per
 Y «Si vendieras hoy», como `/lotes` y `/sivendo`: lo que te queda de cada compra en una barra, verde o roja, empezando por la que saldría primero, y lo que ganarías vendiendo cada cripto entera, con lo que le tocaría a Hacienda si pagas en euros.
 Con compras apuntadas, «Qué tal compras», como `/timing` y `/sesgo`: si pagas menos que la media de los 15 días de alrededor (con los precios guardados, así que las compras más viejas no cuentan), dónde caen entre el día más barato y el más caro, y con qué humor del mercado compras. El índice de cada día lo pide a alternative.me como mucho una vez por hora.
 Al final, «¿Cuándo llegas?», como `/plan`: pones a cuánto quieres llegar (abre con tu `/meta`), lo que metes cada mes y lo que crees que dará al año, y te dice cuándo llegas, con lo que pone cada parte.
+Las tarjetas se cambian de sitio arrastrando la rayita de arriba (o con ella enfocada y las flechas) y el panel se acuerda del orden; «orden de siempre», abajo, lo deshace.
 Si tienes pedido más contraste en el sistema, quita las manchas y el grano del fondo y marca más los bordes y los textos suaves, en claro y en oscuro. Con los colores forzados de Windows, las barras, el calendario y el mosaico guardan sus colores, que ahí el color es el dato.
 Con el móvil tumbado, la gráfica se queda sola a pantalla completa. En el ordenador, el borde de cada tarjeta brilla donde pasas el ratón.
 Para usar otro puerto: `--panel 9000`. En la minigráfica de cada cripto, una raya

@@ -2676,6 +2676,13 @@ def _plegable(clave: str, titulo: str) -> str:
     )
 
 
+# Fuera del título: el clic en él pliega, y el asa es para arrastrar.
+ASA = (
+    '<button class="asa" type="button" aria-label="Mover la tarjeta" '
+    'title="Arrástrala para cambiarla de sitio (o flechas)"></button>'
+)
+
+
 def _tarjeta(
     titulo: str,
     cuerpo: str,
@@ -2688,6 +2695,7 @@ def _tarjeta(
     se puede plegar y el panel se acuerda."""
     extra = f" tarjeta--{clase}" if clase else ""
     marca = f' id="t-{clave}" data-tarjeta="{clave}"' if clave else ""
+    asa = ASA if clave else ""
     titulo = _plegable(clave, titulo)
     cabeza = (
         f'<div class="tarjeta__cabeza"><h2>{titulo}</h2>{junto}</div>'
@@ -2696,7 +2704,7 @@ def _tarjeta(
     )
     return f"""
 <section class="tarjeta seccion{extra}" style="--i:{orden}"{marca}>
-  {cabeza}
+  {asa}{cabeza}
   {cuerpo}
 </section>"""
 
@@ -3002,7 +3010,7 @@ def _simulador(p: Panel) -> str:
     return f"""
 <section class="tarjeta seccion tarjeta--ancha simulador" style="--i:5"
          data-sim="{datos}" id="t-simulador" data-tarjeta="simulador">
-  <h2>{_plegable("simulador", "¿Y si…?")}</h2>
+  {ASA}<h2>{_plegable("simulador", "¿Y si…?")}</h2>
   {cuerpo}
 </section>"""
 
@@ -3052,7 +3060,7 @@ def _plan(p: Panel) -> str:
     return f"""
 <section class="tarjeta seccion plan" style="--i:5" data-plan="{datos}"
          id="t-plan" data-tarjeta="plan">
-  <h2>{_plegable("plan", "¿Cuándo llegas?")}</h2>
+  {ASA}<h2>{_plegable("plan", "¿Cuándo llegas?")}</h2>
   {cuerpo}
 </section>"""
 
@@ -3154,7 +3162,8 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
   <span class="pie__atajos"> · <button class="ver-atajos" type="button">atajos
     <kbd>?</kbd></button></span> ·
   <button class="colores" type="button" aria-pressed="false">colores para
-    daltónicos</button>
+    daltónicos</button><span class="de-siempre" hidden> · <button type="button">orden
+    de siempre</button></span>
 </footer>
 {ATAJOS}
 {BUSCADOR}
@@ -3384,6 +3393,41 @@ h2 {
   margin-bottom: 14px;
 }
 .tarjeta__cabeza h2 { margin: 0; }
+/* Una rayita arriba en el centro, como la de las hojas del móvil. */
+.asa {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 44px;
+  height: 14px;
+  margin-left: -22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radio-chico);
+  background: none;
+  cursor: grab;
+  opacity: 0;
+  touch-action: none;
+  transition: opacity var(--rapido);
+}
+.asa::before {
+  content: "";
+  position: absolute;
+  inset: 5px 8px;
+  border-radius: var(--radio-chico);
+  background: var(--suave);
+  opacity: 0.5;
+}
+.tarjeta:hover > .asa, .asa:focus-visible, .arrastrando > .asa { opacity: 1; }
+.asa:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
+/* Sin ratón no hay hover: que se vea un poco siempre. */
+@media (hover: none) { .asa { opacity: 0.6; } }
+.arrastrando {
+  z-index: 2;
+  outline: 2px solid var(--acento);
+  outline-offset: -1px;
+}
+.arrastrando, .arrastrando .asa { cursor: grabbing; }
 .plegar {
   display: inline-flex;
   align-items: center;
@@ -4730,6 +4774,17 @@ code {
   text-underline-offset: 3px;
   cursor: pointer;
 }
+.de-siempre button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.de-siempre button:hover { color: var(--acento); }
 .colores[aria-pressed="true"] { color: var(--acento); text-decoration-style: solid; }
 .pie__desde { margin: 0 0 6px; font-variant-numeric: tabular-nums; }
 .pie__desde b { color: var(--texto); }
@@ -5965,6 +6020,7 @@ def con_tema(css: str) -> str:
 
 
 PLEGADAS = "panel-plegadas"
+ORDEN = "panel-orden"
 FIESTA = "panel-fiesta"
 COLORES = "panel-colores"
 VISTA = "panel-vista"
@@ -6516,6 +6572,7 @@ JS = f"""
     }}
     if (e.target.closest('.plegar')) return plegar(e.target.closest('.tarjeta'));
     if (e.target.closest('.colores')) return cambiarColores();
+    if (e.target.closest('.de-siempre')) return volverAlDeSiempre();
     var salto = e.target.closest('[data-salto]');
     if (salto) return saltar(e, salto);
     var pieza = e.target.closest('.pieza[data-abre]');
@@ -6787,6 +6844,132 @@ JS = f"""
     }});
   }}
   pintarPlegadas();
+  // El orden que eliges arrastrando. El refresco trae el de siempre, así que
+  // se vuelve a poner tras cada uno.
+  var deSiempre = [];
+  function tarjetas() {{
+    var main = document.querySelector('main');
+    return [].filter.call(main.children, function (t) {{
+      return t.dataset.tarjeta;
+    }});
+  }}
+  function claves() {{
+    return tarjetas().map(function (t) {{ return t.dataset.tarjeta; }});
+  }}
+  function ponerOrden(lista) {{
+    var hay = tarjetas();
+    var puestas = hay.filter(function (t) {{
+      return lista.indexOf(t.dataset.tarjeta) >= 0;
+    }}).sort(function (a, b) {{
+      return lista.indexOf(a.dataset.tarjeta) - lista.indexOf(b.dataset.tarjeta);
+    }});
+    // Una que no estaba cuando ordenaste se queda en su sitio de siempre.
+    var marcas = hay.map(function (t) {{
+      var m = document.createComment('');
+      t.before(m);
+      return m;
+    }});
+    marcas.forEach(function (m, i) {{
+      var t = hay[i];
+      m.replaceWith(lista.indexOf(t.dataset.tarjeta) >= 0 ? puestas.shift() : t);
+    }});
+  }}
+  function ordenar() {{
+    deSiempre = claves();
+    var guardado = localStorage.getItem('{ORDEN}');
+    if (guardado) ponerOrden(guardado.split(' '));
+    pintarOrden();
+  }}
+  function pintarOrden() {{
+    var pie = document.querySelector('.de-siempre');
+    if (pie) pie.hidden = !localStorage.getItem('{ORDEN}');
+  }}
+  function guardarOrden() {{
+    var ahora = claves();
+    if (ahora.join(' ') === deSiempre.join(' ')) localStorage.removeItem('{ORDEN}');
+    else localStorage.setItem('{ORDEN}', ahora.join(' '));
+    pintarOrden();
+  }}
+  function volverAlDeSiempre() {{
+    localStorage.removeItem('{ORDEN}');
+    ponerOrden(deSiempre);
+    pintarOrden();
+  }}
+  // Mueve la tarjeta junto a otra y las demás se deslizan a su sitio nuevo.
+  function moverJunto(t, otra) {{
+    var lista = tarjetas();
+    var antes = lista.map(function (el) {{ return el.getBoundingClientRect(); }});
+    if (lista.indexOf(t) < lista.indexOf(otra)) otra.after(t);
+    else otra.before(t);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    lista.forEach(function (el, i) {{
+      var r = el.getBoundingClientRect();
+      var dx = antes[i].left - r.left;
+      var dy = antes[i].top - r.top;
+      if (Math.abs(dx) + Math.abs(dy) < 1) return;
+      el.animate(
+        [
+          {{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }},
+          {{ transform: 'none' }}
+        ],
+        {{ duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }}
+      );
+    }});
+  }}
+  var arrastre = null;
+  document.addEventListener('pointerdown', function (e) {{
+    var asa = e.target.closest('.asa');
+    if (!asa || e.button > 0) return;
+    e.preventDefault();
+    asa.setPointerCapture(e.pointerId);
+    arrastre = {{ t: asa.closest('.tarjeta'), ultima: null }};
+    arrastre.t.classList.add('arrastrando');
+  }});
+  document.addEventListener('pointermove', function (e) {{
+    if (!arrastre) return;
+    var bajo = null;
+    tarjetas().forEach(function (el) {{
+      var r = el.getBoundingClientRect();
+      if (e.clientX >= r.left && e.clientX <= r.right &&
+          e.clientY >= r.top && e.clientY <= r.bottom) bajo = el;
+    }});
+    // Tras cambiar con una más alta, el puntero sigue encima de ella: sin esto
+    // volverían a cambiarse una y otra vez.
+    if (bajo !== arrastre.ultima) arrastre.ultima = null;
+    if (bajo && bajo !== arrastre.t && !arrastre.ultima) {{
+      moverJunto(arrastre.t, bajo);
+      arrastre.ultima = bajo;
+    }}
+    // Cerca del borde la página corre sola: si no, a las de abajo no llegas.
+    if (e.clientY < 60) scrollBy(0, -14);
+    else if (e.clientY > innerHeight - 60) scrollBy(0, 14);
+  }});
+  function soltar() {{
+    if (!arrastre) return;
+    arrastre.t.classList.remove('arrastrando');
+    arrastre = null;
+    guardarOrden();
+  }}
+  document.addEventListener('pointerup', soltar);
+  document.addEventListener('pointercancel', soltar);
+  // Con el teclado: el asa enfocada y las flechas, de una en una.
+  document.addEventListener('keydown', function (e) {{
+    var asa = e.target.closest && e.target.closest('.asa');
+    if (!asa) return;
+    var atras = e.key === 'ArrowUp' || e.key === 'ArrowLeft';
+    var alante = e.key === 'ArrowDown' || e.key === 'ArrowRight';
+    if (!atras && !alante) return;
+    e.preventDefault();
+    var t = asa.closest('.tarjeta');
+    var lista = tarjetas();
+    var otra = lista[lista.indexOf(t) + (atras ? -1 : 1)];
+    if (!otra) return;
+    moverJunto(t, otra);
+    asa.focus();
+    t.scrollIntoView({{ block: 'nearest' }});
+    guardarOrden();
+  }});
+  ordenar();
   function saltar(e, enlace) {{
     var tarjeta = document.getElementById('t-' + enlace.dataset.salto);
     if (!tarjeta) return;
@@ -7208,6 +7391,7 @@ JS = f"""
         document.body.className = nuevo.body.className;
         document.body.style.cssText = nuevo.body.style.cssText;
         titulo = nuevo.title;
+        ordenar();
         enganchar();
         if (antesTramo) {{
           morfar(antesTramo);
