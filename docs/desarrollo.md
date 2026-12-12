@@ -101,6 +101,7 @@ crypto_tracker/
     importar.py         lee el CSV de Binance, Kraken o Coinbase, para /importar
     inflacion.py        tu cartera contra el IPC de España, para /inflacion
     limite.py           lo que llevas comprado este mes, para /limite
+    liquidacion.py      a qué precio te liquidan con apalancamiento, para /liquidacion
     meta.py             cuánto le falta a tu cartera para una cifra, para /meta
     mitad.py            a qué precio pierdes la mitad, para /mitad
     movimientos.py      las compras y ventas de /compra y /venta

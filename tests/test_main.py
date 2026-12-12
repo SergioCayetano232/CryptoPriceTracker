@@ -11320,6 +11320,55 @@ def test_vsbolsa_sin_movimientos(config, enviados, monkeypatch):
 
 
 # con_semana: 0,1 BTC por 5.000 (50.000 de media)
+def test_liquidacion(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 60000.0})
+
+    main.atender(config, _mensaje("/liquidacion btc x10"))
+
+    texto = enviados[0]
+    assert "💥 <b>Liquidación</b>" in texto
+    assert "Bitcoin en largo x10 desde €60.000,00: te liquidan a <b>€54.240,00</b>" in (
+        texto
+    )
+    assert "un 9,6% por debajo de la entrada" in texto
+    assert "Con <code>avisa</code> al final" in texto
+    assert "un 0,4% de mantenimiento" in texto
+    assert database.get_puntuales(config.database_path, "eur") == []
+
+
+def test_liquidacion_corto_con_aviso(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 62000.0})
+
+    main.atender(config, _mensaje("/liquidacion btc x20 corto @60000 avisa"))
+
+    texto = enviados[0]
+    assert "en corto x20 desde €60.000,00: te liquidan a <b>€62.760,00</b>" in texto
+    assert "un 4,6% por encima de la entrada" in texto
+    assert "Ahora está a €62.000,00: le queda un 1,2%" in texto
+    assert "🔔 Te aviso a <b>€62.070,00</b>" in texto
+    [a] = database.get_puntuales(config.database_path, "eur")
+    assert (a.coin_id, a.objetivo, a.sube) == ("bitcoin", 62070, True)
+    assert a.nota == "cerca de la liquidación del x20"
+    assert f"/quitar {a.id}" in texto
+
+
+def test_liquidacion_ya_pasado_el_aviso_o_liquidado(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 55000.0})
+
+    main.atender(config, _mensaje("/liquidacion btc x10 @60000 avisa"))
+    main.atender(config, _mensaje("/liquidacion btc x10 @62000"))
+
+    assert "No te pongo el aviso: a €55.000,00 ya ha pasado" in enviados[0]
+    assert "ya te habrían liquidado" in enviados[1]
+    assert database.get_puntuales(config.database_path, "eur") == []
+
+
+def test_liquidacion_mal_escrita(config, enviados):
+    main.atender(config, _mensaje("/liquidacion btc"))
+
+    assert "Dime la cripto y el apalancamiento" in enviados[0]
+
+
 def test_escalera(con_semana, enviados, monkeypatch):
     _precio(monkeypatch, {"bitcoin": 66000.0})
 

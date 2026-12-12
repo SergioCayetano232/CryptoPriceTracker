@@ -303,6 +303,7 @@ from ..mensajes.planes import (
     formatear_dca,
     formatear_hubiera,
     formatear_limite,
+    formatear_liquidacion,
     formatear_meta,
     formatear_objetivo,
     formatear_plan,

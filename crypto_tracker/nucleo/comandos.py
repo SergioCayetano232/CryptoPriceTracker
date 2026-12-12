@@ -147,6 +147,7 @@ COMANDOS = {
     "objetivo": "Cuánto valdría tu cartera a ese precio (ej: /objetivo btc 100000)",
     "promediar": "Cuánto comprar para bajar tu precio medio (ej: /promediar btc 50000)",
     "posicion": "Cuánto meter según lo que aceptas perder (ej: /posicion 1000 2% -10%)",
+    "liquidacion": "A qué precio te liquidan apalancado (ej: /liquidacion btc x10)",
     "limite": "Lo que te permites comprar al mes (ej: /limite 300)",
     "apy": "Cuánta cripto tendrías en staking a un % al año (ej: /apy eth 4%)",
     "plan": "Cuánto tardas en llegar a una cifra (ej: /plan 10000 50 semanal)",
@@ -348,6 +349,8 @@ ALIAS = {
     "interés": "apy",
     "tamaño": "posicion",
     "posición": "posicion",
+    "liquidación": "liquidacion",
+    "liquidar": "liquidacion",
     "maximo": "ath",
     "trending": "tendencias",
     "moda": "tendencias",
@@ -1227,6 +1230,11 @@ EJEMPLOS = {
         ("/posicion 1000 2% -10%", "con 1.000, perder como mucho un 2% si cae un 10%"),
         ("/posicion btc 1000 2% -10%", "lo mismo, en bitcoin y con el precio del stop"),
         ("/posicion btc 1000 2% 58000", "con la cripto, el stop puede ser un precio"),
+    ],
+    "liquidacion": [
+        ("/liquidacion btc x10", "un largo x10 al precio de ahora"),
+        ("/liquidacion eth 5x corto @3000", "un corto x5 que abriste a 3.000"),
+        ("/liquidacion btc x10 avisa", "lo mismo, y te pongo una alerta antes"),
     ],
     "limite": [
         ("/limite 300", "te aviso al comprar si este mes pasas de 300"),

@@ -202,6 +202,7 @@ TEMAS = [
             "objetivo",
             "promediar",
             "posicion",
+            "liquidacion",
             "limite",
             "apy",
             "plan",

@@ -42,6 +42,7 @@ from ..inversion import (
     ideal,
     inflacion,
     limite,
+    liquidacion,
     meta,
     mitad,
     movimientos,
@@ -1107,6 +1108,33 @@ def _posicion(config: Config, argumento: str) -> str:
         return telegram.escape(str(e))
     texto = alerts.formatear_posicion(entrada, config.vs_currency)
     return alerts.con_fuente(texto) if precio else texto
+
+
+def _liquidacion(config: Config, argumento: str) -> str:
+    try:
+        peticion = liquidacion.interpretar(argumento)
+    except liquidacion.LiquidacionError as e:
+        return telegram.escape(str(e))
+    precio = _precio_o_pedirlo(config, peticion.coin_id)
+    if isinstance(precio, str):
+        return precio
+    liq = liquidacion.calcular(peticion, precio)
+
+    alerta = None
+    if peticion.avisa and not liq.pasado_aviso:
+        # Una /alerta normal: salta, se lista y se quita como las otras.
+        alerta = database.crear_puntual(
+            config.database_path,
+            liq.coin_id,
+            liq.aviso,
+            not liq.largo,
+            config.vs_currency,
+            None,
+            f"cerca de la liquidación del x{liq.apalancamiento:g}",
+        ).id
+    return alerts.con_fuente(
+        alerts.formatear_liquidacion(liq, config.vs_currency, alerta, peticion.avisa)
+    )
 
 
 def _valor_cartera(config: Config) -> float | None:

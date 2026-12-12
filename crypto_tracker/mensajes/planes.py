@@ -6,6 +6,7 @@ from ..indicadores.rango import barra
 from ..informes.mes import MESES
 from ..inversion.apy import Tramo
 from ..inversion.limite import Limite
+from ..inversion.liquidacion import MANTENIMIENTO, Liquidacion
 from ..inversion.meta import Meta
 from ..inversion.movimientos import texto_cantidad
 from ..inversion.objetivo import Escenario
@@ -105,6 +106,56 @@ def formatear_posicion(e: Entrada, currency: str) -> str:
             f"<b>{simbolo}{_num(e.precio_stop)}</b>"
         )
     texto.append("<i>Sin contar comisiones ni que el stop salte algo más abajo</i>")
+    return "\n".join(texto)
+
+
+def formatear_liquidacion(
+    liq: Liquidacion, currency: str, alerta: int | None, pedida: bool
+) -> str:
+    """Respuesta de /liquidacion. alerta es el número de la que se ha puesto."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    nombre = escape(liq.coin_id.replace("-", " ").title())
+    veces = f"{liq.apalancamiento:g}".replace(".", ",")
+    lado = "largo" if liq.largo else "corto"
+    hacia = "por debajo" if liq.largo else "por encima"
+    aguanta = f"{liq.aguanta:.1f}".replace(".", ",")
+
+    texto = [
+        "💥 <b>Liquidación</b>",
+        "",
+        f"{nombre} en {lado} x{veces} desde {simbolo}{_num(liq.entrada)}: te "
+        f"liquidan a <b>{simbolo}{_num(liq.liquida)}</b>, un {aguanta}% {hacia} "
+        "de la entrada",
+    ]
+    if liq.liquidado:
+        texto.append(
+            f"A {simbolo}{_num(liq.precio)}, que es lo de ahora, ya te habrían "
+            "liquidado"
+        )
+    elif liq.entrada != liq.precio:
+        falta = f"{abs(liq.falta):.1f}".replace(".", ",")
+        texto.append(f"Ahora está a {simbolo}{_num(liq.precio)}: le queda un {falta}%")
+    texto.append("Si llega, pierdes todo lo que pusiste de margen en esa posición")
+
+    if alerta is not None:
+        texto.append(
+            f"\n🔔 Te aviso a <b>{simbolo}{_num(liq.aviso)}</b>, a tres cuartos del "
+            f"camino. Es la alerta {alerta}: la quitas con /quitar {alerta}"
+        )
+    elif pedida and not liq.liquidado:
+        texto.append(
+            f"\nNo te pongo el aviso: a {simbolo}{_num(liq.precio)} ya ha pasado de "
+            f"{simbolo}{_num(liq.aviso)}, donde iría"
+        )
+    elif not pedida:
+        texto.append(
+            "\nCon <code>avisa</code> al final te pongo una alerta antes de llegar"
+        )
+    mantenimiento = f"{MANTENIMIENTO:g}".replace(".", ",")
+    texto.append(
+        f"<i>Con margen aislado, un {mantenimiento}% de mantenimiento y sin "
+        "comisiones ni funding: el de tu exchange puede variar un poco</i>"
+    )
     return "\n".join(texto)
 
 
