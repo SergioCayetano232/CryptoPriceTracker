@@ -709,6 +709,66 @@ def test_sin_dias_no_hay_abanico():
     assert 'data-tarjeta="abanico"' not in html
 
 
+def _equilibrio(*posiciones, precios):
+    filas, _ = panel.filas_cartera(list(posiciones), precios, {}, {})
+    return panel.equilibrio(filas)
+
+
+def test_la_tarjeta_para_dejar_de_perder():
+    e = _equilibrio(
+        Posicion("bitcoin", 0.1, 5000.0),
+        Posicion("solana", 10.0, 3000.0),
+        precios={"bitcoin": 60000.0, "solana": 150.0},
+    )
+    html = pagina(_panel(equilibrio=e), AHORA, parado=False)
+    plano = " ".join(html.split())
+
+    assert "Para dejar de perder" in html
+    assert 'data-tarjeta="equilibrio"' in html
+    # Solana va primero, a mitad de camino de lo que le costó.
+    assert 'equilibrio__fila--baja" style="--hecho:50.0"><b>Solana</b>' in plano
+    assert "sale sin perder a €300,00 · hoy €150,00" in plano
+    assert "le falta un 100,0 %" in plano
+    assert "ya gana: podría bajar un 16,7 %" in plano
+    # Metió 8.000 y vale 7.500: todo junto tiene que subir un 6,7 %.
+    assert "Todo junto tendría que subir un 6,7 %" in plano
+
+
+def test_dejar_de_perder_cuando_ya_ganas_y_falta_una():
+    e = _equilibrio(
+        Posicion("bitcoin", 0.1, 5000.0),
+        Posicion("pepe", 1000.0),
+        precios={"bitcoin": 60000.0, "pepe": 0.01},
+    )
+    plano = " ".join(pagina(_panel(equilibrio=e), AHORA, parado=False).split())
+
+    assert "Todo junto" not in plano
+    assert "No sé lo que te costó Pepe, así que no sale." in plano
+
+
+def test_dejar_de_perder_con_una_estable_justo_en_lo_que_costo():
+    e = _equilibrio(Posicion("tether", 500.0, 500.0), precios={"tether": 1.0})
+    plano = " ".join(pagina(_panel(equilibrio=e), AHORA, parado=False).split())
+
+    assert "justo en lo que le costó" in plano
+    assert "-0,0" not in plano
+
+
+def test_dejar_de_perder_todo_en_verde():
+    e = _equilibrio(Posicion("bitcoin", 0.1, 5000.0), precios={"bitcoin": 60000.0})
+    plano = " ".join(pagina(_panel(equilibrio=e), AHORA, parado=False).split())
+
+    assert "Todo junto ya ganas: podría bajar un 16,7 % y seguirías sin perder." in (
+        plano
+    )
+
+
+def test_sin_lo_que_costo_no_hay_tarjeta_para_dejar_de_perder():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert 'data-tarjeta="equilibrio"' not in html
+
+
 def test_sin_tramo_no_hay_cascada():
     html = pagina(_panel(), AHORA, parado=False)
 

@@ -2500,6 +2500,7 @@ def datos_panel(
         riesgo=riesgo_panel(config, filas, calendario),
         arrastre=panel.arrastre(filas, betas(config, [f.coin_id for f in filas])),
         abanico=panel.abanico(calendario, valor) if valor else None,
+        equilibrio=panel.equilibrio(filas),
         **mapa_panel(config),
         comparadas=comparar_panel(config, horas, series),
         stops_atr=stops_atr_panel(config, posiciones),

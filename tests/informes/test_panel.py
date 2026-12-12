@@ -551,6 +551,35 @@ def test_sin_dos_semanas_no_hay_abanico():
     assert panel.abanico(_calendario(10, lambda i: 1), 1000.0) is None
 
 
+def test_equilibrio_como_el_comando():
+    filas, _ = panel.filas_cartera(
+        [
+            Posicion("bitcoin", 0.1, 5000.0),
+            Posicion("solana", 10.0, 3000.0),
+            Posicion("pepe", 1000.0),
+        ],
+        {"bitcoin": 60000.0, "solana": 150.0, "pepe": 0.01},
+        {},
+        {},
+    )
+
+    e = panel.equilibrio(filas)
+
+    # Solana salió a 300 y está a 150: le falta un 100 %. Bitcoin ya gana.
+    assert [c.coin_id for c in e.criptos] == ["solana", "bitcoin"]
+    assert e.criptos[0].falta == pytest.approx(100)
+    assert e.criptos[1].falta < 0
+    assert e.sin_coste == ["pepe"]
+    # Sin saber lo que costó pepe, el total saldría de menos.
+    assert e.total is None
+
+
+def test_sin_lo_que_costo_no_hay_equilibrio():
+    filas, _ = panel.filas_cartera([Posicion("pepe", 10.0)], {"pepe": 1.0}, {}, {})
+
+    assert panel.equilibrio(filas) is None
+
+
 def test_arrastre_como_escenario():
     filas = _filas_riesgo(
         ("bitcoin", 500.0), ("solana", 300.0), ("tether", 100.0), ("pepe", 100.0)

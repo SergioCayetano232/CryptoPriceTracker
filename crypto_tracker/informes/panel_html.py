@@ -1112,6 +1112,59 @@ def _abanico(p: Panel) -> str:
     return _tarjeta(f"Dentro de {f.dias} días", cuerpo, 2, "ancha", clave="abanico")
 
 
+def _equilibrio(p: Panel) -> str:
+    e = p.equilibrio
+    if e is None:
+        return ""
+    filas = []
+    for c in e.criptos:
+        if abs(c.falta) < IGUAL:
+            # Las estables suelen quedarse aquí: ni le falta ni gana.
+            hecho, dice, tono = 100, "justo en lo que le costó", "neutro"
+        elif c.falta > 0:
+            # Lo que lleva andado hacia su precio medio: a 150 de 300, la mitad.
+            hecho = c.precio / c.medio * 100
+            dice = f"le falta un {_pct(c.falta, signo=False)}"
+            tono = "baja"
+        else:
+            hecho = 100
+            dice = f"ya gana: podría bajar un {_pct(-c.falta, signo=False)}"
+            tono = "sube"
+        filas.append(
+            f'<li class="equilibrio__fila equilibrio__fila--{tono}" '
+            f'style="--hecho:{hecho:.1f}">'
+            f"<b>{_nombre(c.coin_id)}</b>"
+            f'<span class="equilibrio__dice num">{dice}</span>'
+            f"<small>sale sin perder a {_importe(c.medio, p.moneda)} · "
+            f"hoy {_importe(c.precio, p.moneda)}</small>"
+            '<span class="equilibrio__barra" aria-hidden="true"><span></span>'
+            "</span></li>"
+        )
+    if e.total is None:
+        total = ""
+    elif abs(e.total) < IGUAL:
+        total = "Todo junto está justo en lo que te costó."
+    elif e.total > 0:
+        total = (
+            f"Todo junto tendría que subir un {_pct(e.total, signo=False)} "
+            "para que dejes de perder."
+        )
+    else:
+        total = (
+            f"Todo junto ya ganas: podría bajar un {_pct(-e.total, signo=False)} "
+            "y seguirías sin perder."
+        )
+    sin = ""
+    if e.sin_coste:
+        nombres = ", ".join(_nombre(c) for c in e.sin_coste)
+        sin = f" No sé lo que te costó {nombres}, así que no sale."
+    cuerpo = f"""
+<ol class="equilibrio">{"".join(filas)}</ol>
+<p class="nota">{total}{sin} Como <code>/equilibrio</code>: con tu precio medio, de la
+  que más lejos está a la que menos.</p>"""
+    return _tarjeta("Para dejar de perder", cuerpo, 2, clave="equilibrio")
+
+
 DIAS_MAPA = ("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
 
 
@@ -2792,6 +2845,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _histograma(p),
             _abanico(p),
             _riesgo(p),
+            _equilibrio(p),
             _bajo_record(p, ahora.astimezone().date()),
             _apilada(p),
             _cascada(p),
@@ -4882,6 +4936,49 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 .abanico__dice--probable::before { opacity: 0.5; }
 .abanico__dice--casi::before { opacity: 0.22; }
 .abanico__dice span { color: var(--suave); }
+
+.equilibrio {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.equilibrio__fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  align-items: baseline;
+  animation: pieza var(--lento) var(--muelle) both;
+}
+.equilibrio__fila small { grid-column: 1 / -1; margin-bottom: 4px; }
+.equilibrio__fila:nth-child(2) { animation-delay: 60ms; }
+.equilibrio__fila:nth-child(3) { animation-delay: 120ms; }
+.equilibrio__fila:nth-child(n + 4) { animation-delay: 180ms; }
+.equilibrio__fila small { font-size: 12.5px; color: var(--suave); }
+.equilibrio__dice { font-size: 13.5px; font-weight: 600; text-align: right; }
+.equilibrio__fila--baja .equilibrio__dice { color: var(--baja); }
+.equilibrio__fila--sube .equilibrio__dice { color: var(--sube); }
+.equilibrio__barra {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: var(--radio-chico);
+  background: var(--linea-fila);
+  overflow: hidden;
+}
+.equilibrio__barra span {
+  display: block;
+  height: 100%;
+  width: calc(var(--hecho) * 1%);
+  border-radius: inherit;
+  background: var(--baja);
+  transform-origin: left;
+  animation: crece var(--lento) var(--suave-curva) both 200ms;
+}
+.equilibrio__fila--sube .equilibrio__barra span { background: var(--sube); }
+.equilibrio__fila--neutro .equilibrio__barra span { background: var(--suave); }
+.recargado .equilibrio__fila, .recargado .equilibrio__barra span { animation: none; }
 
 .mapa__dice { margin: 0; font-size: 15px; }
 .mapa__barata { color: var(--acento); }

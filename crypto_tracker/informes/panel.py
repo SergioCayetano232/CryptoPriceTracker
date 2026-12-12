@@ -34,6 +34,7 @@ from ..indicadores.miedo import Indice
 from ..indicadores.velas import Vela
 from ..inversion import comisiones as comisiones_
 from ..inversion import contribucion as contribucion_
+from ..inversion import equilibrio as equilibrio_
 from ..inversion import escenario as escenario_
 from ..inversion import futuro as futuro_
 from ..inversion import ganancias as ganancias_
@@ -376,6 +377,8 @@ class Panel:
     arrastre: dict[str, float] = field(default_factory=dict)
     # Entre qué cifras puede estar dentro de un mes, como /futuro.
     abanico: Abanico | None = None
+    # A qué precio deja de perder cada una, como /equilibrio.
+    equilibrio: equilibrio_.Cartera | None = None
     # A qué hora de cada día suele estar más barata la primera que vigilas.
     mapa_horas: horas_.Mapa | None = None
     mapa_de: str = ""
@@ -1508,6 +1511,15 @@ def abanico(
         banda(futuro_.PROBABLE),
         banda(futuro_.CASI_SEGURO),
     )
+
+
+def equilibrio(filas: list[Fila]) -> equilibrio_.Cartera | None:
+    """Lo de /equilibrio con las filas de la cartera. None si no sé lo que costó
+    ninguna."""
+    hecho = equilibrio_.calcular(
+        [Valor(f.coin_id, f.valor, f.invertido, f.cantidad) for f in filas]
+    )
+    return hecho if hecho.criptos else None
 
 
 def arrastre(filas: list[Fila], betas: dict[str, float | None]) -> dict[str, float]:
