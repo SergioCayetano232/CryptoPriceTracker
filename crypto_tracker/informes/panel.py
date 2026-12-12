@@ -16,7 +16,10 @@ from ..avisos import stop as stop_
 from ..avisos.avisados import Aviso, Ultimo, juntar
 from ..avisos.puntuales import CARTERA, Puntual
 from ..curiosidades import prediccion as prediccion_
+from ..hacienda import fifo as fifo_
 from ..hacienda import impuestos as impuestos_
+from ..hacienda import lotes as lotes_
+from ..hacienda import sivendo as sivendo_
 from ..indicadores import atr as atr_
 from ..indicadores import bollinger as bollinger_
 from ..indicadores import caida as caida_
@@ -308,6 +311,13 @@ class Abanico:
 
 
 @dataclass(frozen=True)
+class LotesPanel:
+    lotes: lotes_.Lotes  # el que sale primero, delante
+    ganancia: float | None  # vendiéndola entera hoy; None sin lo que costó
+    hacienda: float | None  # lo que subiría la cuenta del año; None fuera del euro
+
+
+@dataclass(frozen=True)
 class Panel:
     moneda: str
     filas: list[Fila]
@@ -379,6 +389,8 @@ class Panel:
     abanico: Abanico | None = None
     # A qué precio deja de perder cada una, como /equilibrio.
     equilibrio: equilibrio_.Cartera | None = None
+    # Lo que queda de cada compra y lo que pasaría vendiendo cada una hoy.
+    lotes: list[LotesPanel] = field(default_factory=list)
     # A qué hora de cada día suele estar más barata la primera que vigilas.
     mapa_horas: horas_.Mapa | None = None
     mapa_de: str = ""
@@ -1511,6 +1523,36 @@ def abanico(
         banda(futuro_.PROBABLE),
         banda(futuro_.CASI_SEGURO),
     )
+
+
+def lotes(
+    filas: list[Fila],
+    posiciones: list[Posicion],
+    movimientos: list[Movimiento],
+    año: int,
+    moneda: str,
+) -> list[LotesPanel]:
+    """Lo de /lotes y /sivendo ... todo, cripto a cripto, en el orden de las filas."""
+    quedan = fifo_.lotes(movimientos, tuple(posiciones))
+    este_año = impuestos_.calcular(movimientos, año)
+    suyas = {p.coin_id: p for p in posiciones}
+    lista = []
+    for f in filas:
+        if not quedan.get(f.coin_id) or f.coin_id not in suyas:
+            continue
+        historia = [m for m in movimientos if m.coin_id == f.coin_id]
+        venta = sivendo_.calcular(
+            suyas[f.coin_id], f.cantidad, f.valor, None, este_año, historia
+        )
+        lista.append(
+            LotesPanel(
+                lotes_.calcular(f.coin_id, quedan[f.coin_id], f.precio),
+                venta.ganancia,
+                # Los tramos son en euros: con dólares la cuota saldría mal.
+                venta.hacienda if moneda == "eur" else None,
+            )
+        )
+    return lista
 
 
 def equilibrio(filas: list[Fila]) -> equilibrio_.Cartera | None:

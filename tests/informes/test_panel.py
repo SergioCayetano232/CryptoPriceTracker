@@ -551,6 +551,47 @@ def test_sin_dos_semanas_no_hay_abanico():
     assert panel.abanico(_calendario(10, lambda i: 1), 1000.0) is None
 
 
+def _lotes_bitcoin(moneda="eur"):
+    movimientos = [
+        Movimiento(1, "bitcoin", "compra", 0.1, 3000.0, None, AHORA - timedelta(300)),
+        Movimiento(
+            2,
+            "bitcoin",
+            "compra",
+            0.1,
+            7000.0,
+            Posicion("bitcoin", 0.1, 3000.0),
+            AHORA - timedelta(10),
+        ),
+    ]
+    posiciones = [Posicion("bitcoin", 0.2, 10000.0)]
+    filas, _ = panel.filas_cartera(posiciones, {"bitcoin": 60000.0}, {}, {})
+    return panel.lotes(filas, posiciones, movimientos, AHORA.year, moneda)
+
+
+def test_lotes_como_lotes_y_sivendo():
+    [b] = _lotes_bitcoin()
+
+    # El más viejo sale primero: es el que más gana.
+    assert [v.coste for v in b.lotes.vivos] == [3000.0, 7000.0]
+    assert b.lotes.vivos[0].ganancia == pytest.approx(3000)
+    assert b.lotes.vivos[1].ganancia == pytest.approx(-1000)
+    # Vendiéndolo todo a 60.000: 12.000 de 10.000, y el 19 % de 2.000.
+    assert b.ganancia == pytest.approx(2000)
+    assert b.hacienda == pytest.approx(380)
+
+
+def test_lotes_en_dolares_sin_hacienda():
+    [b] = _lotes_bitcoin("usd")
+
+    assert b.ganancia == pytest.approx(2000)
+    assert b.hacienda is None
+
+
+def test_sin_cartera_no_hay_lotes():
+    assert panel.lotes([], [], [], AHORA.year, "eur") == []
+
+
 def test_equilibrio_como_el_comando():
     filas, _ = panel.filas_cartera(
         [

@@ -706,7 +706,7 @@ def test_la_tarjeta_del_abanico():
 def test_sin_dias_no_hay_abanico():
     html = pagina(_panel(), AHORA, parado=False)
 
-    assert 'data-tarjeta="abanico"' not in html
+    assert 'id="t-abanico"' not in html
 
 
 def _equilibrio(*posiciones, precios):
@@ -766,7 +766,73 @@ def test_dejar_de_perder_todo_en_verde():
 def test_sin_lo_que_costo_no_hay_tarjeta_para_dejar_de_perder():
     html = pagina(_panel(), AHORA, parado=False)
 
-    assert 'data-tarjeta="equilibrio"' not in html
+    assert 'id="t-equilibrio"' not in html
+
+
+def _lotes(*vivos, ganancia=2000.0, hacienda=380.0):
+    from crypto_tracker.hacienda.lotes import Lotes
+
+    return [
+        panel.LotesPanel(Lotes("bitcoin", list(vivos), 60000.0), ganancia, hacienda)
+    ]
+
+
+def _vivo(cantidad, coste, dias):
+    from crypto_tracker.hacienda.lotes import Vivo
+
+    cuando = AHORA - timedelta(days=dias) if dias is not None else None
+    return Vivo(cantidad, coste, cuando, cantidad * 60000.0)
+
+
+def test_la_tarjeta_si_vendieras_hoy():
+    lotes = _lotes(_vivo(0.1, 3000.0, 300), _vivo(0.1, 7000.0, 10))
+    plano = " ".join(pagina(_panel(lotes=lotes), AHORA, parado=False).split())
+
+    assert "Si vendieras hoy" in plano
+    assert 'data-tarjeta="lotes"' in plano
+    assert "2 compras · 1 en verde · 1 en rojo" in plano
+    # Cada trozo ocupa lo que pesa, y el primero es el que sale.
+    assert 'lotes__trozo--sube" style="flex-grow:500"' in plano
+    assert 'lotes__trozo--baja" style="flex-grow:500"' in plano
+    assert "Sale primero la compra del 24/01/2026, que va +100,00 %" in plano
+    assert 'vendiéndola entera, <span class="dinero">€2.000,00</span>' in plano
+    assert 'y a Hacienda <span class="dinero">€380,00</span>' in plano
+
+
+def test_si_vendieras_con_perdida_y_lo_del_env():
+    lotes = _lotes(_vivo(0.1, 8000.0, None), ganancia=-2000.0, hacienda=-380.0)
+    plano = " ".join(pagina(_panel(lotes=lotes), AHORA, parado=False).split())
+
+    assert "Todo es lo del .env, que va -25,00 %" in plano
+    assert 'pagarías <span class="dinero">€380,00</span> menos a Hacienda' in plano
+    # Con una sola, ni verdes ni rojos ni cuál sale primero.
+    assert "<small>1 compra</small>" in plano
+
+
+def test_si_vendieras_con_perdida_sin_nada_ganado_este_año():
+    lotes = _lotes(_vivo(0.1, 8000.0, 30), ganancia=-2000.0, hacienda=0.0)
+    plano = " ".join(pagina(_panel(lotes=lotes), AHORA, parado=False).split())
+
+    assert "Todo de una compra, que va -25,00 %" in plano
+    assert "y nada a Hacienda." in plano
+    assert "0,0000" not in plano
+
+
+def test_si_vendieras_sin_hacienda_ni_coste():
+    lotes = _lotes(_vivo(0.1, None, 5), ganancia=None, hacienda=None)
+    plano = " ".join(pagina(_panel(lotes=lotes), AHORA, parado=False).split())
+
+    assert "no sé lo que te costó todo" in plano
+    assert "lotes__trozo--neutro" in plano
+    assert "Hacienda <span" not in plano
+
+
+def test_muchas_compras_van_juntas_al_final():
+    lotes = _lotes(*[_vivo(0.01, 500.0, d) for d in range(12, 0, -1)])
+    html = pagina(_panel(lotes=lotes), AHORA, parado=False)
+
+    assert html.count('class="lotes__trozo ') == 9
+    assert 'title="y 4 compras más"' in html
 
 
 def test_sin_tramo_no_hay_cascada():

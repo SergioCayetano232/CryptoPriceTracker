@@ -2501,6 +2501,9 @@ def datos_panel(
         arrastre=panel.arrastre(filas, betas(config, [f.coin_id for f in filas])),
         abanico=panel.abanico(calendario, valor) if valor else None,
         equilibrio=panel.equilibrio(filas),
+        lotes=panel.lotes(
+            filas, posiciones, todos, date.today().year, config.vs_currency
+        ),
         **mapa_panel(config),
         comparadas=comparar_panel(config, horas, series),
         stops_atr=stops_atr_panel(config, posiciones),

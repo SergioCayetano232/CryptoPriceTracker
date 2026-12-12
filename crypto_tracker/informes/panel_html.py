@@ -1165,6 +1165,86 @@ def _equilibrio(p: Panel) -> str:
     return _tarjeta("Para dejar de perder", cuerpo, 2, clave="equilibrio")
 
 
+# Más trozos no se distinguen en la barra: el resto va junto al final.
+TROZOS_LOTES = 8
+
+
+def _lotes(p: Panel) -> str:
+    if not p.lotes:
+        return ""
+    criptos = []
+    for c in p.lotes:
+        vivos, total = c.lotes.vivos, c.lotes.cantidad
+        trozos = []
+        for i, v in enumerate(vivos[:TROZOS_LOTES]):
+            tono = "neutro" if v.ganancia is None else _tono(v.ganancia)
+            fecha = f"del {v.cuando.astimezone():%d/%m/%Y}" if v.cuando else "del .env"
+            a_cuanto = (
+                f" a {_importe(v.precio_compra, p.moneda)}" if v.precio_compra else ""
+            )
+            pct = f", {_pct(v.porcentaje)}" if v.porcentaje is not None else ""
+            primero = " (sale primero)" if i == 0 else ""
+            titulo = f"{_cantidad(v.cantidad)} {fecha}{a_cuanto}{pct}{primero}"
+            trozos.append(
+                f'<span class="lotes__trozo lotes__trozo--{tono}" '
+                f'style="flex-grow:{v.cantidad / total * 1000:.0f}" '
+                f'title="{escape(titulo)}"></span>'
+            )
+        if len(vivos) > TROZOS_LOTES:
+            resto = sum(v.cantidad for v in vivos[TROZOS_LOTES:])
+            trozos.append(
+                '<span class="lotes__trozo lotes__trozo--resto" '
+                f'style="flex-grow:{resto / total * 1000:.0f}" '
+                f'title="y {len(vivos) - TROZOS_LOTES} compras más"></span>'
+            )
+        primero = vivos[0]
+        if len(vivos) == 1:
+            sale = "Todo de una compra" if primero.cuando else "Todo es lo del .env"
+        elif primero.cuando is None:
+            sale = "Sale primero lo del .env"
+        else:
+            sale = f"Sale primero la compra del {primero.cuando.astimezone():%d/%m/%Y}"
+        if primero.porcentaje is not None:
+            sale += f", que va {_pct(primero.porcentaje)}"
+        if c.ganancia is None:
+            vender = "no sé lo que te costó todo"
+        elif abs(c.ganancia) < 0.005:
+            vender = "vendiéndola entera, ni ganas ni pierdes"
+        else:
+            vender = f"vendiéndola entera, {_dinero(c.ganancia, p.moneda)}"
+            if c.hacienda is None:
+                pass
+            elif c.hacienda >= 0.005:
+                vender += f" y a Hacienda {_dinero(c.hacienda, p.moneda)}"
+            elif c.hacienda <= -0.005:
+                # Con pérdida baja lo que pagas por lo que ya ganaste este año.
+                vender += (
+                    f" y pagarías {_dinero(-c.hacienda, p.moneda)} menos a Hacienda"
+                )
+            else:
+                vender += " y nada a Hacienda"
+        cuantos = [f"{len(vivos)} compra{'s' if len(vivos) != 1 else ''}"]
+        if len(vivos) > 1:
+            cuantos += [
+                f"{n} en {color}"
+                for n, color in ((c.lotes.verdes, "verde"), (c.lotes.rojos, "rojo"))
+                if n
+            ]
+        criptos.append(
+            f'<li><div class="lotes__cabeza"><b>{_nombre(c.lotes.coin_id)}</b>'
+            f"<small>{' · '.join(cuantos)}</small></div>"
+            f'<div class="lotes__barra" role="img" aria-label="{escape(sale)}">'
+            f"{''.join(trozos)}</div>"
+            f'<p class="lotes__dice">{sale}; {vender}.</p></li>'
+        )
+    cuerpo = f"""
+<ol class="lotes">{"".join(criptos)}</ol>
+<p class="nota">Como <code>/lotes</code> y <code>/sivendo</code>: cada trozo es lo
+  que te queda de una compra, de la primera que saldría al vender a la última. Lo
+  de Hacienda cuenta lo que ya llevas este año y vendiendo solo esa.</p>"""
+    return _tarjeta("Si vendieras hoy", cuerpo, 2, clave="lotes")
+
+
 DIAS_MAPA = ("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
 
 
@@ -2846,6 +2926,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _abanico(p),
             _riesgo(p),
             _equilibrio(p),
+            _lotes(p),
             _bajo_record(p, ahora.astimezone().date()),
             _apilada(p),
             _cascada(p),
@@ -4980,6 +5061,33 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 .equilibrio__fila--neutro .equilibrio__barra span { background: var(--suave); }
 .recargado .equilibrio__fila, .recargado .equilibrio__barra span { animation: none; }
 
+.lotes {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lotes__cabeza { display: flex; justify-content: space-between; gap: 12px; }
+.lotes__cabeza small, .lotes__dice { font-size: 12.5px; color: var(--suave); }
+.lotes__barra {
+  display: flex;
+  gap: 3px;
+  height: 14px;
+  margin: 8px 0 6px;
+  transform-origin: left;
+  animation: crece var(--lento) var(--suave-curva) both 150ms;
+}
+.lotes__trozo { min-width: 4px; border-radius: 4px; cursor: help; }
+.lotes__trozo--sube { background: var(--sube); }
+.lotes__trozo--baja { background: var(--baja); }
+.lotes__trozo--neutro, .lotes__trozo--resto { background: var(--linea-fila); }
+/* El primero es el que sale al vender: lleva un borde para que se vea. */
+.lotes__trozo:first-child { box-shadow: inset 0 0 0 2px var(--texto); }
+.lotes__dice { margin: 0; }
+.recargado .lotes__barra { animation: none; }
+
 .mapa__dice { margin: 0; font-size: 15px; }
 .mapa__barata { color: var(--acento); }
 .mapa__cara { color: var(--aviso); }
@@ -5533,6 +5641,9 @@ PLEGABLES = (
     "tesis",
     "prediccion",
     "simulador",
+    "abanico",
+    "equilibrio",
+    "lotes",
 )
 CSS = con_tema(CSS.replace("__GRANO__", GRANO))
 # Una regla por tarjeta: CSS no sabe mirar si una lista contiene el nombre de otra.
