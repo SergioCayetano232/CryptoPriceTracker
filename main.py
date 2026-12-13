@@ -196,6 +196,7 @@ from crypto_tracker.respuestas.base import (
     _puntuales,
     _silenciado,
     _sin_sonido,
+    _tinta,
     _variacion,
 )
 from crypto_tracker.respuestas.cartera import (
@@ -378,6 +379,10 @@ ESPERA_TELEGRAM = 30
 # Lo que escribiste con el bot apagado no se contesta: un /mute de anoche
 # no pinta nada esta mañana.
 ANTIGUEDAD_MAXIMA = 10 * 60
+
+# Lo que se puede escribir detrás de /imagenes, y si es en oscuro.
+IMAGENES = {"oscuro": True, "oscuras": True, "noche": True, "claro": False}
+IMAGENES |= {"claras": False, "no": False}
 
 # El del bucle en marcha, para que /bot sepa como va. None fuera de --loop.
 _pulso: salud.Pulso | None = None
@@ -1791,6 +1796,7 @@ COMANDOS: dict[str, Callable[[Config, str], Respuesta]] = {
     "alerta": lambda c, a: _crear_alerta(c, a),
     "recordar": lambda c, a: _recordar(c, a),
     "cada": lambda c, a: _cada(c, a),
+    "imagenes": lambda c, a: _imagenes(c, a),
     "rezagada": lambda c, a: _rezagada(c, a),
     "juntas": lambda c, a: _juntas(c, a),
     "luego": lambda c, a: _luego(c, a),
@@ -2008,6 +2014,24 @@ def _dormir(config: Config, argumento: str) -> str:
     )
 
 
+def _imagenes(config: Config, argumento: str) -> Respuesta:
+    quiere = argumento.strip().lower()
+    if not quiere:
+        oscuras = database.imagenes_oscuras(config.database_path)
+        como = "en oscuro" if oscuras else "en claro"
+        return comandos.ConBotones(
+            f"🖼️ Las gráficas te llegan <b>{como}</b>. ¿Cómo las quieres?",
+            [[("☀️ En claro", "/imagenes claro"), ("🌙 En oscuro", "/imagenes oscuro")]],
+        )
+    if quiere not in IMAGENES:
+        return "Dime cómo las quieres: /imagenes oscuro o /imagenes claro"
+    oscuras = IMAGENES[quiere]
+    database.guardar_imagenes_oscuras(config.database_path, oscuras)
+    if oscuras:
+        return "🌙 Hecho, las gráficas te llegan en oscuro. Pruébalo con /historico"
+    return "☀️ Hecho, las gráficas te llegan en claro. Pruébalo con /historico"
+
+
 def _cada(config: Config, argumento: str) -> str:
     lista = database.get_programados(config.database_path)
     if not argumento:
@@ -2139,10 +2163,17 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
                 horas,
                 marcas=marcas,
                 medio=medio,
+                tinta=_tinta(config),
             )
         else:
             png = grafica.dibujar(
-                coin_id, serie, config.vs_currency, horas, marcas=marcas, medio=medio
+                coin_id,
+                serie,
+                config.vs_currency,
+                horas,
+                marcas=marcas,
+                medio=medio,
+                tinta=_tinta(config),
             )
     except Exception as e:
         # Sin imagen no pasa nada: el texto ya lleva lo importante.

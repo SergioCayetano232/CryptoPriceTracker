@@ -81,6 +81,7 @@ from .base import (
     _consultar,
     _precio_o_pedirlo,
     _precios_guardados,
+    _tinta,
     _valor_guardado,
 )
 
@@ -1226,6 +1227,7 @@ def _cartera(
             horas,
             titulo="Tu cartera",
             invertido=invertido,
+            tinta=_tinta(config),
         )
     except Exception as e:
         logger.warning("Mando /cartera sin imagen: %s", e)
@@ -1314,7 +1316,9 @@ def _reparto(config: Config) -> str | comandos.Foto:
         alerts.formatear_reparto(trozos, total, config.vs_currency)
     )
     try:
-        png = grafica.dibujar_reparto(trozos, total, config.vs_currency)
+        png = grafica.dibujar_reparto(
+            trozos, total, config.vs_currency, tinta=_tinta(config)
+        )
     except Exception as e:
         logger.warning("Mando /reparto sin imagen: %s", e)
         return texto

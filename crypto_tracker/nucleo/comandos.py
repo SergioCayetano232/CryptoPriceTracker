@@ -62,6 +62,7 @@ COMANDOS = {
     "deposito": "Tu cartera contra un depósito (ej: /deposito 3%)",
     "inflacion": "Si tu cartera le gana a la subida de precios en España",
     "recordar": "Avísame cada semana de mi compra (ej: /recordar lunes 50 btc)",
+    "imagenes": "Las gráficas en claro o en oscuro (ej: /imagenes oscuro)",
     "cada": "Mándame un comando solo (ej: /cada viernes 20:00 /cartera)",
     "rezagada": "Avísame si una va peor que otra en 7 días (ej: /rezagada eth btc 10)",
     "juntas": "Avísame si dos que van a la vez se separan (ej: /juntas btc eth)",
@@ -650,6 +651,8 @@ ALIAS = {
     "summary": "resumen",
     "schedule": "horario",
     "tranquilas": "dormir",
+    "imágenes": "imagenes",
+    "oscuro": "imagenes",
     "vivo": "envivo",
     "live": "envivo",
     "fijado": "envivo",
@@ -813,6 +816,11 @@ EJEMPLOS = {
         ("/rezagada eth btc 10", "si ethereum va un 10% peor que bitcoin en 7 días"),
         ("/rezagada", "las que tienes puestas"),
         ("/rezagada eth btc no", "quitarla"),
+    ],
+    "imagenes": [
+        ("/imagenes oscuro", "gráficas con el fondo oscuro"),
+        ("/imagenes claro", "como siempre"),
+        ("/imagenes", "cómo las tienes ahora"),
     ],
     "cada": [
         ("/cada viernes 20:00 /cartera", "cada viernes, tu cartera sin pedirla"),

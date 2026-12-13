@@ -12642,6 +12642,40 @@ def test_frase_con_condicion(config, enviados, monkeypatch):
 # --- /pienso ---
 
 
+def test_imagenes_en_oscuro(config, con_botones, sin_fotos_de_verdad, monkeypatch):
+    ahora = datetime.now(timezone.utc)
+    serie = [(ahora - timedelta(hours=h), 60000.0 + h) for h in range(20, 0, -1)]
+    database.guardar_serie(config.database_path, "bitcoin", serie, "eur")
+    tintas = []
+    monkeypatch.setattr(
+        grafica, "dibujar", lambda *a, **kw: tintas.append(kw["tinta"]) or b"png"
+    )
+
+    for texto in (
+        "/historico btc",
+        "/imagenes oscuro",
+        "/historico btc",
+        "/imagenes claro",
+        "/historico btc",
+    ):
+        main.atender(config, _mensaje(texto))
+
+    assert tintas == [grafica.CLARA, grafica.OSCURA, grafica.CLARA]
+
+
+def test_imagenes_a_secas_y_mal(config, con_botones):
+    main.atender(config, _mensaje("/imagenes"))
+    main.atender(config, _mensaje("/imagenes oscuro"))
+    main.atender(config, _mensaje("/imagenes"))
+    main.atender(config, _mensaje("/imagenes rosa"))
+
+    texto, botones = con_botones[0]
+    assert "te llegan <b>en claro</b>" in texto
+    assert [b[1] for b in botones[0]] == ["/imagenes claro", "/imagenes oscuro"]
+    assert "te llegan <b>en oscuro</b>" in con_botones[2][0]
+    assert "/imagenes oscuro o /imagenes claro" in con_botones[3][0]
+
+
 def test_luego_desde_el_boton_del_aviso(config, con_botones, monkeypatch):
     ahora = datetime.now(timezone.utc)
     database.guardar_avisos(

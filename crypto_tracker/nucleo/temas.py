@@ -283,6 +283,7 @@ TEMAS = [
         "⚙️ El bot",
         (
             "ajustes",
+            "imagenes",
             "bot",
             "version",
             "consultas",

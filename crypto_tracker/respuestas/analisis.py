@@ -67,6 +67,7 @@ from ..nucleo.config import Config
 from .base import (
     SIN_CARTERA,
     _con_cambios,
+    _tinta,
     _valor_guardado,
 )
 from .revisiones import _calma_de
@@ -1162,7 +1163,9 @@ def _correlaciones(config: Config, horas: float) -> str | comandos.Foto:
         )
     texto = alerts.formatear_correlaciones(m, horas)
     try:
-        png = grafica.dibujar_correlaciones(m, periodo.nombre(horas))
+        png = grafica.dibujar_correlaciones(
+            m, periodo.nombre(horas), tinta=_tinta(config)
+        )
     except Exception as e:
         logger.warning("Mando /correlacion todas sin imagen: %s", e)
         return texto
@@ -1227,7 +1230,7 @@ def _calendario(config: Config, argumento: str) -> str | comandos.Foto:
     if not resultado.con_dato:
         return texto
     try:
-        png = grafica.dibujar_calendario(coin_id, resultado)
+        png = grafica.dibujar_calendario(coin_id, resultado, tinta=_tinta(config))
     except Exception as e:
         logger.warning("Mando /calendario sin imagen: %s", e)
         return texto
@@ -1498,7 +1501,9 @@ def _comparar(config: Config, argumento: str) -> str | comandos.Foto:
     if len(resultados) > comparar.MAX_GRAFICA:
         return texto
     try:
-        png = grafica.dibujar_comparar(comparar.en_base_100(series, resultados), horas)
+        png = grafica.dibujar_comparar(
+            comparar.en_base_100(series, resultados), horas, tinta=_tinta(config)
+        )
     except Exception as e:
         logger.warning("Mando /comparar sin imagen: %s", e)
         return texto

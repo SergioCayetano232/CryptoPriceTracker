@@ -30,6 +30,7 @@ from .base import (
     _puntuales,
     _silenciado,
     _sin_sonido,
+    _tinta,
     _variacion,
 )
 from .cartera import (
@@ -535,6 +536,7 @@ def _foto_semana(
             titulo=titulo,
             invertido=invertido,
             subtitulo=subtitulo,
+            tinta=_tinta(config),
         )
     except Exception as e:
         logger.warning("Resumen semanal sin imagen: %s", e)

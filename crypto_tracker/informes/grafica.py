@@ -1,6 +1,7 @@
 """Dibuja la grafica de precios que se manda por Telegram."""
 
 import io
+from dataclasses import dataclass
 from datetime import datetime
 
 from ..avisos.alerts import SIMBOLOS, _num
@@ -28,6 +29,44 @@ FONDO = "#ffffff"
 # Para /reparto. Comprobados para daltonismo; el orden es fijo, no se reparten al azar.
 PALETA = ("#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300")
 GRIS = "#94a3b8"
+# Un día sin moverse en /calendario: entre el de "sin precio" y el de las letras.
+IGUAL = "#cbd5e1"
+
+NOCHE = "#0b1220"
+CLARO = "#f8fafc"
+APAGADO = "#94a3b8"
+VERDE_NOCHE = "#4ade80"
+ROJO_NOCHE = "#f87171"
+
+
+@dataclass(frozen=True)
+class Tinta:
+    """Los colores de una imagen: los de siempre o los de /imagenes oscuro."""
+
+    fondo: str
+    texto: str
+    suave: str
+    rejilla: str
+    verde: str
+    rojo: str
+    igual: str
+    vacia: str  # la diagonal de /correlacion todas
+    paleta: tuple[str, ...]
+
+
+CLARA = Tinta(FONDO, TEXTO, SUAVE, REJILLA, VERDE, ROJO, IGUAL, "#f8fafc", PALETA)
+# La paleta es la del panel en oscuro: los azules y verdes de día ahí no se ven.
+OSCURA = Tinta(
+    NOCHE,
+    CLARO,
+    APAGADO,
+    "#1e293b",
+    VERDE_NOCHE,
+    ROJO_NOCHE,
+    "#334155",
+    "#111a2c",
+    ("#5b9cf0", "#f58a5b", "#3fd19a", "#ffbe3d", "#f29cbf", "#3fb33f"),
+)
 
 
 class GraficaError(Exception):
@@ -44,6 +83,7 @@ def dibujar(
     subtitulo: str | None = None,
     marcas: list[tuple[datetime, float, str]] = (),
     medio: float | None = None,
+    tinta: Tinta = CLARA,
 ) -> bytes:
     """Devuelve el PNG de la serie, que va del precio mas viejo al de ahora.
 
@@ -69,13 +109,13 @@ def dibujar(
     ahora, primero = precios[-1], precios[0]
     techo, suelo = max(precios), min(precios)
     variacion = (ahora - primero) / primero * 100 if primero else 0.0
-    color = VERDE if ahora >= primero else ROJO
+    color = tinta.verde if ahora >= primero else tinta.rojo
     detalle = f"{variacion:+.2f}%"
     # En la cartera importa si ganas o pierdes, no cuanto subio en el tramo:
     # un +50% en verde estando por debajo de lo invertido engaña.
     if invertido:
         variacion = (ahora - invertido) / invertido * 100
-        color = VERDE if ahora >= invertido else ROJO
+        color = tinta.verde if ahora >= invertido else tinta.rojo
         detalle = f"{variacion:+.2f}% sobre lo invertido"
     simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
 
@@ -88,10 +128,10 @@ def dibujar(
     # Aire arriba y abajo para que las etiquetas del maximo y minimo quepan.
     margen = (alto - bajo) * 0.18 or abs(alto) * 0.01 or 1
 
-    fig = Figure(figsize=(8, 4.5), dpi=150, facecolor=FONDO)
+    fig = Figure(figsize=(8, 4.5), dpi=150, facecolor=tinta.fondo)
     izquierda = _margen_eje(alto + margen)
     ax = fig.add_axes((izquierda, 0.1, 0.94 - izquierda, 0.67))
-    ax.set_facecolor(FONDO)
+    ax.set_facecolor(tinta.fondo)
     ax.set_ylim(bajo - margen, alto + margen)
 
     # Con miles de puntos una linea gruesa se emborrona.
@@ -102,7 +142,7 @@ def dibujar(
     )
 
     if invertido:
-        ax.axhline(invertido, color=SUAVE, linewidth=1, linestyle=(0, (4, 3)))
+        ax.axhline(invertido, color=tinta.suave, linewidth=1, linestyle=(0, (4, 3)))
         ax.annotate(
             f"Invertido {simbolo}{_num(invertido)}",
             (0, invertido),
@@ -110,10 +150,12 @@ def dibujar(
             xytext=(4, 4),
             textcoords="offset points",
             fontsize=8,
-            color=SUAVE,
+            color=tinta.suave,
         )
 
-    _lo_tuyo(fig, ax, [(c.astimezone(), p, t) for c, p, t in marcas], medio, simbolo)
+    _lo_tuyo(
+        fig, ax, [(c.astimezone(), p, t) for c, p, t in marcas], medio, simbolo, tinta
+    )
 
     if techo != suelo:
         tramo = (fechas[-1] - fechas[0]).total_seconds()
@@ -129,19 +171,19 @@ def dibujar(
                 ha=_alineacion(donde),
                 va="bottom" if arriba else "top",
                 fontsize=8,
-                color=SUAVE,
+                color=tinta.suave,
             )
 
     ax.scatter(
-        [fechas[-1]], [ahora], s=46, color=color, edgecolors=FONDO, lw=2, zorder=4
+        [fechas[-1]], [ahora], s=46, color=color, edgecolors=tinta.fondo, lw=2, zorder=4
     )
 
     for lado in ("top", "right", "left"):
         ax.spines[lado].set_visible(False)
-    ax.spines["bottom"].set_color(REJILLA)
-    ax.grid(axis="y", color=REJILLA, linewidth=0.8)
+    ax.spines["bottom"].set_color(tinta.rejilla)
+    ax.grid(axis="y", color=tinta.rejilla, linewidth=0.8)
     ax.set_axisbelow(True)
-    ax.tick_params(colors=SUAVE, labelsize=8, length=0, pad=6)
+    ax.tick_params(colors=tinta.suave, labelsize=8, length=0, pad=6)
     ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: _eje(v)))
     ax.xaxis.set_major_locator(mdates.AutoDateLocator(minticks=4, maxticks=7))
     # Sin tz, matplotlib pinta las horas en UTC y no cuadran con tu reloj.
@@ -152,17 +194,19 @@ def dibujar(
 
     nombre = titulo or coin_id.replace("-", " ").title()
     periodo = subtitulo or nombre_periodo(horas)
-    _cabecera(fig, nombre, periodo, f"{simbolo}{_num(ahora)}", detalle, color)
+    _cabecera(fig, nombre, periodo, f"{simbolo}{_num(ahora)}", detalle, color, tinta)
 
     salida = io.BytesIO()
-    fig.savefig(salida, format="png", facecolor=FONDO)
+    fig.savefig(salida, format="png", facecolor=tinta.fondo)
     return salida.getvalue()
 
 
-def _lo_tuyo(fig, ax, marcas: list, medio: float | None, simbolo: str) -> None:
+def _lo_tuyo(
+    fig, ax, marcas: list, medio: float | None, simbolo: str, tinta: Tinta
+) -> None:
     """Tus compras y ventas (en x lo que use la gráfica) y tu precio medio."""
     if medio:
-        ax.axhline(medio, color=SUAVE, linewidth=1, linestyle=(0, (4, 3)))
+        ax.axhline(medio, color=tinta.suave, linewidth=1, linestyle=(0, (4, 3)))
         ax.annotate(
             f"Tu precio medio {simbolo}{_num(medio)}",
             (0, medio),
@@ -170,12 +214,12 @@ def _lo_tuyo(fig, ax, marcas: list, medio: float | None, simbolo: str) -> None:
             xytext=(4, 4),
             textcoords="offset points",
             fontsize=8,
-            color=SUAVE,
+            color=tinta.suave,
         )
 
     for tipo, forma, tono, texto in (
-        ("compra", "^", VERDE, "Tus compras"),
-        ("venta", "v", ROJO, "Tus ventas"),
+        ("compra", "^", tinta.verde, "Tus compras"),
+        ("venta", "v", tinta.rojo, "Tus ventas"),
     ):
         puntos = [(x, p) for x, p, t in marcas if t == tipo]
         if puntos:
@@ -185,7 +229,7 @@ def _lo_tuyo(fig, ax, marcas: list, medio: float | None, simbolo: str) -> None:
                 s=80,
                 marker=forma,
                 color=tono,
-                edgecolors=FONDO,
+                edgecolors=tinta.fondo,
                 lw=1.5,
                 zorder=5,
                 label=texto,
@@ -198,17 +242,23 @@ def _lo_tuyo(fig, ax, marcas: list, medio: float | None, simbolo: str) -> None:
             ncol=2,
             frameon=False,
             fontsize=8,
-            labelcolor=SUAVE,
+            labelcolor=tinta.suave,
             handletextpad=0.2,
             columnspacing=1.2,
         )
 
 
-def _cabecera(fig, nombre: str, periodo: str, precio: str, detalle: str, color: str):
+def _cabecera(
+    fig, nombre: str, periodo: str, precio: str, detalle: str, color: str, tinta: Tinta
+):
     """El nombre y el tramo a la izquierda; el precio y el % a la derecha."""
-    fig.text(0.08, 0.89, nombre, fontsize=16, weight="bold", color=TEXTO)
-    fig.text(0.08, 0.83, periodo[0].upper() + periodo[1:], fontsize=9, color=SUAVE)
-    fig.text(0.94, 0.89, precio, fontsize=16, weight="bold", color=TEXTO, ha="right")
+    fig.text(0.08, 0.89, nombre, fontsize=16, weight="bold", color=tinta.texto)
+    fig.text(
+        0.08, 0.83, periodo[0].upper() + periodo[1:], fontsize=9, color=tinta.suave
+    )
+    fig.text(
+        0.94, 0.89, precio, fontsize=16, weight="bold", color=tinta.texto, ha="right"
+    )
     fig.text(0.94, 0.83, detalle, fontsize=10, weight="bold", color=color, ha="right")
 
 
@@ -220,6 +270,7 @@ def dibujar_velas(
     horas: float,
     marcas: list[tuple[datetime, float, str]] = (),
     medio: float | None = None,
+    tinta: Tinta = CLARA,
 ) -> bytes:
     """Como dibujar(), pero en velas: verde si cerró por encima de donde abrió."""
     try:
@@ -243,21 +294,21 @@ def dibujar_velas(
     techo = max([v.alto for v in velas] + extra)
     suelo = min([v.bajo for v in velas] + extra)
     variacion = (ahora - primero) / primero * 100 if primero else 0.0
-    color = VERDE if ahora >= primero else ROJO
+    color = tinta.verde if ahora >= primero else tinta.rojo
     simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
     margen = (techo - suelo) * 0.12 or abs(techo) * 0.01 or 1
 
-    fig = Figure(figsize=(8, 4.5), dpi=150, facecolor=FONDO)
+    fig = Figure(figsize=(8, 4.5), dpi=150, facecolor=tinta.fondo)
     izquierda = _margen_eje(techo + margen)
     ax = fig.add_axes((izquierda, 0.1, 0.94 - izquierda, 0.67))
-    ax.set_facecolor(FONDO)
+    ax.set_facecolor(tinta.fondo)
     ax.set_ylim(suelo - margen, techo + margen)
 
     # Una detrás de otra, sin dejar hueco donde no hay precios, como en los
     # exchanges: con días sueltos en 90 días salían rayitas perdidas.
     ancho = 0.7
     for x, v in enumerate(velas):
-        tono = VERDE if v.sube else ROJO
+        tono = tinta.verde if v.sube else tinta.rojo
         ax.vlines(x, v.bajo, v.alto, color=tono, linewidth=1)
         alto_cuerpo = abs(v.cierre - v.apertura) or (techo - suelo) * 0.002
         ax.bar(
@@ -269,14 +320,14 @@ def dibujar_velas(
             linewidth=0,
             zorder=3,
         )
-    _lo_tuyo(fig, ax, tuyas, medio, simbolo)
+    _lo_tuyo(fig, ax, tuyas, medio, simbolo, tinta)
 
     for lado in ("top", "right", "left"):
         ax.spines[lado].set_visible(False)
-    ax.spines["bottom"].set_color(REJILLA)
-    ax.grid(axis="y", color=REJILLA, linewidth=0.8)
+    ax.spines["bottom"].set_color(tinta.rejilla)
+    ax.grid(axis="y", color=tinta.rejilla, linewidth=0.8)
     ax.set_axisbelow(True)
-    ax.tick_params(colors=SUAVE, labelsize=8, length=0, pad=6)
+    ax.tick_params(colors=tinta.suave, labelsize=8, length=0, pad=6)
     ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: _eje(v)))
     ticks = list(range(0, len(velas), max(1, round(len(velas) / 6))))
     ax.set_xticks(ticks, [velas[i].inicio.strftime(_formato_eje(horas)) for i in ticks])
@@ -290,14 +341,17 @@ def dibujar_velas(
         f"{simbolo}{_num(ahora)}",
         f"{variacion:+.2f}%",
         color,
+        tinta,
     )
     salida = io.BytesIO()
-    fig.savefig(salida, format="png", facecolor=FONDO)
+    fig.savefig(salida, format="png", facecolor=tinta.fondo)
     return salida.getvalue()
 
 
 def dibujar_comparar(
-    lineas: list[tuple[str, list[tuple[datetime, float]]]], horas: float
+    lineas: list[tuple[str, list[tuple[datetime, float]]]],
+    horas: float,
+    tinta: Tinta = CLARA,
 ) -> bytes:
     """/comparar: todas las series empezando en 100, de mejor a peor."""
     try:
@@ -309,23 +363,23 @@ def dibujar_comparar(
             "Falta matplotlib. Ejecuta: pip install -r requirements.txt"
         ) from e
 
-    if not lineas or len(lineas) > len(PALETA):
-        raise GraficaError(f"Dibujo de 1 a {len(PALETA)} criptos")
+    if not lineas or len(lineas) > len(tinta.paleta):
+        raise GraficaError(f"Dibujo de 1 a {len(tinta.paleta)} criptos")
 
     valores = [v for _, serie in lineas for _, v in serie]
     alto, bajo = max(valores + [100]), min(valores + [100])
     margen = (alto - bajo) * 0.12 or 1
 
-    fig = Figure(figsize=(8, 4.5), dpi=150, facecolor=FONDO)
+    fig = Figure(figsize=(8, 4.5), dpi=150, facecolor=tinta.fondo)
     # A la derecha queda sitio para el nombre de cada una.
     ax = fig.add_axes((0.09, 0.1, 0.68, 0.67))
-    ax.set_facecolor(FONDO)
+    ax.set_facecolor(tinta.fondo)
     ax.set_ylim(bajo - margen, alto + margen)
-    ax.axhline(100, color=SUAVE, linewidth=1, linestyle=(0, (4, 3)))
+    ax.axhline(100, color=tinta.suave, linewidth=1, linestyle=(0, (4, 3)))
 
     grosor = 2 if horas <= 48 else 1.4
     finales = []
-    for (coin_id, serie), color in zip(lineas, PALETA, strict=False):
+    for (coin_id, serie), color in zip(lineas, tinta.paleta, strict=False):
         fechas = [f.astimezone() for f, _ in serie]
         ax.plot(
             fechas,
@@ -339,7 +393,7 @@ def dibujar_comparar(
             [serie[-1][1]],
             s=30,
             color=color,
-            edgecolors=FONDO,
+            edgecolors=tinta.fondo,
             lw=1.5,
             zorder=4,
         )
@@ -372,10 +426,10 @@ def dibujar_comparar(
 
     for lado in ("top", "right", "left"):
         ax.spines[lado].set_visible(False)
-    ax.spines["bottom"].set_color(REJILLA)
-    ax.grid(axis="y", color=REJILLA, linewidth=0.8)
+    ax.spines["bottom"].set_color(tinta.rejilla)
+    ax.grid(axis="y", color=tinta.rejilla, linewidth=0.8)
     ax.set_axisbelow(True)
-    ax.tick_params(colors=SUAVE, labelsize=8, length=0, pad=6)
+    ax.tick_params(colors=tinta.suave, labelsize=8, length=0, pad=6)
     # En el eje, lo que ha subido o bajado; el 100 de la base no le dice nada a nadie.
     decimales = 1 if alto - bajo < 4 else 0
     ax.yaxis.set_major_formatter(
@@ -388,16 +442,22 @@ def dibujar_comparar(
     )
     ax.margins(x=0.01)
 
-    fig.text(0.09, 0.89, "Cómo les ha ido", fontsize=16, weight="bold", color=TEXTO)
+    fig.text(
+        0.09, 0.89, "Cómo les ha ido", fontsize=16, weight="bold", color=tinta.texto
+    )
     periodo = nombre_periodo(horas)
-    fig.text(0.09, 0.83, periodo[0].upper() + periodo[1:], fontsize=9, color=SUAVE)
+    fig.text(
+        0.09, 0.83, periodo[0].upper() + periodo[1:], fontsize=9, color=tinta.suave
+    )
 
     salida = io.BytesIO()
-    fig.savefig(salida, format="png", facecolor=FONDO)
+    fig.savefig(salida, format="png", facecolor=tinta.fondo)
     return salida.getvalue()
 
 
-def dibujar_reparto(trozos: list[Trozo], total: float, currency: str) -> bytes:
+def dibujar_reparto(
+    trozos: list[Trozo], total: float, currency: str, tinta: Tinta = CLARA
+) -> bytes:
     """Una barra repartida entre las criptos y, debajo, una fila por cada una."""
     try:
         from matplotlib.figure import Figure
@@ -409,20 +469,20 @@ def dibujar_reparto(trozos: list[Trozo], total: float, currency: str) -> bytes:
 
     simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
     alto = 2.05 + 0.42 * len(trozos)
-    fig = Figure(figsize=(8, alto), dpi=150, facecolor=FONDO)
+    fig = Figure(figsize=(8, alto), dpi=150, facecolor=tinta.fondo)
 
     # Todo en pulgadas desde arriba, para que no dependa de cuántas filas haya.
     def y(pulgadas: float) -> float:
         return 1 - pulgadas / alto
 
-    fig.text(0.06, y(0.55), "Tu cartera", fontsize=16, weight="bold", color=TEXTO)
+    fig.text(0.06, y(0.55), "Tu cartera", fontsize=16, weight="bold", color=tinta.texto)
     fig.text(
         0.94,
         y(0.55),
         f"{simbolo}{_num(total)}",
         fontsize=16,
         weight="bold",
-        color=TEXTO,
+        color=tinta.texto,
         ha="right",
     )
 
@@ -432,16 +492,18 @@ def dibujar_reparto(trozos: list[Trozo], total: float, currency: str) -> bytes:
     ax.axis("off")
     inicio = 0.0
     for t in trozos:
-        color = GRIS if t.color is None else PALETA[t.color]
-        # El borde blanco deja un hueco entre trozos, que se distingan sin color.
+        color = GRIS if t.color is None else tinta.paleta[t.color]
+        # El borde, como el fondo, deja un hueco: que se distingan sin color.
         ax.add_patch(
-            Rectangle((inicio, 0), t.peso, 1, facecolor=color, edgecolor=FONDO, lw=2)
+            Rectangle(
+                (inicio, 0), t.peso, 1, facecolor=color, edgecolor=tinta.fondo, lw=2
+            )
         )
         inicio += t.peso
 
     for i, t in enumerate(trozos):
         fila = y(1.85 + 0.42 * i)
-        color = GRIS if t.color is None else PALETA[t.color]
+        color = GRIS if t.color is None else tinta.paleta[t.color]
         nombre = t.coin_id.replace("-", " ").title()
         # Un cuadrado de 0,16 pulgadas, centrado en la fila
         fig.patches.append(
@@ -454,14 +516,14 @@ def dibujar_reparto(trozos: list[Trozo], total: float, currency: str) -> bytes:
                 figure=fig,
             )
         )
-        fig.text(0.09, fila, nombre, fontsize=11, color=TEXTO, va="center")
+        fig.text(0.09, fila, nombre, fontsize=11, color=tinta.texto, va="center")
         fig.text(
             0.72,
             fila,
             f"{t.peso:.0f}%",
             fontsize=11,
             weight="bold",
-            color=TEXTO,
+            color=tinta.texto,
             va="center",
             ha="right",
         )
@@ -470,24 +532,22 @@ def dibujar_reparto(trozos: list[Trozo], total: float, currency: str) -> bytes:
             fila,
             f"{simbolo}{_num(t.valor)}",
             fontsize=11,
-            color=SUAVE,
+            color=tinta.suave,
             va="center",
             ha="right",
         )
 
     salida = io.BytesIO()
-    fig.savefig(salida, format="png", facecolor=FONDO)
+    fig.savefig(salida, format="png", facecolor=tinta.fondo)
     return salida.getvalue()
 
 
 # Un día que se mueve esto o más sale con el color a tope.
 TOPE_CALENDARIO = 5
-# Entre el gris de "sin precio" y el de las letras, que se distinga de los dos.
-IGUAL = "#cbd5e1"
 DIAS_SEMANA = ("L", "M", "X", "J", "V", "S", "D")
 
 
-def dibujar_calendario(coin_id: str, m: Mes) -> bytes:
+def dibujar_calendario(coin_id: str, m: Mes, tinta: Tinta = CLARA) -> bytes:
     """El mes en casillas de lunes a domingo, cada día en verde o en rojo."""
     try:
         from matplotlib.figure import Figure
@@ -499,32 +559,34 @@ def dibujar_calendario(coin_id: str, m: Mes) -> bytes:
 
     filas = semanas(m)
     alto = 1.3 + 0.95 * len(filas)
-    fig = Figure(figsize=(8, alto), dpi=150, facecolor=FONDO)
+    fig = Figure(figsize=(8, alto), dpi=150, facecolor=tinta.fondo)
 
     def y(pulgadas: float) -> float:
         return 1 - pulgadas / alto
 
     nombre = coin_id.replace("-", " ").title()
-    fig.text(0.06, y(0.5), nombre, fontsize=16, weight="bold", color=TEXTO)
-    fig.text(0.06, y(0.82), f"{MESES[m.mes - 1]} de {m.año}", fontsize=10, color=SUAVE)
+    fig.text(0.06, y(0.5), nombre, fontsize=16, weight="bold", color=tinta.texto)
+    fig.text(
+        0.06, y(0.82), f"{MESES[m.mes - 1]} de {m.año}", fontsize=10, color=tinta.suave
+    )
     if m.cambio is not None:
-        color = VERDE if m.cambio >= 0 else ROJO
+        color = tinta.verde if m.cambio >= 0 else tinta.rojo
         pct = f"{m.cambio:+.1f}%".replace(".", ",")
         fig.text(0.94, y(0.5), pct, fontsize=16, weight="bold", color=color, ha="right")
-        fig.text(0.94, y(0.82), "en el mes", fontsize=10, color=SUAVE, ha="right")
+        fig.text(0.94, y(0.82), "en el mes", fontsize=10, color=tinta.suave, ha="right")
 
     ax = fig.add_axes((0.06, 0.2 / alto, 0.88, (alto - 1.25) / alto))
     ax.set_xlim(0, 7)
     ax.set_ylim(len(filas), -0.35)
     ax.axis("off")
     for col, letra in enumerate(DIAS_SEMANA):
-        ax.text(col + 0.5, -0.12, letra, ha="center", fontsize=10, color=SUAVE)
+        ax.text(col + 0.5, -0.12, letra, ha="center", fontsize=10, color=tinta.suave)
 
     for fila, semana in enumerate(filas):
         for col, c in enumerate(semana):
             if c is None:
                 continue
-            fondo, borde, letra = _casilla(c.cambio, c.futuro)
+            fondo, borde, letra = _casilla(c.cambio, c.futuro, tinta)
             ax.add_patch(
                 FancyBboxPatch(
                     (col + 0.06, fila + 0.06),
@@ -550,18 +612,11 @@ def dibujar_calendario(coin_id: str, m: Mes) -> bytes:
                 )
 
     salida = io.BytesIO()
-    fig.savefig(salida, format="png", facecolor=FONDO)
+    fig.savefig(salida, format="png", facecolor=tinta.fondo)
     return salida.getvalue()
 
 
-# La tarjeta va en oscuro: en el móvil y en las redes se ve más que una blanca.
-NOCHE = "#0b1220"
-CLARO = "#f8fafc"
-APAGADO = "#94a3b8"
-VERDE_NOCHE = "#4ade80"
-ROJO_NOCHE = "#f87171"
-
-
+# La tarjeta va siempre en oscuro: en las redes se ve más que una blanca.
 def dibujar_tarjeta(t: Tarjeta) -> bytes:
     """Cuadrada, para mandarla tal cual. Sin una sola cifra en dinero."""
     try:
@@ -831,7 +886,7 @@ JUNTAS = "#eb6834"
 AL_REVES = "#2a78d6"
 
 
-def dibujar_correlaciones(m: Matriz, periodo: str) -> bytes:
+def dibujar_correlaciones(m: Matriz, periodo: str, tinta: Tinta = CLARA) -> bytes:
     """Todas contra todas, con el número en cada casilla."""
     try:
         from matplotlib.figure import Figure
@@ -846,14 +901,14 @@ def dibujar_correlaciones(m: Matriz, periodo: str) -> bytes:
     rejilla = 0.75 * n
     ancho = max(5.6, 1.4 + rejilla)
     alto = 1.3 + rejilla + 0.6
-    fig = Figure(figsize=(ancho, alto), dpi=150, facecolor=FONDO)
+    fig = Figure(figsize=(ancho, alto), dpi=150, facecolor=tinta.fondo)
     fig.text(
         0.3 / ancho,
         1 - 0.25 / alto,
         "Cómo se mueven juntas",
         fontsize=14,
         weight="bold",
-        color=TEXTO,
+        color=tinta.texto,
         va="top",
     )
     fig.text(
@@ -861,25 +916,28 @@ def dibujar_correlaciones(m: Matriz, periodo: str) -> bytes:
         1 - 0.6 / alto,
         periodo.capitalize(),
         fontsize=10,
-        color=SUAVE,
+        color=tinta.suave,
         va="top",
     )
     ax = fig.add_axes((1.1 / ancho, 0.6 / alto, rejilla / ancho, rejilla / alto))
+    ax.set_facecolor(tinta.fondo)
     nombres = [_corto(c) for c in m.ids]
     for fila, una in enumerate(m.ids):
         for col, otra in enumerate(m.ids):
             valor = m.de(una, otra)
             if fila == col:
-                fondo, texto, letra = "#f8fafc", "", SUAVE
+                fondo, texto, letra = tinta.vacia, "", tinta.suave
             elif valor is None:
-                fondo, texto, letra = REJILLA, "—", SUAVE
+                fondo, texto, letra = tinta.rejilla, "—", tinta.suave
             else:
-                fondo = _mezcla(
-                    JUNTAS if valor >= 0 else AL_REVES, 0.08 + 0.92 * abs(valor)
+                fondo = _hacia(
+                    tinta.fondo,
+                    JUNTAS if valor >= 0 else AL_REVES,
+                    0.08 + 0.92 * abs(valor),
                 )
                 texto = f"{valor:+.2f}".replace(".", ",")
-                # En las casillas oscuras el negro no se lee.
-                letra = FONDO if abs(valor) >= 0.55 else TEXTO
+                # Con más color el negro no se lee, ni de día ni de noche.
+                letra = FONDO if abs(valor) >= 0.55 else tinta.texto
             ax.add_patch(
                 Rectangle((col, fila), 0.94, 0.94, facecolor=fondo, edgecolor="none")
             )
@@ -898,7 +956,7 @@ def dibujar_correlaciones(m: Matriz, periodo: str) -> bytes:
     ax.set_xticks([i + 0.47 for i in range(n)], nombres)
     ax.set_yticks([i + 0.47 for i in range(n)], nombres)
     ax.xaxis.tick_top()
-    ax.tick_params(length=0, labelsize=9, colors=TEXTO)
+    ax.tick_params(length=0, labelsize=9, colors=tinta.texto)
     for borde in ax.spines.values():
         borde.set_visible(False)
 
@@ -907,10 +965,10 @@ def dibujar_correlaciones(m: Matriz, periodo: str) -> bytes:
         0.22 / alto,
         "+1 se mueven igual · 0 nada que ver · −1 una sube si la otra baja",
         fontsize=8.5,
-        color=SUAVE,
+        color=tinta.suave,
     )
     salida = io.BytesIO()
-    fig.savefig(salida, format="png", facecolor=FONDO)
+    fig.savefig(salida, format="png", facecolor=tinta.fondo)
     return salida.getvalue()
 
 
@@ -1123,25 +1181,18 @@ def _pct_tarjeta(valor: float) -> str:
     return f"{valor:+.1f}%".replace(".", ",")
 
 
-def _casilla(cambio: float | None, futuro: bool) -> tuple[str, str, str]:
+def _casilla(cambio: float | None, futuro: bool, tinta: Tinta) -> tuple[str, str, str]:
     """(fondo, borde, letra) de un día."""
     if futuro:
-        return FONDO, REJILLA, GRIS
+        return tinta.fondo, tinta.rejilla, GRIS
     if cambio is None:
-        return REJILLA, REJILLA, SUAVE
+        return tinta.rejilla, tinta.rejilla, tinta.suave
     if cambio == 0:
-        return IGUAL, IGUAL, TEXTO
+        return tinta.igual, tinta.igual, tinta.texto
     fuerza = 0.2 + 0.8 * min(abs(cambio) / TOPE_CALENDARIO, 1)
-    fondo = _mezcla(VERDE if cambio > 0 else ROJO, fuerza)
-    # En los suaves el blanco no se lee; a partir de media fuerza, sí.
-    return fondo, fondo, FONDO if fuerza >= 0.55 else TEXTO
-
-
-def _mezcla(color: str, fuerza: float) -> str:
-    """El color aclarado hacia el blanco: con fuerza 1 sale tal cual."""
-    r, g, b = (int(color[i : i + 2], 16) for i in (1, 3, 5))
-    r, g, b = (round(255 - (255 - v) * fuerza) for v in (r, g, b))
-    return f"#{r:02x}{g:02x}{b:02x}"
+    fondo = _hacia(tinta.fondo, tinta.verde if cambio > 0 else tinta.rojo, fuerza)
+    # En los suaves el color del fondo no se lee; a partir de media fuerza, sí.
+    return fondo, fondo, tinta.fondo if fuerza >= 0.55 else tinta.texto
 
 
 def _formato_eje(horas: float) -> str:

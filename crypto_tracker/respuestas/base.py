@@ -6,6 +6,7 @@ from datetime import datetime, time
 
 from ..avisos import alertaratio, alerts, diario, direccion, juntas, puntuales
 from ..indicadores import miedo, rsi, volatilidad
+from ..informes import grafica
 from ..inversion import cartera, movimientos
 from ..nucleo import coingecko, comandos, database, telegram, vigiladas
 from ..nucleo.config import Config, Posicion
@@ -204,6 +205,16 @@ def _puntuales(config: Config) -> list[puntuales.Puntual]:
     except database.DatabaseError as e:
         logger.error("No se pudieron leer las alertas de /alerta: %s", e)
         return []
+
+
+def _tinta(config: Config) -> grafica.Tinta:
+    """Los colores de las imágenes, según lo que pusiste en /imagenes."""
+    try:
+        oscuras = database.imagenes_oscuras(config.database_path)
+    except database.DatabaseError as e:
+        logger.warning("Imágenes en claro, no puedo leer lo de /imagenes: %s", e)
+        oscuras = False
+    return grafica.OSCURA if oscuras else grafica.CLARA
 
 
 def _indicador(config: Config, indicador: str, coin_id: str) -> float | None:

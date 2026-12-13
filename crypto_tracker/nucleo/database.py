@@ -193,6 +193,7 @@ ULTIMA_COPIA = "ultima_copia"
 HORA_RESUMEN = "hora_resumen"
 # Las horas sin sonido puestas con /dormir, encima de HORAS_TRANQUILAS. Vacío es nunca.
 HORAS_DORMIR = "horas_dormir"
+IMAGENES = "imagenes"
 BAJON = "bajon_cartera"
 # La cifra redonda más alta que ya pasó la cartera. Sin fila, aún no se ha mirado.
 HITO = "hito_cartera"
@@ -820,6 +821,23 @@ def horas_dormir(db_path: str) -> tuple[bool, tuple[time, time] | None]:
     except ValueError:
         logger.warning("Las horas de /dormir no se entienden: %r", fila["valor"])
         return False, None
+
+
+def guardar_imagenes_oscuras(db_path: str, oscuras: bool) -> None:
+    """Lo de /imagenes. Sin nada guardado van en claro, como siempre."""
+    with _connect(db_path) as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
+            (IMAGENES, "oscuro" if oscuras else "claro"),
+        )
+
+
+def imagenes_oscuras(db_path: str) -> bool:
+    with _connect(db_path) as conn:
+        fila = conn.execute(
+            "SELECT valor FROM ajustes WHERE clave = ?", (IMAGENES,)
+        ).fetchone()
+    return bool(fila) and fila["valor"] == "oscuro"
 
 
 def ultimo_resumen(db_path: str, clave: str = ULTIMO_RESUMEN) -> date | None:

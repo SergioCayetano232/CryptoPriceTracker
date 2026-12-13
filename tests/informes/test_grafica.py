@@ -5,6 +5,8 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from crypto_tracker.informes.grafica import (
+    CLARA,
+    OSCURA,
     GraficaError,
     _eje,
     _formato_eje,
@@ -35,6 +37,23 @@ def test_sale_un_png(precios):
     png = dibujar("bitcoin", _serie(precios), "eur", 24)
 
     assert png.startswith(b"\x89PNG")
+
+
+def _esquina(png):
+    import io
+
+    from matplotlib.image import imread
+
+    return [round(float(v) * 255) for v in imread(io.BytesIO(png))[0, 0][:3]]
+
+
+def test_en_oscuro_cambia_el_fondo():
+    serie = _serie([60000.0, 61000.0, 59000.0])
+
+    assert _esquina(dibujar("bitcoin", serie, "eur", 24)) == [255, 255, 255]
+    assert _esquina(dibujar("bitcoin", serie, "eur", 24, tinta=OSCURA)) == [11, 18, 32]
+    # Un color por cripto en las dos, o en una faltaría alguno.
+    assert len(CLARA.paleta) == len(OSCURA.paleta)
 
 
 def test_con_un_solo_precio_no_dibuja():
