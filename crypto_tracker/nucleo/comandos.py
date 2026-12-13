@@ -115,6 +115,7 @@ COMANDOS = {
     "semaforo": "Una luz con lo que dicen todos los indicadores (ej: /semaforo btc)",
     "rsi": "Si ha subido o bajado demasiado rápido (ej: /rsi btc)",
     "divergencia": "Si el precio sube y el RSI ya no (ej: /divergencia btc)",
+    "patron": "Martillos, envolventes y dojis en sus velas (ej: /patron btc)",
     "bollinger": "Si se ha salido de su banda normal (ej: /bollinger btc)",
     "macd": "Si coge o pierde empuje, con el MACD (ej: /macd bitcoin)",
     "estocastico": "Si está cerca del techo o del suelo de 14 días (ej: /stoch btc)",
@@ -431,6 +432,10 @@ ALIAS = {
     "drawdown": "caida",
     "sobrecompra": "rsi",
     "divergencias": "divergencia",
+    "patrón": "patron",
+    "patrones": "patron",
+    "martillo": "patron",
+    "doji": "patron",
     "semáforo": "semaforo",
     "parabolico": "sar",
     "parabólico": "sar",
@@ -1230,6 +1235,11 @@ EJEMPLOS = {
     "rsi": [
         ("/rsi bitcoin", "el RSI de 14 días: por encima de 70 sobrecomprada"),
         ("/rsi", "a secas, la primera que vigilo"),
+    ],
+    "patron": [
+        ("/patron bitcoin", "en las 10 últimas velas de un día"),
+        ("/patron bitcoin 4h", "en velas de 4 horas"),
+        ("/patron", "a secas, la primera que vigilo"),
     ],
     "divergencia": [
         ("/divergencia bitcoin", "si hace un máximo nuevo con menos fuerza"),

@@ -73,6 +73,7 @@ from ..indicadores.obv import DIAS as DIAS_OBV
 from ..indicadores.obv import Obv
 from ..indicadores.oi import Interes, lectura
 from ..indicadores.paciencia import Paciencia
+from ..indicadores.patron import Patrones
 from ..indicadores.picycle import PiCycle
 from ..indicadores.pivotes import Pivotes
 from ..indicadores.premium import Premium
@@ -330,6 +331,68 @@ def formatear_divergencia(coin_id: str, d: Divergencia, currency: str) -> str:
     return texto + (
         "<i>Es una pista, no una señal: muchas veces el precio sigue igual. Con el "
         "precio del final de cada día</i>"
+    )
+
+
+PATRONES = {
+    "martillo": (
+        "🔨",
+        "Martillo",
+        "cayó mucho y lo recuperó casi todo, y venía bajando: puede rebotar",
+    ),
+    "colgado": (
+        "🪢",
+        "Hombre colgado",
+        "como un martillo, pero venía subiendo: puede estar cansándose",
+    ),
+    "martillo_invertido": (
+        "⛏️",
+        "Martillo invertido",
+        "subió y no aguantó arriba, pero venía bajando: ya hay quien compra",
+    ),
+    "fugaz": (
+        "🌠",
+        "Estrella fugaz",
+        "subió y lo perdió casi todo, y venía subiendo: puede darse la vuelta",
+    ),
+    "envolvente_alza": (
+        "🟢",
+        "Envolvente alcista",
+        "se come entera la vela roja de antes, y venía bajando: puede subir",
+    ),
+    "envolvente_baja": (
+        "🔴",
+        "Envolvente bajista",
+        "se come entera la vela verde de antes, y venía subiendo: puede bajar",
+    ),
+    "doji": ("➕", "Doji", "acabó donde empezó: nadie manda, hay dudas"),
+}
+
+
+def formatear_patrones(coin_id: str, p: Patrones, cada: int) -> str:
+    """Respuesta de /patron."""
+    nombre = escape(coin_id.replace("-", " ").title())
+    diarias = cada == 24
+    texto = f"🕯️ <b>{nombre}</b>, velas de {'un día' if diarias else f'{cada} horas'}\n"
+    for x in p.lista:
+        icono, titulo, dice = PATRONES[x.clave]
+        cuando = f"{x.vela.inicio:%d/%m}" if diarias else f"{x.vela.inicio:%d/%m %H:%M}"
+        desde = (p.ahora / x.vela.cierre - 1) * 100
+        texto += (
+            f"\n{icono} <b>{titulo}</b> · {cuando}\n"
+            f"{dice[0].upper()}{dice[1:]}\n"
+            f"<i>Desde entonces: {_flecha(desde)} {_es(f'{desde:+.1f}')}%</i>\n"
+        )
+    if not p.lista:
+        cuantas = (
+            f"las {p.miradas} últimas cerradas"
+            if p.miradas > 1
+            else "la última cerrada"
+        )
+        texto += f"\nNada en {cuantas}: ni martillos, ni envolventes, ni dojis\n"
+    return texto + (
+        "\n<i>Son pistas, no señales: fallan mucho. Solo miro velas ya cerradas, con "
+        "los precios que guarda el bot</i>"
     )
 
 

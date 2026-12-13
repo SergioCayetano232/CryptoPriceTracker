@@ -168,6 +168,7 @@ TEMAS = [
             "redondo",
             "rsi",
             "divergencia",
+            "patron",
             "bollinger",
             "macd",
             "estocastico",

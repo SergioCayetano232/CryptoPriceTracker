@@ -199,6 +199,7 @@ crypto_tracker/
     obv.py              si el volumen acompaña al precio, para /obv
     oi.py               lo apostado en futuros de Binance, para /oi
     paciencia.py        cuántas veces salía bien comprar y aguantar, para /paciencia
+    patron.py           martillos, envolventes y dojis en las velas, para /patron
     picycle.py          la media de 111 días contra el doble de la de 350, para /picycle
     pivotes.py          los niveles del día con los precios de ayer, para /pivotes
     precio.py           /precio: lo que vale una cripto y como va en 1 h, en 24 h y en una semana

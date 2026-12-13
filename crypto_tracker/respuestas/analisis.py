@@ -45,6 +45,7 @@ from ..indicadores import (
     mvrv,
     obv,
     paciencia,
+    patron,
     picycle,
     pivotes,
     quieta,
@@ -58,6 +59,7 @@ from ..indicadores import (
     sube,
     suelo,
     supertrend,
+    velas,
     verdes,
     volatilidad,
     williams,
@@ -529,6 +531,38 @@ def _divergencia(config: Config, argumento: str) -> str:
             f"/rellenar {telegram.escape(coin_id)} 90d los bajo"
         )
     return alerts.formatear_divergencia(coin_id, resultado, config.vs_currency)
+
+
+def _patron(config: Config, argumento: str) -> str | comandos.ConBotones:
+    try:
+        coin_id, cada = patron.interpretar(argumento)
+    except patron.PatronError as e:
+        return telegram.escape(str(e))
+    if not coin_id:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return f"¿De cuál? Por ejemplo: {patron.EJEMPLO}"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, patron.horas(cada), config.vs_currency
+    )
+    resultado = patron.calcular(
+        velas.agrupar(serie, cada), cada, datetime.now(timezone.utc)
+    )
+    if resultado is None:
+        return (
+            f"Necesito {patron.TENDENCIA + 2} velas seguidas de "
+            f"<b>{telegram.escape(coin_id)}</b> y no las tengo. Solo sé de las que "
+            "vigilo, y desde que las vigilo: míralas con /vigilar"
+        )
+    texto = alerts.formatear_patrones(coin_id, resultado, cada)
+    # El tramo que sale en /historico con velas de ese tamaño.
+    tramo = "30d" if cada == 24 else "7d"
+    boton = ("🕯️ Ver las velas", f"/historico {coin_id} {tramo} velas")
+    if len(boton[1].encode()) > botones.MAX_DATOS:
+        return texto
+    return comandos.ConBotones(texto, [[boton]])
 
 
 def _semaforo(config: Config, argumento: str) -> str:

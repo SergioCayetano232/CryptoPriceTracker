@@ -66,6 +66,7 @@ from ..mensajes.analisis import (
     formatear_obv,
     formatear_oi,
     formatear_paciencia,
+    formatear_patrones,
     formatear_perdido,
     formatear_picycle,
     formatear_pivotes,

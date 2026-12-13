@@ -7683,6 +7683,31 @@ def test_mejoresdias_sin_dias_y_mal(config, enviados):
     assert "De 30 días en adelante" in enviados[1]
 
 
+# --- /patron ---
+
+
+def test_patron_con_el_boton_de_las_velas(config, con_botones, monkeypatch):
+    monkeypatch.setattr(coingecko, "get_prices", lambda *a, **k: pytest.fail())
+    for horas in range(16 * 24):
+        _precio_de(config, "bitcoin", 100.0 + horas % 9, horas * 60)
+
+    main.atender(config, _mensaje("/patron btc"))
+    main.atender(config, _mensaje("/patron btc 4h"))
+
+    texto, botones = con_botones[0]
+    assert "<b>Bitcoin</b>, velas de un día" in texto
+    assert botones == [[("🕯️ Ver las velas", "/historico bitcoin 30d velas")]]
+    assert "velas de 4 horas" in con_botones[1][0]
+
+
+def test_patron_sin_velas_y_mal(config, enviados):
+    main.atender(config, _mensaje("/patron"))
+    main.atender(config, _mensaje("/patron btc eth"))
+
+    assert "Necesito 5 velas seguidas de <b>bitcoin</b>" in enviados[0]
+    assert "Escríbelo así: /patron bitcoin" in enviados[1]
+
+
 # --- /divergencia ---
 
 
