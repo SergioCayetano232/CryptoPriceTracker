@@ -6151,6 +6151,12 @@ PLEGABLES = (
     "plan",
     "compras",
     "dominio",
+    "riesgo",
+    "bajo",
+    "apilada",
+    "cascada",
+    "comparar",
+    "mapa",
 )
 CSS = con_tema(CSS.replace("__GRANO__", GRANO))
 # Una regla por tarjeta: CSS no sabe mirar si una lista contiene el nombre de otra.

@@ -558,7 +558,7 @@ def test_la_cascada_de_lo_que_ha_movido_la_cartera():
     html = pagina(_panel(apilada=apilada, tramo="7d"), AHORA, parado=False)
 
     assert "Qué ha movido la cartera · 7 d" in html
-    assert 'data-tarjeta="cascada"' in html
+    assert 'id="t-cascada"' in html
     assert "lo que más ha empujado hacia ahí es Bitcoin" in " ".join(html.split())
     # Antes, tres escalones y ahora, por ese orden.
     pasos = html.split('class="cascada__paso cascada__paso--')[1:]
@@ -593,7 +593,7 @@ def test_el_mapa_de_cuando_suele_estar_mas_barata():
     plano = " ".join(html.split())
 
     assert "Cuándo suele estar más barata · Bitcoin" in html
-    assert 'data-tarjeta="mapa"' in html
+    assert 'id="t-mapa"' in html
     assert (
         'más barata <b class="mapa__barata">los martes a las 3:00</b> (-0,80 % '
         "sobre su día) y más cara "
@@ -645,7 +645,7 @@ def test_la_tarjeta_de_riesgo():
     plano = " ".join(html.split())
 
     assert "Riesgo · 90 d" in html
-    assert 'data-tarjeta="riesgo"' in html
+    assert 'id="t-riesgo"' in html
     assert 'riesgo__cifra--sube">1,37</b><small>bueno · mejor que bitcoin (0,80)' in (
         plano
     )
@@ -973,6 +973,21 @@ def test_la_pagina_compartida_no_trae_asas():
     html = pagina_compartida(_panel(), AHORA + timedelta(days=1))
 
     assert 'class="asa"' not in html
+
+
+def test_todas_las_tarjetas_se_pliegan():
+    import re
+    from pathlib import Path
+
+    from crypto_tracker.informes import panel_html
+
+    # Del código y no de una página: cada una sale solo cuando tiene datos.
+    codigo = Path(panel_html.__file__).read_text(encoding="utf-8")
+    claves = set(re.findall(r'clave="([a-z]+)"|_plegable\("([a-z]+)"', codigo))
+    claves = {a or b for a, b in claves}
+
+    assert "riesgo" in claves and "plan" in claves
+    assert claves <= set(panel_html.PLEGABLES)
 
 
 def test_elegir_que_tarjetas_salen():
@@ -2722,7 +2737,7 @@ def test_la_tarjeta_de_lejos_del_record():
 
     html = pagina(_panel(bajo_record=b), AHORA, parado=False)
 
-    assert 'data-tarjeta="bajo"' in html
+    assert 'id="t-bajo"' in html
     # Lo más hondo, el -25 %, va abajo del todo.
     assert 'class="bajo__peor" style="left:50.0%;top:100.0%"' in html
     assert '<dt>Ahora</dt><dd class="num--baja">-5,00 %</dd>' in html
@@ -2735,7 +2750,7 @@ def test_en_record_lo_dice_y_sin_caida_no_hay_tarjeta():
     assert "<dt>Último récord</dt><dd>hoy</dd>" not in html
 
     html = pagina(_panel(), AHORA, parado=False)
-    assert 'data-tarjeta="bajo"' not in html
+    assert 'id="t-bajo"' not in html
 
 
 def test_el_detalle_lleva_el_volumen_en_barras():
