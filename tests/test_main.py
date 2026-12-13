@@ -388,7 +388,12 @@ def test_historico_ofrece_las_velas(config, fotos_con_botones):
 
     [(png, _, botones)] = fotos_con_botones
     assert png.startswith(b"\x89PNG")
-    assert botones == [[("🕯️ En velas", "/historico btc velas")]]
+    assert botones == [
+        [
+            ("🕯️ En velas", "/historico btc velas"),
+            ("〰️ Con medias", "/historico btc medias"),
+        ]
+    ]
 
 
 def test_historico_en_velas(config, fotos_con_botones, monkeypatch):
@@ -406,7 +411,7 @@ def test_historico_en_velas(config, fotos_con_botones, monkeypatch):
     [(png, pie, botones)] = fotos_con_botones
     assert png.startswith(b"\x89PNG")
     assert "Bitcoin" in pie
-    assert botones == [[("📈 En línea", "/historico btc")]]
+    assert botones[0][0] == ("📈 En línea", "/historico btc")
     coin_id, lista, cada, _, horas = dibujadas[0]
     assert (coin_id, cada, horas) == ("bitcoin", 1, 24)
     assert len(lista) >= 20
@@ -417,7 +422,43 @@ def test_historico_en_velas_a_secas_usa_la_primera(config, fotos_con_botones):
 
     main.atender(config, _mensaje("/historico velas"))
 
-    assert fotos_con_botones[0][2] == [[("📈 En línea", "/historico bitcoin")]]
+    assert fotos_con_botones[0][2][0][0] == ("📈 En línea", "/historico bitcoin")
+
+
+@pytest.mark.parametrize("forma", ["", " velas"])
+def test_historico_con_medias(config, fotos_con_botones, monkeypatch, forma):
+    for dias in range(45):
+        _guardar(config, "bitcoin", 60000.0 + dias * 10, dias * 24)
+    usadas = []
+    funcion = "dibujar_velas" if forma else "dibujar"
+    original = getattr(grafica, funcion)
+    monkeypatch.setattr(
+        grafica,
+        funcion,
+        lambda *a, **kw: usadas.append((a[1], kw["medias"])) or original(*a, **kw),
+    )
+
+    main.atender(config, _mensaje(f"/historico btc 10d{forma} medias"))
+    main.atender(config, _mensaje(f"/historico btc 10d{forma}"))
+
+    (puntos, medias), (_, sin) = usadas
+    assert list(medias) == [7, 30] and sin == {}
+    assert all(len(v) == len(puntos) for v in medias.values())
+    _, pie, botones = fotos_con_botones[0]
+    assert "Media de 7 días €60.030,00" in pie
+    assert "Media de 30 días €60.145,00" in pie
+    assert botones[0][1] == ("📈 Sin medias", f"/historico btc 10d{forma}")
+    # Al cambiar de forma, las medias se quedan.
+    assert botones[0][0][1].endswith("medias")
+    assert "Media de" not in fotos_con_botones[1][1]
+
+
+def test_historico_con_medias_sin_dias(config, fotos_con_botones):
+    _horas_de_precios(config, 20)
+
+    main.atender(config, _mensaje("/historico btc medias"))
+
+    assert "Me faltan días guardados para las medias" in fotos_con_botones[0][1]
 
 
 def test_historico_en_velas_con_pocas(config, enviados, fotos_con_botones):

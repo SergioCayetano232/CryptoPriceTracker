@@ -157,10 +157,12 @@ def formatear_historico(
     horas: float,
     con_linea: bool = True,
     desde: datetime | None = None,
+    medias: dict[int, float | None] | None = None,
 ) -> str:
     """Mensaje de /historico. Los precios van del mas viejo al mas nuevo.
 
     desde va solo si faltan datos del principio, para no vender un tramo entero.
+    medias solo si las pediste; vacío es que no hay días para calcularlas.
     """
     simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
     nombre = escape(coin_id.replace("-", " ").title())
@@ -179,6 +181,11 @@ def formatear_historico(
         f"Máximo {simbolo}{_num(max(precios))}\n"
         f"Mínimo {simbolo}{_num(min(precios))}"
     )
+    for dias, valor in (medias or {}).items():
+        if valor is not None:
+            texto += f"\nMedia de {dias} días {simbolo}{_num(valor)}"
+    if medias == {}:
+        texto += "\n<i>Me faltan días guardados para las medias.</i>"
     if desde is not None:
         cuando = desde.astimezone()
         texto += f"\n<i>Solo tengo precios desde el {cuando:%d/%m a las %H:%M}.</i>"

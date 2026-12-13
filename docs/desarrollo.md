@@ -189,7 +189,7 @@ crypto_tracker/
     maximo.py           el máximo histórico de /ath
     maxpain.py          las opciones del viernes y su max pain, para /maxpain
     mayer.py            el precio entre su media de 200 días, para /mayer
-    media.py            las medias de 7, 30 y 90 días, para /media
+    media.py            las medias de 7, 30 y 90 días, para /media y /historico ... medias
     mejor.py            el mejor y el peor día, para /extremo
     mercado.py          el mercado entero, para /mercado
     miedo.py            /miedo: el indice de miedo y codicia del mercado cripto, de alternative.me

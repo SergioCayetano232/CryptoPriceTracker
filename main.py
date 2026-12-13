@@ -67,6 +67,7 @@ from crypto_tracker.indicadores import (
     correlacion,
     halving,
     maximo,
+    media,
     miedo,
     rsi,
     soporte,
@@ -2095,6 +2096,7 @@ def programados(config: Config, ahora: datetime | None = None) -> None:
 
 def _historico(config: Config, argumento: str) -> str | comandos.Foto:
     en_velas, argumento = velas.pedidas(argumento)
+    con_medias, argumento = media.pedidas(argumento)
     try:
         coin_id, horas = periodo.interpretar(argumento)
     except periodo.PeriodoError as e:
@@ -2133,12 +2135,25 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
     def mensaje(con_linea: bool) -> str:
         return alerts.con_fuente(
             alerts.formatear_historico(
-                coin_id, precios, config.vs_currency, horas, con_linea, desde
+                coin_id,
+                precios,
+                config.vs_currency,
+                horas,
+                con_linea,
+                desde,
+                {d: v[-1] for d, v in medias.items()} if con_medias else None,
             )
         )
 
-    # El botón repite lo que escribiste, cambiando solo la forma.
+    # Los botones repiten lo que escribiste, cambiando solo la forma.
     comando = f"/historico {argumento or coin_id}"
+    forma = " velas" if en_velas else ""
+    medias_o_no = (
+        ("📈 Sin medias", f"{comando}{forma}")
+        if con_medias
+        else ("〰️ Con medias", f"{comando}{forma} medias")
+    )
+    momentos = [cuando for cuando, _ in serie]
     if en_velas:
         cada = velas.tamaño(horas)
         lista = velas.agrupar(serie, cada)
@@ -2150,9 +2165,13 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
                 f"{telegram.escape(comando)}, o vuelve cuando lleve más días "
                 "guardando precios."
             )
-        boton = ("📈 En línea", comando)
+        boton = ("📈 En línea", comando + (" medias" if con_medias else ""))
+        # La media de cada vela, la de cuando cierra; la última aún no ha cerrado.
+        cierres = [v.inicio + timedelta(hours=cada) for v in lista]
+        momentos = [min(c, momentos[-1]) for c in cierres]
     else:
-        boton = ("🕯️ En velas", f"{comando} velas")
+        boton = ("🕯️ En velas", f"{comando} velas" + (" medias" if con_medias else ""))
+    medias = _medias_de(config, coin_id, horas, momentos) if con_medias else {}
 
     try:
         marcas, medio = _lo_tuyo(config, coin_id, serie[0][0])
@@ -2165,6 +2184,7 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
                 horas,
                 marcas=marcas,
                 medio=medio,
+                medias=medias,
                 tinta=_tinta(config),
             )
         else:
@@ -2175,6 +2195,7 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
                 horas,
                 marcas=marcas,
                 medio=medio,
+                medias=medias,
                 tinta=_tinta(config),
             )
     except Exception as e:
@@ -2183,8 +2204,22 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
         return mensaje(con_linea=True)
 
     return comandos.Foto(
-        png, mensaje(con_linea=False), mensaje(con_linea=True), [[boton]]
+        png,
+        mensaje(con_linea=False),
+        mensaje(con_linea=True),
+        [[b for b in (boton, medias_o_no) if len(b[1].encode()) <= botones.MAX_DATOS]],
     )
+
+
+def _medias_de(
+    config: Config, coin_id: str, horas: float, momentos: list[datetime]
+) -> dict[int, list[float | None]]:
+    """Las medias de 7 y 30 días en cada momento, si hay días para calcularlas."""
+    # Un mes más para atrás: la del primer día sale de los de antes.
+    atras = horas + (max(media.EN_GRAFICA) + 2) * 24
+    serie = database.get_serie(config.database_path, coin_id, atras, config.vs_currency)
+    lineas = {d: media.linea(serie, d, momentos) for d in media.EN_GRAFICA}
+    return {d: v for d, v in lineas.items() if any(x is not None for x in v)}
 
 
 def _lo_tuyo(

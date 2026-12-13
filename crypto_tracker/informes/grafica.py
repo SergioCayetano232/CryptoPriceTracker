@@ -83,12 +83,14 @@ def dibujar(
     subtitulo: str | None = None,
     marcas: list[tuple[datetime, float, str]] = (),
     medio: float | None = None,
+    medias: dict[int, list[float | None]] | None = None,
     tinta: Tinta = CLARA,
 ) -> bytes:
     """Devuelve el PNG de la serie, que va del precio mas viejo al de ahora.
 
     invertido dibuja una linea discontinua con lo que te costo, para la cartera.
-    marcas son tus compras y ventas del tramo, y medio tu precio medio.
+    marcas son tus compras y ventas del tramo, y medio tu precio medio. medias es
+    {7: un valor por precio}, la media de esos días.
     """
     # Import aqui dentro: si el servidor aun no tiene matplotlib, el bot sigue
     # funcionando y /historico manda texto como antes.
@@ -122,6 +124,7 @@ def dibujar(
     # Lo invertido tiene que verse aunque quede lejos: es justo lo que interesa.
     # Con tu precio medio y tus compras pasa lo mismo.
     extra = [v for v in (invertido, medio) if v] + [p for _, p, _ in marcas]
+    extra += _valores(medias)
     alto = max([techo, *extra])
     bajo = min([suelo, *extra])
 
@@ -153,6 +156,7 @@ def dibujar(
             color=tinta.suave,
         )
 
+    _medias(ax, fechas, medias, tinta)
     _lo_tuyo(
         fig, ax, [(c.astimezone(), p, t) for c, p, t in marcas], medio, simbolo, tinta
     )
@@ -201,6 +205,25 @@ def dibujar(
     return salida.getvalue()
 
 
+def _valores(medias: dict[int, list[float | None]] | None) -> list[float]:
+    return [v for linea in (medias or {}).values() for v in linea if v is not None]
+
+
+def _medias(ax, xs, medias: dict[int, list[float | None]] | None, tinta: Tinta) -> None:
+    # Azul y ámbar: el verde y el rojo ya son del precio.
+    for (dias, valores), color in zip(
+        (medias or {}).items(), (tinta.paleta[0], tinta.paleta[3]), strict=False
+    ):
+        ax.plot(
+            xs,
+            [float("nan") if v is None else v for v in valores],
+            color=color,
+            linewidth=1.3,
+            zorder=4,
+            label=f" Media {dias} d",
+        )
+
+
 def _lo_tuyo(
     fig, ax, marcas: list, medio: float | None, simbolo: str, tinta: Tinta
 ) -> None:
@@ -234,12 +257,12 @@ def _lo_tuyo(
                 zorder=5,
                 label=texto,
             )
-    if marcas:
+    if ax.get_legend_handles_labels()[0]:
         # Sin leyenda nadie sabe que los triángulos son suyos.
         fig.legend(
             loc="lower right",
             bbox_to_anchor=(0.95, 0.0),
-            ncol=2,
+            ncol=4,
             frameon=False,
             fontsize=8,
             labelcolor=tinta.suave,
@@ -270,6 +293,7 @@ def dibujar_velas(
     horas: float,
     marcas: list[tuple[datetime, float, str]] = (),
     medio: float | None = None,
+    medias: dict[int, list[float | None]] | None = None,
     tinta: Tinta = CLARA,
 ) -> bytes:
     """Como dibujar(), pero en velas: verde si cerró por encima de donde abrió."""
@@ -290,7 +314,7 @@ def dibujar_velas(
         (x, p, t) for c, p, t in marcas if (x := donde_vela(velas, cada, c)) is not None
     ]
     # Lo tuyo tiene que verse aunque quede lejos, como en la de línea.
-    extra = ([medio] if medio else []) + [p for _, p, _ in tuyas]
+    extra = ([medio] if medio else []) + [p for _, p, _ in tuyas] + _valores(medias)
     techo = max([v.alto for v in velas] + extra)
     suelo = min([v.bajo for v in velas] + extra)
     variacion = (ahora - primero) / primero * 100 if primero else 0.0
@@ -320,6 +344,7 @@ def dibujar_velas(
             linewidth=0,
             zorder=3,
         )
+    _medias(ax, range(len(velas)), medias, tinta)
     _lo_tuyo(fig, ax, tuyas, medio, simbolo, tinta)
 
     for lado in ("top", "right", "left"):
