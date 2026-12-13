@@ -975,6 +975,25 @@ def test_la_pagina_compartida_no_trae_asas():
     assert 'class="asa"' not in html
 
 
+def test_modo_tele():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert '<button class="tele" type="button"' in html
+    assert "<dt><kbd>P</kbd></dt>" in html
+    # Fuera de <main>, o cada refresco se llevaría el botón de salir.
+    assert html.index("</main>") < html.index('<button class="salir-tele"')
+    assert "navigator.wakeLock.request('screen')" in html
+    assert "requestFullscreen" in html
+
+
+def test_en_la_tele_la_grafica_sale_aunque_este_plegada_o_quitada():
+    from crypto_tracker.informes.panel_html import CSS
+
+    regla = '[data-plegadas~="grafica"] [data-tarjeta="grafica"]'
+
+    assert f"html:not(.buscando, .en-tele){regla}" in CSS
+
+
 def test_todas_las_tarjetas_se_pliegan():
     import re
     from pathlib import Path
@@ -1000,7 +1019,7 @@ def test_elegir_que_tarjetas_salen():
     # Antes de pintar: si no, se verían un instante las que has quitado.
     assert html.index("ponerFuera(fuera.split(' '))") < html.index("<style>")
     # Buscando vuelven a salir, como las plegadas.
-    assert "html:not(.buscando) [data-tarjeta=" in html
+    assert "html:not(.buscando, .en-tele) [data-tarjeta=" in html
 
 
 def test_el_modo_compacto_tiene_boton_tecla_y_memoria():

@@ -438,6 +438,7 @@ def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
         <button class="compacto" type="button" aria-pressed="false"
                 title="Más junto (C)">🗜️</button>
         <button class="elegir" type="button" title="Elegir tarjetas (E)">🧩</button>
+        <button class="tele" type="button" title="Modo tele (P)">📺</button>
         <button class="ojo" type="button" aria-pressed="false"
                 title="Ocultar cifras (O)">👁</button>
       </span>
@@ -3084,9 +3085,10 @@ ATAJOS = """
     <dt><kbd>D</kbd></dt><dd>Colores para daltónicos</dd>
     <dt><kbd>C</kbd></dt><dd>Más junto, para verlo de un vistazo</dd>
     <dt><kbd>E</kbd></dt><dd>Elegir qué tarjetas salen</dd>
+    <dt><kbd>P</kbd></dt><dd>Modo tele: el total y la gráfica en grande</dd>
     <dt><kbd>/</kbd></dt><dd>Buscar una cripto</dd>
     <dt><kbd>?</kbd></dt><dd>Esta ayuda</dd>
-    <dt><kbd>Esc</kbd></dt><dd>Cerrarla, o dejar de buscar</dd>
+    <dt><kbd>Esc</kbd></dt><dd>Cerrarla, dejar de buscar o salir del modo tele</dd>
   </dl>
 </dialog>"""
 
@@ -3189,6 +3191,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
 {ATAJOS}
 {ELEGIR}
 {BUSCADOR}
+<button class="salir-tele" type="button" title="Salir (Esc)">✕ Salir</button>
 <div class="tirar" aria-hidden="true"><span>↻</span></div>
 {_saltos(p)}
 <script>{JS}</script>
@@ -3535,7 +3538,7 @@ h2 {
 
 .cabecera__lado, .botones { display: inline-flex; align-items: center; gap: 10px; }
 .ojo, .copiar, .campana, .tema, .lupa,
-.compacto, .elegir {
+.compacto, .elegir, .tele {
   display: inline-grid;
   place-items: center;
   width: 34px;
@@ -3550,11 +3553,11 @@ h2 {
 }
 .campana[hidden] { display: none; }
 .ojo:hover, .copiar:hover, .campana:hover, .tema:hover, .lupa:hover,
-.compacto:hover, .elegir:hover {
+.compacto:hover, .elegir:hover, .tele:hover {
   transform: scale(1.08);
 }
 .ojo:active, .copiar:active, .campana:active, .tema:active, .lupa:active,
-.compacto:active, .elegir:active {
+.compacto:active, .elegir:active, .tele:active {
   transform: scale(0.94);
 }
 .temblor { animation: temblor 400ms var(--suave-curva); }
@@ -3564,7 +3567,7 @@ h2 {
 }
 .ojo:focus-visible, .copiar:focus-visible, .campana:focus-visible,
 .tema:focus-visible, .lupa:focus-visible, .compacto:focus-visible,
-.elegir:focus-visible {
+.elegir:focus-visible, .tele:focus-visible {
   outline: 2px solid var(--acento);
   outline-offset: 2px;
 }
@@ -6019,6 +6022,108 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 :root[data-compacto] .nota { margin-top: 6px; font-size: 12px; }
 .compacto[aria-pressed="true"] { background: var(--acento-fondo); }
 
+/* El modo tele: la cinta, el total y la gráfica llenando la pantalla. El .panel de
+   en medio le da más peso que a lo del móvil tumbado y a lo compacto. */
+.salir-tele { display: none; }
+.en-tele body { overflow: hidden; }
+.en-tele .pie, .en-tele .saltos, .en-tele .fija, .en-tele .tirar,
+.en-tele .panel > :not(.cinta, .cabecera, .tarjeta--grafica),
+.en-tele .panel .botones, .en-tele .panel .marca, .en-tele .panel .asa,
+.en-tele .panel .grafica__botones,
+.en-tele .cabecera__cuerpo > :not(:first-child),
+.en-tele .cabecera__cuerpo > div > :not(.etiqueta, .total, .detalle) {
+  display: none;
+}
+.en-tele .panel {
+  box-sizing: border-box;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  padding: 2vh 2vw;
+  gap: 2vh;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+/* Aunque las hayas cambiado de sitio: la gráfica, siempre abajo. */
+.en-tele .panel > .cinta { order: 1; }
+.en-tele .panel > .cabecera { order: 2; padding: 2vh 2.5vw; }
+.en-tele .cabecera__fila { position: absolute; top: 2vh; right: 2.5vw; }
+.en-tele .cabecera .estado { font-size: max(13px, 1.1vw); }
+.en-tele .panel .total { font-size: clamp(40px, min(11vw, 16vh), 220px); }
+.en-tele .etiqueta { font-size: max(14px, 1.3vw); }
+.en-tele .cabecera .detalle { font-size: max(14px, min(1.6vw, 3vh)); }
+.en-tele .cabecera .pastilla, .en-tele .detalle__nota { font-size: inherit; }
+.en-tele .cinta__tramo { gap: 3vw; padding-right: 3vw; font-size: max(15px, 1.7vw); }
+.en-tele .panel > .tarjeta--grafica {
+  order: 3;
+  position: relative;
+  inset: auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 2vh 2.5vw;
+  border-radius: var(--radio);
+  overflow: hidden;
+}
+.en-tele .tarjeta--grafica h2 { font-size: max(13px, 1.2vw); }
+.en-tele .tarjeta--grafica .grafica, .en-tele .tarjeta--grafica .esqueleto {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.en-tele .tarjeta--grafica .grafica__zona { flex: 1; display: flex; min-height: 0; }
+.en-tele .panel > .tarjeta--grafica .grafica svg,
+.en-tele .panel > .tarjeta--grafica .esqueleto svg {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+.en-tele .grafica__linea { stroke-width: 4; }
+.en-tele .grafica__fechas, .en-tele .grafica__leyenda,
+.en-tele .grafica .pico__cifra, .en-tele .grafica .metido,
+.en-tele .tramos button { font-size: max(12px, 1.1vw); }
+.en-tele .salir-tele {
+  position: fixed;
+  z-index: 30;
+  right: calc(2vw + env(safe-area-inset-right));
+  bottom: calc(2vh + env(safe-area-inset-bottom));
+  display: block;
+  padding: 9px 16px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-chico);
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+  cursor: pointer;
+  transition: opacity var(--rapido);
+}
+.salir-tele:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+/* En el móvil de pie no caben a la vez el estado y «Tu cartera». */
+@media (max-width: 700px) {
+  .en-tele .cabecera__fila { position: static; margin-bottom: 10px; }
+  .en-tele .grafica__leyenda { display: none; }
+}
+/* Tumbado, el total a un lado y la gráfica al otro: una encima de otra no caben. */
+@media (max-height: 500px) {
+  .en-tele .panel {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .en-tele .panel > .cabecera, .en-tele .panel > .tarjeta--grafica {
+    grid-column: auto;
+  }
+  .en-tele .panel > .cabecera { overflow: hidden; }
+  .en-tele .cabecera__fila { position: static; margin-bottom: 6px; }
+  .en-tele .panel .total { font-size: clamp(28px, 6vw, 60px); }
+  .en-tele .detalle__par:nth-child(n + 4), .en-tele .grafica__leyenda {
+    display: none;
+  }
+}
+/* A los tres segundos sin tocar nada, fuera el ratón y el botón. */
+.tele-quieta, .tele-quieta * { cursor: none; }
+.tele-quieta .salir-tele:not(:focus-visible) { opacity: 0; }
+
 /* Si el sistema pide más contraste. Va con mezclas de --texto y --fondo, así
    que vale en claro y en oscuro sin otra paleta. El :not() le da el peso de las
    reglas del tema, y por ir después, gana. */
@@ -6166,7 +6271,7 @@ PLEGABLES = (
 CSS = con_tema(CSS.replace("__GRANO__", GRANO))
 # Una regla por tarjeta: CSS no sabe mirar si una lista contiene el nombre de otra.
 # Plegada se queda el título, y lo que va junto (tramos, CSV) también se va.
-_PLEGADA = 'html:not(.buscando)[data-plegadas~="{k}"] [data-tarjeta="{k}"]'
+_PLEGADA = 'html:not(.buscando, .en-tele)[data-plegadas~="{k}"] [data-tarjeta="{k}"]'
 CSS += "".join(
     f"{_PLEGADA.format(k=k)} > :not(h2, .tarjeta__cabeza),"
     f"{_PLEGADA.format(k=k)} .tarjeta__cabeza > :not(h2) {{ display: none; }}"
@@ -6192,7 +6297,7 @@ function ponerFuera(lista) {
   }
   document.documentElement.dataset.fuera = lista.join(' ');
   hoja.textContent = lista.map(function (k) {
-    return 'html:not(.buscando) [data-tarjeta="' + k + '"],' +
+    return 'html:not(.buscando, .en-tele) [data-tarjeta="' + k + '"],' +
       '[data-salto="' + k + '"] { display: none !important; }';
   }).join('');
 }"""
@@ -6713,6 +6818,8 @@ JS = f"""
     if (e.target.closest('.colores')) return cambiarColores();
     if (e.target.closest('.compacto')) return cambiarCompacto();
     if (e.target.closest('.elegir')) return elegirTarjetas();
+    if (e.target.closest('.tele')) return ponerTele();
+    if (e.target.closest('.salir-tele')) return quitarTele();
     if (e.target.closest('.de-siempre')) return volverAlDeSiempre();
     var salto = e.target.closest('[data-salto]');
     if (salto) return saltar(e, salto);
@@ -6907,7 +7014,11 @@ JS = f"""
       buscar();
       return;
     }}
-    if (e.key === 'Escape' && !buscador.hidden) dejarDeBuscar();
+    if (e.key === 'Escape') {{
+      if (!buscador.hidden) dejarDeBuscar();
+      // Con la ayuda abierta, Esc la cierra a ella.
+      else if (enTele() && !document.querySelector('dialog[open]')) quitarTele();
+    }}
     var tecla = e.key.toLowerCase();
     if (tecla === 'r') refrescar();
     else if (tecla === 'o') alternar();
@@ -6915,6 +7026,7 @@ JS = f"""
     else if (tecla === 'd') cambiarColores();
     else if (tecla === 'c') cambiarCompacto();
     else if (tecla === 'e') elegirTarjetas();
+    else if (tecla === 'p') enTele() ? quitarTele() : ponerTele();
     else if (tecla === '?') atajos();
   }});
   function cambiarCompacto() {{
@@ -6935,6 +7047,53 @@ JS = f"""
     if (boton) boton.setAttribute('aria-pressed', si);
   }}
   pintarCompacto();
+  var despierta = null, quieta = 0;
+  function enTele() {{
+    return document.documentElement.classList.contains('en-tele');
+  }}
+  function ponerTele() {{
+    var raiz = document.documentElement;
+    raiz.classList.add('en-tele');
+    scrollTo(0, 0);
+    // En el iPhone no hay pantalla completa: se queda en grande dentro de la página.
+    if (raiz.requestFullscreen) raiz.requestFullscreen().catch(function () {{}});
+    sinDormir();
+    moverTele();
+  }}
+  function quitarTele() {{
+    document.documentElement.classList.remove('en-tele', 'tele-quieta');
+    clearTimeout(quieta);
+    if (document.fullscreenElement) document.exitFullscreen().catch(function () {{}});
+    if (despierta) despierta.release();
+    despierta = null;
+  }}
+  // Solo con https o en este ordenador; por la wifi sin https el navegador no deja.
+  function sinDormir() {{
+    if (!navigator.wakeLock) return;
+    navigator.wakeLock.request('screen').then(function (w) {{
+      // Si has salido mientras lo daba, se devuelve.
+      if (enTele()) despierta = w;
+      else w.release();
+    }}).catch(function () {{}});
+  }}
+  function moverTele() {{
+    if (!enTele()) return;
+    document.documentElement.classList.remove('tele-quieta');
+    clearTimeout(quieta);
+    quieta = setTimeout(function () {{
+      document.documentElement.classList.add('tele-quieta');
+    }}, 3000);
+  }}
+  document.addEventListener('pointermove', moverTele);
+  document.addEventListener('pointerdown', moverTele);
+  // En pantalla completa el Esc se lo queda el navegador: me entero por aquí.
+  document.addEventListener('fullscreenchange', function () {{
+    if (!document.fullscreenElement && enTele()) quitarTele();
+  }});
+  // Al cambiar de pestaña el navegador lo suelta: al volver, se pide otra vez.
+  document.addEventListener('visibilitychange', function () {{
+    if (!document.hidden && enTele()) sinDormir();
+  }});
   function cambiarColores() {{
     var raiz = document.documentElement;
     if (raiz.dataset.colores) {{
