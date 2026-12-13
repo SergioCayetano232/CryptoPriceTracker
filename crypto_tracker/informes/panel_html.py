@@ -2503,7 +2503,12 @@ def _fechas(p: Panel, hoy: date) -> str:
     # Sin movimientos al lado se quedaría sola a media anchura.
     clase = "" if p.recientes or p.limite else "ancha"
     lista = f'<ul class="lista">{filas}</ul>'
-    return _tarjeta("Próximas fechas", lista, 6, clase, clave="fechas")
+    # Como el del CSV: la clave o la sesión se la pone el JS al pulsar.
+    ics = (
+        '<a class="descargar" href="fechas.ics" download '
+        'title="Para añadirlas a tu calendario">⬇ Calendario</a>'
+    )
+    return _tarjeta("Próximas fechas", lista, 6, clase, ics, "fechas")
 
 
 def _una_tesis(e: EnCurso, moneda: str) -> str:
@@ -6727,8 +6732,9 @@ JS = f"""
     else if (e.target.closest('.vista')) {{
       cambiarVista(e.target.closest('.vista').dataset.vista);
     }}
-    else if (e.target.closest('.descargar')) {{
-      e.target.closest('.descargar').href = 'movimientos.csv' + location.search;
+    else if (e.target.closest('a.descargar')) {{
+      var enlace = e.target.closest('a.descargar');
+      enlace.href = enlace.getAttribute('href').split('?')[0] + location.search;
     }}
     else if (e.target.closest('.ver-atajos')) atajos();
     else if (e.target.closest('.png')) guardarPng(e.target.closest('.png'));

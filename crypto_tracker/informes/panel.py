@@ -246,6 +246,10 @@ class Fecha:
     dia: date
     que: str
     emoji: str
+    # Para que al bajar otra vez el calendario se cambie y no salga dos veces. Los
+    # resúmenes no la llevan: esos ya te los manda el bot.
+    clave: str = ""
+    semanal: bool = False
 
 
 @dataclass(frozen=True)
@@ -1178,7 +1182,7 @@ def proximas(
     ahora: datetime,
     hora: time | None,
     compras: list[Movimiento],
-    n: int = FECHAS,
+    n: int | None = FECHAS,
     recordatorios: list[recordar.Recordatorio] = (),
     moneda: str = "eur",
 ) -> list[Fecha]:
@@ -1188,7 +1192,10 @@ def proximas(
     hoy = local.date()
     fechas = [
         Fecha(
-            halving.calcular(hoy).siguiente, "El halving de bitcoin, más o menos", "⛏️"
+            halving.calcular(hoy).siguiente,
+            "El halving de bitcoin, más o menos",
+            "⛏️",
+            "halving",
         )
     ]
 
@@ -1212,12 +1219,10 @@ def proximas(
         ]
 
     abril = date(hoy.year, 4, 1)
+    if hoy > abril:
+        abril = date(hoy.year + 1, 4, 1)
     fechas.append(
-        Fecha(
-            abril if hoy <= abril else date(hoy.year + 1, 4, 1),
-            "Abre la campaña de la Renta",
-            "🧾",
-        )
+        Fecha(abril, "Abre la campaña de la Renta", "🧾", f"renta-{abril.year}")
     )
 
     for m in compras:
@@ -1228,14 +1233,14 @@ def proximas(
         if años >= 1 and (dia - hoy).days <= DIAS_CUMPLES:
             nombre = m.coin_id.replace("-", " ").title()
             texto = f"Tu compra de {nombre} cumple {años} año{'s' if años > 1 else ''}"
-            fechas.append(Fecha(dia, texto, "🎂"))
+            fechas.append(Fecha(dia, texto, "🎂", f"compra-{m.id}-{dia.year}"))
 
     simbolo = SIMBOLOS.get(moneda, moneda.upper() + " ")
     for r in recordatorios:
         dia = _siguiente_compra(r, local, hora)
         nombre = r.coin_id.replace("-", " ").title()
         texto = f"Tus {simbolo}{_num(r.importe)} de {nombre} de cada {r.nombre_dia}"
-        fechas.append(Fecha(dia, texto, "🛒"))
+        fechas.append(Fecha(dia, texto, "🛒", f"recordar-{r.coin_id}", True))
 
     return sorted(fechas, key=lambda f: f.dia)[:n]
 

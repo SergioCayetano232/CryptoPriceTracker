@@ -225,7 +225,7 @@ crypto_tracker/
   informes/             el panel web, las gráficas, las tarjetas y los resúmenes periódicos
     aniversario.py      las compras que cumplen años, para el resumen del día
     anual.py            tu año en cripto: llega el 1 de enero, y con /anual 2026 cuando quieras
-    exportar.py         los CSV de /exportar, de precios y de movimientos
+    exportar.py         los CSV de /exportar, de precios y de movimientos, y el .ics del panel
     grafica.py          las imágenes de /historico y /cartera
     icono_app.py        el icono del panel instalado como app en el móvil
     mensual.py          el resumen del mes que acaba de terminar, que llega el día 1

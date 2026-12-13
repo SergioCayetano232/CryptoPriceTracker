@@ -49,6 +49,7 @@ Con 🧩 (o la E) eliges qué tarjetas salen: las que apagues no ocupan sitio y 
 Con 🗜️ (o la C) el panel va más junto: menos aire entre tarjetas y gráficas más bajas, sin esconder nada. Se acuerda, como el tema.
 Si tienes pedido más contraste en el sistema, quita las manchas y el grano del fondo y marca más los bordes y los textos suaves, en claro y en oscuro. Con los colores forzados de Windows, las barras, el calendario y el mosaico guardan sus colores, que ahí el color es el dato.
 Con el móvil tumbado, la gráfica se queda sola a pantalla completa. En el ordenador, el borde de cada tarjeta brilla donde pasas el ratón.
+En las próximas fechas, ⬇ Calendario te baja un `.ics` para el calendario del móvil o del ordenador: la Renta, el halving, los cumpleaños de tus compras y las de `/recordar`, que se repiten cada semana. Si lo bajas otra vez, se cambian y no salen dobles.
 Para usar otro puerto: `--panel 9000`. En la minigráfica de cada cripto, una raya
 punteada marca tu precio medio. Si has apuntado con `/herencia` dónde está cada una, debajo de la cartera sale cuánto hay en cada sitio (Ledger, Binance…) y qué parte está en exchanges. La cartera se puede ordenar por lo que
 vale, por cómo va en 24 h o por lo que ganas, y las filas se deslizan a su

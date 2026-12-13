@@ -2502,13 +2502,7 @@ def datos_panel(
         tramo,
         panel.recientes(ultimos, precios),
         orden,
-        panel.proximas(
-            datetime.now(timezone.utc),
-            config.resumen_diario,
-            todos,
-            recordatorios=database.get_recordatorios(config.database_path),
-            moneda=config.vs_currency,
-        ),
+        fechas_panel(config, todos),
         trozos,
         panel.record(historia, valor, datetime.now(timezone.utc)),
         None
@@ -2560,6 +2554,19 @@ def datos_panel(
             )
         ),
         correlacion=correlacion_panel(config, posiciones),
+    )
+
+
+def fechas_panel(
+    config: Config, todos: list, n: int | None = panel.FECHAS
+) -> list[panel.Fecha]:
+    return panel.proximas(
+        datetime.now(timezone.utc),
+        config.resumen_diario,
+        todos,
+        n,
+        recordatorios=database.get_recordatorios(config.database_path),
+        moneda=config.vs_currency,
     )
 
 
@@ -2914,14 +2921,18 @@ def servir_panel(config: Config, puerto: int, red: bool = False) -> int:
             if ruta == "/ver.png":
                 self._imagen_enlace()
                 return
-            if ruta.removeprefix("/app") == "/movimientos.csv":
+            descargas = {
+                "/movimientos.csv": self._movimientos,
+                "/fechas.ics": self._fechas,
+            }
+            if descargar := descargas.get(ruta.removeprefix("/app")):
                 # Desde Telegram no hay clave: vale la sesión que dio /app/entrar.
                 desde_app = app and panel.sesion_valida(self.path, secreto, time.time())
                 con_clave = clave and panel.acceso(self.path, clave)
                 if cerrado and not (con_clave or desde_app):
                     self.send_error(403, "Falta la clave del panel")
                     return
-                self._movimientos()
+                descargar()
                 return
             if ruta not in ("/", "/api.json"):
                 self.send_error(404)
@@ -3008,6 +3019,21 @@ def servir_panel(config: Config, puerto: int, red: bool = False) -> int:
                 exportar.movimientos_a_csv(lista, config.vs_currency),
                 "text/csv; charset=utf-8",
                 exportar.nombre_movimientos(date.today()),
+            )
+
+        def _fechas(self) -> None:
+            try:
+                todos = database.get_movimientos(config.database_path, None)
+                # Todas, no solo las cinco que caben en la tarjeta.
+                fechas = fechas_panel(_con_cambios(config), todos, None)
+            except database.DatabaseError as e:
+                logger.error("No se pudo sacar el calendario del panel: %s", e)
+                self.send_error(500, "No se pudo leer la base de datos")
+                return
+            self._mandar(
+                exportar.fechas_a_ics(fechas, datetime.now(timezone.utc)),
+                "text/calendar; charset=utf-8",
+                exportar.nombre_fechas(),
             )
 
         def _mandar(self, cuerpo: bytes, tipo: str, archivo: str = "") -> None:

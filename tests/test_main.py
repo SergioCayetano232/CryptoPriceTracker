@@ -13884,6 +13884,9 @@ def _panel_en_marcha(monkeypatch, config, red):
     return servidor, hilo
 
 
+DESCARGAS = ("/movimientos.csv", "/fechas.ics")
+
+
 def test_panel_en_la_red_pide_la_clave(config, monkeypatch):
     import json
     import urllib.error
@@ -13897,7 +13900,7 @@ def test_panel_en_la_red_pide_la_clave(config, monkeypatch):
     try:
         # Con --red escucha en todas las tarjetas, no solo en este ordenador.
         assert servidor["host"] == "0.0.0.0"
-        for ruta in ("/", "/api.json", "/api.json?clave=otra", "/movimientos.csv"):
+        for ruta in ("/", "/api.json", "/api.json?clave=otra", *DESCARGAS):
             with pytest.raises(urllib.error.HTTPError) as e:
                 urllib.request.urlopen(base + ruta)
             assert e.value.code == 403
@@ -13944,6 +13947,10 @@ def test_panel_local_da_el_json_sin_clave(config, monkeypatch):
             assert r.headers["Content-Type"].startswith("text/csv")
             assert "attachment" in r.headers["Content-Disposition"]
             assert r.read().decode("utf-8-sig").startswith("fecha;tipo;cripto")
+        with urllib.request.urlopen(base + "/fechas.ics") as r:
+            assert r.headers["Content-Type"].startswith("text/calendar")
+            assert "fechas-cripto.ics" in r.headers["Content-Disposition"]
+            assert "Abre la campaña de la Renta" in r.read().decode()
     finally:
         servidor["este"].shutdown()
         hilo.join()
@@ -13975,6 +13982,7 @@ def test_panel_desde_telegram_solo_para_ti(config, monkeypatch):
             "/app/panel",
             "/app/panel?sesion=1.mal",
             "/app/movimientos.csv",
+            "/app/fechas.ics",
         ):
             with pytest.raises(urllib.error.HTTPError) as e:
                 urllib.request.urlopen(base + ruta)

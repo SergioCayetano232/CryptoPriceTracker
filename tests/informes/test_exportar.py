@@ -6,12 +6,14 @@ import pytest
 
 from crypto_tracker.informes.exportar import (
     a_csv,
+    fechas_a_ics,
     interpretar,
     movimientos_a_csv,
     nombre_archivo,
     nombre_movimientos,
     pide_movimientos,
 )
+from crypto_tracker.informes.panel import Fecha
 from crypto_tracker.inversion.movimientos import Movimiento
 from crypto_tracker.nucleo.config import Posicion
 from crypto_tracker.nucleo.periodo import PeriodoError
@@ -187,3 +189,38 @@ def test_csv_movimientos_lleva_bom():
 
 def test_nombre_movimientos():
     assert nombre_movimientos(date(2026, 10, 3)) == "movimientos-2026-10-03.csv"
+
+
+def _ics(*fechas):
+    ahora = datetime(2026, 12, 13, 10, 0, tzinfo=timezone.utc)
+    return fechas_a_ics(list(fechas), ahora).decode()
+
+
+def test_fechas_a_ics():
+    texto = _ics(
+        Fecha(date(2026, 12, 31), "Tu compra cumple 1 año", "🎂", "compra-7-2026"),
+        Fecha(date(2026, 12, 14), "Tus €50,00 de Bitcoin", "🛒", "recordar-btc", True),
+    )
+    lineas = texto.split("\r\n")
+
+    assert (lineas[0], lineas[-2]) == ("BEGIN:VCALENDAR", "END:VCALENDAR")
+    assert "UID:compra-7-2026@cryptopricetracker" in lineas
+    assert "DTSTART;VALUE=DATE:20261231" in lineas
+    assert "DTEND;VALUE=DATE:20270101" in lineas
+    # La coma separa valores en un .ics: sin la barra, se cortaría ahí.
+    assert "SUMMARY:🛒 Tus €50\\,00 de Bitcoin" in lineas
+    assert lineas.count("RRULE:FREQ=WEEKLY") == 1
+
+
+def test_al_calendario_no_van_los_resumenes_del_bot():
+    texto = _ics(Fecha(date(2027, 1, 1), "Tu año en cripto, a las 09:00", "🎆"))
+
+    assert "VEVENT" not in texto
+
+
+def test_las_lineas_largas_del_ics_se_parten_sin_romper_letras():
+    que = "ñ" * 100
+    texto = _ics(Fecha(date(2027, 1, 1), que, "🎂", "x"))
+
+    assert all(len(linea.encode()) <= 75 for linea in texto.split("\r\n"))
+    assert que in texto.replace("\r\n ", "")

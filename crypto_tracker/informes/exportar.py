@@ -1,13 +1,14 @@
 """/exportar: los precios guardados de una cripto, o tus movimientos, en un CSV."""
 
 import csv
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from io import StringIO
 
 from ..inversion.ganancias import de_venta
 from ..inversion.movimientos import Movimiento
 from ..nucleo.periodo import PeriodoError, leer
 from ..nucleo.simbolos import a_id
+from .panel import Fecha
 
 POR_DEFECTO = 30 * 24
 
@@ -105,3 +106,53 @@ def nombre_archivo(coin_id: str, horas: float, hoy: date) -> str:
 def _numero(precio: float) -> str:
     # Sin notacion cientifica: 1.2e-05 (lo que vale un SHIB) Excel no lo lee.
     return f"{precio:.10f}".rstrip("0").rstrip(".").replace(".", ",")
+
+
+def nombre_fechas() -> str:
+    return "fechas-cripto.ics"
+
+
+def fechas_a_ics(fechas: list[Fecha], ahora: datetime) -> bytes:
+    """Las próximas fechas del panel, para el calendario del móvil o del ordenador."""
+    sello = f"{ahora.astimezone(timezone.utc):%Y%m%dT%H%M%SZ}"
+    lineas = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//CryptoPriceTracker//ES",
+        "X-WR-CALNAME:Cripto",
+    ]
+    for f in fechas:
+        if not f.clave:
+            continue
+        lineas += [
+            "BEGIN:VEVENT",
+            f"UID:{f.clave}@cryptopricetracker",
+            f"DTSTAMP:{sello}",
+            f"DTSTART;VALUE=DATE:{f.dia:%Y%m%d}",
+            # Todo el día: el final es el día siguiente, que no cuenta.
+            f"DTEND;VALUE=DATE:{f.dia + timedelta(days=1):%Y%m%d}",
+            *(["RRULE:FREQ=WEEKLY"] if f.semanal else []),
+            f"SUMMARY:{f.emoji} {_texto_ics(f.que)}",
+            # Que no te salga como ocupado.
+            "TRANSP:TRANSPARENT",
+            "END:VEVENT",
+        ]
+    lineas.append("END:VCALENDAR")
+    return "".join(_partir(linea) + "\r\n" for linea in lineas).encode()
+
+
+def _texto_ics(texto: str) -> str:
+    for malo in ("\\", ";", ","):
+        texto = texto.replace(malo, "\\" + malo)
+    return texto
+
+
+def _partir(linea: str) -> str:
+    """Más de 75 bytes no vale: se sigue en la de abajo, con un espacio delante."""
+    trozos, trozo = [], ""
+    for letra in linea:
+        if len((trozo + letra).encode()) > 74:
+            trozos.append(trozo)
+            trozo = ""
+        trozo += letra
+    return "\r\n ".join([*trozos, trozo])

@@ -1843,7 +1843,7 @@ def test_con_movimientos_se_puede_bajar_el_csv():
     html = pagina(_panel(recientes=[r]), AHORA, parado=False)
 
     assert '<a class="descargar" href="movimientos.csv" download' in html
-    assert "'movimientos.csv' + location.search" in html
+    assert "enlace.getAttribute('href').split('?')[0] + location.search" in html
 
 
 def test_sin_movimientos_no_hay_csv():
