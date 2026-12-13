@@ -155,6 +155,7 @@ COMANDOS = {
     "meta": "Cuánto le falta a tu cartera para una cifra (ej: /meta 10000)",
     "equilibrio": "A qué precio dejas de perder con cada una de tu cartera",
     "doble": "A qué precio doblas lo que metiste en cada una de tu cartera",
+    "gratis": "Cuánto vender para recuperar lo que metiste (ej: /gratis btc)",
     "mitad": "A qué precio pierdes la mitad de lo que metiste en cada una",
     "exportar": "Precios o tus compras en CSV (ej: /exportar btc 30d o movimientos)",
     "rellenar": "Bajar los precios pasados que no tengo (ej: /rellenar btc 90d)",
@@ -472,6 +473,7 @@ ALIAS = {
     "diadelmes": "diames",
     "breakeven": "equilibrio",
     "x2": "doble",
+    "recuperar": "gratis",
     "first": "primera",
     "mote": "apodo",
     "cheque": "enletras",
@@ -999,6 +1001,10 @@ EJEMPLOS = {
     "lotes": [
         ("/lotes", "los de todo lo que tienes"),
         ("/lotes btc", "solo los de esa"),
+    ],
+    "gratis": [
+        ("/gratis", "todas, de la que antes te sale gratis a la que más le falta"),
+        ("/gratis btc", "una sola, con lo que le tocaría a Hacienda"),
     ],
     "sivendo": [
         ("/sivendo btc 0.005", "al precio de ahora"),

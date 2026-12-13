@@ -210,6 +210,7 @@ TEMAS = [
             "meta",
             "equilibrio",
             "doble",
+            "gratis",
             "mitad",
         ),
     ),

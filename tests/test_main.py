@@ -3197,6 +3197,71 @@ def test_impuestos_con_recompensas(config, enviados, monkeypatch):
     assert "Recibiste €300,00 en recompensas" in enviados[1]
 
 
+def _con_bitcoin(config, *comandos_):
+    for texto in comandos_:
+        main.atender(config, _mensaje(texto))
+
+
+def test_gratis_una(config, con_botones, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 100000.0})
+    _con_bitcoin(config, "/compra btc 0.02 1000")
+    con_botones.clear()
+
+    main.atender(config, _mensaje("/gratis btc"))
+
+    [(texto, botones)] = con_botones
+    assert "Vende <b>0,01</b> (50,0% de lo que tienes)" in texto
+    assert "A Hacienda le tocarían unos <b>€95,00</b>" in texto
+    assert "Te quedarían 0,01 (€1.000,00)" in texto
+    [[(_, comando)]] = botones
+    # El botón lleva la cantidad con la que sale también lo de Hacienda.
+    assert comando == "/sivendo bitcoin 0,01104973"
+    main.atender(config, _mensaje(comando))
+    assert "Si vendes 0,01104973 de Bitcoin" in con_botones[-1][0]
+
+
+def test_gratis_tras_vender_lo_justo(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 100000.0})
+    _con_bitcoin(config, "/compra btc 0.02 1000", "/venta btc 0.011 1100")
+
+    main.atender(config, _mensaje("/gratis btc"))
+
+    assert "Tu Bitcoin ya te sale gratis" in enviados[-1]
+    assert "y €100,00 más" in enviados[-1]
+
+
+def test_gratis_si_aun_no_llega_ofrece_la_alerta(config, con_botones, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 40000.0})
+    _con_bitcoin(config, "/compra btc 0.02 1000")
+
+    main.atender(config, _mensaje("/gratis btc"))
+
+    texto, botones = con_botones[-1]
+    assert "los recuperas a <b>€50.000,00</b>: le falta un 25,00%" in texto
+    assert botones == [[("🎯 Avísame al llegar", "/alerta bitcoin 50000")]]
+
+
+def test_gratis_todas(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 40000.0, "ethereum": 3000.0})
+    _con_bitcoin(config, "/compra btc 0.02 1000", "/compra eth 1 750")
+
+    main.atender(config, _mensaje("/gratis"))
+
+    texto = enviados[-1]
+    assert "🟢 <b>Ethereum</b>: vende 0,25 (25,0%)" in texto
+    assert "🔴 <b>Bitcoin</b>: aún no, a €50.000,00 (+25.00%)" in texto
+    assert texto.index("Ethereum") < texto.index("Bitcoin")
+
+
+def test_gratis_sin_cartera_o_sin_tenerla(config, enviados, monkeypatch):
+    main.atender(config, _mensaje("/gratis"))
+    assert "No tienes cartera puesta" in enviados[-1]
+
+    _precio(monkeypatch, {"bitcoin": 40000.0})
+    _con_bitcoin(config, "/compra btc 0.02 1000", "/gratis sol")
+    assert "No tienes <b>solana</b>" in enviados[-1]
+
+
 def test_sivendo_no_apunta_nada(config, enviados, monkeypatch):
     config = _con_cartera(config, Posicion("bitcoin", 0.02, 1000))
     _precio(monkeypatch, {"bitcoin": 70000.0})

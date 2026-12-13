@@ -37,6 +37,7 @@ from ..inversion import (
     escenario,
     fantasma,
     ganancias,
+    gratis,
     herencia,
     hodl,
     ideal,
@@ -389,6 +390,48 @@ def _sivendo(config: Config, argumento: str) -> str:
         sivendo.calcular(antes, vendido, dinero, queda, este_año, historia),
         config.vs_currency,
     )
+
+
+def _gratis(config: Config, argumento: str) -> str | comandos.ConBotones:
+    cartera_ = _con_cambios(config).cartera
+    if not cartera_:
+        return SIN_CARTERA
+    coin_id = simbolos.a_id(argumento) if argumento else None
+    if coin_id:
+        cartera_ = tuple(p for p in cartera_ if p.coin_id == coin_id)
+        if not cartera_:
+            return (
+                f"No tienes <b>{telegram.escape(coin_id)}</b> en la cartera. "
+                "Mira lo que tienes con /cartera"
+            )
+    precios = _precios_guardados(config, list(cartera_))
+    if any(p.coin_id not in precios for p in cartera_):
+        return "No he podido consultar los precios. Prueba en un rato."
+
+    todos = database.get_movimientos(config.database_path, None)
+    suyos = {p.coin_id: [m for m in todos if m.coin_id == p.coin_id] for p in cartera_}
+    lista, sin_coste = [], []
+    for p in cartera_:
+        g = gratis.calcular(p, precios[p.coin_id], suyos[p.coin_id])
+        if g is None:
+            sin_coste.append(p.coin_id)
+        else:
+            lista.append(g)
+
+    if not coin_id and lista:
+        return alerts.formatear_gratis_todas(
+            gratis.ordenar(lista), sin_coste, config.vs_currency
+        )
+    if not lista:
+        return (
+            "No sé lo que metiste. Apúntalo al comprar: /compra bitcoin 0.01 600, y "
+            "al vender, lo que te dieron: /venta bitcoin 0.005 350"
+        )
+    este_año = impuestos.calcular(todos, date.today().year)
+    g = gratis.con_impuestos(lista[0], cartera_[0], suyos[coin_id], este_año.ganancia)
+    texto = alerts.formatear_gratis(g, config.vs_currency)
+    teclado = botones.para_gratis(g)
+    return comandos.ConBotones(texto, teclado) if teclado else texto
 
 
 def _lotes(config: Config, argumento: str) -> str:

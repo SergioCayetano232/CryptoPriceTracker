@@ -166,6 +166,8 @@ from ..mensajes.cartera import (
     formatear_escenario,
     formatear_estable,
     formatear_ganancias,
+    formatear_gratis,
+    formatear_gratis_todas,
     formatear_historico,
     formatear_hito,
     formatear_hodl,

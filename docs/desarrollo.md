@@ -95,6 +95,7 @@ crypto_tracker/
     fantasma.py         la cartera de mentira de /fantasma
     futuro.py           entre qué cifras puede estar tu cartera, para /futuro
     ganancias.py        lo ganado con lo vendido, para /ganancias
+    gratis.py           cuánto vender para recuperar lo que metiste, para /gratis
     herencia.py         lo que tienes y dónde, para /herencia, sin claves
     hodl.py             los días que llevas sin vender, para /hodl
     hubiera.py          entiende lo que le pides a /si

@@ -7,6 +7,7 @@ from ..avisos.alerts import ALTO, SIMBOLOS, Alert, _num
 from ..avisos.puntuales import CARTERA, Puntual
 from ..indicadores.tendencias import Tendencia
 from ..inversion.emocion import EMOCIONES
+from ..inversion.gratis import Gratis
 
 # Telegram no deja meter mas de 64 bytes en cada boton.
 MAX_DATOS = 64
@@ -240,6 +241,26 @@ def para_renta(año: int) -> list[list[tuple[str, str]]]:
 
 def tarjeta_anual(año: int) -> list[list[tuple[str, str]]]:
     return [[("🖼️ En imagen para enseñar", f"/anual {año} tarjeta")]]
+
+
+def para_gratis(g: Gratis) -> list[list[tuple[str, str]]]:
+    """Si ya llega, mirar esa venta; si no, que le avise al llegar."""
+    if g.ya:
+        return []
+    if g.llega:
+        cantidad = f"{g.con_hacienda or g.vender:.8f}".rstrip("0").rstrip(".")
+        boton = (
+            "🤔 ¿Y si la vendo?",
+            f"/sivendo {g.coin_id} {cantidad.replace('.', ',')}",
+        )
+    else:
+        # Seis cifras de las que cuentan: con todas no cabría en el botón.
+        precio = f"{float(f'{g.objetivo:.6g}'):.10f}".rstrip("0").rstrip(".")
+        boton = (
+            "🎯 Avísame al llegar",
+            f"/alerta {g.coin_id} {precio.replace('.', ',')}",
+        )
+    return [[boton]] if _cabe(boton) else []
 
 
 def para_tesis(numero: int) -> list[list[tuple[str, str]]]:

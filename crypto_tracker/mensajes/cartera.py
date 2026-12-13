@@ -35,6 +35,7 @@ from ..inversion.cuenta_binance import Comparacion
 from ..inversion.deposito import Contra as ContraDeposito
 from ..inversion.escenario import Escenario
 from ..inversion.ganancias import Ganancias
+from ..inversion.gratis import Gratis
 from ..inversion.hodl import Hodl
 from ..inversion.ideal import Ideal, Parte, fuera
 from ..inversion.ideal import comando as comando_ideal
@@ -1688,6 +1689,83 @@ def _un_lote(v: Vivo, marca: str, simbolo: str) -> list[str]:
     if v.porcentaje is not None:
         ganado += f" ({v.porcentaje:+.1f}%)".replace(".", ",")
     return [cabeza, ganado]
+
+
+def _gratis_hacienda(g: Gratis, simbolo: str) -> list[str]:
+    if g.hacienda is None:
+        return []
+    if g.hacienda <= 0:
+        return ["💸 A Hacienda, nada por esa venta"]
+    texto = f"💸 A Hacienda le tocarían unos <b>{simbolo}{_num(g.hacienda)}</b>"
+    if g.con_hacienda is None:
+        return [f"{texto}, y ni vendiéndola toda te da para eso también"]
+    return [
+        f"{texto}. Para sacar también eso, vende "
+        f"<b>{texto_cantidad(g.con_hacienda)}</b>"
+    ]
+
+
+def formatear_gratis(g: Gratis, currency: str) -> str:
+    """Respuesta de /gratis btc."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    nombre = _nombre(g.coin_id)
+    vale = f"{simbolo}{_num(g.cantidad * g.precio)}"
+    if g.ya:
+        texto = f"🎁 <b>Tu {nombre} ya te sale gratis</b>\n\n"
+        texto += "Con lo que has vendido recuperaste lo que metiste"
+        if g.metido < 0:
+            texto += f" y {simbolo}{_num(-g.metido)} más"
+        return f"{texto}. Lo que te queda, {vale}, es todo ganancia."
+    if not g.llega:
+        return (
+            f"🎁 <b>{nombre} aún no te sale gratis</b>\n\n"
+            f"Te quedan por recuperar {simbolo}{_num(g.metido)} y lo que tienes vale "
+            f"{vale}. Vendiéndolo todo, los recuperas a "
+            f"<b>{simbolo}{_num(g.objetivo)}</b>: le falta un {_es(f'{g.falta:.2f}')}%."
+        )
+    queda = g.cantidad - g.vender
+    lineas = [
+        f"🎁 <b>Para que tu {nombre} te salga gratis</b>",
+        "",
+        f"Te quedan por recuperar {simbolo}{_num(g.metido)} y lo que tienes vale "
+        f"{vale}",
+        f"Vende <b>{texto_cantidad(g.vender)}</b> "
+        f"({_es(f'{g.parte:.1f}')}% de lo que tienes) y ya están de vuelta",
+        *_gratis_hacienda(g, simbolo),
+        "",
+        f"Te quedarían {texto_cantidad(queda)} ({simbolo}{_num(queda * g.precio)}): "
+        "aunque se fueran a cero, no habrías perdido nada.",
+    ]
+    return "\n".join(lineas)
+
+
+def formatear_gratis_todas(
+    lista: list[Gratis], sin_coste: list[str], currency: str
+) -> str:
+    """/gratis a secas: de la que antes te sale gratis a la que más le falta."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    lineas = ["🎁 <b>Cuánto vender para recuperar lo que metiste</b>", ""]
+    for g in lista:
+        nombre = _nombre(g.coin_id)
+        if g.ya:
+            lineas.append(f"🟢 <b>{nombre}</b> ya te sale gratis")
+        elif g.llega:
+            lineas.append(
+                f"🟢 <b>{nombre}</b>: vende {texto_cantidad(g.vender)} "
+                f"({_es(f'{g.parte:.1f}')}%)"
+            )
+        else:
+            lineas.append(
+                f"🔴 <b>{nombre}</b>: aún no, a {simbolo}{_num(g.objetivo)} "
+                f"({g.falta:+.2f}%)"
+            )
+    if sin_coste:
+        nombres = ", ".join(_nombre(c) for c in sin_coste)
+        lineas += ["", f"<i>De {nombres} no sé lo que metiste.</i>"]
+    if lista:
+        corta = escape(lista[0].coin_id)
+        lineas += ["", f"<i>Con lo de Hacienda, una a una: /gratis {corta}</i>"]
+    return "\n".join(lineas)
 
 
 def formatear_sivendo(s: Simulacion, currency: str) -> str:
