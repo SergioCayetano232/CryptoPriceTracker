@@ -7661,6 +7661,28 @@ def test_rsi_de_varias(config, enviados):
     assert "De una en una" in enviados[0]
 
 
+# --- /mejoresdias ---
+
+
+def test_mejoresdias(config, enviados, monkeypatch):
+    monkeypatch.setattr(coingecko, "get_prices", lambda *a, **k: pytest.fail())
+    for dias in range(40):
+        _precio_de(config, "bitcoin", 100.0 + dias % 5, dias * 24 * 60)
+
+    main.atender(config, _mensaje("/mejoresdias btc"))
+
+    assert "Sin sus 5 mejores días" in enviados[0]
+    assert "Solo tengo precios desde el" in enviados[0]
+
+
+def test_mejoresdias_sin_dias_y_mal(config, enviados):
+    main.atender(config, _mensaje("/mejoresdias"))
+    main.atender(config, _mensaje("/mejoresdias btc 7d"))
+
+    assert "Necesito al menos 30 días de precios de <b>bitcoin</b>" in enviados[0]
+    assert "De 30 días en adelante" in enviados[1]
+
+
 # --- /divergencia ---
 
 

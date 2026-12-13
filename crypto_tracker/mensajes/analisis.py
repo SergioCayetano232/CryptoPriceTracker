@@ -67,6 +67,7 @@ from ..indicadores.maxpain import MaxPain, Vencimiento
 from ..indicadores.mayer import BURBUJA, Mayer
 from ..indicadores.media import lado_de_todas
 from ..indicadores.mejor import Extremo
+from ..indicadores.mejoresdias import MejoresDias
 from ..indicadores.mercado import grande
 from ..indicadores.obv import DIAS as DIAS_OBV
 from ..indicadores.obv import Obv
@@ -115,6 +116,7 @@ from .base import (
     SIMBOLOS,
     _barra_progreso,
     _decimal,
+    _es,
     _flecha,
     _nombre,
     _num,
@@ -914,6 +916,45 @@ def formatear_extremo(
     texto += "\n<i>Con el precio del final de cada día</i>"
     if desde is not None:
         texto += f"\n<i>Solo tengo precios desde el {desde:%d/%m}.</i>"
+    return texto
+
+
+def formatear_mejores_dias(
+    coin_id: str,
+    m: MejoresDias,
+    horas: float,
+    currency: str,
+    desde: date | None = None,
+) -> str:
+    """Respuesta de /mejoresdias. desde va si no hay precios de todo el tramo."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    nombre = escape(coin_id.replace("-", " ").title())
+
+    def linea(titulo: str, pct: float) -> str:
+        queda = _es(f"{1000 * (1 + pct / 100):,.0f}")
+        return (
+            f"{titulo}: {_flecha(pct)} <b>{_es(f'{pct:+.1f}')}%</b> · "
+            f"{simbolo}1.000 → {simbolo}{queda}\n"
+        )
+
+    texto = f"🎯 <b>{nombre}</b>, {nombre_periodo(horas)}\n\n"
+    texto += linea("Aguantando", m.total)
+    if not m.mejores:
+        texto += "\nNo ha subido ningún día, no hay mejores días que perderse\n"
+    else:
+        n = len(m.mejores)
+        cuales = f"{n} mejores días" if n > 1 else "mejor día"
+        texto += linea(f"Sin {'sus' if n > 1 else 'su'} {cuales}", m.sin_mejores)
+        texto += linea("Sin los peores", m.sin_peores)
+        texto += "\n<b>Esos días</b>\n"
+        for d in m.mejores:
+            texto += f"{d.dia:%d/%m/%Y}  {_es(f'{d.cambio:+.1f}')}%\n"
+        texto += (
+            f"\n<i>Son {n} de {m.dias}, y nadie avisa de cuáles van a ser. Con el "
+            "precio del final de cada día y sin comisiones</i>"
+        )
+    if desde is not None:
+        texto += f"\n<i>Solo tengo precios desde el {desde:%d/%m/%Y}.</i>"
     return texto
 
 

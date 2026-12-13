@@ -166,6 +166,7 @@ from crypto_tracker.respuestas.analisis import (
     _maxpain,
     _mayer,
     _media,
+    _mejoresdias,
     _obv,
     _paciencia,
     _picycle,
@@ -1969,6 +1970,7 @@ COMANDOS: dict[str, Callable[[Config, str], Respuesta]] = {
     "ajustes": lambda c, a: ajustes.mensaje(_con_cambios(c)),
     "copia": _comando_copia,
     "media": lambda c, a: _media(c, a),
+    "mejoresdias": lambda c, a: _mejoresdias(c, a),
     "buscar": _comando_buscar,
     **comparaciones.COMANDOS,
 }

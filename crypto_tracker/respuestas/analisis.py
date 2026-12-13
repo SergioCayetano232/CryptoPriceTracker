@@ -40,6 +40,7 @@ from ..indicadores import (
     mayer,
     media,
     mejor,
+    mejoresdias,
     miedo,
     mvrv,
     obv,
@@ -274,6 +275,33 @@ def _extremo(config: Config, argumento: str) -> str:
 
     falta = periodo.falta_principio(serie[0][0], datetime.now(timezone.utc), horas)
     return alerts.formatear_extremo(
+        coin_id, resultado, horas, config.vs_currency, dias[0][0] if falta else None
+    )
+
+
+def _mejoresdias(config: Config, argumento: str) -> str:
+    try:
+        coin_id, horas = mejoresdias.interpretar(argumento)
+    except periodo.PeriodoError as e:
+        return telegram.escape(str(e))
+    if not coin_id:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return f"¿De cuál? Por ejemplo: {mejoresdias.EJEMPLO}"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(config.database_path, coin_id, horas, config.vs_currency)
+    dias = volatilidad.por_dias(serie)
+    resultado = mejoresdias.calcular(dias)
+    if resultado is None:
+        return (
+            f"Necesito al menos {mejoresdias.MINIMO} días de precios de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. Si la vigilas, con "
+            f"/rellenar {telegram.escape(coin_id)} los bajo"
+        )
+
+    falta = periodo.falta_principio(serie[0][0], datetime.now(timezone.utc), horas)
+    return alerts.formatear_mejores_dias(
         coin_id, resultado, horas, config.vs_currency, dias[0][0] if falta else None
     )
 

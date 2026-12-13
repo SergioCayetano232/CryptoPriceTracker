@@ -142,6 +142,7 @@ TEMAS = [
             "media",
             "racha",
             "extremo",
+            "mejoresdias",
             "calendario",
             "verdes",
             "diasemana",
