@@ -7620,6 +7620,27 @@ def test_rsi_de_varias(config, enviados):
     assert "De una en una" in enviados[0]
 
 
+# --- /divergencia ---
+
+
+def test_divergencia(config, enviados, monkeypatch):
+    monkeypatch.setattr(coingecko, "get_prices", lambda *a, **k: pytest.fail())
+    for dias in range(40):
+        _precio_de(config, "bitcoin", 100.0 + dias % 9, dias * 24 * 60)
+
+    main.atender(config, _mensaje("/divergencia btc"))
+
+    assert "<b>Bitcoin</b>, el precio contra el RSI" in enviados[0]
+
+
+def test_divergencia_sin_dias_y_de_varias(config, enviados):
+    main.atender(config, _mensaje("/divergencia"))
+    main.atender(config, _mensaje("/divergencia btc eth"))
+
+    assert "Necesito 30 días seguidos de precios de <b>bitcoin</b>" in enviados[0]
+    assert "De una en una" in enviados[1]
+
+
 # --- /extremo ---
 
 

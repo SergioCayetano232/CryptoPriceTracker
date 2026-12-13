@@ -162,6 +162,7 @@ crypto_tracker/
     diames.py           qué día del mes sale más barato, para /diames
     diasemana.py        lo que cambia cada día de la semana, para /diasemana
     dificultad.py       el próximo ajuste y la potencia de minado, para /dificultad
+    divergencia.py      si el precio y el RSI se llevan la contraria, para /divergencia
     dominancia.py       cómo cambia la parte de bitcoin, para /dominancia
     donchian.py         el canal de 20 días y si lo rompe, para /donchian
     dvol.py             lo que las opciones de Deribit esperan que se mueva, para /dvol

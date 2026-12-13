@@ -166,6 +166,7 @@ TEMAS = [
             "cuando",
             "redondo",
             "rsi",
+            "divergencia",
             "bollinger",
             "macd",
             "estocastico",

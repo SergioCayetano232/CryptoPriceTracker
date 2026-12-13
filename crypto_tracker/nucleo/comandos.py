@@ -113,6 +113,7 @@ COMANDOS = {
     "redondo": "Cuánto le falta para la siguiente cifra redonda (ej: /redondo btc)",
     "semaforo": "Una luz con lo que dicen todos los indicadores (ej: /semaforo btc)",
     "rsi": "Si ha subido o bajado demasiado rápido (ej: /rsi btc)",
+    "divergencia": "Si el precio sube y el RSI ya no (ej: /divergencia btc)",
     "bollinger": "Si se ha salido de su banda normal (ej: /bollinger btc)",
     "macd": "Si coge o pierde empuje, con el MACD (ej: /macd bitcoin)",
     "estocastico": "Si está cerca del techo o del suelo de 14 días (ej: /stoch btc)",
@@ -427,6 +428,7 @@ ALIAS = {
     "peor": "extremo",
     "drawdown": "caida",
     "sobrecompra": "rsi",
+    "divergencias": "divergencia",
     "semáforo": "semaforo",
     "parabolico": "sar",
     "parabólico": "sar",
@@ -1220,6 +1222,10 @@ EJEMPLOS = {
     "rsi": [
         ("/rsi bitcoin", "el RSI de 14 días: por encima de 70 sobrecomprada"),
         ("/rsi", "a secas, la primera que vigilo"),
+    ],
+    "divergencia": [
+        ("/divergencia bitcoin", "si hace un máximo nuevo con menos fuerza"),
+        ("/divergencia", "a secas, la primera que vigilo"),
     ],
     "tarjeta": [
         ("/tarjeta", "cómo va tu cartera y los últimos 30 días"),

@@ -23,6 +23,7 @@ from ..indicadores import (
     cuando,
     diames,
     diasemana,
+    divergencia,
     donchian,
     dvol,
     estacional,
@@ -476,6 +477,30 @@ def _rsi(config: Config, argumento: str) -> str:
             "vigilo, y desde que las vigilo: míralas con /vigilar"
         )
     return alerts.formatear_rsi(coin_id, resultado, config.vs_currency)
+
+
+def _divergencia(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /divergencia bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /divergencia bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, rsi.HORAS, config.vs_currency
+    )
+    resultado = divergencia.calcular(volatilidad.por_dias(serie))
+    if resultado is None:
+        return (
+            f"Necesito {divergencia.MINIMO} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. Si la vigilas, con "
+            f"/rellenar {telegram.escape(coin_id)} 90d los bajo"
+        )
+    return alerts.formatear_divergencia(coin_id, resultado, config.vs_currency)
 
 
 def _semaforo(config: Config, argumento: str) -> str:

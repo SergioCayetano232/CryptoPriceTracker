@@ -35,6 +35,7 @@ from ..indicadores.cuando import Cuando
 from ..indicadores.diames import POCOS_MESES as POCOS_MESES_DIAMES
 from ..indicadores.diames import DiasMes
 from ..indicadores.diasemana import DiasSemana
+from ..indicadores.divergencia import Divergencia
 from ..indicadores.dominancia import Dominancia
 from ..indicadores.donchian import DIAS as DIAS_DONCHIAN
 from ..indicadores.donchian import Donchian
@@ -289,6 +290,45 @@ def formatear_rsi(coin_id: str, r: Rsi, currency: str) -> str:
             "webs.</i>"
         )
     return texto
+
+
+def formatear_divergencia(coin_id: str, d: Divergencia, currency: str) -> str:
+    """Respuesta de /divergencia."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    nombre = escape(coin_id.replace("-", " ").title())
+    texto = f"🔀 <b>{nombre}</b>, el precio contra el RSI\n\n"
+
+    if d.par is None:
+        texto += "✅ <b>Sin divergencia</b>: "
+        if d.pares:
+            texto += "el precio y el RSI no se llevan la contraria\n"
+        else:
+            texto += "no hay dos máximos ni dos mínimos recientes que comparar\n"
+    elif d.par.maximos:
+        texto += (
+            "⚠️ <b>Divergencia a la baja</b>: ha hecho un máximo más alto, pero con "
+            "menos fuerza. La subida puede estar cansándose\n"
+        )
+    else:
+        texto += (
+            "🌱 <b>Divergencia al alza</b>: ha hecho un mínimo más bajo, pero con "
+            "menos fuerza. La caída puede estar cansándose\n"
+        )
+
+    for par in [d.par] if d.par else d.pares:
+        texto += f"\n<b>Sus dos últimos {'máximos' if par.maximos else 'mínimos'}</b>\n"
+        for pico in (par.antes, par.ahora):
+            texto += (
+                f"{pico.dia:%d/%m}  {simbolo}{_num(pico.precio)} · RSI {pico.rsi:.0f}\n"
+            )
+
+    texto += f"\nEl RSI de hoy: {d.rsi:.0f}\n"
+    if d.sin_cerrar:
+        texto += "<i>El último es de estos días: aún puede cambiar.</i>\n"
+    return texto + (
+        "<i>Es una pista, no una señal: muchas veces el precio sigue igual. Con el "
+        "precio del final de cada día</i>"
+    )
 
 
 def _rsi_antes(r: Rsi) -> str:

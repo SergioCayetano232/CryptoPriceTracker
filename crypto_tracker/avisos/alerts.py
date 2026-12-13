@@ -38,6 +38,7 @@ from ..mensajes.analisis import (
     formatear_diasemana,
     formatear_direccion_nueva,
     formatear_direcciones,
+    formatear_divergencia,
     formatear_doble,
     formatear_dominancia,
     formatear_donchian,
