@@ -437,6 +437,7 @@ def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
         <button class="tema" type="button" title="Claro u oscuro (T)">🌗</button>
         <button class="compacto" type="button" aria-pressed="false"
                 title="Más junto (C)">🗜️</button>
+        <button class="elegir" type="button" title="Elegir tarjetas (E)">🧩</button>
         <button class="ojo" type="button" aria-pressed="false"
                 title="Ocultar cifras (O)">👁</button>
       </span>
@@ -3077,10 +3078,22 @@ ATAJOS = """
     <dt><kbd>T</kbd></dt><dd>Claro, oscuro o el del sistema</dd>
     <dt><kbd>D</kbd></dt><dd>Colores para daltónicos</dd>
     <dt><kbd>C</kbd></dt><dd>Más junto, para verlo de un vistazo</dd>
+    <dt><kbd>E</kbd></dt><dd>Elegir qué tarjetas salen</dd>
     <dt><kbd>/</kbd></dt><dd>Buscar una cripto</dd>
     <dt><kbd>?</kbd></dt><dd>Esta ayuda</dd>
     <dt><kbd>Esc</kbd></dt><dd>Cerrarla, o dejar de buscar</dd>
   </dl>
+</dialog>"""
+
+# La lista la pone el JS al abrirlo, con las tarjetas que haya en ese momento.
+ELEGIR = """
+<dialog class="atajos elige" aria-labelledby="elige-titulo">
+  <h2 id="elige-titulo">Qué tarjetas salen</h2>
+  <ul class="elige__lista"></ul>
+  <p class="elige__pie">
+    <button class="elige__todas descargar" type="button">Enseñar todas</button>
+    <button class="elige__listo descargar" type="button">Listo</button>
+  </p>
 </dialog>"""
 
 # También fuera de <main>, para que el refresco no borre lo que estás escribiendo.
@@ -3169,6 +3182,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
     de siempre</button></span>
 </footer>
 {ATAJOS}
+{ELEGIR}
 {BUSCADOR}
 <div class="tirar" aria-hidden="true"><span>↻</span></div>
 {_saltos(p)}
@@ -3516,7 +3530,7 @@ h2 {
 
 .cabecera__lado, .botones { display: inline-flex; align-items: center; gap: 10px; }
 .ojo, .copiar, .campana, .tema, .lupa,
-.compacto {
+.compacto, .elegir {
   display: inline-grid;
   place-items: center;
   width: 34px;
@@ -3531,11 +3545,11 @@ h2 {
 }
 .campana[hidden] { display: none; }
 .ojo:hover, .copiar:hover, .campana:hover, .tema:hover, .lupa:hover,
-.compacto:hover {
+.compacto:hover, .elegir:hover {
   transform: scale(1.08);
 }
 .ojo:active, .copiar:active, .campana:active, .tema:active, .lupa:active,
-.compacto:active {
+.compacto:active, .elegir:active {
   transform: scale(0.94);
 }
 .temblor { animation: temblor 400ms var(--suave-curva); }
@@ -3544,7 +3558,8 @@ h2 {
   40%, 80% { transform: translateX(3px); }
 }
 .ojo:focus-visible, .copiar:focus-visible, .campana:focus-visible,
-.tema:focus-visible, .lupa:focus-visible, .compacto:focus-visible {
+.tema:focus-visible, .lupa:focus-visible, .compacto:focus-visible,
+.elegir:focus-visible {
   outline: 2px solid var(--acento);
   outline-offset: 2px;
 }
@@ -4854,6 +4869,66 @@ kbd {
 }
 .atajos dd { margin: 0; color: var(--suave); }
 .atajos dt { text-align: right; }
+.elige { max-height: min(640px, calc(100dvh - 40px)); flex-direction: column; }
+.elige[open] { display: flex; }
+.elige__lista {
+  margin: 0 -10px;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+.elige__lista label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 8px 10px;
+  border-radius: var(--radio-medio);
+  cursor: pointer;
+}
+.elige__lista label:hover { background: var(--neutro-fondo); }
+/* Un interruptor: aquí se enciende y se apaga, no se marca una lista. */
+.elige__lista input {
+  flex: none;
+  position: relative;
+  width: 38px;
+  height: 22px;
+  margin: 0;
+  border-radius: var(--radio-chico);
+  background: var(--suave);
+  opacity: 0.45;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  transition: background var(--rapido), opacity var(--rapido);
+}
+.elige__lista input::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 260ms var(--muelle);
+}
+.elige__lista input:checked { background: var(--acento); opacity: 1; }
+.elige__lista input:checked::before { transform: translateX(16px); }
+.elige__lista input:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+.elige__pie {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0 0;
+}
+.elige__pie button { border: 0; color: inherit; font: inherit; cursor: pointer; }
+.elige__pie button:disabled { opacity: 0.4; cursor: default; }
+
 /* En el móvil no hay teclado: el enlace no llevaría a nada útil. */
 @media (hover: none) {
   .pie__atajos { display: none; }
@@ -5790,8 +5865,10 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 /* Con el móvil tumbado, la gráfica se queda sola a pantalla completa, como en la
    app de Bolsa. Plegada no: si la plegaste, no la quieres ver ni así. */
 @media screen and (orientation: landscape) and (max-height: 500px) and (hover: none) {
-  html:not([data-plegadas~="grafica"]) body { overflow: hidden; }
-  html:not([data-plegadas~="grafica"]) .tarjeta--grafica {
+  html:not([data-plegadas~="grafica"], [data-fuera~="grafica"]) body {
+    overflow: hidden;
+  }
+  html:not([data-plegadas~="grafica"], [data-fuera~="grafica"]) .tarjeta--grafica {
     position: fixed;
     z-index: 20;
     inset: 0;
@@ -5811,17 +5888,19 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
     overflow-y: auto;
     animation: tumbar 380ms var(--suave-curva) both;
   }
-  html:not([data-plegadas~="grafica"]) .tarjeta--grafica .tarjeta__cabeza {
+  html:not([data-plegadas~="grafica"], [data-fuera~="grafica"])
+    .tarjeta--grafica .tarjeta__cabeza {
     margin-bottom: 4px;
   }
   /* Lo que sobra son la cabecera de la tarjeta, las fechas y la leyenda. */
-  html:not([data-plegadas~="grafica"]) .tarjeta--grafica .grafica svg {
+  html:not([data-plegadas~="grafica"], [data-fuera~="grafica"])
+    .tarjeta--grafica .grafica svg {
     height: calc(100vh - 150px);
     height: calc(100dvh - 150px);
     min-height: 120px;
   }
-  html:not([data-plegadas~="grafica"]) .saltos,
-  html:not([data-plegadas~="grafica"]) .fija { display: none; }
+  html:not([data-plegadas~="grafica"], [data-fuera~="grafica"]) .saltos,
+  html:not([data-plegadas~="grafica"], [data-fuera~="grafica"]) .fija { display: none; }
   @keyframes tumbar { from { opacity: 0; transform: scale(0.97); } }
 }
 
@@ -6050,6 +6129,7 @@ FIESTA = "panel-fiesta"
 COLORES = "panel-colores"
 VISTA = "panel-vista"
 COMPACTO = "panel-compacto"
+FUERA = "panel-fuera"
 # Las tarjetas que se pliegan. Van con nombre: la regla de CSS de cada una sale de aquí.
 PLEGABLES = (
     "grafica",
@@ -6089,6 +6169,23 @@ TEMA = "panel-tema"
 # Lo último que elegiste en los botones, para abrir igual la próxima vez.
 RECORDADOS = ("tramo", "orden")
 
+# Esconde las que has quitado con 🧩, y su botón de la barra del móvil. Es una hoja
+# de estilos suelta, y no una clase en cada una, para que el refresco no las traiga.
+PONER_FUERA = """
+function ponerFuera(lista) {
+  var hoja = document.getElementById('fuera');
+  if (!hoja) {
+    hoja = document.createElement('style');
+    hoja.id = 'fuera';
+    document.head.appendChild(hoja);
+  }
+  document.documentElement.dataset.fuera = lista.join(' ');
+  hoja.textContent = lista.map(function (k) {
+    return 'html:not(.buscando) [data-tarjeta="' + k + '"],' +
+      '[data-salto="' + k + '"] { display: none !important; }';
+  }).join('');
+}"""
+
 # Va en el <head> para que al recargar no asomen las cifras antes de taparlas.
 ANTES = (
     f"if (localStorage.getItem('{CLAVE}') === '1') "
@@ -6103,6 +6200,9 @@ ANTES = (
     # Las plegadas, también antes de pintar: si no, se verían abrirse y cerrarse.
     f"var plegadas = localStorage.getItem('{PLEGADAS}');"
     "if (plegadas) document.documentElement.dataset.plegadas = plegadas;"
+    f"{PONER_FUERA}"
+    f"var fuera = localStorage.getItem('{FUERA}');"
+    "if (fuera) ponerFuera(fuera.split(' '));"
     f"if (localStorage.getItem('{VISTA}') === 'velas') "
     "document.documentElement.dataset.vista = 'velas';"
     # El tramo y el orden van en la dirección. Si entras sin ellos (la app del
@@ -6601,6 +6701,7 @@ JS = f"""
     if (e.target.closest('.plegar')) return plegar(e.target.closest('.tarjeta'));
     if (e.target.closest('.colores')) return cambiarColores();
     if (e.target.closest('.compacto')) return cambiarCompacto();
+    if (e.target.closest('.elegir')) return elegirTarjetas();
     if (e.target.closest('.de-siempre')) return volverAlDeSiempre();
     var salto = e.target.closest('[data-salto]');
     if (salto) return saltar(e, salto);
@@ -6801,6 +6902,7 @@ JS = f"""
     else if (tecla === 't') cambiarTema();
     else if (tecla === 'd') cambiarColores();
     else if (tecla === 'c') cambiarCompacto();
+    else if (tecla === 'e') elegirTarjetas();
     else if (tecla === '?') atajos();
   }});
   function cambiarCompacto() {{
@@ -6964,6 +7066,58 @@ JS = f"""
       );
     }});
   }}
+  // Las que has quitado no ocupan sitio: con las flechas hay que saltárselas.
+  function seVe(t) {{ return t.getClientRects().length > 0; }}
+  var elige = document.querySelector('.elige');
+  function fuera() {{
+    var v = document.documentElement.dataset.fuera;
+    return v ? v.split(' ') : [];
+  }}
+  function guardarFuera(lista) {{
+    ponerFuera(lista);
+    if (lista.length) localStorage.setItem('{FUERA}', lista.join(' '));
+    else localStorage.removeItem('{FUERA}');
+    elige.querySelector('.elige__todas').disabled = !lista.length;
+  }}
+  // Solo el nombre: ni lo de los span (la cuenta, el cambio de hoy) ni el «· 7 d».
+  function nombreTarjeta(t) {{
+    return [].map.call(t.querySelector('.plegar').childNodes, function (n) {{
+      return n.nodeType === 3 ? n.textContent : '';
+    }}).join('').split('·')[0].trim();
+  }}
+  function elegirTarjetas() {{
+    if (elige.open) return elige.close();
+    var quitadas = fuera();
+    var lista = elige.querySelector('.elige__lista');
+    lista.textContent = '';
+    tarjetas().forEach(function (t) {{
+      var li = document.createElement('li');
+      var fila = document.createElement('label');
+      var caja = document.createElement('input');
+      caja.type = 'checkbox';
+      caja.setAttribute('role', 'switch');
+      caja.value = t.dataset.tarjeta;
+      caja.checked = quitadas.indexOf(t.dataset.tarjeta) < 0;
+      fila.append(nombreTarjeta(t), caja);
+      li.append(fila);
+      lista.append(li);
+    }});
+    guardarFuera(quitadas);
+    elige.showModal();
+  }}
+  elige.addEventListener('change', function (e) {{
+    var clave = e.target.value;
+    var lista = fuera().filter(function (k) {{ return k !== clave; }});
+    if (!e.target.checked) lista.push(clave);
+    guardarFuera(lista);
+  }});
+  elige.addEventListener('click', function (e) {{
+    if (e.target === elige || e.target.closest('.elige__listo')) elige.close();
+    else if (e.target.closest('.elige__todas')) {{
+      guardarFuera([]);
+      elige.querySelectorAll('input').forEach(function (c) {{ c.checked = true; }});
+    }}
+  }});
   var arrastre = null;
   document.addEventListener('pointerdown', function (e) {{
     var asa = e.target.closest('.asa');
@@ -7009,7 +7163,7 @@ JS = f"""
     if (!atras && !alante) return;
     e.preventDefault();
     var t = asa.closest('.tarjeta');
-    var lista = tarjetas();
+    var lista = tarjetas().filter(seVe);
     var otra = lista[lista.indexOf(t) + (atras ? -1 : 1)];
     if (!otra) return;
     moverJunto(t, otra);
@@ -7033,7 +7187,7 @@ JS = f"""
     var actual = null;
     enlaces.forEach(function (a) {{
       var t = document.getElementById('t-' + a.dataset.salto);
-      if (t && t.getBoundingClientRect().top < innerHeight * 0.4) actual = a;
+      if (t && seVe(t) && t.getBoundingClientRect().top < innerHeight * 0.4) actual = a;
     }});
     enlaces.forEach(function (a) {{
       a.classList.toggle('saltos--aqui', a === actual);

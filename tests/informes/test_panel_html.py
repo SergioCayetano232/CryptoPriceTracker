@@ -975,6 +975,19 @@ def test_la_pagina_compartida_no_trae_asas():
     assert 'class="asa"' not in html
 
 
+def test_elegir_que_tarjetas_salen():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert '<button class="elegir" type="button"' in html
+    assert "<dt><kbd>E</kbd></dt>" in html
+    # El diálogo va fuera de <main>: el refresco lo cerraría.
+    assert html.index("</main>") < html.index('<dialog class="atajos elige"')
+    # Antes de pintar: si no, se verían un instante las que has quitado.
+    assert html.index("ponerFuera(fuera.split(' '))") < html.index("<style>")
+    # Buscando vuelven a salir, como las plegadas.
+    assert "html:not(.buscando) [data-tarjeta=" in html
+
+
 def test_el_modo_compacto_tiene_boton_tecla_y_memoria():
     from crypto_tracker.informes.panel_html import ANTES, COMPACTO, CSS, JS
 
@@ -2235,7 +2248,11 @@ def test_con_el_movil_tumbado_la_grafica_va_a_pantalla_completa():
     html = pagina(_panel(), AHORA, parado=False)
 
     assert "(orientation: landscape) and (max-height: 500px) and (hover: none)" in html
-    assert 'html:not([data-plegadas~="grafica"]) .tarjeta--grafica {' in html
+    # Ni plegada ni quitada con 🧩: si no, se quedaría la pantalla en blanco.
+    assert (
+        'html:not([data-plegadas~="grafica"], [data-fuera~="grafica"]) '
+        ".tarjeta--grafica {"
+    ) in html
     # El fondo de la tarjeta tumbada y el del body salen del mismo sitio.
     assert html.count("var(--manchas)") == 2
 
