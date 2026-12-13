@@ -5,7 +5,7 @@ import math
 from dataclasses import replace
 from datetime import datetime, timezone
 
-from ..avisos import alerts, recordar
+from ..avisos import alerts, luego, recordar
 from ..curiosidades import encuesta, liga, prediccion
 from ..indicadores import miedo
 from ..inversion import pienso, tesis
@@ -55,6 +55,86 @@ def _recordar(config: Config, argumento: str) -> str:
     return alerts.con_fuente(
         alerts.formatear_recordatorio(r, precio, config.vs_currency, hora)
     )
+
+
+def _luego(config: Config, argumento: str) -> str:
+    ahora = datetime.now(timezone.utc)
+    if not argumento:
+        return alerts.formatear_luegos(database.get_luegos(config.database_path), ahora)
+    try:
+        ids, plazo = luego.interpretar(argumento)
+    except luego.LuegoError as e:
+        return telegram.escape(str(e))
+
+    if plazo is None:
+        quitadas = [c for c in ids if database.quitar_luego(config.database_path, c)]
+        if quitadas:
+            return "Hecho, ya no te lo repito."
+        return "No tenías nada para luego de esa. Mira /luego"
+
+    # Con el botón de un aviso casi nunca hace falta: ya sé a cuánto estaba.
+    avisos = database.ultimos_avisos(config.database_path)
+    entonces = {
+        c: (avisos[c].cuando, avisos[c].precio)
+        for c in ids
+        if luego.reciente(avisos.get(c), ahora)
+    }
+    faltan = [c for c in ids if c not in entonces]
+    if faltan:
+        try:
+            precios = coingecko.get_prices(faltan, config.vs_currency)
+        except coingecko.CoinGeckoError as e:
+            return (
+                f"No he podido mirar el precio ahora mismo: {telegram.escape(str(e))}"
+            )
+        entonces.update({c: (ahora, p) for c, p in precios.items()})
+        perdidas = [c for c in ids if c not in entonces]
+        if perdidas:
+            return alerts.formatear_no_encuentro(perdidas)
+
+    lista = [luego.Luego(c, ahora + plazo, *entonces[c]) for c in ids]
+    for x in lista:
+        database.guardar_luego(config.database_path, x)
+    logger.info("Para luego (%s): %s", plazo, ", ".join(ids))
+    return alerts.formatear_luego(lista, ahora)
+
+
+def para_luego(config: Config, ahora: datetime | None = None) -> None:
+    """Los de /luego que ya tocan, todos en un mensaje."""
+    ahora = ahora or datetime.now(timezone.utc)
+    try:
+        tocan = luego.tocan(database.get_luegos(config.database_path), ahora)
+    except database.DatabaseError as e:
+        logger.error("No se pudieron leer los /luego: %s", e)
+        return
+    # Callado, se queda esperando y te lo digo al volver.
+    if not tocan or _silenciado(config):
+        return
+
+    try:
+        precios = coingecko.get_prices([x.coin_id for x in tocan], config.vs_currency)
+    except coingecko.CoinGeckoError as e:
+        logger.warning("Sin precio para los /luego: %s", e)
+        return
+    con_precio = [(x, precios[x.coin_id]) for x in tocan if precios.get(x.coin_id)]
+    if not con_precio:
+        return
+
+    ids = [x.coin_id for x, _ in con_precio]
+    if not telegram.send_message(
+        config.telegram_token,
+        config.telegram_chat_id,
+        alerts.con_fuente(
+            alerts.formatear_toca_luego(con_precio, config.vs_currency, ahora)
+        ),
+        sin_sonido=_sin_sonido(config),
+        botones=botones.otra_vez_luego(ids),
+    ):
+        logger.error("No se pudo mandar lo de /luego: %s", ", ".join(ids))
+        return
+    for coin_id in ids:
+        database.quitar_luego(config.database_path, coin_id)
+    logger.info("Lo de /luego enviado: %s", ", ".join(ids))
 
 
 def _pienso(config: Config, argumento: str) -> str:

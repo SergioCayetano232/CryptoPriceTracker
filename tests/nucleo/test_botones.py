@@ -25,7 +25,7 @@ def test_un_aviso():
             ("📈 Gráfica", "/historico bitcoin"),
             ("🎯 Si vuelve a €64.000,00", "/alerta bitcoin 64000,0"),
         ],
-        [CALLAR],
+        [("⏰ En 1 h", "/luego bitcoin 1h"), CALLAR],
     ]
 
 
@@ -56,7 +56,7 @@ def test_varios_avisos_dicen_de_cual():
 
     assert filas[0][0] == ("📈 Bitcoin", "/historico bitcoin")
     assert filas[1][0] == ("📈 Ethereum", "/historico ethereum")
-    assert filas[-1] == [CALLAR]
+    assert filas[-1] == [("⏰ En 1 h", "/luego bitcoin ethereum 1h"), CALLAR]
 
 
 def test_la_misma_cripto_dos_veces_una_fila():
@@ -79,7 +79,7 @@ def test_como_mucho_tres_criptos():
     filas = para_avisos(avisos, "eur")
 
     assert len(filas) == 4
-    assert filas[-1] == [CALLAR]
+    assert filas[-1] == [("⏰ En 1 h", "/luego cripto-0 cripto-1 cripto-2 1h"), CALLAR]
 
 
 def test_un_id_larguisimo_se_queda_sin_los_botones_que_no_caben():
@@ -97,6 +97,7 @@ def test_aviso_de_la_cartera_lleva_a_cartera():
         ("📈 Gráfica", "/cartera"),
         ("🎯 Si vuelve a €5.000,00", "/alerta cartera 5000,0"),
     ]
+    assert filas[-1] == [CALLAR]  # sin ⏰: su gráfica ya sale con lo de ese momento
 
 
 # --- /alertas ---
@@ -195,7 +196,7 @@ def test_una_alerta_que_salta_ofrece_otra_mas_alla():
     filas = para_avisos([Alert("bitcoin", 71000.0, 70000.0, ALTO, puntual=True)], "eur")
 
     assert filas[1] == [("🔁 Otra a +5%", "/alerta bitcoin +5%")]
-    assert filas[-1] == [CALLAR]
+    assert filas[-1] == [("⏰ En 1 h", "/luego bitcoin 1h"), CALLAR]
 
 
 def test_si_salta_bajando_la_otra_es_mas_abajo():
@@ -290,7 +291,7 @@ def test_un_aviso_de_lo_que_vigilas_se_puede_votar():
         ("👍 Me sirve", "/voto bitcoin si 1795343400"),
         ("👎 Sobraba", "/voto bitcoin no 1795343400"),
     ]
-    assert filas[-1] == [CALLAR]
+    assert filas[-1] == [("⏰ En 1 h", "/luego bitcoin 1h"), CALLAR]
 
 
 def test_sin_la_hora_no_hay_votos():

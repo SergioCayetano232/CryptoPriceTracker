@@ -15,6 +15,8 @@ from ..avisos.escalera import Escalera, EscaleraCompra
 from ..avisos.juntas import CORTA as CORTA_JUNTAS
 from ..avisos.juntas import EJEMPLO as EJEMPLO_JUNTAS
 from ..avisos.juntas import Medida, Pareja
+from ..avisos.luego import EJEMPLO as EJEMPLO_LUEGO
+from ..avisos.luego import Luego
 from ..avisos.puntuales import CARTERA, MARGEN, Puntual, ejemplo, progreso
 from ..avisos.recordar import Recordatorio
 from ..avisos.rezagada import EJEMPLO as EJEMPLO_REZAGADA
@@ -566,6 +568,54 @@ def formatear_pensado(p: Pienso, precio: float, currency: str) -> str:
     else:
         texto += "Está más o menos igual: pensarlo no te ha costado nada."
     return texto + "\nSi la haces, dale al botón y la apunto en la cartera."
+
+
+def _cuando_luego(cuando: datetime, ahora: datetime) -> str:
+    """Solo la hora si es hoy: un «13/12 a las 18:05» para dentro de un rato sobra."""
+    cuando = cuando.astimezone()
+    if cuando.date() == ahora.astimezone().date():
+        return f"a las {cuando:%H:%M}"
+    return f"el {cuando:%d/%m a las %H:%M}"
+
+
+def formatear_luego(lista: list[Luego], ahora: datetime) -> str:
+    """Respuesta a /luego con una o varias criptos."""
+    nombres = " y ".join(f"<b>{_nombre(x.coin_id)}</b>" for x in lista)
+    return (
+        f"⏰ Vale, {_cuando_luego(lista[0].toca, ahora)} te vuelvo a decir cómo "
+        f"va {nombres}."
+    )
+
+
+def formatear_luegos(lista: list[Luego], ahora: datetime) -> str:
+    """/luego a secas."""
+    if not lista:
+        return (
+            "No tienes nada para luego. Con el botón ⏰ de los avisos te lo repito "
+            f"en una hora, o escribe {EJEMPLO_LUEGO}"
+        )
+    lineas = ["⏰ <b>Para luego</b>", ""]
+    for x in lista:
+        lineas.append(f"<b>{_nombre(x.coin_id)}</b> · {_cuando_luego(x.toca, ahora)}")
+    lineas += ["", f"Para quitar una: /luego {escape(lista[0].coin_id)} no"]
+    return "\n".join(lineas)
+
+
+def formatear_toca_luego(
+    tocan: list[tuple[Luego, float]], currency: str, ahora: datetime
+) -> str:
+    """Lo que dejaste para luego, con lo que ha hecho el precio mientras."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    lineas = ["⏰ <b>Lo que dejaste para luego</b>"]
+    for x, precio in tocan:
+        cambio = x.cambio(precio)
+        lineas += [
+            "",
+            f"<b>{_nombre(x.coin_id)}</b> está a <b>{simbolo}{_num(precio)}</b>",
+            f"{_flecha(cambio)} {cambio:+.2f}% desde los {simbolo}{_num(x.precio)} "
+            f"que valía {_cuando_luego(x.desde, ahora)}",
+        ]
+    return "\n".join(lineas)
 
 
 def _cita(texto: str, largo: int | None = None) -> str:

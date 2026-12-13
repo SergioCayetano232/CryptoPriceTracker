@@ -30,6 +30,9 @@ from ..avisos.cada import de_texto as leer_cada
 from ..avisos.condicion import Condicion
 from ..avisos.condicion import leer as leer_condicion
 from ..avisos.juntas import Pareja
+from ..avisos.luego import Luego
+from ..avisos.luego import a_texto as texto_luego
+from ..avisos.luego import de_texto as leer_luego
 from ..avisos.puntuales import Puntual
 from ..avisos.recordar import Recordatorio, a_texto, de_texto
 from ..avisos.rezagada import Rezagada
@@ -1496,6 +1499,40 @@ def quitar_programado(db_path: str, numero: int) -> bool:
     with _connect(db_path) as conn:
         cursor = conn.execute(
             "DELETE FROM ajustes WHERE clave = ?", (f"cada:{numero}",)
+        )
+    return cursor.rowcount > 0
+
+
+def guardar_luego(db_path: str, x: Luego) -> None:
+    """Uno por cripto: posponerla otra vez cambia la hora, no suma otro."""
+    with _connect(db_path) as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
+            (f"luego:{x.coin_id}", texto_luego(x)),
+        )
+
+
+def get_luegos(db_path: str) -> list[Luego]:
+    """El que toca antes, primero."""
+    with _connect(db_path) as conn:
+        filas = conn.execute(
+            "SELECT clave, valor FROM ajustes WHERE clave LIKE 'luego:%'"
+        ).fetchall()
+
+    lista = []
+    for fila in filas:
+        x = leer_luego(fila["clave"].removeprefix("luego:"), fila["valor"])
+        if x is None:
+            logger.warning("Un /luego que no se entiende: %r", fila["valor"])
+            continue
+        lista.append(x)
+    return sorted(lista, key=lambda x: x.toca)
+
+
+def quitar_luego(db_path: str, coin_id: str) -> bool:
+    with _connect(db_path) as conn:
+        cursor = conn.execute(
+            "DELETE FROM ajustes WHERE clave = ?", (f"luego:{coin_id}",)
         )
     return cursor.rowcount > 0
 

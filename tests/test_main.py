@@ -6165,7 +6165,10 @@ def test_el_aviso_lleva_botones(config, monkeypatch):
 
     filas = mandados[0]["botones"]
     assert ("📈 Gráfica", "/historico bitcoin") in filas[0]
-    assert filas[-1] == [("🔕 Callar 1 h", "/mute 1h")]
+    assert filas[-1] == [
+        ("⏰ En 1 h", "/luego bitcoin 1h"),
+        ("🔕 Callar 1 h", "/mute 1h"),
+    ]
 
 
 def test_boton_de_callar(config, enviados, contestados):
@@ -12572,6 +12575,74 @@ def test_frase_con_condicion(config, enviados, monkeypatch):
 
 
 # --- /pienso ---
+
+
+def test_luego_desde_el_boton_del_aviso(config, con_botones, monkeypatch):
+    ahora = datetime.now(timezone.utc)
+    database.guardar_avisos(
+        config.database_path,
+        [("bitcoin", 64000.0, True)],
+        ahora - timedelta(minutes=10),
+    )
+
+    def sin_red(ids, cur):
+        raise AssertionError("ya se sabe a cuánto estaba")
+
+    monkeypatch.setattr(coingecko, "get_prices", sin_red)
+    main.atender(config, _mensaje("/luego bitcoin 1h"))
+    assert "te vuelvo a decir cómo va <b>Bitcoin</b>" in con_botones[0][0]
+    con_botones.clear()
+
+    _precio(monkeypatch, {"bitcoin": 60800.0})
+    main.para_luego(config, ahora + timedelta(minutes=50))
+    assert con_botones == []
+    main.para_luego(config, ahora + timedelta(minutes=61))
+    main.para_luego(config, ahora + timedelta(minutes=70))
+
+    [(texto, botones)] = con_botones
+    assert "<b>Bitcoin</b> está a <b>€60.800,00</b>" in texto
+    assert "🔻 -5.00% desde los €64.000,00 que valía" in texto
+    assert botones == [
+        [("📈 Bitcoin", "/historico bitcoin")],
+        [("⏰ Otra vez en 1 h", "/luego bitcoin 1h")],
+    ]
+    assert database.get_luegos(config.database_path) == []
+
+
+def test_luego_callado_o_sin_enviar_espera(config, con_botones, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 64000.0})
+    main.atender(config, _mensaje("/luego btc 1h"))
+    con_botones.clear()
+    luego = datetime.now(timezone.utc) + timedelta(hours=2)
+
+    with monkeypatch.context() as m:
+        m.setattr(telegram, "send_message", lambda *a, **kw: False)
+        main.para_luego(config, luego)
+    assert len(database.get_luegos(config.database_path)) == 1
+
+    database.silenciar_hasta(config.database_path, luego + timedelta(hours=1))
+    main.para_luego(config, luego)
+    assert con_botones == []
+    assert len(database.get_luegos(config.database_path)) == 1
+
+
+def test_luego_lista_y_olvidar(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 64000.0, "ethereum": 3000.0})
+    for texto in ("/luego btc eth 2h", "/luego", "/luego btc eth no", "/luego"):
+        main.atender(config, _mensaje(texto))
+
+    assert "<b>Bitcoin</b> y <b>Ethereum</b>" in enviados[0]
+    assert "<b>Ethereum</b> · " in enviados[1]
+    assert "ya no te lo repito" in enviados[2]
+    assert "No tienes nada para luego" in enviados[3]
+
+
+def test_luego_una_que_no_existe(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 64000.0})
+    main.atender(config, _mensaje("/luego btc bitcion 1h"))
+
+    assert "No encuentro <b>bitcion</b>" in enviados[0]
+    assert database.get_luegos(config.database_path) == []
 
 
 def test_pienso(config, enviados, monkeypatch):

@@ -117,6 +117,7 @@ TEMAS = [
             "stop",
             "recordar",
             "cada",
+            "luego",
             "rezagada",
             "juntas",
             "direccion",

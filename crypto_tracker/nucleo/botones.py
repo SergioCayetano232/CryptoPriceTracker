@@ -76,7 +76,27 @@ def para_avisos(
         ]
         if all(_cabe(b) for b in votar):
             filas.append(votar)
-    filas.append([CALLAR])
+    # La cartera no: su botón de arriba ya la enseña como esté en ese momento.
+    ids = [a.coin_id for a in primeros[:MAX_CRIPTOS] if a.coin_id != CARTERA]
+    filas.append([*para_luego(ids), CALLAR])
+    return [f for f in filas if f]
+
+
+def para_luego(ids: list[str], texto: str = "⏰ En 1 h") -> list[tuple[str, str]]:
+    """El de «ahora no puedo mirarlo». Vacío si no hay ninguna o no caben."""
+    boton = (texto, f"/luego {' '.join(ids)} 1h")
+    return [boton] if ids and _cabe(boton) else []
+
+
+def otra_vez_luego(ids: list[str]) -> list[list[tuple[str, str]]]:
+    """Debajo de lo que se repite: las gráficas, y dejarlo para luego otra vez."""
+    graficas = [
+        (f"📈 {c.replace('-', ' ').title()}", f"/historico {c}")
+        for c in ids[:MAX_CRIPTOS]
+    ]
+    graficas = [b for b in graficas if _cabe(b)]
+    filas = [graficas[i : i + POR_FILA] for i in range(0, len(graficas), POR_FILA)]
+    filas.append(para_luego(ids, "⏰ Otra vez en 1 h"))
     return [f for f in filas if f]
 
 
