@@ -13345,6 +13345,18 @@ def test_emocion_de_un_movimiento_que_no_existe(config, enviados):
     assert "No tengo ningún movimiento con el número 99" in enviados[0]
 
 
+def test_el_panel_lleva_las_emociones(config):
+    database.save_prices(config.database_path, {"solana": 150.0}, "eur")
+    assert main.datos_panel(config).emociones is None
+
+    main.atender(config, _mensaje("/compra sol 1 100"))
+    [m] = database.get_movimientos(config.database_path, None)
+    database.apuntar_emocion(config.database_path, m.id, "miedo")
+
+    [g] = main.datos_panel(config).emociones.compras
+    assert (g.emocion, g.veces, g.cambio) == ("miedo", 1, pytest.approx(50))
+
+
 def test_emociones_sin_nada(config, enviados):
     main.atender(config, _mensaje("/emociones"))
 

@@ -20,6 +20,7 @@ from ..inversion import plan as plan_
 from ..inversion import riesgo as riesgo_
 from ..inversion import sharpe as sharpe_
 from ..inversion import timing as timing_
+from ..inversion.emocion import EMOCIONES, Grupo, en_frase
 from ..inversion.herencia import Sitio, en_exchanges
 from ..inversion.hodl import Hodl
 from ..inversion.meta import Meta
@@ -1324,6 +1325,63 @@ def _compras(p: Panel) -> str:
   media de los {timing_.VENTANA} días de antes y de después, con los precios
   guardados, y el índice de miedo de alternative.me del día.{fuera}</p>"""
     return _tarjeta("Qué tal compras", cuerpo, 2, "ancha", clave="compras")
+
+
+def _grupo_animo(g: Grupo, tope: float, venta: bool) -> str:
+    icono, nombre = EMOCIONES[g.emocion]
+    que = ("venta" if venta else "compra") + ("s" if g.veces != 1 else "")
+    cabeza = (
+        f'<strong><span aria-hidden="true">{icono}</span> {nombre}</strong>'
+        f"<small>{g.veces} {que}</small>"
+    )
+    if g.cambio is None:
+        return f'<li class="emociones__fila">{cabeza}<span class="num">—</span></li>'
+    # En una venta, que haya subido después es malo: vendiste antes de tiempo.
+    tono = _tono(-g.cambio if venta else g.cambio)
+    ancho = abs(g.cambio) / tope * 50
+    lado = "left" if g.cambio >= 0 else "right"
+    return (
+        f'<li class="emociones__fila">{cabeza}'
+        f'<span class="num num--{tono}">{_pct(g.cambio)}</span>'
+        f'<span class="emociones__barra emociones__barra--{tono}" aria-hidden="true">'
+        f'<span style="{lado}:50%; width:{ancho:.1f}%"></span></span></li>'
+    )
+
+
+def _emociones(p: Panel) -> str:
+    e = p.emociones
+    if e is None:
+        return ""
+    # La misma escala en las dos listas, para poder compararlas.
+    cambios = [abs(g.cambio) for g in e.compras + e.ventas if g.cambio is not None]
+    tope = max(cambios, default=0) or 1
+    listas = "".join(
+        f'<div><h3 class="emociones__que">{titulo}</h3><ul class="emociones">'
+        + "".join(_grupo_animo(g, tope, venta) for g in grupos)
+        + "</ul></div>"
+        for titulo, grupos, venta in (
+            ("Compras, lo que van hoy", e.compras, False),
+            ("Ventas, lo que ha hecho después", e.ventas, True),
+        )
+        if grupos
+    )
+    par = e.mejor_y_peor()
+    dice = (
+        f'<p class="compras__dice">👉 Tus mejores compras son con '
+        f"{en_frase(par[0].emocion)} y las peores con {en_frase(par[1].emocion)}</p>"
+        if par
+        else ""
+    )
+    sin = ""
+    if e.sin:
+        cuantos = "1 movimiento" if e.sin == 1 else f"{e.sin} movimientos"
+        sin = f" {cuantos} sin ánimo apuntado: <code>/emocion 12 miedo</code>."
+    cuerpo = f"""
+<div class="emociones__listas">{listas}</div>
+{dice}
+<p class="nota">Como <code>/emociones</code>. En las ventas, si después ha subido,
+  vendiste antes de tiempo.{sin}</p>"""
+    return _tarjeta("Tus emociones", cuerpo, 2, "ancha", clave="emociones")
 
 
 # Con menos fotos no se ve hacia dónde va: sería una raya.
@@ -3141,6 +3199,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _equilibrio(p),
             _lotes(p),
             _compras(p),
+            _emociones(p),
             _bajo_record(p, ahora.astimezone().date()),
             _apilada(p),
             _cascada(p),
@@ -5504,6 +5563,55 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 .compras__dice { margin: 12px 0 0; font-size: 14px; }
 .recargado .compras__regla span { animation: none; }
 
+.emociones__listas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 18px 36px;
+}
+.emociones__que {
+  margin: 0 0 10px;
+  color: var(--suave);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.emociones {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.emociones__fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 5px 10px;
+  align-items: baseline;
+}
+.emociones__fila small { color: var(--suave); font-size: 12.5px; }
+.emociones__fila .num { font-weight: 600; }
+/* El cero, en el centro: a la derecha sube y a la izquierda baja. */
+.emociones__barra {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: var(--radio-chico);
+  background:
+    linear-gradient(var(--suave), var(--suave)) center / 1px 100% no-repeat,
+    var(--linea-fila);
+}
+.emociones__barra span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: inherit;
+  background: var(--suave);
+  animation: pieza var(--lento) var(--suave-curva) both 200ms;
+}
+.emociones__barra--sube span { background: var(--sube); }
+.emociones__barra--baja span { background: var(--baja); }
+.recargado .emociones__barra span { animation: none; }
+
 .dominio { position: relative; }
 .dominio svg { display: block; width: 100%; height: 150px; overflow: visible; }
 .dominio__linea {
@@ -6156,7 +6264,8 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   .pieza, .cal__dia, .mapa__celda, .histo__columna, .cascada__barra,
   .aporte__barra span, .limite__barra span, .peso__barra span,
   .record__barra span, .riesgo__barra span, .equilibrio__barra span,
-  .tesis__plazo span, .lotes__trozo, .plan__trozo, .compras__regla,
+  .tesis__plazo span, .emociones__barra span, .lotes__trozo,
+  .plan__trozo, .compras__regla,
   .bajo__peor, .mov, .animo__punto, .estado__punto,
   .anillo__leyenda li::before, .apilada__leyenda li::before,
   .comparar__leyenda li::before, .abanico__dice li::before,
@@ -6260,6 +6369,7 @@ PLEGABLES = (
     "lotes",
     "plan",
     "compras",
+    "emociones",
     "dominio",
     "riesgo",
     "bajo",

@@ -84,6 +84,7 @@ from crypto_tracker.informes import (
 )
 from crypto_tracker.inversion import (
     cartera,
+    emocion,
     herencia,
     ideal,
     importar,
@@ -2579,6 +2580,7 @@ def datos_panel(
             filas, posiciones, todos, date.today().year, config.vs_currency
         ),
         compras=compras_panel(config, todos, precios, time.time()),
+        emociones=emociones_panel(config, todos, precios),
         **mapa_panel(config),
         comparadas=comparar_panel(config, horas, series),
         stops_atr=stops_atr_panel(config, posiciones),
@@ -2793,6 +2795,22 @@ def compras_panel(
             )
     indices = indices_panel(sesgo.dias_hacia_atras(todos, hoy), ahora)
     return panel.compras(todos, series, indices, precios)
+
+
+def emociones_panel(
+    config: Config, todos: list, precios: dict[str, float]
+) -> emocion.Emociones | None:
+    """Lo de /emociones, con los últimos precios guardados."""
+    ids = {m.coin_id for m in todos if m.emocion}
+    if not ids:
+        return None
+    # Aparte: puede haber una que vendiste hace mucho y no está en los del panel.
+    suyos = {c: p for c, p in precios.items() if c in ids}
+    for coin_id in ids - set(suyos):
+        precio = database.get_last_price(config.database_path, coin_id)
+        if precio is not None:
+            suyos[coin_id] = precio
+    return emocion.calcular(todos, suyos)
 
 
 def pagina_panel(config: Config, ruta: str = "/") -> str:

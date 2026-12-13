@@ -37,6 +37,7 @@ from ..indicadores.miedo import Indice
 from ..indicadores.velas import Vela
 from ..inversion import comisiones as comisiones_
 from ..inversion import contribucion as contribucion_
+from ..inversion import emocion as emocion_
 from ..inversion import equilibrio as equilibrio_
 from ..inversion import escenario as escenario_
 from ..inversion import futuro as futuro_
@@ -409,6 +410,8 @@ class Panel:
     lotes: list[LotesPanel] = field(default_factory=list)
     # Si compras más barato que la media y con qué humor, como /timing y /sesgo.
     compras: Compras | None = None
+    # Con qué ánimo compras y vendes, como /emociones; None si no lo apuntas.
+    emociones: emocion_.Emociones | None = None
     # A qué hora de cada día suele estar más barata la primera que vigilas.
     mapa_horas: horas_.Mapa | None = None
     mapa_de: str = ""

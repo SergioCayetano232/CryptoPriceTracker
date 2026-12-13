@@ -913,6 +913,49 @@ def test_sin_compras_no_hay_tarjeta_que_tal_compras():
     assert 'id="t-compras"' not in pagina(_panel(), AHORA, parado=False)
 
 
+def _emociones_panel(*filas, sin=0):
+    """(ánimo, lado, veces, cambio)"""
+    from crypto_tracker.inversion.emocion import Emociones, Grupo
+
+    grupos = {"compra": [], "venta": []}
+    for animo, lado, veces, cambio in filas:
+        grupos[lado].append(Grupo(animo, veces, cambio))
+    return Emociones(grupos["compra"], grupos["venta"], sin)
+
+
+def test_la_tarjeta_de_tus_emociones():
+    e = _emociones_panel(
+        ("miedo", "compra", 3, 20.0),
+        ("fomo", "compra", 2, -10.0),
+        ("miedo", "venta", 1, 5.0),
+        sin=4,
+    )
+    html = " ".join(pagina(_panel(emociones=e), AHORA, parado=False).split())
+
+    assert 'id="t-emociones"' in html
+    assert "</span> Miedo</strong><small>3 compras</small>" in html
+    # La más grande llega al borde; las demás, en proporción.
+    assert 'style="left:50%; width:50.0%"' in html
+    assert 'style="right:50%; width:25.0%"' in html
+    assert "son con miedo y las peores con FOMO" in html
+    # Subió después de venderla: en rojo.
+    assert '<small>1 venta</small><span class="num num--baja">+5,00 %' in html
+    assert "4 movimientos sin ánimo apuntado" in html
+
+
+def test_emociones_sin_precios_ni_ventas():
+    e = _emociones_panel(("euforia", "compra", 1, None))
+    html = pagina(_panel(emociones=e), AHORA, parado=False)
+
+    assert '<span class="num">—</span>' in html
+    assert "Ventas, lo que" not in html
+    assert "👉 Tus mejores compras" not in html
+
+
+def test_sin_emociones_no_hay_tarjeta():
+    assert 'id="t-emociones"' not in pagina(_panel(), AHORA, parado=False)
+
+
 def _dominio_panel(n=40, cambio=0.1):
     from crypto_tracker.indicadores.dominancia import Foto
 
