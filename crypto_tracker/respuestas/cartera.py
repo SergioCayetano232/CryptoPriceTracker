@@ -1397,7 +1397,14 @@ def _riesgo(config: Config) -> str:
             config.database_path, "bitcoin", riesgo.HORAS, config.vs_currency
         )
     )
-    resultado = riesgo.calcular(valores, movimiento, btc.media if btc else None)
+    malo = riesgo.dia_malo(
+        posiciones,
+        database.cierres_diarios(
+            config.database_path, coin_ids, riesgo.DIAS_MALO, config.vs_currency
+        ),
+        date.today(),
+    )
+    resultado = riesgo.calcular(valores, movimiento, btc.media if btc else None, malo)
     if resultado is None:
         return "Tu cartera ahora mismo no vale nada, no hay riesgo que medir."
     return alerts.con_fuente(alerts.formatear_riesgo(resultado, config.vs_currency))

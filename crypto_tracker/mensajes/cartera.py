@@ -799,6 +799,14 @@ def formatear_riesgo(r: Riesgo, currency: str) -> str:
     if r.contra_btc:
         btc = f"{r.btc:.1f}".replace(".", ",")
         texto.append(f"Se mueve {r.contra_btc} que bitcoin ({btc}%)")
+    if r.malo:
+        texto += [
+            "",
+            f"🌧️ Un día malo: 1 de cada 20 pierdes un {_decimal(-r.malo.cambio)}% o "
+            f"más, unos <b>{simbolo}{_num(r.si_es_malo)}</b>",
+            f"Cuando toca, de media es un {_decimal(-r.malo.de_media)}%. "
+            f"<i>Sale de {r.malo.dias} días, y siempre puede venir uno peor</i>",
+        ]
 
     icono = {"bajo": "🟢", "medio": "🟠", "alto": "🔴"}[r.nivel]
     texto += ["", f"{icono} Riesgo {r.nivel}"]

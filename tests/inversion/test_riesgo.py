@@ -1,13 +1,14 @@
 """Tests de /riesgo."""
 
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
 from crypto_tracker.avisos.alerts import formatear_riesgo
 from crypto_tracker.indicadores.volatilidad import Volatilidad
 from crypto_tracker.inversion.cartera import Valor
-from crypto_tracker.inversion.riesgo import Riesgo, calcular
+from crypto_tracker.inversion.riesgo import DiaMalo, Riesgo, calcular, dia_malo
+from crypto_tracker.nucleo.config import Posicion
 
 PEOR = date(2026, 10, 12)
 
@@ -138,3 +139,54 @@ def test_formatear_sin_precios_guardados():
 
     assert "Aún no tengo dos días de precios de tu cartera" in texto
     assert "Riesgo" not in texto.split("\n", 1)[1]
+
+
+HOY = date(2026, 12, 14)
+UNO = [Posicion("bitcoin", 2, None)]
+
+
+def _cierres(cambios, coin_id="bitcoin"):
+    """Los precios que dan esos cambios diarios en %; el último, ayer."""
+    precios = [100.0]
+    for c in cambios:
+        precios.append(precios[-1] * (1 + c / 100))
+    n = len(precios)
+    return [(HOY - timedelta(days=n - i), coin_id, p) for i, p in enumerate(precios)]
+
+
+def test_dia_malo_es_el_peor_de_cada_veinte():
+    cambios = [-float(n) for n in range(1, 42)]
+
+    malo = dia_malo(UNO, _cierres(cambios), HOY)
+
+    # De 41, por debajo del 5 % quedan dos: el corte es el tercero peor.
+    assert malo.cambio == pytest.approx(-39)
+    assert malo.de_media == pytest.approx(-40)
+    assert malo.dias == 41
+
+
+def test_dia_malo_no_cuenta_hoy_ni_los_dias_cojos():
+    cierres = _cierres([1.0, -2.0] * 22)
+    sano = dia_malo(UNO, cierres, HOY)
+
+    assert dia_malo(UNO, [*cierres, (HOY, "bitcoin", 1.0)], HOY) == sano
+    # Solana solo tiene un día: con las dos no hay cambios que contar.
+    dos = [*UNO, Posicion("solana", 1, None)]
+    assert dia_malo(dos, [*cierres, (HOY, "solana", 5.0)], HOY) is None
+
+
+def test_dia_malo_con_pocos_dias_o_sin_perder():
+    assert dia_malo(UNO, _cierres([-1.0] * 39), HOY) is None
+    assert dia_malo(UNO, _cierres([1.0] * 60), HOY) is None
+    assert dia_malo(UNO, [], HOY) is None
+
+
+def test_formatear_el_dia_malo():
+    r = _r(malo=DiaMalo(-4.2, -5.6, 89))
+
+    texto = formatear_riesgo(r, "eur")
+
+    assert "1 de cada 20 pierdes un 4,2% o más" in texto
+    assert "de media es un 5,6%" in texto
+    assert "Sale de 89 días" in texto
+    assert "Un día malo" not in formatear_riesgo(_r(), "eur")
