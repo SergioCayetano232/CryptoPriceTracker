@@ -7637,15 +7637,28 @@ JS = f"""
     guardarOrden();
   }});
   ordenar();
+  function irA(tarjeta, suave) {{
+    // Si la tenías plegada, a lo que vas es a verla.
+    if (plegadas().indexOf(tarjeta.dataset.tarjeta) >= 0) plegar(tarjeta);
+    var quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    tarjeta.scrollIntoView({{ behavior: quieto || !suave ? 'auto' : 'smooth' }});
+  }}
   function saltar(e, enlace) {{
     var tarjeta = document.getElementById('t-' + enlace.dataset.salto);
     if (!tarjeta) return;
     e.preventDefault();
-    // Si la tenías plegada, a lo que vas es a verla.
-    if (plegadas().indexOf(tarjeta.dataset.tarjeta) >= 0) plegar(tarjeta);
-    var quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    tarjeta.scrollIntoView({{ behavior: quieto ? 'auto' : 'smooth' }});
+    irA(tarjeta, true);
   }}
+  // Al entrar por un atajo del icono (#t-alertas). El navegador ya baja solo, pero
+  // antes de que las tarjetas se pongan en tu orden, y acaba en otra.
+  function entrarPorAtajo() {{
+    if (location.hash.indexOf('#t-') !== 0) return;
+    var tarjeta = document.getElementById(location.hash.slice(1));
+    if (tarjeta) irA(tarjeta, false);
+    // Fuera de la dirección: si no, el mismo atajo otra vez no haría nada.
+    history.replaceState(history.state, '', location.pathname + location.search);
+  }}
+  addEventListener('hashchange', entrarPorAtajo);
   // Se enciende la de la tarjeta que tienes delante.
   function marcarSalto() {{
     var enlaces = document.querySelectorAll('[data-salto]');
@@ -8165,6 +8178,7 @@ JS = f"""
         sinConexion();
       }});
   }}
+  entrarPorAtajo();
   // Con la pestaña de fondo no pido nada (salvo con los avisos puestos); al volver,
   // si toca, refresco al momento.
   // Con los avisos puestos sí, aunque esté de fondo: es justo cuando sirven.
@@ -8197,12 +8211,28 @@ MANIFIESTO = {
 }
 
 
+# Manteniendo pulsado el icono, en Android y en el ordenador. El iPhone no los saca.
+ATAJOS_ICONO = {
+    "cartera": "Cartera",
+    "alertas": "Alertas",
+    "fechas": "Próximas fechas",
+}
+
+
 def manifiesto(ruta: str) -> dict:
     """El de arriba, abriendo donde lo instalaste: con la clave, si la llevaba.
     Del resto de la dirección no copia nada."""
     clave = parse_qs(urlsplit(ruta).query).get("clave", [""])[0]
     inicio = "./?" + urlencode({"clave": clave}) if clave else "./"
-    return {**MANIFIESTO, "start_url": inicio}
+    atajos = [
+        {
+            "name": nombre,
+            "url": f"{inicio}#t-{clave_tarjeta}",
+            "icons": MANIFIESTO["icons"][:1],
+        }
+        for clave_tarjeta, nombre in ATAJOS_ICONO.items()
+    ]
+    return {**MANIFIESTO, "start_url": inicio, "shortcuts": atajos}
 
 
 # Guarda la última página que viste para abrirla con el panel apagado. Solo la
@@ -8222,7 +8252,8 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(r.url);
   var estatico = /\/(manifest\.webmanifest|icono-\d+\.png)$/.test(url.pathname);
   if (r.method !== 'GET' || url.origin !== location.origin) return;
-  if (url.href.split('?')[0] !== PAGINA && !estatico) return;
+  // Sin el #: los atajos del icono lo llevan y es la misma página.
+  if (url.origin + url.pathname !== PAGINA && !estatico) return;
   // Una sola copia de la página: con otro tramo u orden sigue siendo la última.
   var clave = estatico ? url.pathname : PAGINA;
   e.respondWith(fetch(r).then(function (resp) {

@@ -257,6 +257,23 @@ def test_con_una_sola_cripto_no_hay_total():
     assert 'class="fila fila--total"' not in pagina(_panel(), AHORA, parado=False)
 
 
+def test_los_atajos_del_icono_van_a_tarjetas_que_existen():
+    from crypto_tracker.informes.panel_html import manifiesto
+
+    sin_clave = manifiesto("/manifest.webmanifest")["shortcuts"]
+    con_clave = manifiesto("/manifest.webmanifest?clave=a b")["shortcuts"]
+
+    assert [a["url"] for a in sin_clave] == [
+        "./#t-cartera",
+        "./#t-alertas",
+        "./#t-fechas",
+    ]
+    assert con_clave[0]["url"] == "./?clave=a+b#t-cartera"
+    html = pagina(_panel(), AHORA, parado=False)
+    for atajo in sin_clave[:2]:
+        assert f'id="{atajo["url"].split("#")[1]}"' in html
+
+
 def test_al_imprimir_quita_los_botones():
     html = pagina(_panel(), AHORA, parado=False)
 

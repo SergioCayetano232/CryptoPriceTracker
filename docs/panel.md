@@ -101,7 +101,7 @@ de Scriptable a la pantalla de inicio. Solo llega con el móvil en la misma wifi
 **Como una app:** abre el panel en el móvil (con su `?clave=`) y, en Safari,
 Compartir → «Añadir a pantalla de inicio»; en Chrome, menú → «Añadir a
 pantalla de inicio». Queda con su icono y se abre a pantalla completa, sin la
-barra del navegador. Para actualizarla, tira hacia abajo desde arriba del todo.
+barra del navegador. Para actualizarla, tira hacia abajo desde arriba del todo. En Android, dejando pulsado el icono salen atajos a la cartera, las alertas y las próximas fechas (si ya la tenías instalada, pueden tardar un día o dos en salir).
 Si el panel está apagado, abre lo último que viste con un aviso de «Sin conexión»
 y la hora de esos precios. Para eso guarda en el móvil una copia de la página, y
 solo va por `https` (el túnel de abajo) o en el mismo ordenador: por la wifi de
