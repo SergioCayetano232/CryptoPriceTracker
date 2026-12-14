@@ -6738,7 +6738,8 @@ JS = f"""
     function dinero(v) {{
       if (tapado) return '•••';
       var p = Math.abs(v).toFixed(0);
-      return (v < 0 ? '-' : '') + d.simbolo + p.replace(/\B(?=(\d{{3}})+(?!\d))/g, '.');
+      return (v < 0 ? '-' : '') + d.simbolo +
+        p.replace(/\\B(?=(\\d{{3}})+(?!\\d))/g, '.');
     }}
     ['meta', 'aporte', 'anual'].forEach(function (k) {{
       if (k in plan) sec.querySelector('[data-plan-campo="' + k + '"]').value = plan[k];
@@ -7820,7 +7821,7 @@ JS = f"""
   enganchar();
   // Las tres líneas de la gráfica, por si hay que pasar de unas a otras.
   var LINEAS = ['.grafica__linea', '.grafica__area', '.grafica__btc'];
-  var NUMERO = /-?\d+(?:\.\d+)?/g;
+  var NUMERO = /-?\\d+(?:\\.\\d+)?/g;
   function quieto() {{
     return matchMedia('(prefers-reduced-motion: reduce)').matches;
   }}
@@ -8070,10 +8071,10 @@ JS = f"""
   }}
   // Las cifras van en español: 1.234,56. Solo la primera; el signo, delante.
   function leerCifra(t) {{
-    var m = /\d[\d.]*(,\d+)?/.exec(t);
+    var m = /\\d[\\d.]*(,\\d+)?/.exec(t);
     if (!m) return null;
     return {{
-      n: parseFloat(m[0].replace(/\./g, '').replace(',', '.')),
+      n: parseFloat(m[0].replace(/\\./g, '').replace(',', '.')),
       dec: m[1] ? m[1].length - 1 : 0,
       antes: t.slice(0, m.index),
       despues: t.slice(m.index + m[0].length),
@@ -8081,7 +8082,7 @@ JS = f"""
   }}
   function escribirCifra(n, dec) {{
     var partes = n.toFixed(dec).split('.');
-    partes[0] = partes[0].replace(/\B(?=(\d{{3}})+(?!\d))/g, '.');
+    partes[0] = partes[0].replace(/\\B(?=(\\d{{3}})+(?!\\d))/g, '.');
     return partes.join(',');
   }}
   function rodar(antes) {{
