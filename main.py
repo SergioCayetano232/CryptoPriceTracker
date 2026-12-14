@@ -3110,9 +3110,17 @@ def servir_panel(config: Config, puerto: int, red: bool = False) -> int:
             )
 
         def _mandar(self, cuerpo: bytes, tipo: str, archivo: str = "") -> None:
+            menos = panel.comprimir(
+                cuerpo, tipo, self.headers.get("Accept-Encoding", "")
+            )
             self.send_response(200)
             self.send_header("Content-Type", tipo)
             self.send_header("Cache-Control", "no-store")
+            self.send_header("Vary", "Accept-Encoding")
+            if menos is not None:
+                self.send_header("Content-Encoding", "gzip")
+                cuerpo = menos
+            self.send_header("Content-Length", str(len(cuerpo)))
             if archivo:
                 self.send_header(
                     "Content-Disposition", f'attachment; filename="{archivo}"'

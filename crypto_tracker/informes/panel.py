@@ -1,11 +1,13 @@
 """El panel web: lo que tienes, lo que vigilas y tus alertas, en una página."""
 
 import calendar
+import gzip
 import hashlib
 import hmac
 import json
 import math
 import os
+import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from statistics import median
@@ -1403,6 +1405,25 @@ def a_json(p: "Panel", parado_: bool) -> dict:
 def url_app() -> str:
     """La dirección pública (https) del panel, para abrirlo desde Telegram."""
     return os.getenv("PANEL_URL", "").strip().rstrip("/")
+
+
+# Con menos, la cabecera de gzip casi ocupa lo que ahorra.
+MIN_COMPRIMIR = 1024
+
+
+def comprimir(cuerpo: bytes, tipo: str, acepta: str) -> bytes | None:
+    """El cuerpo en gzip, o None si va mejor tal cual. acepta es Accept-Encoding."""
+    # Los PNG ya vienen comprimidos.
+    if tipo.startswith("image/") or len(cuerpo) < MIN_COMPRIMIR:
+        return None
+    for trozo in acepta.lower().split(","):
+        nombre, _, calidad = trozo.partition(";")
+        if nombre.strip() == "gzip":
+            # "gzip;q=0" es que no lo quiere.
+            if re.fullmatch(r"\s*q=0(\.0*)?\s*", calidad):
+                return None
+            return gzip.compress(cuerpo, 6)
+    return None
 
 
 def cabeceras(ruta: str) -> dict[str, str]:

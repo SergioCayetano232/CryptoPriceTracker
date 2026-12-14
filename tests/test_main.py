@@ -14087,6 +14087,29 @@ def test_panel_con_sus_cabeceras_tambien_en_los_errores(config, monkeypatch):
         hilo.join()
 
 
+def test_panel_va_comprimido_si_el_navegador_puede(config, monkeypatch):
+    import gzip
+    import urllib.request
+
+    monkeypatch.delenv("PANEL_URL", raising=False)
+    servidor, hilo = _panel_en_marcha(monkeypatch, config, False)
+    base = f"http://127.0.0.1:{servidor['este'].server_address[1]}"
+    try:
+        con = urllib.request.Request(base + "/", headers={"Accept-Encoding": "gzip"})
+        with urllib.request.urlopen(con) as r:
+            assert r.headers["Content-Encoding"] == "gzip"
+            cuerpo = r.read()
+            assert int(r.headers["Content-Length"]) == len(cuerpo)
+            assert "CryptoPriceTracker" in gzip.decompress(cuerpo).decode()
+        # urllib a secas no lo pide: le llega como siempre.
+        with urllib.request.urlopen(base + "/") as r:
+            assert r.headers["Content-Encoding"] is None
+            assert "CryptoPriceTracker" in r.read().decode()
+    finally:
+        servidor["este"].shutdown()
+        hilo.join()
+
+
 def test_panel_no_se_cuelga_con_una_conexion_callada(config, monkeypatch):
     import socket
     import urllib.request

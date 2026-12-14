@@ -799,6 +799,22 @@ def _cierres_semaforo():
     return hoy, cierres
 
 
+def test_comprimir_solo_lo_que_gana_algo():
+    import gzip
+
+    from crypto_tracker.informes.panel import comprimir
+
+    pagina = b"<p>hola</p>" * 500
+
+    menos = comprimir(pagina, "text/html; charset=utf-8", "br, gzip;q=0.8")
+    assert gzip.decompress(menos) == pagina
+    assert len(menos) < len(pagina) / 3
+    assert comprimir(pagina, "text/html", "") is None
+    assert comprimir(pagina, "text/html", "br, gzip;q=0") is None
+    assert comprimir(pagina, "image/png", "gzip") is None
+    assert comprimir(b"corto", "text/html", "gzip") is None
+
+
 def test_cabeceras_solo_telegram_puede_meterlo_en_un_marco():
     from crypto_tracker.informes.panel import cabeceras
 
