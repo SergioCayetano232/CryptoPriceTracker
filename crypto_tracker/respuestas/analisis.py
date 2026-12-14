@@ -3,7 +3,15 @@
 import logging
 from datetime import date, datetime, timedelta, timezone
 
-from ..avisos import alerts, aviso_racha, aviso_semaforo, puntuales, ruido, voto
+from ..avisos import (
+    alerts,
+    aviso_patron,
+    aviso_racha,
+    aviso_semaforo,
+    puntuales,
+    ruido,
+    voto,
+)
 from ..indicadores import (
     adx,
     ahr999,
@@ -534,7 +542,35 @@ def _divergencia(config: Config, argumento: str) -> str:
     return alerts.formatear_divergencia(coin_id, resultado, config.vs_currency)
 
 
+def _patron_avisa(config: Config, argumento: str) -> str:
+    try:
+        coin_id, poner = aviso_patron.interpretar(argumento)
+    except aviso_patron.AvisoPatronError as e:
+        return telegram.escape(str(e))
+    miradas = database.avisos_patron(config.database_path)
+    if coin_id is None:
+        return alerts.formatear_avisos_patron(list(miradas))
+    nombre = f"<b>{telegram.escape(coin_id)}</b>"
+    if not poner:
+        if coin_id not in miradas:
+            return f"No tenías puesto el aviso de patrones de {nombre}."
+        del miradas[coin_id]
+        database.guardar_avisos_patron(config.database_path, miradas)
+        return f"Hecho, ya no te aviso de los patrones de {nombre}."
+    if database.get_last_price(config.database_path, coin_id) is None:
+        return (
+            f"No tengo precios guardados de {nombre}. Solo sé de las que vigilo: "
+            "ponla con /vigilar"
+        )
+    # La de ayer ya la ves con /patron: empiezo por la de hoy, cuando cierre.
+    miradas[coin_id] = datetime.now().astimezone().date()
+    database.guardar_avisos_patron(config.database_path, miradas)
+    return alerts.formatear_patron_puesto(coin_id)
+
+
 def _patron(config: Config, argumento: str) -> str | comandos.ConBotones:
+    if aviso_patron.es_aviso(argumento):
+        return _patron_avisa(config, argumento)
     try:
         coin_id, cada = patron.interpretar(argumento)
     except patron.PatronError as e:

@@ -1243,6 +1243,8 @@ EJEMPLOS = {
         ("/patron bitcoin", "en las 10 últimas velas de un día"),
         ("/patron bitcoin 4h", "en velas de 4 horas"),
         ("/patron", "a secas, la primera que vigilo"),
+        ("/patron bitcoin avisa", "te aviso si cierra el día con alguno"),
+        ("/patron avisa", "las que tienes puestas"),
     ],
     "divergencia": [
         ("/divergencia bitcoin", "si hace un máximo nuevo con menos fuerza"),

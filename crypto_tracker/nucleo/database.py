@@ -18,6 +18,8 @@ from ..avisos.aviso_dominancia import de_texto as leer_dominancia
 from ..avisos.aviso_miedo import Estado as EstadoMiedo
 from ..avisos.aviso_miedo import guardar as texto_miedo
 from ..avisos.aviso_miedo import leer as leer_miedo
+from ..avisos.aviso_patron import guardar as texto_patrones
+from ..avisos.aviso_patron import leer as leer_patrones
 from ..avisos.aviso_racha import AvisoRacha
 from ..avisos.aviso_racha import guardar as texto_rachas
 from ..avisos.aviso_racha import leer as leer_rachas
@@ -235,6 +237,8 @@ ALERTAS_MEDIA = "alertas_media"
 AVISOS_RACHA = "avisos_racha"
 # Las de /semaforo btc avisa, en JSON. Sin fila, ninguna.
 AVISOS_SEMAFORO = "avisos_semaforo"
+# Las de /patron btc avisa y el último día que miré cada una, en JSON.
+AVISOS_PATRON = "avisos_patron"
 # La última encuesta de /encuesta, en JSON. Sin fila, no la tienes puesta.
 ENCUESTA = "encuesta"
 # El id del mensaje fijado de /envivo. Sin fila, no hay ninguno.
@@ -1205,6 +1209,25 @@ def guardar_avisos_semaforo(db_path: str, lista: list[AvisoSemaforo]) -> None:
         conn.execute(
             "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
             (AVISOS_SEMAFORO, texto_semaforos(lista)),
+        )
+
+
+def avisos_patron(db_path: str) -> dict[str, date]:
+    with _connect(db_path) as conn:
+        fila = conn.execute(
+            "SELECT valor FROM ajustes WHERE clave = ?", (AVISOS_PATRON,)
+        ).fetchone()
+    return leer_patrones(fila["valor"]) if fila else {}
+
+
+def guardar_avisos_patron(db_path: str, miradas: dict[str, date]) -> None:
+    with _connect(db_path) as conn:
+        if not miradas:
+            conn.execute("DELETE FROM ajustes WHERE clave = ?", (AVISOS_PATRON,))
+            return
+        conn.execute(
+            "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
+            (AVISOS_PATRON, texto_patrones(miradas)),
         )
 
 

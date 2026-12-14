@@ -1,7 +1,7 @@
 """/patron: martillos, envolventes y dojis en las últimas velas ya cerradas."""
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from ..nucleo.simbolos import a_id
 from .velas import Vela
@@ -77,6 +77,19 @@ def calcular(velas: list[Vela], cada: int, ahora: datetime) -> Patrones | None:
     if not miradas:
         return None
     return Patrones(tuple(encontrados), miradas, velas[-1].cierre)
+
+
+def de_ayer(velas: list[Vela], hoy: date) -> Patron | None:
+    """El de la última vela diaria cerrada, si es la de ayer y tiene alguno."""
+    cerradas = [v for v in velas if v.inicio.date() < hoy]
+    if not cerradas or cerradas[-1].inicio.date() != hoy - timedelta(days=1):
+        return None
+    # Con fecha de pasado mañana: el día que cambia la hora, la de ayer dura 23 o
+    # 25 y a medianoche podría parecer que aún no ha cerrado.
+    p = calcular(cerradas, 24, cerradas[-1].inicio + timedelta(days=2))
+    if p is None or not p.lista or p.lista[0].vela != cerradas[-1]:
+        return None
+    return p.lista[0]
 
 
 def _seguidas(velas: list[Vela], cada: int) -> bool:

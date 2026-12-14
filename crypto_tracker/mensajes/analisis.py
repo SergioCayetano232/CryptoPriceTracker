@@ -3,6 +3,7 @@
 import math
 from datetime import date, datetime
 
+from ..avisos.aviso_patron import EJEMPLO as EJEMPLO_PATRON
 from ..avisos.aviso_semaforo import EJEMPLO as EJEMPLO_SEMAFORO
 from ..avisos.aviso_semaforo import AvisoSemaforo
 from ..avisos.direccion import EJEMPLO as EJEMPLO_DIRECCION
@@ -75,7 +76,7 @@ from ..indicadores.obv import DIAS as DIAS_OBV
 from ..indicadores.obv import Obv
 from ..indicadores.oi import Interes, lectura
 from ..indicadores.paciencia import Paciencia
-from ..indicadores.patron import Patrones
+from ..indicadores.patron import Patron, Patrones
 from ..indicadores.picycle import PiCycle
 from ..indicadores.pivotes import Pivotes
 from ..indicadores.premium import Premium
@@ -395,6 +396,45 @@ def formatear_patrones(coin_id: str, p: Patrones, cada: int) -> str:
     return texto + (
         "\n<i>Son pistas, no señales: fallan mucho. Solo miro velas ya cerradas, con "
         "los precios que guarda el bot</i>"
+    )
+
+
+def formatear_patron_puesto(coin_id: str) -> str:
+    """Respuesta al poner /patron btc avisa."""
+    return (
+        f"🔔 Te aviso cuando <b>{_nombre(coin_id)}</b> cierre un día con un "
+        "martillo, una envolvente, un doji...\n"
+        "<i>Lo miro una vez al día, al acabar la vela.</i>\n"
+        f"Para quitarlo: /patron {escape(coin_id)} avisa no"
+    )
+
+
+def formatear_avisos_patron(coin_ids: list[str]) -> str:
+    """/patron avisa a secas: las que tienes puestas."""
+    if not coin_ids:
+        return f"No tienes ningún aviso de patrones. Ponlo así: {EJEMPLO_PATRON}"
+    return "\n".join(
+        [
+            "🕯️ <b>Avisos de patrones</b>",
+            "",
+            *(_nombre(c) for c in coin_ids),
+            "",
+            "<i>Para quitar uno: /patron btc avisa no</i>",
+        ]
+    )
+
+
+def formatear_aviso_patron(coin_id: str, p: Patron, currency: str) -> str:
+    """El aviso de que la vela de ayer cerró con un dibujo conocido."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    icono, titulo, dice = PATRONES[p.clave]
+    cambio = (p.vela.cierre / p.vela.apertura - 1) * 100
+    return (
+        f"{icono} <b>{_nombre(coin_id)}</b>, vela de ayer: <b>{titulo}</b>\n"
+        f"{dice[0].upper()}{dice[1:]}\n"
+        f"Cerró a {simbolo}{_num(p.vela.cierre)} ({_es(f'{cambio:+.1f}')}% en el día)\n"
+        f"<i>Es una pista, no una señal: falla mucho. Más en /patron "
+        f"{escape(coin_id)}</i>"
     )
 
 

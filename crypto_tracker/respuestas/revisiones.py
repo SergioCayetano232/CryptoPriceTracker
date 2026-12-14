@@ -41,8 +41,10 @@ from ..indicadores import (
     gwei,
     longshort,
     miedo,
+    patron,
     racha,
     rsi,
+    velas,
     volatilidad,
 )
 from ..inversion import cartera, equilibrio, ideal, meta, record
@@ -1027,6 +1029,44 @@ def _apuntar_semaforo(config: Config, nuevo: aviso_semaforo.AvisoSemaforo) -> No
         )
     except database.DatabaseError as e:
         logger.error("No se pudo apuntar el aviso del semaforo: %s", e)
+
+
+def revisar_patrones(
+    config: Config, calladas: set[str], sueltos: buzon.Buzon | None = None
+) -> None:
+    """Las de /patron btc avisa: una vez al día, con la vela de ayer."""
+    if _silenciado(config):
+        return
+    hoy = datetime.now().astimezone().date()
+    try:
+        miradas = database.avisos_patron(config.database_path)
+        for coin_id, dia in miradas.items():
+            if dia == hoy or coin_id in calladas:
+                continue
+            serie = database.get_serie(
+                config.database_path, coin_id, patron.horas(24), config.vs_currency
+            )
+            p = patron.de_ayer(velas.agrupar(serie, 24), hoy)
+            apuntar = partial(_apuntar_patron, config, coin_id, hoy)
+            if p is None:
+                apuntar()
+                continue
+            texto = alerts.formatear_aviso_patron(coin_id, p, config.vs_currency)
+            if not _avisar(config, texto, sueltos, apuntar):
+                logger.error("No se pudo avisar del patron de %s", coin_id)
+    except database.DatabaseError as e:
+        logger.error("No se pudieron mirar los avisos de patrones: %s", e)
+
+
+def _apuntar_patron(config: Config, coin_id: str, dia: date) -> None:
+    try:
+        miradas = database.avisos_patron(config.database_path)
+        # Si lo has quitado mientras salía el mensaje, no lo vuelvo a poner.
+        if coin_id in miradas:
+            miradas[coin_id] = dia
+            database.guardar_avisos_patron(config.database_path, miradas)
+    except database.DatabaseError as e:
+        logger.error("No se pudo apuntar el aviso de patrones: %s", e)
 
 
 def revisar_rezagadas(

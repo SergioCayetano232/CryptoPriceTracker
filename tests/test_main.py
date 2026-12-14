@@ -7768,6 +7768,65 @@ def test_patron_sin_velas_y_mal(config, enviados):
     assert "Escríbelo así: /patron bitcoin" in enviados[1]
 
 
+def _martillo_ayer(config):
+    """Cuatro días bajando y ayer un martillo; hoy, un precio cualquiera."""
+    dias = [(140, 129, 130), (130, 119, 120), (120, 109, 110), (110, 99, 100)]
+    dias.append((100, 90, 103))
+    puntos = []
+    for hace, precios in zip(range(5, 0, -1), dias, strict=True):
+        puntos += [
+            (_hace(hace) + timedelta(hours=h), float(p))
+            for h, p in zip((-6, 0, 6), precios, strict=True)
+        ]
+    database.guardar_serie(config.database_path, "bitcoin", puntos, "eur")
+    _precio_de(config, "bitcoin", 104.0, 0)
+
+
+def _patron_de_ayer(config):
+    ayer = datetime.now().astimezone().date() - timedelta(days=1)
+    database.guardar_avisos_patron(config.database_path, {"bitcoin": ayer})
+
+
+def test_patron_avisa_poner_listar_y_quitar(config, enviados):
+    _precio_de(config, "bitcoin", 100.0, 1)
+
+    for texto in ("btc avisa", "avisa", "btc 4h avisa", "btc avisa no", "avisa"):
+        main.atender(config, _mensaje(f"/patron {texto}"))
+    main.atender(config, _mensaje("/patron sol avisa"))
+
+    assert "Te aviso cuando <b>Bitcoin</b> cierre un día" in enviados[0]
+    assert "\nBitcoin\n" in enviados[1]
+    assert "Solo aviso con las velas de un día" in enviados[2]
+    assert "ya no te aviso de los patrones de <b>bitcoin</b>" in enviados[3]
+    assert "No tienes ningún aviso de patrones" in enviados[4]
+    assert "No tengo precios guardados de <b>solana</b>" in enviados[5]
+
+
+def test_patron_avisa_una_vez_con_la_vela_de_ayer(config, enviados):
+    _martillo_ayer(config)
+    _patron_de_ayer(config)
+
+    main.revisar_patrones(config, {"bitcoin"})
+    assert enviados == []
+    main.revisar_patrones(config, set())
+    main.revisar_patrones(config, set())
+
+    assert len(enviados) == 1
+    assert "🔨 <b>Bitcoin</b>, vela de ayer: <b>Martillo</b>" in enviados[0]
+    assert "Cerró a €103,00 (+3,0% en el día)" in enviados[0]
+
+
+def test_patron_avisa_si_no_hay_nada_se_calla_hasta_manana(config, enviados):
+    _dias_cerrados(config, [100.0, 101.0, 102.0, 103.0, 104.0, 105.0])
+    _patron_de_ayer(config)
+
+    main.revisar_patrones(config, set())
+
+    assert enviados == []
+    hoy = datetime.now().astimezone().date()
+    assert database.avisos_patron(config.database_path) == {"bitcoin": hoy}
+
+
 # --- /divergencia ---
 
 

@@ -5,7 +5,13 @@ from datetime import datetime, timedelta
 import pytest
 
 from crypto_tracker.avisos.alerts import formatear_patrones
-from crypto_tracker.indicadores.patron import MIRAR, PatronError, calcular, interpretar
+from crypto_tracker.indicadores.patron import (
+    MIRAR,
+    PatronError,
+    calcular,
+    de_ayer,
+    interpretar,
+)
 from crypto_tracker.indicadores.velas import Vela
 
 DIA = datetime(2026, 12, 1).astimezone()
@@ -123,3 +129,24 @@ def test_formatear_sin_ninguno_y_de_4_horas():
 
     assert "velas de 4 horas" in texto
     assert "Nada en la última cerrada" in texto
+
+
+def test_de_ayer_sin_contar_la_de_hoy():
+    ayer = (100, 103.5, 90, 103)
+    velas = _velas(*BAJANDO, ayer, (103, 104, 102, 103.5))
+    hoy = velas[-1].inicio.date()
+
+    assert de_ayer(velas, hoy).clave == "martillo"
+    # Recién pasada la medianoche aún no hay ningún precio de hoy.
+    assert de_ayer(velas[:-1], hoy).clave == "martillo"
+
+
+def test_de_ayer_solo_vale_la_de_ayer():
+    martillo = (100, 103.5, 90, 103)
+    velas = _velas(*BAJANDO, martillo, (103, 114, 102, 113))
+    hoy = velas[-1].inicio.date() + timedelta(days=1)
+
+    # El martillo fue anteayer, y con el bot parado ayer no hay vela.
+    assert de_ayer(velas, hoy) is None
+    assert de_ayer(velas[:-1], hoy) is None
+    assert de_ayer([], hoy) is None
