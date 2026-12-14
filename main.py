@@ -2962,6 +2962,15 @@ def servir_panel(config: Config, puerto: int, red: bool = False) -> int:
     class Atender(BaseHTTPRequestHandler):
         # Chrome deja conexiones abiertas sin pedir nada: a los 30 s, fuera.
         timeout = 30
+        # Sin decir por ahí con qué Python va.
+        server_version, sys_version = "Panel", ""
+
+        def end_headers(self) -> None:
+            # Aquí y no en _mandar, para que las lleven también los errores. Si la
+            # petición no se entiende, no llega a haber path.
+            for nombre, valor in panel.cabeceras(getattr(self, "path", "")).items():
+                self.send_header(nombre, valor)
+            super().end_headers()
 
         def do_GET(self) -> None:
             ruta = self.path.split("?")[0]

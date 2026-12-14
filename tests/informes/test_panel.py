@@ -799,6 +799,20 @@ def _cierres_semaforo():
     return hoy, cierres
 
 
+def test_cabeceras_solo_telegram_puede_meterlo_en_un_marco():
+    from crypto_tracker.informes.panel import cabeceras
+
+    for ruta in ("", "/", "/?clave=/app", "/ver?pase=1", "/api.json"):
+        politica = cabeceras(ruta)["Content-Security-Policy"]
+        assert "frame-ancestors 'none'" in politica
+        assert "telegram" not in politica
+    for ruta in ("/app", "/app/panel?sesion=1.a"):
+        politica = cabeceras(ruta)["Content-Security-Policy"]
+        assert "frame-ancestors https://*.telegram.org" in politica
+        assert "https://telegram.org" in politica
+    assert cabeceras("/")["Referrer-Policy"] == "no-referrer"
+
+
 def test_semaforo_de_cada_una_con_el_miedo_de_hoy():
     from crypto_tracker.indicadores.miedo import Indice
 

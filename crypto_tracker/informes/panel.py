@@ -1405,6 +1405,31 @@ def url_app() -> str:
     return os.getenv("PANEL_URL", "").strip().rstrip("/")
 
 
+def cabeceras(ruta: str) -> dict[str, str]:
+    """Lo que le dejo hacer al navegador con cada página del panel."""
+    de_telegram = ruta.split("?")[0].startswith("/app")
+    # Telegram Web abre el panel en un marco; el resto del mundo, no.
+    marco = "https://*.telegram.org" if de_telegram else "'none'"
+    script = " https://telegram.org" if de_telegram else ""
+    politica = (
+        "default-src 'self'",
+        # El JS y el CSS van dentro de la propia página.
+        f"script-src 'self' 'unsafe-inline'{script}",
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data: blob:",
+        "object-src 'none'",
+        "base-uri 'none'",
+        "form-action 'none'",
+        f"frame-ancestors {marco}",
+    )
+    return {
+        "Content-Security-Policy": "; ".join(politica),
+        # La dirección lleva la clave: que no salga de aquí al pulsar un enlace.
+        "Referrer-Policy": "no-referrer",
+        "X-Content-Type-Options": "nosniff",
+    }
+
+
 def _firma(clave: bytes, texto: str) -> str:
     return hmac.new(clave, texto.encode(), hashlib.sha256).hexdigest()
 

@@ -119,6 +119,8 @@ panel. Telegram firma quién abre el botón con el token del bot: si no es la
 cuenta de `TELEGRAM_CHAT_ID`, no entra. Con `PANEL_URL` puesta, `/` y
 `/api.json` piden `?clave=` aunque lleguen por el túnel.
 
+El panel solo carga cosas suyas, ninguna otra web lo puede meter en un marco (menos Telegram, en su botón) y, al pulsar un enlace, la web de destino no ve la dirección de la que vienes, que lleva la clave.
+
 Con eso puesto, `/enlace` te da una dirección para enseñar tu cartera: cómo te
 va en %, el reparto y la gráfica de la semana sin cifras. Va firmada con el
 token del bot y deja de valer a las 24 h; si cambias el token, caducan todas. Al pegarlo en WhatsApp o Telegram sale con su vista previa: cómo te va en % y la imagen de `/tarjeta` de la semana, sin dinero.

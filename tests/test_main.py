@@ -14065,6 +14065,28 @@ def _panel_en_marcha(monkeypatch, config, red):
     return servidor, hilo
 
 
+def test_panel_con_sus_cabeceras_tambien_en_los_errores(config, monkeypatch):
+    import urllib.error
+    import urllib.request
+
+    monkeypatch.delenv("PANEL_URL", raising=False)
+    servidor, hilo = _panel_en_marcha(monkeypatch, config, False)
+    base = f"http://127.0.0.1:{servidor['este'].server_address[1]}"
+    try:
+        with urllib.request.urlopen(base + "/") as r:
+            bien = r.headers
+        with pytest.raises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(base + "/otra")
+        for cabeceras in (bien, e.value.headers):
+            assert "frame-ancestors 'none'" in cabeceras["Content-Security-Policy"]
+            assert cabeceras["Referrer-Policy"] == "no-referrer"
+            assert cabeceras["X-Content-Type-Options"] == "nosniff"
+            assert "Python" not in cabeceras["Server"]
+    finally:
+        servidor["este"].shutdown()
+        hilo.join()
+
+
 def test_panel_no_se_cuelga_con_una_conexion_callada(config, monkeypatch):
     import socket
     import urllib.request
