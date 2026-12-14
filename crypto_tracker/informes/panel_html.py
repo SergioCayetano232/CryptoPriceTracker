@@ -3268,6 +3268,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
   <button class="colores" type="button" aria-pressed="false">colores para
     daltónicos</button><span class="de-siempre" hidden> · <button type="button">orden
     de siempre</button></span>
+  {_botones_paleta()}
 </footer>
 {ATAJOS}
 {ELEGIR}
@@ -4930,6 +4931,32 @@ code {
 }
 .de-siempre button:hover { color: var(--acento); }
 .colores[aria-pressed="true"] { color: var(--acento); text-decoration-style: solid; }
+.paletas { display: flex; justify-content: center; gap: 2px; margin-top: 10px; }
+/* El botón es más grande que la bolita, para acertar con el dedo. */
+.paletas button {
+  width: 32px;
+  height: 32px;
+  padding: 8px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.paletas button::before {
+  content: "";
+  display: block;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--muestra);
+  box-shadow: 0 0 0 2px var(--fondo), 0 0 0 3px var(--linea-fila);
+  forced-color-adjust: none;
+  transition: transform var(--rapido) var(--muelle);
+}
+.paletas button:hover::before { transform: scale(1.15); }
+.paletas button[aria-pressed="true"]::before {
+  box-shadow: 0 0 0 2px var(--fondo), 0 0 0 4px var(--texto);
+}
+.paletas button:focus-visible { outline: 2px solid var(--acento); }
 .pie__desde { margin: 0 0 6px; font-variant-numeric: tabular-nums; }
 .pie__desde b { color: var(--texto); }
 .descargar {
@@ -6105,6 +6132,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
     display: none;
   }
   .cinta { display: none; }
+  .paletas { display: none; }
   .tarjeta, .cabecera {
     box-shadow: none;
     -webkit-backdrop-filter: none;
@@ -6361,7 +6389,8 @@ OSCURO = """
   --mancha-3: #6b2a3c;
   --texto: #ece9f6;
   --suave: #9a94b4;
-  --cristal: rgba(28, 24, 44, 0.55);
+  --vidrio: #1c182c;
+  --cristal: color-mix(in srgb, var(--vidrio) 55%, transparent);
   --borde: rgba(255, 255, 255, 0.08);
   --luz: rgba(255, 255, 255, 0.18);
   --brillo: rgba(190, 172, 255, 1);
@@ -6386,6 +6415,76 @@ OSCURO = """
 """
 
 
+# Otros colores para el panel, cada uno con su claro y su oscuro: el fondo, las tres
+# manchas y el acento. Ninguno es verde ni rojo, que aquí dicen si ganas o pierdes.
+MORADO = "#6d4aff"  # el de siempre, que no lleva paleta
+PALETAS = {
+    "azul": (
+        ("#eff4fc", "#a9ccff", "#a5e6ea", "#d3c4ff", "#1c64d8"),
+        ("#0a0f1a", "#143a7a", "#0b5560", "#3a2a70", "#7fb0ff"),
+    ),
+    "turquesa": (
+        ("#edf7f7", "#9be3e0", "#b5d4ff", "#ffe0a8", "#0a7480"),
+        ("#091214", "#0c5a5e", "#183f74", "#5c4a1a", "#5fd0da"),
+    ),
+    "rosa": (
+        ("#fcf0f6", "#ffb9dc", "#cdbdff", "#ffd3b0", "#b82a86"),
+        ("#150b13", "#7a1f5c", "#3b2a80", "#6b3a22", "#f48fcb"),
+    ),
+    "grafito": (
+        ("#f2f3f5", "#cfd5df", "#dcd9d2", "#d5dbe6", "#465266"),
+        ("#0e1013", "#2a313c", "#33302a", "#262d3a", "#a9b6c9"),
+    ),
+}
+
+
+def _regla_paleta(selector: str, tonos: tuple[str, ...], oscuro: bool) -> str:
+    fondo, uno, dos, tres, acento = tonos
+    if oscuro:
+        resto = f"--vidrio: color-mix(in srgb, {fondo} 90%, {acento});"
+    else:
+        resto = (
+            "--sombra: 0 10px 40px -12px "
+            "color-mix(in srgb, var(--acento) 25%, transparent);"
+        )
+    return (
+        f"{selector} {{ --fondo: {fondo}; --mancha-1: {uno}; --mancha-2: {dos}; "
+        f"--mancha-3: {tres}; --acento: {acento}; --brillo: {acento}; "
+        f"--acento-fondo: color-mix(in srgb, {acento} {16 if oscuro else 12}%, "
+        f"transparent); {resto} }}\n"
+    )
+
+
+def css_paletas() -> str:
+    """Solo en pantalla: en papel manda el blanco."""
+    reglas = []
+    for nombre, (claro, oscuro) in PALETAS.items():
+        esta = f'[data-paleta="{nombre}"]'
+        reglas += [
+            _regla_paleta(f":root{esta}", claro, False),
+            "@media (prefers-color-scheme: dark) { "
+            + _regla_paleta(f':root:not([data-tema="claro"]){esta}', oscuro, True)
+            + "}\n",
+            _regla_paleta(f':root[data-tema="oscuro"]{esta}', oscuro, True),
+        ]
+    return f"@media screen {{\n{''.join(reglas)}}}"
+
+
+def _botones_paleta() -> str:
+    tonos = {"": ("morado", MORADO)}
+    tonos |= {n: (n, claro[-1]) for n, (claro, _) in PALETAS.items()}
+    botones = "".join(
+        f'<button type="button" data-color="{clave}" style="--muestra:{tono}" '
+        f'aria-label="{nombre}" title="{nombre.capitalize()}" '
+        f'aria-pressed="{"false" if clave else "true"}"></button>'
+        for clave, (nombre, tono) in tonos.items()
+    )
+    return (
+        '<div class="paletas" role="group" aria-label="Color del panel">'
+        f"{botones}</div>"
+    )
+
+
 def con_tema(css: str) -> str:
     """El oscuro va dos veces: por el sistema, salvo que hayas elegido claro con
     el botón, y a mano aunque el sistema vaya en claro."""
@@ -6394,7 +6493,7 @@ def con_tema(css: str) -> str:
         "@media (prefers-color-scheme: dark) {\n"
         f':root:not([data-tema="claro"]) {{{OSCURO}}}\n}}\n'
         f':root[data-tema="oscuro"] {{{OSCURO}  color-scheme: dark;\n}}\n'
-        ':root[data-tema="claro"] { color-scheme: light; }',
+        ':root[data-tema="claro"] { color-scheme: light; }\n' + css_paletas(),
     )
 
 
@@ -6403,6 +6502,7 @@ ORDEN = "panel-orden"
 FIESTA = "panel-fiesta"
 COLORES = "panel-colores"
 VISTA = "panel-vista"
+PALETA = "panel-paleta"
 COMPACTO = "panel-compacto"
 FUERA = "panel-fuera"
 # Las tarjetas que se pliegan. Van con nombre: la regla de CSS de cada una sale de aquí.
@@ -6479,6 +6579,8 @@ ANTES = (
     "document.documentElement.dataset.compacto = '1';"
     f"if (localStorage.getItem('{COLORES}')) "
     "document.documentElement.dataset.colores = 'daltonico';"
+    f"var paleta = localStorage.getItem('{PALETA}');"
+    "if (paleta) document.documentElement.dataset.paleta = paleta;"
     # Las plegadas, también antes de pintar: si no, se verían abrirse y cerrarse.
     f"var plegadas = localStorage.getItem('{PLEGADAS}');"
     "if (plegadas) document.documentElement.dataset.plegadas = plegadas;"
@@ -6922,6 +7024,8 @@ JS = f"""
   document.querySelectorAll('meta[name=theme-color]').forEach(function (m) {{
     colores[m.media] = m.content;
   }});
+  // El fondo de cada paleta, en claro y en oscuro, para la barra del móvil.
+  var FONDOS = {json.dumps({n: [c[0], o[0]] for n, (c, o) in PALETAS.items()})};
   function pintarTema() {{
     var tema = document.documentElement.dataset.tema || '';
     var boton = document.querySelector('.tema');
@@ -6933,7 +7037,8 @@ JS = f"""
     document.querySelectorAll('meta[name=theme-color]').forEach(function (m) {{
       var media = tema ? '(prefers-color-scheme: ' +
         (tema === 'claro' ? 'light' : 'dark') + ')' : m.media;
-      m.content = colores[media];
+      var fondo = FONDOS[document.documentElement.dataset.paleta];
+      m.content = fondo ? fondo[media.indexOf('dark') < 0 ? 0 : 1] : colores[media];
     }});
   }}
   function cambiarTema(boton) {{
@@ -6983,6 +7088,8 @@ JS = f"""
     }}
     if (e.target.closest('.plegar')) return plegar(e.target.closest('.tarjeta'));
     if (e.target.closest('.colores')) return cambiarColores();
+    var color = e.target.closest('.paletas button');
+    if (color) return cambiarPaleta(color.dataset.color);
     if (e.target.closest('.compacto')) return cambiarCompacto();
     if (e.target.closest('.elegir')) return elegirTarjetas();
     if (e.target.closest('.tele')) return ponerTele();
@@ -7263,6 +7370,24 @@ JS = f"""
   document.addEventListener('visibilitychange', function () {{
     if (!document.hidden && enTele()) sinDormir();
   }});
+  function cambiarPaleta(cual) {{
+    if (cual) {{
+      document.documentElement.dataset.paleta = cual;
+      localStorage.setItem('{PALETA}', cual);
+    }} else {{
+      delete document.documentElement.dataset.paleta;
+      localStorage.removeItem('{PALETA}');
+    }}
+    pintarPaleta();
+    pintarTema();
+  }}
+  function pintarPaleta() {{
+    var actual = document.documentElement.dataset.paleta || '';
+    document.querySelectorAll('.paletas button').forEach(function (b) {{
+      b.setAttribute('aria-pressed', b.dataset.color === actual);
+    }});
+  }}
+  pintarPaleta();
   function cambiarColores() {{
     var raiz = document.documentElement;
     if (raiz.dataset.colores) {{

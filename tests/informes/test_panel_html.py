@@ -2295,6 +2295,40 @@ def test_colores_para_daltonicos():
     assert "localStorage.getItem('panel-colores')" in html
 
 
+def _contraste(uno, otro):
+    def luz(color):
+        canales = [int(color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+        r, g, b = [
+            c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in canales
+        ]
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+    claro, oscuro = sorted((luz(uno), luz(otro)), reverse=True)
+    return (claro + 0.05) / (oscuro + 0.05)
+
+
+def test_las_paletas_se_leen_en_claro_y_en_oscuro():
+    from crypto_tracker.informes.panel_html import PALETAS
+
+    for nombre, (claro, oscuro) in PALETAS.items():
+        # El acento va de letra sobre el fondo y al revés, en los botones puestos.
+        assert _contraste(claro[0], claro[-1]) >= 4.5, nombre
+        assert _contraste(oscuro[0], oscuro[-1]) >= 4.5, nombre
+
+
+def test_se_puede_elegir_el_color_del_panel():
+    from crypto_tracker.informes.panel_html import PALETAS
+
+    html = pagina(_panel(), AHORA, parado=False)
+
+    for nombre in PALETAS:
+        assert f':root[data-paleta="{nombre}"] {{' in html
+        assert f':root[data-tema="oscuro"][data-paleta="{nombre}"] {{' in html
+        assert f'data-color="{nombre}"' in html
+    assert 'data-color="" style="--muestra:#6d4aff"' in html
+    assert "localStorage.getItem('panel-paleta')" in html
+
+
 def test_el_anillo_y_su_leyenda_van_enlazados():
     filas, _ = panel.filas_cartera(
         [Posicion("bitcoin", 0.1, 5000.0), Posicion("solana", 10, 3000.0)],
