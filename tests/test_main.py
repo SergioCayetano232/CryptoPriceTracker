@@ -13955,19 +13955,19 @@ def test_panel_se_sirve_por_http(config, monkeypatch):
     import threading
     import urllib.error
     import urllib.request
-    from http.server import HTTPServer
+    from http.server import ThreadingHTTPServer
 
     hecho = threading.Event()
     servidor = {}
 
     # En un puerto libre cualquiera, para no chocar con nada.
-    class EnPuertoLibre(HTTPServer):
+    class EnPuertoLibre(ThreadingHTTPServer):
         def __init__(self, direccion, atender):
             super().__init__(("127.0.0.1", 0), atender)
             servidor["este"] = self
             hecho.set()
 
-    monkeypatch.setattr(main, "HTTPServer", EnPuertoLibre)
+    monkeypatch.setattr(main, "ThreadingHTTPServer", EnPuertoLibre)
     hilo = threading.Thread(target=main.servir_panel, args=(config, 0))
     hilo.start()
     hecho.wait(5)
@@ -13986,23 +13986,44 @@ def test_panel_se_sirve_por_http(config, monkeypatch):
 
 def _panel_en_marcha(monkeypatch, config, red):
     import threading
-    from http.server import HTTPServer
+    from http.server import ThreadingHTTPServer
 
     hecho = threading.Event()
     servidor = {}
 
-    class EnPuertoLibre(HTTPServer):
+    class EnPuertoLibre(ThreadingHTTPServer):
         def __init__(self, direccion, atender):
             servidor["host"] = direccion[0]
             super().__init__(("127.0.0.1", 0), atender)
             servidor["este"] = self
             hecho.set()
 
-    monkeypatch.setattr(main, "HTTPServer", EnPuertoLibre)
+    monkeypatch.setattr(main, "ThreadingHTTPServer", EnPuertoLibre)
     hilo = threading.Thread(target=main.servir_panel, args=(config, 0, red))
     hilo.start()
     hecho.wait(5)
     return servidor, hilo
+
+
+def test_panel_no_se_cuelga_con_una_conexion_callada(config, monkeypatch):
+    import socket
+    import urllib.request
+
+    monkeypatch.delenv("PANEL_URL", raising=False)
+    servidor, hilo = _panel_en_marcha(monkeypatch, config, False)
+    direccion = servidor["este"].server_address
+    try:
+        # Chrome abre conexiones de sobra y no siempre pide algo por ellas.
+        with (
+            socket.create_connection(direccion),
+            urllib.request.urlopen(
+                f"http://127.0.0.1:{direccion[1]}/", timeout=10
+            ) as r,
+        ):
+            assert r.status == 200
+    finally:
+        servidor["este"].shutdown()
+        hilo.join()
 
 
 DESCARGAS = ("/movimientos.csv", "/fechas.ics")

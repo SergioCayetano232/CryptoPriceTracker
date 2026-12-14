@@ -22,7 +22,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta, timezone
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
 from crypto_tracker import version
@@ -2958,6 +2958,9 @@ def servir_panel(config: Config, puerto: int, red: bool = False) -> int:
     enlaces = panel.secreto_enlaces(config.telegram_token)
 
     class Atender(BaseHTTPRequestHandler):
+        # Chrome deja conexiones abiertas sin pedir nada: a los 30 s, fuera.
+        timeout = 30
+
         def do_GET(self) -> None:
             ruta = self.path.split("?")[0]
             # El manifiesto y los iconos, sin clave: no dicen nada de tu cartera.
@@ -3112,7 +3115,7 @@ def servir_panel(config: Config, puerto: int, red: bool = False) -> int:
     # Sin --red, solo en este ordenador: así no hace falta clave.
     host = "0.0.0.0" if red else "127.0.0.1"
     try:
-        servidor = HTTPServer((host, puerto), Atender)
+        servidor = ThreadingHTTPServer((host, puerto), Atender)
     except OSError as e:
         logger.error("No se pudo abrir el panel en el puerto %d: %s", puerto, e)
         return 1
