@@ -1492,6 +1492,23 @@ def test_los_puntos_para_el_cursor_de_la_grafica():
     assert datos[1][1:] == ["€200,00", 0.0, None, None]
 
 
+def test_la_grafica_lleva_las_cifras_para_medir_arrastrando():
+    import json
+    import re
+    from html import unescape
+
+    serie = [(AHORA + timedelta(hours=h), 1000.0 + h * 250.456) for h in range(3)]
+
+    html = pagina(_panel(serie=serie), AHORA, parado=False)
+
+    datos = json.loads(unescape(re.search(r'data-medir="([^"]+)"', html)[1]))
+    assert datos == {"simbolo": "€", "valores": [1000.0, 1250.46, 1500.91]}
+    # Una cifra por cada punto del cursor: van por el mismo número.
+    puntos = json.loads(unescape(re.search(r'data-puntos="([^"]+)"', html)[1]))
+    assert len(puntos) == len(datos["valores"])
+    assert '<span class="medida" hidden>' in html
+
+
 def test_grafica_plana_deja_el_cursor_a_media_altura():
     from crypto_tracker.informes.panel_html import puntos_cursor
 

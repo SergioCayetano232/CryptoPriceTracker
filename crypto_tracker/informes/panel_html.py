@@ -703,6 +703,26 @@ def puntos_cursor(
     ]
 
 
+# Lo que pinta el JS al arrastrar por la gráfica.
+MEDIDA = (
+    '<span class="medida" hidden><span class="medida__texto" role="status">'
+    "</span></span>"
+)
+
+
+def _para_medir(puntos: list[tuple[datetime, float]], moneda: str) -> str:
+    """Las cifras sin formato: de "€1.234,50" no se puede restar."""
+    return escape(
+        json.dumps(
+            {
+                "simbolo": SIMBOLOS.get(moneda, moneda.upper() + " "),
+                "valores": [round(v, 2) for _, v in puntos],
+            },
+            ensure_ascii=False,
+        )
+    )
+
+
 def _marcas_grafica(
     marcas: list[Marca], valores: list[float], escala: tuple, moneda: str
 ) -> tuple[str, dict[int, str]]:
@@ -834,8 +854,9 @@ def _grafica(p: Panel) -> str:
 
     cuerpo = f"""
 <div class="grafica grafica--{tono}">
-  <div class="grafica__zona" data-puntos="{datos}">
-  {_picos(valores, p.moneda, escala, movs + etiqueta)}
+  <div class="grafica__zona" data-puntos="{datos}"
+       data-medir="{_para_medir(puntos, p.moneda)}">
+  {_picos(valores, p.moneda, escala, MEDIDA + movs + etiqueta)}
   <svg viewBox="0 0 {ANCHO} {ALTO}" preserveAspectRatio="none" role="img"
        aria-label="Lo que ha valido tu cartera en los últimos días">
     <defs>
@@ -3146,6 +3167,7 @@ ATAJOS = """
     <dt><kbd>P</kbd></dt><dd>Modo tele: el total y la gráfica en grande</dd>
     <dt><kbd>/</kbd></dt><dd>Buscar una cripto</dd>
     <dt><kbd>?</kbd></dt><dd>Esta ayuda</dd>
+    <dt>↔</dt><dd>Arrastrar por la gráfica: lo que cambió entre dos puntos</dd>
     <dt><kbd>Esc</kbd></dt><dd>Cerrarla, dejar de buscar o salir del modo tele</dd>
   </dl>
 </dialog>"""
@@ -4264,6 +4286,40 @@ h2 {
 .repitiendo .metido { opacity: 0; }
 
 .grafica__zona { touch-action: pan-y; }
+.grafica__zona[data-medir] {
+  cursor: crosshair;
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* Lo que mides arrastrando de un punto a otro. */
+.medida {
+  position: absolute;
+  top: -14px;
+  bottom: 0;
+  border: 1px solid var(--tono);
+  border-width: 0 1px;
+  background: color-mix(in srgb, var(--tono) 14%, transparent);
+  --tono: var(--acento);
+}
+.medida[hidden] { display: none; }
+.medida--sube { --tono: var(--sube); }
+.medida--baja { --tono: var(--baja); }
+.medida__texto {
+  position: absolute;
+  bottom: -24px;
+  left: 50%;
+  transform: translateX(calc(var(--x) * -1));
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--cristal);
+  color: var(--texto);
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.medida__texto b { color: var(--tono); }
+.midiendo .pico { opacity: 0.25; }
+.midiendo .pico__cifra { opacity: 0; }
 .cursor, .cursor__punto, .cursor__texto {
   position: absolute;
   opacity: 0;
@@ -6675,6 +6731,7 @@ JS = f"""
     }}
     simular();
     calcularPlan();
+    pintarMedida();
   }}
   function copiarResumen(boton) {{
     var texto = oculto() ? boton.dataset.oculto : boton.dataset.texto;
@@ -7125,6 +7182,8 @@ JS = f"""
       return;
     }}
     if (e.key === 'Escape') {{
+      medida = null;
+      pintarMedida();
       if (!buscador.hidden) dejarDeBuscar();
       // Con la ayuda abierta, Esc la cierra a ella.
       else if (enTele() && !document.querySelector('dialog[open]')) quitarTele();
@@ -7483,6 +7542,46 @@ JS = f"""
     var leyenda = marca.closest('.detalle-cripto').querySelector('.detalle__marcas');
     leyenda.textContent = marca.title;
   }});
+  // [de, a, tramo]. Aquí fuera para que el refresco del minuto no la borre.
+  var medida = null;
+  function tramoPuesto() {{
+    var b = document.querySelector('.tramo[aria-pressed="true"]');
+    return b && b.dataset.tramo;
+  }}
+  function pintarMedida() {{
+    var zona = document.querySelector('.grafica__zona[data-medir]');
+    if (!zona) return;
+    var banda = zona.querySelector('.medida');
+    var d = JSON.parse(zona.dataset.medir), n = d.valores.length - 1;
+    var hay = medida && medida[0] !== medida[1] && medida[2] === tramoPuesto() &&
+      Math.max(medida[0], medida[1]) <= n;
+    banda.hidden = !hay;
+    zona.classList.toggle('midiendo', !!hay);
+    if (!hay) return;
+    // Da igual hacia dónde arrastres: siempre del más viejo al más nuevo.
+    var a = Math.min(medida[0], medida[1]), b = Math.max(medida[0], medida[1]);
+    var puntos = JSON.parse(zona.dataset.puntos);
+    var dif = d.valores[b] - d.valores[a];
+    var tono = Math.abs(dif) < 0.005 ? '' : dif > 0 ? 'sube' : 'baja';
+    banda.className = 'medida' + (tono && ' medida--' + tono);
+    banda.style.left = a / n * 100 + '%';
+    banda.style.width = (b - a) / n * 100 + '%';
+    var signo = dif < 0 ? '-' : '+';
+    var p = Math.abs(dif).toFixed(2).split('.');
+    var dinero = signo + d.simbolo +
+      p[0].replace(/\\B(?=(\\d{{3}})+(?!\\d))/g, '.') + ',' + p[1];
+    var trozos = oculto() ? [] : [dinero];
+    if (d.valores[a]) {{
+      trozos.push(signo + Math.abs(dif / d.valores[a] * 100).toFixed(2)
+        .replace('.', ',') + ' %');
+    }}
+    var texto = banda.querySelector('.medida__texto');
+    var cuanto = document.createElement('b');
+    cuanto.textContent = trozos.join(' · ');
+    texto.replaceChildren(cuanto, ' ' + puntos[a][0] + ' → ' + puntos[b][0]);
+    // Pegado a un borde, el texto crece hacia dentro.
+    texto.style.setProperty('--x', (a + b) / 2 / n * 100 + '%');
+  }}
   tapar();
   // La gráfica se cambia entera en cada refresco: hay que volver a engancharla.
   function enganchar() {{
@@ -7524,6 +7623,8 @@ JS = f"""
       }}
       var i = 0;
       boton.textContent = '■ Parar';
+      medida = null;
+      pintarMedida();
       zona.classList.add('repitiendo');
       (function siguiente() {{
         // Si el refresco del minuto ha cambiado la gráfica, esta ya no está.
@@ -7539,18 +7640,44 @@ JS = f"""
         }}
       }})();
     }}
-    function mirar(e) {{
-      if (paso !== null) parar();
+    function cual(e) {{
       var caja = zona.getBoundingClientRect();
       var f = Math.min(1, Math.max(0, (e.clientX - caja.left) / caja.width));
-      ponerEn(Math.round(f * (puntos.length - 1)));
+      return Math.round(f * (puntos.length - 1));
     }}
+    var midiendo = false;
+    function mirar(e) {{
+      if (paso !== null) parar();
+      var i = cual(e);
+      ponerEn(i);
+      if (!midiendo) return;
+      medida[1] = i;
+      pintarMedida();
+    }}
+    // Un toque sin arrastrar deja los dos en el mismo punto: así se quita.
+    function empezar(e) {{
+      if (e.button !== 0 || !e.isPrimary) return;
+      var i = cual(e);
+      midiendo = true;
+      medida = [i, i, tramoPuesto()];
+      // Para seguir midiendo aunque el ratón se salga de la gráfica.
+      zona.setPointerCapture(e.pointerId);
+    }}
+    zona.addEventListener('pointerdown', empezar);
+    zona.addEventListener('pointerup', function () {{ midiendo = false; }});
+    zona.addEventListener('pointercancel', function () {{
+      // Era para bajar por la página, no para medir.
+      if (midiendo) medida = null;
+      midiendo = false;
+      pintarMedida();
+    }});
     boton.addEventListener('click', repetir);
     zona.addEventListener('pointermove', mirar);
     zona.addEventListener('pointerdown', mirar);
     zona.addEventListener('pointerleave', function () {{
       if (paso === null) zona.classList.remove('viendo');
     }});
+    pintarMedida();
   }}
   enganchar();
   // Las tres líneas de la gráfica, por si hay que pasar de unas a otras.
