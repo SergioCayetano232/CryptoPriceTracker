@@ -6135,6 +6135,65 @@ def test_cartera_sin_historico_solo_texto(con_cartera, enviados, monkeypatch):
     assert "Tu cartera" in enviados[0]
 
 
+def _hace(dias):
+    """Hace esos días, a mediodía."""
+    mediodia = datetime.now().astimezone().replace(hour=12, minute=0, second=0)
+    return (mediodia - timedelta(days=dias)).astimezone(timezone.utc)
+
+
+def _compras_con_fecha(config):
+    """0,02 BTC hace 40 días y 0,01 hace 10, con precios de hace 20 días y de hoy."""
+    db = config.database_path
+    una, dos = Posicion("bitcoin", 0.02, 1400.0), Posicion("bitcoin", 0.03, 2200.0)
+    apuntar = database.apuntar_movimiento
+    apuntar(db, "bitcoin", "compra", 0.02, 1400.0, None, una, cuando=_hace(40))
+    apuntar(db, "bitcoin", "compra", 0.01, 800.0, una, dos, cuando=_hace(10))
+    database.guardar_serie(db, "bitcoin", [(_hace(20), 75000.0)], "eur")
+    _precio_de(config, "bitcoin", 90000.0, 0)
+
+
+def test_cartera_de_un_dia_pasado(config, enviados):
+    _compras_con_fecha(config)
+    dia = _hace(20).astimezone()
+
+    main.atender(config, _mensaje(f"/cartera {dia:%d/%m/%Y}"))
+
+    # Los 0,01 de hace diez días aún no estaban.
+    assert f"{dia:%d/%m/%Y}</b>" in enviados[0]
+    assert "0,02 a €75.000,00" in enviados[0]
+    assert "Total <b>€1.500,00</b>  🔺 +7.14% (+€100,00)" in enviados[0]
+    assert "Hoy vale <b>€2.700,00</b> (+€1.200,00)" in enviados[0]
+    assert "has metido €800,00; lo demás, +€400,00" in enviados[0]
+    assert ".env" not in enviados[0]
+
+
+def test_cartera_de_un_dia_sin_precios_o_sin_nada(config, enviados):
+    _compras_con_fecha(config)
+    cerca = _hace(20).astimezone()
+
+    for dias in (21, 50, -3):
+        fecha = _hace(dias).astimezone()
+        main.atender(config, _mensaje(f"/cartera {fecha:%d/%m/%Y}"))
+    main.atender(config, _mensaje("/cartera 31/02/2026"))
+
+    assert f"El día más cercano que tengo: /cartera {cerca:%d/%m/%Y}" in enviados[0]
+    assert "aún no tenías nada apuntado" in enviados[1]
+    assert "todavía no ha llegado" in enviados[2]
+    assert "no existe en el calendario" in enviados[3]
+
+
+def test_cartera_de_un_dia_avisa_de_lo_del_env(con_cartera, enviados):
+    for coin_id, precio in (("bitcoin", 60000.0), ("solana", 100.0)):
+        _precio_de(con_cartera, coin_id, precio, 24 * 60)
+        _precio_de(con_cartera, coin_id, precio, 0)
+
+    main.atender(con_cartera, _mensaje("/cartera ayer"))
+
+    assert "Total <b>€1.660,00</b>" in enviados[0]
+    assert "no dice desde cuándo lo tienes" in enviados[0]
+    assert "Desde entonces" not in enviados[0]
+
+
 def test_cartera_tramo_mal_escrito(con_cartera, enviados):
     main.atender(con_cartera, _mensaje("/cartera siempre"))
 

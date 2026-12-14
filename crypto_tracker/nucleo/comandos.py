@@ -869,6 +869,7 @@ EJEMPLOS = {
     "cartera": [
         ("/cartera", "cuánto vale, con la gráfica de 7 días"),
         ("/cartera 30d", "con la gráfica del tramo que digas"),
+        ("/cartera 01/11", "qué tenías ese día y cuánto valía"),
         ("/cartera usd", "lo que vale en dólares, sin lo que ganas"),
     ],
     "ideal": [

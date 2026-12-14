@@ -18,7 +18,7 @@ from ..hacienda import (
     renta,
     sivendo,
 )
-from ..indicadores import beta, miedo, volatilidad
+from ..indicadores import beta, dia, miedo, volatilidad
 from ..informes import grafica, tarjeta
 from ..inversion import (
     apy,
@@ -1196,6 +1196,14 @@ def _cartera(
         return _cartera_en(config, otra, f"/cartera {argumento}")
     argumento = resto
     try:
+        fecha = dia.leer_fecha(argumento, date.today())
+    except dia.DiaError as e:
+        return telegram.escape(str(e))
+    if fecha == date.today():
+        argumento = ""
+    elif fecha:
+        return _cartera_entonces(config, fecha)
+    try:
         horas = periodo.leer(argumento) if argumento else HORAS_CARTERA
     except periodo.PeriodoError as e:
         return telegram.escape(str(e))
@@ -1234,6 +1242,46 @@ def _cartera(
         return comandos.ConBotones(texto, teclado)
 
     return comandos.Foto(png, texto, texto, teclado)
+
+
+def _cartera_entonces(config: Config, fecha: date) -> str:
+    """/cartera 01/11: lo que tenías ese día y lo que valía."""
+    hoy = date.today()
+    if fecha > hoy:
+        return "Ese día todavía no ha llegado."
+    todos = database.get_movimientos(config.database_path, None)
+    fin = cartera.fin_del_dia(fecha)
+    tenias = modelo721.cartera_en(list(config.cartera), todos, fin)
+    if not tenias:
+        return f"El {fecha:%d/%m/%Y} aún no tenías nada apuntado. Mira /primera"
+
+    ids = [p.coin_id for p in tenias]
+    dias = max(dia.HORAS // 24, (hoy - fecha).days + 1)
+    cierres = database.cierres_diarios(
+        config.database_path, ids, dias, config.vs_currency
+    )
+    de_ese_dia = {c: precio for d, c, precio in cierres if d == fecha}
+    if not de_ese_dia:
+        # Con empate, el de antes, como en /dia.
+        otro = min(
+            {d for d, _, _ in cierres if d != hoy},
+            key=lambda d: (abs(d - fecha), d),
+            default=None,
+        )
+        texto = f"No tengo precios guardados del {fecha:%d/%m/%Y}."
+        if otro:
+            texto += f" El día más cercano que tengo: /cartera {otro:%d/%m/%Y}"
+        return texto
+
+    posiciones = list(config.cartera)
+    ahora = cartera.valor_total(posiciones, _precios_guardados(config, posiciones))
+    resultado = cartera.entonces(
+        tenias, de_ese_dia, [m for m in todos if m.cuando > fin], fecha, ahora
+    )
+    con_fecha = {m.coin_id for m in todos}
+    return alerts.formatear_cartera_entonces(
+        resultado, config.vs_currency, any(c not in con_fecha for c in ids)
+    )
 
 
 def _cartera_en(

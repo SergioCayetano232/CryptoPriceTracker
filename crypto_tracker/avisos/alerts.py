@@ -159,6 +159,7 @@ from ..mensajes.cartera import (
     formatear_binance,
     formatear_calendario,
     formatear_cartera,
+    formatear_cartera_entonces,
     formatear_comisiones,
     formatear_compensar,
     formatear_compra,

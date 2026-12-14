@@ -1,6 +1,6 @@
 """Tests de la cartera."""
 
-from datetime import timedelta
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
@@ -8,6 +8,8 @@ from crypto_tracker.avisos.alerts import formatear_cartera
 from crypto_tracker.inversion.cartera import (
     Valor,
     de,
+    entonces,
+    fin_del_dia,
     mejor_y_peor,
     peso,
     serie_por_cripto,
@@ -16,6 +18,7 @@ from crypto_tracker.inversion.cartera import (
     valor_total,
     valorar,
 )
+from crypto_tracker.inversion.movimientos import Movimiento
 from crypto_tracker.nucleo.config import ConfigError, Posicion, parse_cartera
 
 # --- leer PORTFOLIO ---
@@ -351,3 +354,47 @@ def test_de_una_sola():
     assert btc.ganancia == pytest.approx(120)
     assert de(posiciones, "solana", 150.0).porcentaje is None  # sin lo invertido
     assert de(posiciones, "ethereum", 3000.0) is None
+
+
+def _mov(tipo, coste):
+    cuando = datetime(2026, 11, 20, tzinfo=timezone.utc)
+    return Movimiento(1, "bitcoin", tipo, 0.01, coste, None, cuando)
+
+
+def test_entonces_separa_lo_que_has_metido_de_lo_que_se_movio():
+    tenias = [Posicion("bitcoin", 0.02, 1500.0)]
+    despues = [_mov("compra", 800.0), _mov("venta", 100.0), _mov("recompensa", 9.0)]
+
+    e = entonces(tenias, {"bitcoin": 80000.0}, despues, date(2026, 11, 1), 2500.0)
+
+    assert e.total.valor == pytest.approx(1600)
+    assert e.cambio == pytest.approx(900)
+    assert e.puesto == pytest.approx(700)
+    assert e.del_precio == pytest.approx(200)
+
+
+def test_entonces_sin_un_precio_no_compara():
+    tenias = [Posicion("bitcoin", 0.02, 1500.0), Posicion("solana", 1, 100.0)]
+
+    e = entonces(tenias, {"bitcoin": 80000.0}, [], date(2026, 11, 1), 2500.0)
+
+    assert e.faltan == ["solana"]
+    assert e.cambio is None and e.del_precio is None
+
+
+def test_entonces_si_una_compra_no_dice_lo_que_costo_no_reparte():
+    tenias = [Posicion("bitcoin", 0.02, 1500.0)]
+
+    e = entonces(
+        tenias, {"bitcoin": 80000.0}, [_mov("compra", None)], date(2026, 11, 1), 2500.0
+    )
+
+    assert e.cambio == pytest.approx(900)
+    assert e.puesto is None and e.del_precio is None
+
+
+def test_fin_del_dia_es_de_ese_dia_por_poco():
+    fin = fin_del_dia(date(2026, 11, 1))
+
+    assert fin.date() == date(2026, 11, 1)
+    assert (fin + timedelta(microseconds=1)).date() == date(2026, 11, 2)

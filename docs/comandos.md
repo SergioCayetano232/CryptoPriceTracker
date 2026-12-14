@@ -51,6 +51,7 @@ Mientras está en modo `--loop` puedes escribirle al bot desde el móvil:
 | `/ath bitcoin` | Su máximo histórico, cuándo fue y cuánto le falta para volver, y debajo su mínimo histórico y cuánto ha subido desde ahí (vale `/ath btc eth`, solo con el máximo, y a secas, las que vigilas) |
 | `/cartera` | Tu cartera: cuánto vale, cuánto ganas o pierdes, el total en sats y la gráfica de 7 días |
 | `/cartera 30d` | Lo mismo, con la gráfica del tramo que digas |
+| `/cartera 01/11` | Qué tenías ese día y cuánto valía, contra lo de hoy: lo que has metido o sacado desde entonces y lo que se ha movido solo. Vale `ayer` y con año (`01/11/2025`). Sale de tus `/compra` y `/venta` y de los precios guardados, así que llega hasta donde llegue `HISTORY_DAYS`. Lo que está en el `.env` no lleva fecha y cuenta como que ya lo tenías |
 | `/cartera usd` | Lo que vale en otra moneda (`eur`, `usd` o `gbp`). Sin lo que ganas ni gráfica, que lo que te costó va en la moneda del `.env` |
 | `/reparto` | Qué parte de tu cartera es cada cripto, con una imagen de barras. Si tienes más de 6, las pequeñas van juntas en "Otras" |
 | `/tarjeta` | Una imagen cuadrada para reenviar o subir a redes: lo que gana o pierde tu cartera sobre lo que metiste, cómo ha ido en los últimos 30 días (`/tarjeta 90d` para otro tramo) y el reparto. Solo lleva porcentajes, ni una cifra en dinero. También `/compartir` |

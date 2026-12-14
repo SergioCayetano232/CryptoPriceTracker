@@ -7,6 +7,7 @@ from ..avisos.concentracion import Concentracion
 from ..avisos.cruce import ARRIBA, CORTA, LARGA, Cruce
 from ..avisos.estables import Desvio
 from ..avisos.hito import siguiente as siguiente_hito
+from ..avisos.recordar import DIAS as DIAS_SEMANA
 from ..avisos.volumen import Volumen
 from ..hacienda.compensar import Compensacion
 from ..hacienda.impuestos import Impuestos
@@ -26,7 +27,7 @@ from ..informes.aniversario import Aniversario
 from ..informes.anual import Año
 from ..informes.mes import MESES
 from ..inversion.arrepentido import Arrepentido
-from ..inversion.cartera import Valor, mejor_y_peor, peso
+from ..inversion.cartera import Entonces, Valor, mejor_y_peor, peso
 from ..inversion.comisiones import Comisiones
 from ..inversion.compras import Compra, Resumen
 from ..inversion.contribucion import Contribucion
@@ -250,6 +251,49 @@ def formatear_cartera(
         nombres = ", ".join(escape(c) for c in faltan)
         texto.append(f"<i>Sin precio ahora de: {nombres}. El total no las cuenta.</i>")
 
+    return "\n".join(texto)
+
+
+def formatear_cartera_entonces(e: Entonces, currency: str, sin_fecha: bool) -> str:
+    """Respuesta de /cartera 01/11. sin_fecha, si alguna viene del .env a secas."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    semana = DIAS_SEMANA[e.fecha.weekday()]
+    texto = [f"📅 <b>Tu cartera el {semana} {e.fecha:%d/%m/%Y}</b>", ""]
+    for v in e.valores:
+        texto.append(
+            f"<b>{_nombre(v.coin_id)}</b>  {simbolo}{_num(v.valor)}\n"
+            f"   <i>{texto_cantidad(v.cantidad)} a {simbolo}{_num(v.precio)}</i>"
+        )
+    suma = e.total
+    linea = f"\nTotal <b>{simbolo}{_num(suma.valor)}</b>"
+    if suma.porcentaje is not None:
+        linea += (
+            f"  {_flecha(suma.porcentaje)} {suma.porcentaje:+.2f}% "
+            f"({_ganancia(suma.ganancia, simbolo)})"
+        )
+    texto.append(linea)
+    if e.cambio is not None:
+        linea = f"Hoy vale <b>{simbolo}{_num(e.hoy)}</b>"
+        linea += f" ({_ganancia(e.cambio, simbolo)})"
+        texto.append(linea)
+        # Si no has tocado nada, todo es del precio y repetirlo sobra.
+        if e.puesto and e.del_precio is not None:
+            verbo = "has metido" if e.puesto > 0 else "has sacado"
+            texto.append(
+                f"Desde entonces {verbo} {simbolo}{_num(abs(e.puesto))}; lo demás, "
+                f"{_ganancia(e.del_precio, simbolo)}, es lo que se ha movido solo"
+            )
+    if e.faltan:
+        nombres = ", ".join(_nombre(c) for c in e.faltan)
+        texto.append(
+            f"<i>No guardé el precio de: {nombres}. El total no las cuenta.</i>"
+        )
+    texto.append("<i>Con el último precio guardado de ese día.</i>")
+    if sin_fecha:
+        texto.append(
+            "<i>Lo que está en el .env no dice desde cuándo lo tienes: cuento con "
+            "que ya estaba.</i>"
+        )
     return "\n".join(texto)
 
 

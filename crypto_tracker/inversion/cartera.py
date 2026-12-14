@@ -1,10 +1,11 @@
 """Cuanto vale lo que tienes y cuanto llevas ganado o perdido."""
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from itertools import groupby
 
 from ..nucleo.config import Posicion
+from .movimientos import Movimiento, totales
 
 # Si de una cripto no hay precio en este rato, ese punto no se dibuja: tirar de
 # un precio de hace dias pintaria un valor que nunca tuviste.
@@ -87,6 +88,60 @@ def mejor_y_peor(valores: list[Valor]) -> tuple[Valor, Valor] | None:
     if ordenadas[0].porcentaje == ordenadas[-1].porcentaje:
         return None
     return ordenadas[-1], ordenadas[0]
+
+
+@dataclass(frozen=True)
+class Entonces:
+    """Tu cartera al cerrar un día pasado, contra la de hoy."""
+
+    fecha: date
+    valores: list[Valor]
+    faltan: list[str]  # las que tenías y no sé a cuánto estaban
+    hoy: float | None
+    # Lo que has metido desde entonces menos lo que has sacado. None si alguna
+    # compra o venta no dice lo que costó.
+    puesto: float | None
+
+    @property
+    def total(self) -> Valor:
+        return total(self.valores)
+
+    @property
+    def cambio(self) -> float | None:
+        """Sin el precio de alguna no hay con qué comparar."""
+        if self.hoy is None or self.faltan:
+            return None
+        return self.hoy - self.total.valor
+
+    @property
+    def del_precio(self) -> float | None:
+        if self.cambio is None or self.puesto is None:
+            return None
+        return self.cambio - self.puesto
+
+
+def fin_del_dia(fecha: date) -> datetime:
+    """El último instante de ese día, en la hora de aquí."""
+    siguiente = datetime.combine(fecha + timedelta(days=1), datetime.min.time())
+    return siguiente.astimezone() - timedelta(microseconds=1)
+
+
+def entonces(
+    tenias: list[Posicion],
+    cierres: dict[str, float],
+    despues: list[Movimiento],
+    fecha: date,
+    hoy: float | None,
+) -> Entonces:
+    """despues son los movimientos que vinieron tras ese día."""
+    valores, faltan = valorar(tenias, cierres)
+    puesto = None
+    # Una recompensa no la has puesto tú: cuenta como lo que se ha movido solo.
+    tuyos = [m for m in despues if m.tipo in ("compra", "venta")]
+    if all(m.coste is not None for m in tuyos):
+        comprado, vendido = totales(tuyos)
+        puesto = comprado - vendido
+    return Entonces(fecha, valores, faltan, hoy, puesto)
 
 
 def valor_total(posiciones: list[Posicion], precios: dict[str, float]) -> float | None:
