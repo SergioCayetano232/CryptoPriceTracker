@@ -43,6 +43,7 @@ crypto_tracker/
     alerts.py           decide cuándo avisar y escribe los avisos
     avisados.py         el último aviso de cada una, para /ultimo
     aviso_racha.py      /racha btc avisa 5: cuándo avisar de una racha larga
+    aviso_semaforo.py   /semaforo btc avisa: cuándo avisar de que cambia la luz
     aviso_tendencias.py cuándo avisar de que algo tuyo está de moda
     avisorsi.py         cuándo avisar de sobrecompra o sobreventa
     bajon.py            aviso de cuando la cartera cae mucho desde su récord, sin tener que preguntar

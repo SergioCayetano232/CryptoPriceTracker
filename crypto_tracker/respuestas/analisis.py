@@ -3,7 +3,7 @@
 import logging
 from datetime import date, datetime, timedelta, timezone
 
-from ..avisos import alerts, aviso_racha, puntuales, ruido, voto
+from ..avisos import alerts, aviso_racha, aviso_semaforo, puntuales, ruido, voto
 from ..indicadores import (
     adx,
     ahr999,
@@ -71,6 +71,7 @@ from ..nucleo.config import Config
 from .base import (
     SIN_CARTERA,
     _con_cambios,
+    _luces_cerradas,
     _tinta,
     _valor_guardado,
 )
@@ -565,7 +566,52 @@ def _patron(config: Config, argumento: str) -> str | comandos.ConBotones:
     return comandos.ConBotones(texto, [[boton]])
 
 
+def _semaforo_avisa(config: Config, argumento: str) -> str:
+    try:
+        coin_id, poner = aviso_semaforo.interpretar(argumento)
+    except aviso_semaforo.AvisoSemaforoError as e:
+        return telegram.escape(str(e))
+    lista = database.avisos_semaforo(config.database_path)
+    if coin_id is None:
+        return alerts.formatear_semaforos_puestos(lista)
+    nombre = f"<b>{telegram.escape(coin_id)}</b>"
+    if not poner:
+        if not any(a.coin_id == coin_id for a in lista):
+            return f"No tenías puesto el aviso del semáforo de {nombre}."
+        database.guardar_avisos_semaforo(
+            config.database_path, aviso_semaforo.sin(lista, coin_id)
+        )
+        return f"Hecho, ya no te aviso del semáforo de {nombre}."
+    if database.get_last_price(config.database_path, coin_id) is None:
+        return (
+            f"No tengo precios guardados de {nombre}. Solo sé de las que vigilo: "
+            "ponla con /vigilar"
+        )
+    nuevo = aviso_semaforo.AvisoSemaforo(coin_id)
+    try:
+        indices = miedo.pedir()
+    except miedo.MiedoError as e:
+        logger.warning("El aviso del semaforo se pone sin saber la luz: %s", e)
+        indices = []
+    # Sin el miedo no me fío de la luz: la apunta el ciclo en cuanto lo tenga.
+    if indices:
+        sale = _luces_cerradas(config, [coin_id], indices[0]).get(coin_id)
+        if sale is None:
+            return (
+                f"Me faltan días de {nombre} para el semáforo. "
+                f"Con /rellenar {telegram.escape(coin_id)} bajo los que faltan"
+            )
+        hoy = datetime.now().astimezone().date()
+        nuevo = aviso_semaforo.AvisoSemaforo(coin_id, sale.luz, hoy)
+    database.guardar_avisos_semaforo(
+        config.database_path, aviso_semaforo.poner(lista, nuevo)
+    )
+    return alerts.formatear_semaforo_puesto(nuevo)
+
+
 def _semaforo(config: Config, argumento: str) -> str:
+    if aviso_semaforo.es_aviso(argumento):
+        return _semaforo_avisa(config, argumento)
     if len(argumento.split()) > 1:
         return "De una en una. Por ejemplo: /semaforo bitcoin"
     if argumento:

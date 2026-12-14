@@ -6,7 +6,8 @@ from datetime import datetime, time
 
 from ..avisos import alertaratio, alerts, diario, direccion, juntas, puntuales
 from ..indicadores import miedo, rsi, volatilidad
-from ..informes import grafica
+from ..indicadores.miedo import Indice
+from ..informes import grafica, panel
 from ..inversion import cartera, movimientos
 from ..nucleo import coingecko, comandos, database, telegram, vigiladas
 from ..nucleo.config import Config, Posicion
@@ -163,6 +164,17 @@ def _medir_pareja(config: Config, una: str, otra: str) -> juntas.Medida:
         for c in (una, otra)
     ]
     return juntas.medir(*dias, datetime.now().astimezone().date())
+
+
+def _luces_cerradas(
+    config: Config, coin_ids: list[str], indice: Indice
+) -> dict[str, panel.Semaforo]:
+    """La luz de cada una sin contar el día de hoy, que a medias cambia de idea."""
+    cierres = database.cierres_diarios(
+        config.database_path, coin_ids, rsi.HORAS // 24, config.vs_currency
+    )
+    hoy = datetime.now().astimezone().date()
+    return panel.semaforos([c for c in cierres if c[0] < hoy], indice)
 
 
 def _silenciado(config: Config) -> datetime | None:

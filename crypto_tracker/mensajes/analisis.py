@@ -3,6 +3,8 @@
 import math
 from datetime import date, datetime
 
+from ..avisos.aviso_semaforo import EJEMPLO as EJEMPLO_SEMAFORO
+from ..avisos.aviso_semaforo import AvisoSemaforo
 from ..avisos.direccion import EJEMPLO as EJEMPLO_DIRECCION
 from ..avisos.direccion import Saldo, Vigilada, a_moneda, coin_id, es_eth, ver
 from ..avisos.perdido import Perdido
@@ -2023,6 +2025,56 @@ def formatear_semaforo(
         "<i>Junta lo que dicen los indicadores, no es un consejo. El detalle de "
         "cada uno: /rsi, /macd, /bollinger, /media, /miedo y /funding</i>"
     )
+    return "\n".join(texto)
+
+
+def _luz(luz: str | None) -> str:
+    """'🟢 luz verde', o que aún no la sé."""
+    if luz is None:
+        return "aún sin luz"
+    emoji, color, _ = _LUCES.get(luz, _ROJA)
+    return f"{emoji} {color}"
+
+
+def formatear_semaforo_puesto(a: AvisoSemaforo) -> str:
+    """Respuesta al poner /semaforo btc avisa."""
+    ahora = f" Ahora, {_luz(a.luz)}." if a.luz else ""
+    return (
+        f"🔔 Te aviso cuando cambie la luz de <b>{_nombre(a.coin_id)}</b>.{ahora}\n"
+        "<i>La miro una vez al día, con el día ya cerrado y sin el funding, para no "
+        "avisarte de cada vaivén. Por eso puede no coincidir con /semaforo.</i>\n"
+        f"Para quitarlo: /semaforo {escape(a.coin_id)} avisa no"
+    )
+
+
+def formatear_semaforos_puestos(lista: list[AvisoSemaforo]) -> str:
+    """/semaforo avisa a secas: las que tienes puestas."""
+    if not lista:
+        return f"No tienes ningún aviso del semáforo. Ponlo así: {EJEMPLO_SEMAFORO}"
+    return "\n".join(
+        [
+            "🚦 <b>Avisos del semáforo</b>",
+            "",
+            *(f"{_nombre(a.coin_id)}: {_luz(a.luz)}" for a in lista),
+            "",
+            "<i>Para quitar uno: /semaforo btc avisa no</i>",
+        ]
+    )
+
+
+def formatear_semaforo_cambia(
+    coin_id: str, antes: str, luz: str, votos: list[Voto]
+) -> str:
+    """El aviso de que una ha cambiado de color, con quién la ha movido."""
+    texto = [
+        f"🚦 <b>{_nombre(coin_id)}</b> pasa de {_luz(antes)} a {_luz(luz)}",
+        _LUCES.get(luz, _ROJA)[2],
+    ]
+    for v in votos:
+        if v.valor:
+            marca = "✅" if v.valor > 0 else "❌"
+            texto.append(f"{marca} {escape(v.nombre)}: {escape(v.motivo)}")
+    texto.append(f"<i>No es un consejo. Como va ahora, /semaforo {escape(coin_id)}</i>")
     return "\n".join(texto)
 
 

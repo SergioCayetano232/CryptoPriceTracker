@@ -17,6 +17,7 @@ from ..avisos import (
     aviso_dominancia,
     aviso_miedo,
     aviso_racha,
+    aviso_semaforo,
     aviso_tendencias,
     avisorsi,
     bajon,
@@ -51,6 +52,7 @@ from .alertas import media_de
 from .base import (
     _alertas_ratio,
     _direcciones_guardadas,
+    _luces_cerradas,
     _medir_pareja,
     _silenciado,
     _sin_sonido,
@@ -976,6 +978,55 @@ def revisar_rachas(
         texto = alerts.formatear_aviso_racha(a.coin_id, r, config.vs_currency)
         if not _avisar(config, texto, sueltos, apuntar):
             logger.error("No se pudo avisar de la racha de %s", a.coin_id)
+
+
+def revisar_semaforos(
+    config: Config, calladas: set[str], sueltos: buzon.Buzon | None = None
+) -> None:
+    """Las de /semaforo btc avisa: una vez al día, por si ha cambiado la luz."""
+    if _silenciado(config):
+        return
+    hoy = datetime.now().astimezone().date()
+    try:
+        lista = [
+            a
+            for a in database.avisos_semaforo(config.database_path)
+            if a.mirado != hoy and a.coin_id not in calladas
+        ]
+        if not lista:
+            return
+        indices = miedo.pedir()
+        if not indices:
+            return
+        luces = _luces_cerradas(config, [a.coin_id for a in lista], indices[0])
+    except miedo.MiedoError as e:
+        # Sin su voto la luz podría cambiar sola: mejor probar en el otro ciclo.
+        logger.warning("No se pudo mirar el semaforo sin el miedo: %s", e)
+        return
+    except database.DatabaseError as e:
+        logger.error("No se pudieron mirar los avisos del semaforo: %s", e)
+        return
+    for a in lista:
+        sale = luces.get(a.coin_id)
+        cambia, nuevo = aviso_semaforo.revisar(a, sale and sale.luz, hoy)
+        apuntar = partial(_apuntar_semaforo, config, nuevo)
+        if not cambia:
+            apuntar()
+            continue
+        texto = alerts.formatear_semaforo_cambia(a.coin_id, a.luz, sale.luz, sale.votos)
+        if not _avisar(config, texto, sueltos, apuntar):
+            logger.error("No se pudo avisar del semaforo de %s", a.coin_id)
+
+
+def _apuntar_semaforo(config: Config, nuevo: aviso_semaforo.AvisoSemaforo) -> None:
+    try:
+        actuales = database.avisos_semaforo(config.database_path)
+        database.guardar_avisos_semaforo(
+            config.database_path,
+            [nuevo if x.coin_id == nuevo.coin_id else x for x in actuales],
+        )
+    except database.DatabaseError as e:
+        logger.error("No se pudo apuntar el aviso del semaforo: %s", e)
 
 
 def revisar_rezagadas(

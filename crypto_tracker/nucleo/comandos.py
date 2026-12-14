@@ -1231,6 +1231,8 @@ EJEMPLOS = {
     "semaforo": [
         ("/semaforo bitcoin", "verde, ámbar o rojo, y qué dice cada indicador"),
         ("/semaforo", "a secas, la primera que vigilo"),
+        ("/semaforo bitcoin avisa", "te aviso cuando la luz cambie de color"),
+        ("/semaforo avisa", "las que tienes puestas"),
     ],
     "rsi": [
         ("/rsi bitcoin", "el RSI de 14 días: por encima de 70 sobrecomprada"),

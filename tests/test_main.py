@@ -8,6 +8,7 @@ import pytest
 
 import main
 from crypto_tracker.avisos import condicion, direccion
+from crypto_tracker.avisos.aviso_semaforo import AvisoSemaforo
 from crypto_tracker.curiosidades import (
     bola,
     caraocruz,
@@ -15203,6 +15204,130 @@ def test_semaforo_sin_precios(config, enviados):
     main.atender(config, _mensaje("/semaforo sol"))
 
     assert "No tengo precios guardados de <b>solana</b>" in enviados[0]
+
+
+def _con_miedo(monkeypatch, valor):
+    from crypto_tracker.indicadores.miedo import Indice
+
+    pedidos = []
+
+    def pedir():
+        pedidos.append(valor)
+        return [Indice(valor, "", datetime.now().date())]
+
+    monkeypatch.setattr(miedo, "pedir", pedir)
+    return pedidos
+
+
+def _dias_cerrados(config, precios):
+    """Un precio a mediodía de cada día pasado; el último de la lista, ayer."""
+    mediodia = datetime.now().astimezone().replace(hour=12, minute=0, second=0)
+    database.guardar_serie(
+        config.database_path,
+        "bitcoin",
+        [
+            ((mediodia - timedelta(days=d)).astimezone(timezone.utc), p)
+            for d, p in enumerate(reversed(precios), start=1)
+        ],
+        "eur",
+    )
+
+
+# Un mes de lado y luego cuesta abajo, a saltitos para que el RSI no se hunda.
+CAYENDO = [
+    *(100.0 + 2 * (n % 2) for n in range(30)),
+    *(100.0 - 0.05 * n * n + 2 * (n % 2) for n in range(1, 11)),
+]
+
+
+def _puesto_con(config, luz):
+    """Como si ayer la luz fuera esa."""
+    ayer = datetime.now().astimezone().date() - timedelta(days=1)
+    database.guardar_avisos_semaforo(
+        config.database_path, [AvisoSemaforo("bitcoin", luz, ayer)]
+    )
+
+
+def test_semaforo_avisa_poner_listar_y_quitar(config, enviados, monkeypatch):
+    _con_miedo(monkeypatch, 80)
+    _dias_cerrados(config, CAYENDO)
+
+    for texto in ("btc avisa", "avisa", "btc avisa no", "avisa", "sol avisa"):
+        main.atender(config, _mensaje(f"/semaforo {texto}"))
+
+    assert "Te aviso cuando cambie la luz de <b>Bitcoin</b>. Ahora, 🔴" in enviados[0]
+    assert "Bitcoin: 🔴 luz roja" in enviados[1]
+    assert "ya no te aviso del semáforo de <b>bitcoin</b>" in enviados[2]
+    assert "No tienes ningún aviso del semáforo" in enviados[3]
+    assert "No tengo precios guardados de <b>solana</b>" in enviados[4]
+
+
+def test_semaforo_avisa_con_pocos_dias_no_se_pone(config, enviados, monkeypatch):
+    _con_miedo(monkeypatch, 50)
+    _dias_cerrados(config, [100.0, 101.0])
+
+    main.atender(config, _mensaje("/semaforo btc avisa"))
+
+    assert "Me faltan días de <b>bitcoin</b>" in enviados[0]
+    assert database.avisos_semaforo(config.database_path) == []
+
+
+def test_semaforo_avisa_una_vez_al_cambiar(config, enviados, monkeypatch):
+    pedidos = _con_miedo(monkeypatch, 80)
+    _dias_cerrados(config, CAYENDO)
+    _puesto_con(config, "ambar")
+
+    main.revisar_semaforos(config, set())
+    main.revisar_semaforos(config, set())
+
+    assert len(enviados) == 1
+    assert "<b>Bitcoin</b> pasa de 🟡 luz ámbar a 🔴 luz roja" in enviados[0]
+    assert "❌ Miedo 80: codicia extrema" in enviados[0]
+    # La segunda vuelta ya la había mirado hoy: ni sale a internet.
+    assert len(pedidos) == 1
+
+
+def test_semaforo_avisa_con_el_mismo_color_no_dice_nada(config, enviados, monkeypatch):
+    _con_miedo(monkeypatch, 80)
+    _dias_cerrados(config, CAYENDO)
+    _puesto_con(config, "rojo")
+
+    main.revisar_semaforos(config, set())
+
+    assert enviados == []
+    [a] = database.avisos_semaforo(config.database_path)
+    assert a.mirado == datetime.now().astimezone().date()
+
+
+def test_semaforo_avisa_espera_si_falla_el_miedo_o_esta_callada(
+    config, enviados, monkeypatch
+):
+    def caido():
+        raise miedo.MiedoError("no contesta")
+
+    _dias_cerrados(config, CAYENDO)
+    _puesto_con(config, "ambar")
+    monkeypatch.setattr(miedo, "pedir", caido)
+    main.revisar_semaforos(config, set())
+    _con_miedo(monkeypatch, 80)
+    main.revisar_semaforos(config, {"bitcoin"})
+    assert enviados == []
+
+    main.revisar_semaforos(config, set())
+
+    assert len(enviados) == 1
+
+
+def test_semaforo_avisa_no_cuenta_el_dia_de_hoy(config, enviados, monkeypatch):
+    _con_miedo(monkeypatch, 80)
+    _dias_cerrados(config, CAYENDO)
+    _puesto_con(config, "rojo")
+    # Un subidón de hoy, con el día a medias, no mueve la luz.
+    _precio_de(config, "bitcoin", 300.0, 0)
+
+    main.revisar_semaforos(config, set())
+
+    assert enviados == []
 
 
 def test_semaforo_de_varias(config, enviados):
