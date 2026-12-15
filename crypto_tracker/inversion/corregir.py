@@ -15,6 +15,7 @@ EJEMPLO = "/corregir 12 cantidad 0.02 o /corregir 12 importe 700"
 CANTIDAD = "cantidad"
 IMPORTE = "importe"
 FECHA = "fecha"
+NOTA = "nota"
 CAMPOS = {
     "cantidad": CANTIDAD,
     "importe": IMPORTE,
@@ -22,6 +23,7 @@ CAMPOS = {
     "fecha": FECHA,
     "dia": FECHA,
     "día": FECHA,
+    "nota": NOTA,
 }
 
 
@@ -38,6 +40,9 @@ class Correccion:
 def interpretar(argumento: str) -> tuple[int, str, str]:
     """'12 importe 700' -> (12, 'importe', '700')."""
     partes = argumento.split()
+    # La nota es lo único que lleva más de una palabra.
+    if len(partes) > 3 and CAMPOS.get(partes[1].lower()) == NOTA:
+        partes[2:] = [" ".join(partes[2:])]
     # '12 fecha el 01/12' es lo que sale solo, como en /compra.
     if len(partes) == 4 and partes[2].lower() == "el":
         del partes[2]
@@ -48,7 +53,7 @@ def interpretar(argumento: str) -> tuple[int, str, str]:
     campo = CAMPOS.get(partes[1].lower())
     if campo is None:
         raise MovimientoError(
-            f"Puedo cambiar la cantidad, el importe o la fecha: {EJEMPLO}"
+            f"Puedo cambiar la cantidad, el importe, la fecha o la nota: {EJEMPLO}"
         )
     return int(partes[0].lstrip("#")), campo, partes[2]
 

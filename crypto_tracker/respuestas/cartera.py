@@ -673,6 +673,10 @@ def _corregir(config: Config, argumento: str) -> str:
     if elegido is None:
         return f"No tengo el movimiento #{numero}. Mira /movimientos"
 
+    # La nota no toca las cuentas: ni las rehace ni hace falta que cuadren.
+    if campo == corregir.NOTA:
+        return _corregir_nota(config, elegido, texto)
+
     historia = [m for m in todos if m.coin_id == elegido.coin_id]
     actual = movimientos.buscar(_con_cambios(config).cartera, elegido.coin_id)
     try:
@@ -685,6 +689,16 @@ def _corregir(config: Config, argumento: str) -> str:
     )
     logger.info("Cartera: corrige el movimiento %s (%s)", numero, campo)
     return alerts.formatear_corregido(correccion, config.vs_currency)
+
+
+def _corregir_nota(config: Config, m: movimientos.Movimiento, texto: str) -> str:
+    try:
+        cambiada = nota.nueva(texto, m.nota)
+    except movimientos.MovimientoError as e:
+        return telegram.escape(str(e))
+    database.cambiar_nota(config.database_path, m.id, cambiada)
+    logger.info("Cartera: cambia la nota del movimiento %s", m.id)
+    return alerts.formatear_nota(m, cambiada)
 
 
 def _movimientos(config: Config, argumento: str) -> str | comandos.ConBotones:

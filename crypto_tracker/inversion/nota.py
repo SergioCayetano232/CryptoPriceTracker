@@ -4,6 +4,23 @@ from ..avisos.puntuales import MAX_NOTA, numero
 from .comision import PALABRAS
 from .movimientos import MovimientoError
 
+# Para quitar la que tiene, con /corregir 12 nota quitar.
+QUITAR = {"no", "quitar", "off"}
+
+
+def nueva(texto: str, actual: str | None) -> str | None:
+    """La que se queda al corregirla. None si la quitas."""
+    nota = None if texto.lower() in QUITAR else texto
+    if nota == actual:
+        raise MovimientoError("Ya está así, no cambio nada.")
+    _comprobar_largo(nota)
+    return nota
+
+
+def _comprobar_largo(nota: str | None) -> None:
+    if nota and len(nota) > MAX_NOTA:
+        raise MovimientoError(f"La nota es muy larga, como mucho {MAX_NOTA} letras.")
+
 
 def separar(argumento: str) -> tuple[str, str | None]:
     """'btc 0.01 600 com 1 por el halving' -> ('btc 0.01 600 com 1', 'por el halving').
@@ -23,6 +40,5 @@ def separar(argumento: str) -> tuple[str, str | None]:
     nota = " ".join(partes[i:])
     if not nota:
         return argumento, None
-    if len(nota) > MAX_NOTA:
-        raise MovimientoError(f"La nota es muy larga, como mucho {MAX_NOTA} letras.")
+    _comprobar_largo(nota)
     return " ".join(partes[:i]), nota

@@ -503,6 +503,18 @@ def formatear_corregido(c: Correccion, currency: str) -> str:
     return "\n".join(lineas)
 
 
+def formatear_nota(m: Movimiento, nota: str | None) -> str:
+    """Lo que se contesta a /corregir 12 nota. nota es la nueva."""
+    nombre = escape(m.coin_id.replace("-", " ").title())
+    cual = f"la {m.tipo} <b>#{m.id}</b> de {nombre}"
+    if nota is None:
+        return f"Hecho, quitada la nota de {cual}."
+    texto = f"📝 Apuntada en {cual}: {escape(nota)}"
+    if m.nota:
+        texto += f"\n<i>Antes ponía: {escape(m.nota)}</i>"
+    return texto
+
+
 def formatear_recompensa(
     cantidad: float,
     valor: float,

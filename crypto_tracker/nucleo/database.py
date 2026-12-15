@@ -2321,6 +2321,11 @@ def reescribir_movimientos(
         _escribir_posicion(conn, coin_id, final)
 
 
+def cambiar_nota(db_path: str, numero: int, nota: str | None) -> None:
+    with _connect(db_path) as conn:
+        conn.execute("UPDATE movimientos SET nota = ? WHERE id = ?", (nota, numero))
+
+
 def _reescribir(conn: sqlite3.Connection, historia: Sequence[Movimiento]) -> None:
     conn.executemany(
         "UPDATE movimientos SET cantidad = ?, coste = ?, antes_cantidad = ?, "

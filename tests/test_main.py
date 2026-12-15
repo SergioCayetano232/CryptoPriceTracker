@@ -3148,6 +3148,36 @@ def test_corregir_la_fecha(config, enviados, monkeypatch):
     }
 
 
+def test_corregir_la_nota(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"solana": 150.0})
+    main.atender(config, _mensaje("/compra solana 2 300"))
+    main.atender(config, _mensaje("/venta solana 1 200"))
+    antes = database.get_movimientos(config.database_path)
+
+    main.atender(config, _mensaje("/corregir 1 nota por el  ETF <3"))
+    main.atender(config, _mensaje("/corregir 1 nota Por la caída"))
+    main.atender(config, _mensaje("/corregir 1 nota Por la caída"))
+
+    assert "Apuntada en la compra <b>#1</b> de Solana: por el ETF &lt;3" in enviados[2]
+    assert "Antes ponía: por el ETF &lt;3" in enviados[3]
+    assert "Ya está así" in enviados[4]
+    ahora = database.get_movimientos(config.database_path)
+    assert [m.nota for m in ahora] == [None, "Por la caída"]
+    # Las cuentas, ni tocarlas
+    assert [(m.cantidad, m.coste, m.antes, m.cuando) for m in ahora] == [
+        (m.cantidad, m.coste, m.antes, m.cuando) for m in antes
+    ]
+
+    main.atender(config, _mensaje("/corregir 1 nota quitar"))
+    main.atender(config, _mensaje("/corregir 1 nota " + "a" * 101))
+    main.atender(config, _mensaje("/corregir 1 nota"))
+
+    assert "quitada la nota" in enviados[5]
+    assert "muy larga" in enviados[6]
+    assert "Escríbelo así" in enviados[7]
+    assert database.get_movimientos(config.database_path)[1].nota is None
+
+
 def test_corregir_uno_que_no_existe(config, enviados):
     main.atender(config, _mensaje("/editar 99 importe 2000"))
 
