@@ -3767,6 +3767,24 @@ def test_primera_sin_precio(config, enviados, monkeypatch):
     assert "Ahora está" not in enviados[1]
 
 
+def test_movimientos_filtrados(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"solana": 150.0})
+    main.atender(config, _mensaje("/compra solana 2 300 por el ETF"))
+    main.atender(config, _mensaje("/venta solana 1 200"))
+
+    main.atender(config, _mensaje("/movimientos compras etf"))
+    main.atender(config, _mensaje("/movimientos sol ventas"))
+    main.atender(config, _mensaje("/movimientos 2015"))
+    main.atender(config, _mensaje("/movimientos ventas 2020"))
+
+    assert "Tus últimas compras con «etf»" in enviados[2]
+    assert "Venta de" not in enviados[2]
+    assert "Tus últimas ventas de Solana" in enviados[3]
+    assert "€200,00 vendido" in enviados[3]
+    assert "No tienes compras ni ventas de 2015" in enviados[4]
+    assert "No tienes ventas de 2020" in enviados[5]
+
+
 def test_movimientos_de_una_sin_nada(config, enviados):
     main.atender(config, _mensaje("/movimientos eth"))
 

@@ -1,11 +1,13 @@
 """Compras y ventas apuntadas por Telegram, encima del PORTFOLIO del .env."""
 
+import re
+import unicodedata
 from dataclasses import dataclass
 from datetime import datetime
 
 from ..avisos.puntuales import numero
 from ..nucleo.config import Posicion
-from ..nucleo.simbolos import a_id
+from ..nucleo.simbolos import IDS, a_id
 
 EJEMPLO_COMPRA = "/compra bitcoin 0.01 600"
 EJEMPLO_VENTA = "/venta bitcoin 0.005 350 o /venta bitcoin todo"
@@ -43,6 +45,63 @@ def en_orden(lista: list[Movimiento] | tuple) -> list[Movimiento]:
     """Del más viejo al más nuevo. Por fecha y no por número: puedes apuntar hoy
     una compra de hace un mes."""
     return sorted(lista, key=lambda m: (m.cuando, m.id))
+
+
+TIPOS = {
+    "compra": "compra",
+    "compras": "compra",
+    "venta": "venta",
+    "ventas": "venta",
+    "recompensa": "recompensa",
+    "recompensas": "recompensa",
+}
+
+
+@dataclass(frozen=True)
+class Filtro:
+    """Lo que pides en /movimientos. Todo a None son los últimos, sin más."""
+
+    coin_id: str | None = None
+    año: int | None = None
+    tipo: str | None = None
+    texto: str | None = None  # algo de la nota
+
+
+def interpretar_filtro(argumento: str, tienes: set[str]) -> Filtro:
+    """'btc ventas 2025 halving' -> las ventas de bitcoin de 2025 con esa nota.
+
+    tienes son las criptos con algo apuntado: las que no son de las conocidas solo
+    se distinguen así de una palabra de la nota."""
+    coin_id = año = tipo = None
+    resto = []
+    for parte in argumento.split():
+        id_ = a_id(parte)
+        if año is None and re.fullmatch(r"20\d\d", parte):
+            año = int(parte)
+        elif tipo is None and parte.lower() in TIPOS:
+            tipo = TIPOS[parte.lower()]
+        elif coin_id is None and (id_ in tienes or id_ in IDS.values()):
+            coin_id = id_
+        else:
+            resto.append(parte)
+    return Filtro(coin_id, año, tipo, " ".join(resto) or None)
+
+
+def filtrar(lista: list[Movimiento], f: Filtro) -> list[Movimiento]:
+    return [
+        m
+        for m in lista
+        if (f.coin_id is None or m.coin_id == f.coin_id)
+        and (f.año is None or m.cuando.astimezone().year == f.año)
+        and (f.tipo is None or m.tipo == f.tipo)
+        and (f.texto is None or _llano(f.texto) in _llano(m.nota or ""))
+    ]
+
+
+def _llano(texto: str) -> str:
+    """Sin acentos ni mayúsculas, que en el móvil nadie los pone."""
+    partes = unicodedata.normalize("NFD", texto.lower())
+    return "".join(c for c in partes if not unicodedata.combining(c))
 
 
 def interpretar_deshacer(argumento: str) -> int | None:

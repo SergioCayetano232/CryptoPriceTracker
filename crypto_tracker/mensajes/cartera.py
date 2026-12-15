@@ -43,6 +43,7 @@ from ..inversion.ideal import comando as comando_ideal
 from ..inversion.importar import Operacion
 from ..inversion.inflacion import Inflacion
 from ..inversion.movimientos import (
+    Filtro,
     Movimiento,
     descuadre,
     precio_medio,
@@ -397,21 +398,30 @@ def _con_comision(comision: float | None, simbolo: str) -> str:
 def formatear_movimientos(
     lista: list[Movimiento],
     currency: str,
-    coin_id: str | None = None,
+    filtro: Filtro | None = None,
     todos: list[Movimiento] | None = None,
 ) -> str:
     """Respuesta de /movimientos: los ultimos, el mas reciente arriba."""
-    de = f" de {escape(coin_id.replace('-', ' ').title())}" if coin_id else ""
+    f = filtro or Filtro()
+    de = f" de {escape(f.coin_id.replace('-', ' ').title())}" if f.coin_id else ""
+    if not lista and (f.año or f.tipo or f.texto):
+        return _sin_movimientos(f, de)
     if not lista:
         return (
             f"No has apuntado ninguna compra ni venta{de} por aquí. "
             "Lo del PORTFOLIO del .env no sale."
         )
     simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
-    lineas = [f"📒 <b>Tus últimas compras y ventas{de}</b>"]
+    que = f"{f.tipo}s" if f.tipo else "compras y ventas"
+    cuando_fue = f" de {f.año}" if f.año else ""
+    nota = f" con «{escape(f.texto)}»" if f.texto else ""
+    lineas = [f"📒 <b>Tus últimas {que}{de}{cuando_fue}{nota}</b>"]
+    # Mezclando años, un 15/12 a secas no dice de cuál.
+    varios = len({m.cuando.astimezone().year for m in lista}) > 1
     for m in lista:
         nombre = escape(m.coin_id.replace("-", " ").title())
         cuando = m.cuando.astimezone()
+        fecha = f"{cuando:%d/%m/%y}" if varios else f"{cuando:%d/%m %H:%M}"
         por = "por"
         if m.tipo == "compra":
             linea = f"🛒 Compra de {texto_cantidad(m.cantidad)} de {nombre}"
@@ -424,7 +434,7 @@ def formatear_movimientos(
             linea += f" {por} {simbolo}{_num(m.coste)}"
             if m.cantidad > 0:
                 linea += f" <i>(a {simbolo}{_num(m.coste / m.cantidad)})</i>"
-        lineas.append(f"{linea}  <i>{cuando:%d/%m %H:%M} · #{m.id}</i>")
+        lineas.append(f"{linea}  <i>{fecha} · #{m.id}</i>")
         if m.nota:
             lineas.append(f"      📝 {escape(m.nota)}")
 
@@ -440,6 +450,16 @@ def formatear_movimientos(
     if regalado:
         lineas.append(f"🎁 {simbolo}{_num(regalado)} en recompensas")
     return "\n".join(lineas)
+
+
+def _sin_movimientos(f: Filtro, de: str) -> str:
+    que = f"{f.tipo}s" if f.tipo else "compras ni ventas"
+    texto = f"No tienes {que}{de}"
+    if f.año:
+        texto += f" de {f.año}"
+    if f.texto:
+        texto += f" con «{escape(f.texto)}» en la nota"
+    return f"{texto}. Las últimas, en /movimientos"
 
 
 def formatear_corregido(c: Correccion, currency: str) -> str:

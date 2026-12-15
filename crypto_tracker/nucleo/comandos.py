@@ -883,6 +883,12 @@ EJEMPLOS = {
         ("/rebalanceo btc 100", "lo que no nombres, a venderlo entero"),
         ("/rebalanceo", "a secas, a partes iguales entre lo que tienes"),
     ],
+    "movimientos": [
+        ("/movimientos", "las últimas, con un botón para deshacer"),
+        ("/movimientos btc", "solo las de una"),
+        ("/movimientos ventas 2025", "solo ventas, o compras, y de un año"),
+        ("/movimientos halving", "las que llevan esa palabra en la nota"),
+    ],
     "corregir": [
         ("/corregir 12 cantidad 0.02", "el número sale en /movimientos"),
         ("/corregir 12 importe 700", "lo que pagaste o te dieron en total"),

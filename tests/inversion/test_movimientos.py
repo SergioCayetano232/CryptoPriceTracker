@@ -6,6 +6,7 @@ import pytest
 
 from crypto_tracker.avisos.alerts import formatear_compra, formatear_movimientos
 from crypto_tracker.inversion.movimientos import (
+    Filtro,
     Movimiento,
     MovimientoError,
     buscar,
@@ -13,8 +14,10 @@ from crypto_tracker.inversion.movimientos import (
     combinar,
     comprar,
     descuadre,
+    filtrar,
     interpretar_compra,
     interpretar_deshacer,
+    interpretar_filtro,
     interpretar_venta,
     marcas,
     precio_medio,
@@ -352,3 +355,47 @@ def test_marcas_sin_coste_ni_recompensas():
     ]
 
     assert marcas(lista, datetime(2026, 11, 1, tzinfo=timezone.utc)) == []
+
+
+@pytest.mark.parametrize(
+    "texto, sale",
+    [
+        ("", Filtro()),
+        ("btc", Filtro("bitcoin")),
+        ("ventas 2025", Filtro(año=2025, tipo="venta")),
+        (
+            "BTC Compras 2025 el halving",
+            Filtro("bitcoin", 2025, "compra", "el halving"),
+        ),
+        # No es de las conocidas, pero la tienes apuntada
+        ("rarita", Filtro("rarita")),
+        ("halving", Filtro(texto="halving")),
+    ],
+)
+def test_interpretar_filtro(texto, sale):
+    assert interpretar_filtro(texto, {"rarita"}) == sale
+
+
+def test_filtrar():
+    def mov(id, coin_id, tipo, año, nota=None):
+        cuando = datetime(año, 6, 1, 12, tzinfo=timezone.utc)
+        return Movimiento(id, coin_id, tipo, 1, 100, None, cuando, nota)
+
+    lista = [
+        mov(4, "bitcoin", "venta", 2026),
+        mov(3, "bitcoin", "venta", 2025, "Para el SOFÁ"),
+        mov(2, "solana", "venta", 2025),
+        mov(1, "bitcoin", "compra", 2025),
+    ]
+
+    def ids(f):
+        return [m.id for m in filtrar(lista, f)]
+
+    assert ids(Filtro()) == [4, 3, 2, 1]
+    assert ids(Filtro(año=2025, tipo="venta")) == [3, 2]
+    assert ids(Filtro("bitcoin", 2025)) == [3, 1]
+    assert ids(Filtro(texto="sofa")) == [3]
+
+    texto = formatear_movimientos(lista, "eur")
+    assert "01/06/26 · #4" in texto
+    assert "01/06/25 · #3" in texto

@@ -688,15 +688,15 @@ def _corregir(config: Config, argumento: str) -> str:
 
 
 def _movimientos(config: Config, argumento: str) -> str | comandos.ConBotones:
-    coin_id = simbolos.a_id(argumento) if argumento else None
-    lista = database.get_movimientos(config.database_path, coin_id=coin_id)
-    todos = database.get_movimientos(config.database_path, None, coin_id)
-    texto = alerts.formatear_movimientos(lista, config.vs_currency, coin_id, todos)
+    apuntados = database.get_movimientos(config.database_path, None)
+    filtro = movimientos.interpretar_filtro(argumento, {m.coin_id for m in apuntados})
+    todos = movimientos.filtrar(apuntados, filtro)
+    lista = todos[:10]
+    texto = alerts.formatear_movimientos(lista, config.vs_currency, filtro, todos)
     if not lista:
         return texto
     # /deshacer solo quita la ultima de todas, que puede ser de otra cripto.
-    ultima = database.get_movimientos(config.database_path, 1)[0]
-    if lista[0].id != ultima.id:
+    if lista[0].id != apuntados[0].id:
         return texto
     return comandos.ConBotones(
         texto, botones.deshacer_movimiento(lista[0].id, "↩️ Deshacer la última")
