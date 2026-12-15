@@ -330,6 +330,15 @@ class Compras:
 
 
 @dataclass(frozen=True)
+class Metido:
+    """Lo que compraste y vendiste en un mes."""
+
+    mes: date  # el día 1
+    comprado: float
+    vendido: float
+
+
+@dataclass(frozen=True)
 class LotesPanel:
     lotes: lotes_.Lotes  # el que sale primero, delante
     ganancia: float | None  # vendiéndola entera hoy; None sin lo que costó
@@ -428,6 +437,8 @@ class Panel:
     # El RSI de cada día de las que tienes, para su detalle.
     rsi_cartera: dict[str, list[tuple[date, float]]] = field(default_factory=dict)
     correlacion: correlacion_.Matriz | None = None
+    # Lo que compras y vendes cada mes; vacío con uno solo.
+    metido: list[Metido] = field(default_factory=list)
     # Las que vigilas y no tienes, para abrir también su gráfica.
     sin_tener: dict[str, Fila] = field(default_factory=dict)
 
@@ -699,6 +710,34 @@ def filas_cartera(
         for p in con_precio
     ]
     return sorted(filas, key=lambda f: f.valor, reverse=True), faltan
+
+
+# Los que caben en barras sin montarse las cifras.
+MESES_METIDO = 12
+
+
+def metido_por_mes(movimientos: list[Movimiento], hoy: date) -> list[Metido]:
+    """Del más viejo a este, con los meses en blanco, que son los que cuentan si
+    eres constante. Vacío con un solo mes: no hay con qué compararlo."""
+    por_mes: dict[date, list[float]] = {}
+    for m in movimientos:
+        # Las recompensas no las has puesto tú.
+        if m.tipo not in ("compra", "venta") or not m.coste:
+            continue
+        suma = por_mes.setdefault(
+            m.cuando.astimezone().date().replace(day=1), [0.0, 0.0]
+        )
+        suma[m.tipo == "venta"] += m.coste
+    if not por_mes:
+        return []
+    mes, lista = hoy.replace(day=1), []
+    while mes >= min(por_mes) and len(lista) < MESES_METIDO:
+        lista.append(Metido(mes, *por_mes.get(mes, (0.0, 0.0))))
+        mes = (mes - timedelta(days=1)).replace(day=1)
+    # Si hace más de un año que no tocas nada, serían todo huecos.
+    if len(lista) < 2 or not any(m.comprado or m.vendido for m in lista):
+        return []
+    return lista[::-1]
 
 
 def filas_vigiladas(

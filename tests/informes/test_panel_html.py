@@ -1,6 +1,6 @@
 """Tests de la página del panel."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
@@ -2955,3 +2955,20 @@ def test_la_que_vigilas_y_no_tienes_abre_su_grafica():
     assert "Metiste" not in detalle
     # Sin precios guardados no hay nada que abrir.
     assert "dv-cardano" not in html
+
+
+def test_lo_que_metes_cada_mes():
+    meses = [
+        panel.Metido(date(2025, 12, 1), 200.0, 0.0),
+        panel.Metido(date(2026, 1, 1), 0.0, 50.0),
+        panel.Metido(date(2026, 2, 1), 100.0, 0.0),
+    ]
+
+    html = pagina(_panel(metido=meses), AHORA, parado=False)
+
+    assert "Has comprado <b>2 de los 3 últimos meses</b>" in html
+    assert 'has metido <span class="dinero">€300,00</span>' in html
+    assert 'sacado <span class="dinero">€50,00</span>' in html
+    assert "<small>dic<i> 25</i></small>" in html
+    assert "<small>ene<i> 26</i></small>" in html
+    assert "Lo que metes cada mes" not in pagina(_panel(), AHORA, parado=False)

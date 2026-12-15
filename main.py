@@ -2609,6 +2609,7 @@ def datos_panel(
                 config.vs_currency,
             )
         ),
+        metido=panel.metido_por_mes(todos, date.today()),
         sin_tener=panel.filas_vigiladas(otras, precios, antes, series, horas),
         correlacion=correlacion_panel(config, posiciones),
     )

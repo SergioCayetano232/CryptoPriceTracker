@@ -2094,3 +2094,43 @@ def test_rsis_del_detalle_los_ultimos_dias_de_cada_una():
     assert len(salen["bitcoin"]) == 10
     assert salen["bitcoin"][-1][0] == hoy
     assert all(0 <= v <= 100 for _, v in salen["bitcoin"])
+
+
+def _de_mes(id, tipo, coste, año, mes, dia=15):
+    cuando = datetime(año, mes, dia, 12, tzinfo=timezone.utc)
+    return Movimiento(id, "bitcoin", tipo, 1, coste, None, cuando)
+
+
+def test_metido_por_mes_con_los_huecos():
+    lista = [
+        _de_mes(1, "compra", 100, 2026, 8),
+        _de_mes(2, "compra", 50, 2026, 8, 20),
+        _de_mes(3, "venta", 30, 2026, 10),
+        _de_mes(4, "recompensa", 999, 2026, 9),
+        _de_mes(5, "compra", None, 2026, 9),
+    ]
+
+    meses = panel.metido_por_mes(lista, date(2026, 11, 20))
+
+    assert [(m.mes.month, m.comprado, m.vendido) for m in meses] == [
+        (8, 150, 0),
+        (9, 0, 0),
+        (10, 0, 30),
+        (11, 0, 0),
+    ]
+
+
+def test_metido_por_mes_solo_el_ultimo_año():
+    lista = [_de_mes(1, "compra", 100, 2024, 1), _de_mes(2, "compra", 7, 2026, 1)]
+
+    meses = panel.metido_por_mes(lista, date(2026, 11, 20))
+
+    assert len(meses) == 12
+    assert meses[0].mes == date(2025, 12, 1)
+
+
+def test_metido_por_mes_sin_nada_que_comparar():
+    hoy = date(2026, 11, 20)
+    assert panel.metido_por_mes([], hoy) == []
+    assert panel.metido_por_mes([_de_mes(1, "compra", 5, 2026, 11)], hoy) == []
+    assert panel.metido_por_mes([_de_mes(1, "compra", 5, 2024, 11)], hoy) == []

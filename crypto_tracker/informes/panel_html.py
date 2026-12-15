@@ -1348,6 +1348,60 @@ def _compras(p: Panel) -> str:
     return _tarjeta("Qué tal compras", cuerpo, 2, "ancha", clave="compras")
 
 
+def _redondo(valor: float, moneda: str) -> str:
+    """Sin céntimos, que encima de una barra no caben."""
+    simbolo = SIMBOLOS.get(moneda, moneda.upper() + " ")
+    cifra = f"{valor:,.0f}".replace(",", ".")
+    return f'<span class="dinero">{simbolo}{cifra}</span>'
+
+
+def _metido(p: Panel) -> str:
+    """Lo que metes y sacas cada mes: lo comprado sube y lo vendido cuelga."""
+    if not p.metido:
+        return ""
+    alto = max(m.comprado for m in p.metido)
+    bajo = max(m.vendido for m in p.metido)
+    barras = []
+    for i, m in enumerate(p.metido):
+        nombre = MESES[m.mes.month - 1][:3]
+        # El año, solo donde hace falta: en el primero y cada enero.
+        if i == 0 or m.mes.month == 1:
+            nombre += f"<i> {m.mes:%y}</i>"
+        ultimo = " metes__mes--este" if i == len(p.metido) - 1 else ""
+        compra = venta = ""
+        if m.comprado:
+            compra = (
+                f"<b>{_redondo(m.comprado, p.moneda)}</b>"
+                f'<span style="height:{m.comprado / alto * 100:.1f}%"></span>'
+            )
+        if m.vendido:
+            venta = (
+                f'<span style="height:{m.vendido / bajo * 100:.1f}%"></span>'
+                f"<b>{_redondo(m.vendido, p.moneda)}</b>"
+            )
+        abajo = f'<div class="metes__abajo">{venta}</div>' if bajo else ""
+        barras.append(
+            f'<li class="metes__mes{ultimo}" style="--i:{i}">'
+            f'<div class="metes__arriba">{compra}</div>{abajo}'
+            f"<small>{nombre}</small></li>"
+        )
+    comprado = sum(m.comprado for m in p.metido)
+    vendido = sum(m.vendido for m in p.metido)
+    n, con = len(p.metido), sum(1 for m in p.metido if m.comprado)
+    veces = f"los {n}" if con == n else f"{con} de los {n}"
+    sacado = f", y has sacado {_dinero(vendido, p.moneda)} vendiendo" if vendido else ""
+    cuerpo = f"""
+<p class="histo__hoy">Has comprado <b>{veces} últimos meses</b>: de media,
+  <b>{_dinero(comprado / n, p.moneda)}</b> al mes.</p>
+<ol class="metes" style="--arriba:{alto:.2f}fr;--abajo:{bajo:.2f}fr"
+    aria-label="Lo que compras y vendes cada mes">
+  {"".join(barras)}
+</ol>
+<p class="nota">En total has metido {_dinero(comprado, p.moneda)}{sacado}. El último es
+  este mes, que aún no ha acabado. Las recompensas no cuentan.</p>"""
+    return _tarjeta("Lo que metes cada mes", cuerpo, 2, "ancha", clave="metido")
+
+
 def _grupo_animo(g: Grupo, tope: float, venta: bool) -> str:
     icono, nombre = EMOCIONES[g.emocion]
     que = ("venta" if venta else "compra") + ("s" if g.veces != 1 else "")
@@ -3239,6 +3293,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _riesgo(p),
             _equilibrio(p),
             _lotes(p),
+            _metido(p),
             _compras(p),
             _emociones(p),
             _bajo_record(p, ahora.astimezone().date()),
@@ -5244,6 +5299,57 @@ kbd {
 .recargado .histo__columna { animation: none; }
 @keyframes histo { from { transform: scaleY(0); } }
 
+/* Lo comprado sube y lo vendido cuelga, con la misma escala a los dos lados. */
+.metes {
+  display: flex;
+  gap: 6px;
+  height: 210px;
+  margin: 16px 0 10px;
+  /* El hueco de las cifras va fuera de las barras: dentro, encogería más las de
+     abajo y la misma cifra saldría más corta vendida que comprada. */
+  padding: 18px 0 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+.metes__mes {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: minmax(0, var(--arriba)) minmax(0, var(--abajo)) 18px auto;
+  text-align: center;
+}
+.metes__arriba, .metes__abajo {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.metes__arriba {
+  justify-content: flex-end;
+  box-shadow: 0 1px var(--linea-fila);
+}
+.metes__arriba span:not(.dinero), .metes__abajo span:not(.dinero) {
+  flex: none;
+  min-height: 3px;
+  animation: histo var(--lento) var(--muelle) both;
+  animation-delay: calc(var(--i) * 30ms + 200ms);
+}
+.metes__arriba span:not(.dinero) {
+  border-radius: 6px 6px 0 0;
+  background: color-mix(in srgb, var(--acento) 65%, transparent);
+  transform-origin: bottom;
+}
+.metes__abajo span:not(.dinero) {
+  border-radius: 0 0 6px 6px;
+  background: color-mix(in srgb, var(--aviso) 70%, transparent);
+  transform-origin: top;
+}
+.metes__mes--este .metes__arriba span:not(.dinero) { background: var(--acento); }
+.metes b { font-size: 11px; line-height: 18px; font-weight: 650; white-space: nowrap; }
+.metes small { grid-row: 4; padding-top: 4px; font-size: 11px; color: var(--suave); }
+.metes i { font-style: normal; }
+.metes__mes--este small { color: var(--acento); font-weight: 700; }
+.recargado .metes span { animation: none; }
+
 .cascada__dice { margin: 0; font-size: 15px; }
 .cascada {
   display: flex;
@@ -6069,6 +6175,11 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   .corr__c { font-size: 10px; }
   /* Con muchas barras, las cifras de una sí y otra no, o se montan. */
   .histo { gap: 2px; }
+  /* En 390 px, doce cifras no caben: queda la de este mes. */
+  .metes { gap: 3px; height: 180px; }
+  .metes__mes:not(.metes__mes--este) b { display: none; }
+  .metes small { font-size: 10px; }
+  .metes i { display: none; }
   .histo__barra:nth-child(even):not(.histo__barra--hoy) small { visibility: hidden; }
   .tarjeta, .cabecera { padding: 18px; }
   .fila { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
@@ -6365,6 +6476,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
    mismo color. Aquí el color es el dato: que se queden los suyos. */
 @media (forced-colors: active) {
   .pieza, .cal__dia, .mapa__celda, .histo__columna, .cascada__barra,
+  .metes__arriba span, .metes__abajo span,
   .aporte__barra span, .limite__barra span, .peso__barra span,
   .record__barra span, .riesgo__barra span, .equilibrio__barra span,
   .tesis__plazo span, .emociones__barra span, .lotes__trozo,
@@ -6545,6 +6657,7 @@ PLEGABLES = (
     "plan",
     "compras",
     "emociones",
+    "metido",
     "dominio",
     "riesgo",
     "bajo",
