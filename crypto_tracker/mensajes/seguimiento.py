@@ -767,7 +767,10 @@ def formatear_movida(
     """Respuesta a /mover: de dónde venía y cómo queda."""
     simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
     cabecera = f"✏️ Movida la {movida.id}: estaba en {simbolo}{_num(antes.objetivo)}."
-    return f"{cabecera}\n{formatear_puntual(movida, precio, currency)}"
+    texto = f"{cabecera}\n{formatear_puntual(movida, precio, currency)}"
+    if movida.pausada:
+        texto += f"\n⏸ Sigue en pausa: no avisa hasta /reanudar {movida.id}"
+    return texto
 
 
 def formatear_pareja(
@@ -1221,6 +1224,9 @@ def formatear_puntuales(
         falta = _falta((precios or {}).get(a.coin_id), a)
         if a.dormida:
             falta = "ya avisó, vuelve a vigilar al alejarse"
+        if a.pausada:
+            linea += "  ⏸"
+            falta = f"en pausa, vuelve con /reanudar {a.id}"
         lineas.append(f"{linea}  <i>{falta}</i>" if falta else linea)
         hecho = progreso(a, (precios or {}).get(a.coin_id))
         if hecho is not None:
@@ -1344,6 +1350,49 @@ def formatear_quitadas(quitadas: list[int], no_estaban: list[int]) -> str:
             "Mira /alertas"
         )
     return "\n".join(lineas)
+
+
+def formatear_pausadas(
+    cambian: list[Puntual],
+    ya_estaban: list[int],
+    no_estan: list[int],
+    pausada: bool,
+    llegadas: list[int] | None = None,
+) -> str:
+    """Respuesta de /pausar y /reanudar. llegadas son las que ya están en su precio."""
+    lineas = []
+    cuales = _numeros([a.id for a in cambian])
+    varias = len(cambian) > 1
+    if cambian and pausada:
+        lineas.append(
+            f"⏸ En pausa {cuales}. No {'avisan' if varias else 'avisa'} hasta que "
+            f"mandes /reanudar {' '.join(str(a.id) for a in cambian)}"
+        )
+        if any(a.caduca for a in cambian):
+            lineas.append("⌛ La caducidad sigue corriendo aunque esté en pausa.")
+    elif cambian:
+        lineas.append(f"▶️ {'Vuelven' if varias else 'Vuelve'} a avisar {cuales}.")
+    if llegadas:
+        han = "han" if len(llegadas) > 1 else "ha"
+        lineas.append(
+            f"Ojo, {_numeros(llegadas)} ya {han} llegado a su precio: te aviso en "
+            "la próxima consulta."
+        )
+    if ya_estaban:
+        estaba = "estaban" if len(ya_estaban) > 1 else "estaba"
+        como = "en pausa" if pausada else "avisando"
+        ya = _numeros(ya_estaban)
+        lineas.append(f"{ya[0].upper()}{ya[1:]} ya {estaba} {como}.")
+    if no_estan:
+        lineas.append(f"No tengo {_numeros(no_estan)}. Mira /alertas")
+    return "\n".join(lineas)
+
+
+def _numeros(ids: list[int]) -> str:
+    """[3] -> 'la 3'; [2, 5, 7] -> 'las 2, 5 y 7'."""
+    if len(ids) == 1:
+        return f"la {ids[0]}"
+    return f"las {', '.join(str(n) for n in ids[:-1])} y {ids[-1]}" if ids else ""
 
 
 def formatear_vigiladas(

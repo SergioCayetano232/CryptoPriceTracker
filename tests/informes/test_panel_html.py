@@ -2985,3 +2985,22 @@ def test_el_tramo_de_antes_en_gris():
     sin = pagina(_panel(serie=serie), AHORA, parado=False)
     assert '<path class="grafica__antes"' not in sin
     assert " de antes: " not in sin
+
+
+def test_una_alerta_en_pausa_lo_dice():
+    from crypto_tracker.avisos.puntuales import Puntual
+
+    lista = panel.alertas(
+        [
+            Puntual(1, "bitcoin", 60000, True, pausada=True),
+            Puntual(2, "bitcoin", 90000, True),
+        ],
+        {"bitcoin": 61000.0},
+        None,
+    )
+
+    html = pagina(_panel(alertas=lista), AHORA, parado=False)
+
+    assert [a.id for a in lista] == [2, 1]
+    assert "En pausa<small>vuelve con /reanudar 1</small>" in html
+    assert "sale en el próximo aviso" not in html

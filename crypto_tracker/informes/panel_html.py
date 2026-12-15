@@ -2452,7 +2452,12 @@ def _alerta(a: Alerta, moneda: str, cerca: bool = False) -> str:
     flecha = "↑" if a.sube else "↓"
     nombre = "Tu cartera" if a.coin_id == "cartera" else _nombre(a.coin_id)
     # Sin rojo ni verde: que falte un 5 % no es ni bueno ni malo.
-    if a.dormida:
+    if a.pausada:
+        falta = (
+            '<span class="num num--neutro">En pausa'
+            f"<small>vuelve con /reanudar {a.id}</small></span>"
+        )
+    elif a.dormida:
         falta = (
             '<span class="num num--neutro">Ya avisó'
             "<small>vuelve a vigilar al alejarse</small></span>"
@@ -2533,7 +2538,7 @@ def _alertas(p: Panel, ahora: datetime) -> str:
         pendientes = [
             a
             for a in p.alertas
-            if a.falta is not None and not a.alcanzada and not a.dormida
+            if a.falta is not None and not (a.alcanzada or a.dormida or a.pausada)
         ]
         cerca = pendientes[0] if len(p.alertas) > 1 and pendientes else None
         filas = "".join(_alerta(a, p.moneda, a is cerca) for a in p.alertas)

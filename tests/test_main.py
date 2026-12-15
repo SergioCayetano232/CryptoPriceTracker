@@ -2058,6 +2058,73 @@ def test_quitar_una_que_no_existe(config, enviados):
     assert "ninguna alerta con el número 42" in enviados[0]
 
 
+def test_pausar_y_reanudar_una_alerta(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 71000.0})
+    a = database.crear_puntual(config.database_path, "bitcoin", 70000, True, "eur")
+
+    main.atender(config, _mensaje(f"/pausar {a.id}"))
+    main.atender(config, _mensaje("/alertas"))
+    assert "⏸ En pausa la 1. No avisa hasta que mandes /reanudar 1" in enviados[0]
+    assert "en pausa, vuelve con /reanudar 1" in enviados[1]
+
+    # Está en su precio, pero el ciclo ni avisa ni la borra.
+    enviados.clear()
+    main.ejecutar_ciclo(config, {})
+    assert not any("70.000" in m for m in enviados)
+    assert len(database.get_puntuales(config.database_path, "eur")) == 1
+
+    enviados.clear()
+    main.atender(config, _mensaje("/reanudar 1"))
+    assert "▶️ Vuelve a avisar la 1." in enviados[0]
+    assert "la 1 ya ha llegado a su precio" in enviados[0]
+    main.ejecutar_ciclo(config, {})
+    assert any("70.000" in m for m in enviados)
+    assert database.get_puntuales(config.database_path, "eur") == []
+
+
+def test_pausar_varias_por_cripto_y_todas(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 60000.0, "solana": 100.0})
+    for coin_id, objetivo in (("bitcoin", 70000), ("bitcoin", 80000), ("solana", 200)):
+        database.crear_puntual(config.database_path, coin_id, objetivo, True, "eur")
+
+    def pausadas():
+        lista = database.get_puntuales(config.database_path, "eur")
+        return [a.id for a in lista if a.pausada]
+
+    main.atender(config, _mensaje("/pausar btc"))
+    assert pausadas() == [1, 2]
+    assert "En pausa las 1 y 2. No avisan" in enviados[-1]
+    main.atender(config, _mensaje("/pausar 2 3 9"))
+    assert pausadas() == [1, 2, 3]
+    assert "La 2 ya estaba en pausa." in enviados[-1]
+    assert "No tengo la 9. Mira /alertas" in enviados[-1]
+    main.atender(config, _mensaje("/reanudar todas"))
+    assert pausadas() == []
+    assert "Vuelven a avisar las 1, 2 y 3." in enviados[-1]
+    assert "Ojo" not in enviados[-1]
+    main.atender(config, _mensaje("/pausar cardano"))
+    assert "No tienes ninguna alerta de cardano" in enviados[-1]
+    main.atender(config, _mensaje("/pausar"))
+    assert "¿Cuál?" in enviados[-1]
+
+
+def test_pausar_sin_alertas(config, enviados):
+    main.atender(config, _mensaje("/pausar 3"))
+    assert "No tienes alertas" in enviados[0]
+
+
+def test_mover_una_en_pausa_la_deja_en_pausa(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 60000.0})
+    a = database.crear_puntual(config.database_path, "bitcoin", 70000, True, "eur")
+    main.atender(config, _mensaje("/pausar 1"))
+
+    main.atender(config, _mensaje("/mover 1 65000"))
+
+    assert "Sigue en pausa: no avisa hasta /reanudar 1" in enviados[-1]
+    leida = database.get_puntuales(config.database_path, "eur")[0]
+    assert (leida.id, leida.objetivo, leida.pausada) == (a.id, 65000, True)
+
+
 def test_mover_una_alerta(config, enviados, monkeypatch):
     _precio(monkeypatch, {"bitcoin": 65000.0})
     a = database.crear_puntual(

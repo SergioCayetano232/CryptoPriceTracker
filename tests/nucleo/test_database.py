@@ -794,6 +794,31 @@ def test_dormir_y_despertar_una_de_siempre(db):
     assert (leida.repite, leida.dormida) == (True, False)
 
 
+def test_una_base_sin_pausada_la_gana_al_arrancar(tmp_path):
+    import sqlite3
+
+    ruta = str(tmp_path / "vieja.db")
+    database.init_db(ruta)
+    a = database.crear_puntual(ruta, "bitcoin", 70000, True, "eur", repite=True)
+    database.dormir_puntual(ruta, a.id, True)
+    conn = sqlite3.connect(ruta)
+    conn.execute("ALTER TABLE alertas_puntuales DROP COLUMN pausada")
+    conn.commit()
+    conn.close()
+
+    database.init_db(ruta)
+    database.init_db(ruta)  # la segunda vez ya la tiene y no peta
+
+    # Lo que había, igual, y avisando como antes.
+    antigua = database.get_puntuales(ruta, "eur")[0]
+    assert (antigua.id, antigua.objetivo, antigua.repite) == (a.id, 70000, True)
+    assert (antigua.dormida, antigua.pausada) == (True, False)
+    database.pausar_puntual(ruta, a.id, True)
+    assert database.get_puntuales(ruta, "eur")[0].pausada is True
+    database.pausar_puntual(ruta, a.id, False)
+    assert database.get_puntuales(ruta, "eur")[0].pausada is False
+
+
 # --- movimientos ---
 
 

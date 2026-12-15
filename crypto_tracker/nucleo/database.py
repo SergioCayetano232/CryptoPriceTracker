@@ -106,7 +106,8 @@ CREATE TABLE IF NOT EXISTS alertas_puntuales (
     nota       TEXT,
     condicion  TEXT,
     repite     INTEGER,
-    dormida    INTEGER
+    dormida    INTEGER,
+    pausada    INTEGER
 );
 
 -- Lo que cambias por Telegram encima del WATCHLIST del .env. regla va con el
@@ -300,6 +301,8 @@ COLUMNAS_NUEVAS = [
     # Las de /alerta ... siempre. En las de antes quedan a NULL: una vez y se borran.
     ("alertas_puntuales", "repite", "INTEGER"),
     ("alertas_puntuales", "dormida", "INTEGER"),
+    # Las de /pausar. A NULL, como estaban: avisando.
+    ("alertas_puntuales", "pausada", "INTEGER"),
 ]
 
 
@@ -1999,7 +2002,7 @@ def get_puntuales(db_path: str, currency: str) -> list[Puntual]:
     with _connect(db_path) as conn:
         filas = conn.execute(
             "SELECT id, coin_id, objetivo, sube, caduca_at, nota, created_at, "
-            "condicion, repite, dormida FROM alertas_puntuales "
+            "condicion, repite, dormida, pausada FROM alertas_puntuales "
             "WHERE currency = ? ORDER BY id",
             (currency,),
         ).fetchall()
@@ -2016,6 +2019,7 @@ def get_puntuales(db_path: str, currency: str) -> list[Puntual]:
             leer_condicion(f["condicion"]),
             bool(f["repite"]),
             bool(f["dormida"]),
+            bool(f["pausada"]),
         )
         for f in filas
     ]
@@ -2115,6 +2119,14 @@ def dormir_puntual(db_path: str, alerta_id: int, dormida: bool) -> None:
         conn.execute(
             "UPDATE alertas_puntuales SET dormida = ? WHERE id = ?",
             (int(dormida), alerta_id),
+        )
+
+
+def pausar_puntual(db_path: str, alerta_id: int, pausada: bool) -> None:
+    with _connect(db_path) as conn:
+        conn.execute(
+            "UPDATE alertas_puntuales SET pausada = ? WHERE id = ?",
+            (int(pausada), alerta_id),
         )
 
 

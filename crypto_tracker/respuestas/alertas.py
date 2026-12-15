@@ -1,6 +1,7 @@
 """Lo que contesta sobre tus alertas: ponerlas, verlas y quitarlas."""
 
 import logging
+from dataclasses import replace
 from datetime import date, datetime, timezone
 
 from ..avisos import (
@@ -66,6 +67,51 @@ def _comando_quitar(config: Config, argumento: str) -> Respuesta:
     quitadas = [n for n in numeros if database.borrar_puntual(config.database_path, n)]
     no_estaban = [n for n in numeros if n not in quitadas]
     return alerts.formatear_quitadas(quitadas, no_estaban)
+
+
+def _pausar(config: Config, argumento: str, pausada: bool) -> Respuesta:
+    """/pausar y /reanudar: callar una alerta sin perderla, y que vuelva a avisar."""
+    comando = "pausar" if pausada else "reanudar"
+    pendientes = database.get_puntuales(config.database_path, config.vs_currency)
+    if not pendientes:
+        return _alertas(config)
+    try:
+        numeros = puntuales.numeros(argumento)
+    except puntuales.PuntualError:
+        que = argumento.lower()
+        if que == "todas":
+            numeros = [a.id for a in pendientes]
+        elif len(que.split()) == 1:
+            coin_id = simbolos.a_id(que)
+            numeros = puntuales.de_cripto(pendientes, coin_id)
+            if not numeros:
+                nombre = telegram.escape(coin_id)
+                return f"No tienes ninguna alerta de {nombre}. Mira /alertas"
+        else:
+            return (
+                "¿Cuál? Mira el número con /alertas y luego, por ejemplo, "
+                f"/{comando} 3, /{comando} 2 5, /{comando} btc o /{comando} todas"
+            )
+
+    puestas = {a.id: a for a in pendientes}
+    cambian = [
+        puestas[n] for n in numeros if n in puestas and puestas[n].pausada != pausada
+    ]
+    for a in cambian:
+        database.pausar_puntual(config.database_path, a.id, pausada)
+    if cambian:
+        logger.info("Alertas con /%s: %s", comando, [a.id for a in cambian])
+    ya_estaban = [n for n in numeros if n in puestas and puestas[n] not in cambian]
+    no_estan = [n for n in numeros if n not in puestas]
+    if pausada or not cambian:
+        return alerts.formatear_pausadas(cambian, ya_estaban, no_estan, pausada)
+    # Mientras callaba ha podido llegar al precio: que no te pille de sorpresa.
+    # Las que además piden el miedo o el RSI no sé si saltarían.
+    vuelven = [replace(a, pausada=False) for a in cambian if not a.condicion]
+    llegadas = puntuales.cumplidas(vuelven, _precios_alertas(config, vuelven))
+    return alerts.formatear_pausadas(
+        cambian, ya_estaban, no_estan, pausada, [a.id for a in llegadas]
+    )
 
 
 def _mover(config: Config, argumento: str) -> str:

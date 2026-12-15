@@ -625,3 +625,12 @@ def test_olvidadas_como_mucho_cinco():
     lista = olvidadas(alertas, {"bitcoin": 100000}, ahora)
 
     assert [a.id for a, _ in lista] == [7, 6, 5, 4, 3]
+
+
+def test_una_pausada_ni_salta_ni_esta_a_punto():
+    ya_llego = Puntual(1, "bitcoin", 70000, True, pausada=True)
+    a_punto = Puntual(2, "bitcoin", 72000, True, pausada=True)
+    precios = {"bitcoin": 71000}
+
+    assert cumplidas([ya_llego, a_punto], precios) == []
+    assert cerca([ya_llego, a_punto], precios) == []

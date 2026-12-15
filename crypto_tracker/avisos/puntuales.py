@@ -49,6 +49,7 @@ class Puntual:
     condicion: Condicion | None = None  # lo del miedo o el RSI; las de antes, sin
     repite: bool = False  # las de "siempre": no se borran al saltar
     dormida: bool = False  # ya saltó y espera a que el precio se aleje
+    pausada: bool = False  # con /pausar: sigue puesta pero no avisa
 
 
 def separar_nota(argumento: str) -> tuple[str, str | None]:
@@ -298,7 +299,7 @@ def cumplidas(alertas: list[Puntual], precios: dict[str, float]) -> list[Puntual
     hechas = []
     for a in alertas:
         precio = precios.get(a.coin_id)
-        if precio is None or a.dormida:
+        if precio is None or a.dormida or a.pausada:
             continue
         if (a.sube and precio >= a.objetivo) or (not a.sube and precio <= a.objetivo):
             hechas.append(a)
@@ -337,7 +338,7 @@ def olvidadas(
     lista = []
     for a in alertas:
         precio = precios.get(a.coin_id)
-        if not precio or a.creada is None or a.caduca is not None:
+        if not precio or a.creada is None or a.caduca is not None or a.pausada:
             continue
         if ahora - a.creada < timedelta(days=DIAS_OLVIDADA):
             continue
@@ -356,8 +357,8 @@ def cerca(
     for a in alertas:
         precio = precios.get(a.coin_id)
         # Las que ya han llegado saltan solas en el siguiente ciclo, y las
-        # dormidas están ahí mismo pero no van a saltar.
-        if not precio or a in hechas or a.dormida:
+        # dormidas y las pausadas están ahí mismo pero no van a saltar.
+        if not precio or a in hechas or a.dormida or a.pausada:
             continue
         falta = (a.objetivo - precio) / precio * 100
         if abs(falta) <= margen:

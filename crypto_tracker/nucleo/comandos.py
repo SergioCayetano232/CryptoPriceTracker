@@ -84,6 +84,8 @@ COMANDOS = {
     "alertas": "Las alertas que tienes puestas",
     "ultimo": "Cuándo te avisó por última vez cada una y cuánto se ha movido",
     "quitar": "Quitar alertas (ej: /quitar 3, /quitar btc o /quitar todas)",
+    "pausar": "Callar una alerta sin quitarla (ej: /pausar 3)",
+    "reanudar": "Que una alerta en pausa vuelva a avisar (ej: /reanudar 3)",
     "mover": "Cambiar el precio de una alerta sin quitarla (ej: /mover 3 72000)",
     "historico": "Cómo ha ido una cripto (ej: /historico bitcoin 7d)",
     "media": "Las medias de 7, 30 y 90 días y si está por encima (ej: /media btc)",
@@ -853,6 +855,17 @@ EJEMPLOS = {
         ("/mover 3 +5%", "un 5 % por encima de lo que vale ahora"),
         ("/mover 3 72000 7d", "y que caduque en 7 días"),
         ("/mover 3 72000 vender la mitad", "con otra nota"),
+    ],
+    "pausar": [
+        ("/pausar 3", "la número 3 de /alertas"),
+        ("/pausar 2 5", "varias"),
+        ("/pausar bitcoin", "todas las de esa cripto"),
+        ("/pausar todas", "todas"),
+    ],
+    "reanudar": [
+        ("/reanudar 3", "la número 3 de /alertas"),
+        ("/reanudar bitcoin", "todas las de esa cripto"),
+        ("/reanudar todas", "todas"),
     ],
     "quitar": [
         ("/quitar 3", "la número 3 de /alertas"),

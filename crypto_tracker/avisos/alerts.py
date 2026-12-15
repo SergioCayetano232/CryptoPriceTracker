@@ -399,6 +399,7 @@ from ..mensajes.seguimiento import (
     formatear_operacion_fantasma,
     formatear_pareja,
     formatear_pareja_quitada,
+    formatear_pausadas,
     formatear_pensado,
     formatear_pienso,
     formatear_piensos,
