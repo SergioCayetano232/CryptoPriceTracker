@@ -2972,3 +2972,16 @@ def test_lo_que_metes_cada_mes():
     assert "<small>dic<i> 25</i></small>" in html
     assert "<small>ene<i> 26</i></small>" in html
     assert "Lo que metes cada mes" not in pagina(_panel(), AHORA, parado=False)
+
+
+def test_el_tramo_de_antes_en_gris():
+    serie = [(AHORA - timedelta(days=7), 6000.0), (AHORA, 6300.0)]
+    antes = [(AHORA - timedelta(days=7), 6000.0), (AHORA, 5880.0)]
+
+    html = pagina(_panel(serie=serie, anterior=antes), AHORA, parado=False)
+
+    assert '<path class="grafica__antes"' in html
+    assert "Los 7 días de antes: -2,00 %" in html
+    sin = pagina(_panel(serie=serie), AHORA, parado=False)
+    assert '<path class="grafica__antes"' not in sin
+    assert " de antes: " not in sin

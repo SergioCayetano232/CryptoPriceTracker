@@ -747,9 +747,14 @@ def _marcas_grafica(
 
 
 def _leyenda(
-    valores: list[float], btc: list[float], desde, moneda: str, metido: float | None
+    valores: list[float],
+    btc: list[float],
+    desde,
+    moneda: str,
+    metido: float | None,
+    antes: str = "",
 ) -> str:
-    partes = []
+    partes = [antes] if antes else []
     if btc:
         diferencia = btc[-1] - valores[-1]
         if abs(diferencia) < 0.005:
@@ -773,6 +778,19 @@ def _leyenda(
         '<p class="grafica__leyenda">'
         '<span class="leyenda leyenda--tuya">Tu cartera</span>'
         f"{''.join(partes)}</p>"
+    )
+
+
+def _contra_antes(p: Panel) -> str:
+    """La leyenda de la línea gris: lo que hizo el tramo anterior."""
+    if not p.anterior:
+        return ""
+    antes = cambio(p.anterior[-1][1], p.anterior[0][1])
+    cuales = TITULOS_TRAMO[p.tramo].split("últim", 1)[1].split(" ", 1)[1]
+    articulo = TITULOS_TRAMO[p.tramo].split(" ", 1)[0]
+    return (
+        '<span class="leyenda leyenda--antes">'
+        f"{articulo} {cuales} de antes: {_pct(antes)}</span>"
     )
 
 
@@ -821,7 +839,8 @@ def _grafica(p: Panel) -> str:
     solo_btc = all(f.coin_id == "bitcoin" for f in p.filas)
     btc = [] if solo_btc else en_bitcoin(puntos, p.serie_btc)
     metido = p.invertido or None
-    escala = escala_grafica(valores, btc, metido)
+    antes = [v for _, v in p.anterior]
+    escala = escala_grafica(valores, btc + antes, metido)
     linea = trazo(valores, ANCHO, ALTO, escala)
     area = f"{linea} L{ANCHO},{ALTO} L0,{ALTO} Z"
     linea_btc = (
@@ -830,6 +849,15 @@ def _grafica(p: Panel) -> str:
         if btc
         else ""
     )
+    linea_antes = ""
+    if antes:
+        # Puede empezar unos minutos antes o después que la tuya.
+        d = trazo_en_tiempo(
+            p.anterior, puntos[0][0], puntos[-1][0], ANCHO, ALTO, escala
+        )
+        linea_antes = (
+            f'<path class="grafica__antes" d="{d}" vector-effect="non-scaling-stroke"/>'
+        )
     tono = _tono(valores[-1] - valores[0])
     desde, hasta = puntos[0][0].astimezone(), puntos[-1][0].astimezone()
     movs, etiquetas = _marcas_grafica(p.marcas_cartera, valores, escala, p.moneda)
@@ -839,7 +867,7 @@ def _grafica(p: Panel) -> str:
             ensure_ascii=False,
         )
     )
-    leyenda = _leyenda(valores, btc, desde, p.moneda, metido)
+    leyenda = _leyenda(valores, btc, desde, p.moneda, metido, _contra_antes(p))
     raya, etiqueta = "", ""
     if metido:
         y = _altura(metido, escala)
@@ -869,7 +897,7 @@ def _grafica(p: Panel) -> str:
     </defs>
     <g clip-path="url(#corte)">
       <path class="grafica__area" d="{area}"/>
-      {raya}{linea_btc}
+      {raya}{linea_antes}{linea_btc}
       <path class="grafica__linea" d="{linea}" vector-effect="non-scaling-stroke"/>
     </g>
   </svg>
@@ -4314,6 +4342,15 @@ h2 {
   stroke-dasharray: 5 5;
   opacity: 0.75;
 }
+/* La de antes, floja y por detrás: está para comparar, no para leerla. */
+.grafica__antes {
+  fill: none;
+  stroke: var(--suave);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  opacity: 0.45;
+}
+.cambiando .grafica__antes { opacity: 0; }
 .grafica__leyenda {
   display: flex;
   flex-wrap: wrap;
@@ -4332,6 +4369,7 @@ h2 {
 }
 .grafica--sube .leyenda--tuya::before { border-top-color: var(--sube); }
 .grafica--baja .leyenda--tuya::before { border-top-color: var(--baja); }
+.leyenda--antes::before { border-top: 2px solid var(--suave); opacity: 0.6; }
 .leyenda--btc::before { border-top: 2px dashed var(--aviso); }
 .leyenda--metido::before { border-top: 2px dotted var(--suave); }
 /* Lo metido: el hueco entre esta raya y la línea es lo que ganas o pierdes. */
@@ -7011,6 +7049,9 @@ JS = f"""
         if (v) a[i].style.setProperty(k, v);
       }});
     }}
+    // La gris sin su leyenda no se entiende.
+    var gris = copia.querySelector('.grafica__antes');
+    if (gris) gris.remove();
     // Si estabas en "Ver cómo fue" a medias, la imagen va entera.
     copia.querySelector('.grafica__corte').setAttribute('width', {ANCHO});
     var ancho = 1200, alto = 630, margen = 56, arriba = 150, abajo = 96;

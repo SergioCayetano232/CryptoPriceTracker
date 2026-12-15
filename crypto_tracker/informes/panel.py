@@ -437,6 +437,8 @@ class Panel:
     # El RSI de cada día de las que tienes, para su detalle.
     rsi_cartera: dict[str, list[tuple[date, float]]] = field(default_factory=dict)
     correlacion: correlacion_.Matriz | None = None
+    # El tramo de antes, para verlo en gris detrás de este; vacío sin datos.
+    anterior: list[tuple[datetime, float]] = field(default_factory=list)
     # Lo que compras y vendes cada mes; vacío con uno solo.
     metido: list[Metido] = field(default_factory=list)
     # Las que vigilas y no tienes, para abrir también su gráfica.
@@ -1904,6 +1906,32 @@ def en_bitcoin(
             return []
         valores.append(ultimo)
     return [serie[0][1] * v / valores[0] for v in valores]
+
+
+def tramo_anterior(
+    historia: list[tuple[datetime, float]],
+    serie: list[tuple[datetime, float]],
+    horas: float,
+) -> list[tuple[datetime, float]]:
+    """El tramo de antes puesto encima del de ahora: con las horas de este y saliendo
+    del mismo punto, que es como se ve cuál de los dos va mejor.
+
+    Vacío si no está casi entero: media semana contra una no dice nada."""
+    if len(serie) < 2:
+        return []
+    tramo = timedelta(hours=horas)
+    inicio, fin = serie[-1][0] - tramo, serie[-1][0]
+    antes = [(c + tramo, v) for c, v in historia if inicio <= c + tramo <= fin]
+    if len(antes) < 2 or not antes[0][1]:
+        return []
+    margen = tramo / 10
+    if antes[0][0] - inicio > margen or fin - antes[-1][0] > margen:
+        return []
+    # Si el de ahora está a medias, tampoco.
+    if serie[0][0] - inicio > margen:
+        return []
+    factor = serie[0][1] / antes[0][1]
+    return [(c, v * factor) for c, v in muestrear(antes, PUNTOS_GRAFICA)]
 
 
 def dias_cartera(

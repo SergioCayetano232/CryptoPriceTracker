@@ -2134,3 +2134,28 @@ def test_metido_por_mes_sin_nada_que_comparar():
     assert panel.metido_por_mes([], hoy) == []
     assert panel.metido_por_mes([_de_mes(1, "compra", 5, 2026, 11)], hoy) == []
     assert panel.metido_por_mes([_de_mes(1, "compra", 5, 2024, 11)], hoy) == []
+
+
+def _cada_hora(hasta, horas, valor):
+    """valor(i) es lo que vale en la hora i, de la más vieja a la última."""
+    return [(hasta - timedelta(hours=horas - i), valor(i)) for i in range(horas + 1)]
+
+
+def test_el_tramo_anterior_sale_del_mismo_punto():
+    # 48 h: las primeras 24 pasa de 100 a 124 y luego se queda en 200
+    historia = _cada_hora(AHORA, 48, lambda i: 100.0 + i if i <= 24 else 200.0)
+    serie = [(c, v) for c, v in historia if c >= AHORA - timedelta(hours=23)]
+
+    antes = panel.tramo_anterior(historia, serie, 24)
+
+    assert antes[0] == (AHORA - timedelta(hours=24), 200.0)
+    assert antes[-1] == (AHORA, pytest.approx(248.0))
+
+
+def test_sin_el_tramo_anterior_entero_no_sale():
+    historia = _cada_hora(AHORA, 40, lambda i: 100.0)
+    serie = historia[-24:]
+
+    assert panel.tramo_anterior(historia, serie, 24) == []
+    assert panel.tramo_anterior([], serie, 24) == []
+    assert panel.tramo_anterior(historia, [], 24) == []
