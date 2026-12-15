@@ -1932,9 +1932,10 @@ def _detalle(
     niveles: Niveles | None = None,
     volumen: Volumenes | None = None,
     rsi: list[tuple[date, float]] | None = None,
+    donde: str = "d",
 ) -> str:
     """Lo que se abre debajo de la fila al pulsarla."""
-    id_ = f"d-{escape(f.coin_id)}"
+    id_ = f"{donde}-{escape(f.coin_id)}"
     medio = f.medio
     marcas = marcas or []
     if len(f.larga) >= 2:
@@ -2016,6 +2017,24 @@ def _detalle(
 </li>"""
 
 
+def _su_detalle(p: Panel, f: Fila, hoy: date, donde: str = "d") -> str:
+    tramo = TITULOS_TRAMO[p.tramo].replace("Los", "en los").replace("Las", "en las")
+    return _detalle(
+        f,
+        p.moneda,
+        tramo.lower(),
+        p.hodl.get(f.coin_id),
+        hoy,
+        p.marcas.get(f.coin_id),
+        p.alertas,
+        p.stops_atr.get(f.coin_id),
+        p.niveles.get(f.coin_id),
+        p.volumenes.get(f.coin_id),
+        p.rsi_cartera.get(f.coin_id),
+        donde,
+    )
+
+
 def _sin_vender(h: Hodl, hoy: date) -> tuple[str, str, str, str]:
     dias = h.dias(hoy)
     # Si ya la tenías en el .env antes de apuntar compras, llevas más de lo que sale.
@@ -2043,9 +2062,7 @@ def _fila(f: Fila, moneda: str) -> str:
     data-busca="{escape(busca(f.coin_id))}" data-pk="c-{escape(f.coin_id)}"
     data-cotiza="{f.precio}">
   <div class="fila__nombre">
-    <strong>{_enlace(f.coin_id)}<button class="abrir" type="button"
-      aria-expanded="false" aria-controls="{id_}"
-      aria-label="Ver el detalle de {_nombre(f.coin_id)}"></button></strong>
+    <strong>{_enlace(f.coin_id)}{_boton_abrir(f.coin_id, id_)}</strong>
     <small><span class="dinero">{_cantidad(f.cantidad)}</span> ·
       {_importe(f.precio, moneda)}</small>
   </div>
@@ -2135,24 +2152,7 @@ def _cartera_vacia(p: Panel) -> str:
 def _cartera(p: Panel, hoy: date) -> str:
     if not p.filas:
         return _cartera_vacia(p)
-    tramo = TITULOS_TRAMO[p.tramo].replace("Los", "en los").replace("Las", "en las")
-    filas = "".join(
-        _fila(f, p.moneda)
-        + _detalle(
-            f,
-            p.moneda,
-            tramo.lower(),
-            p.hodl.get(f.coin_id),
-            hoy,
-            p.marcas.get(f.coin_id),
-            p.alertas,
-            p.stops_atr.get(f.coin_id),
-            p.niveles.get(f.coin_id),
-            p.volumenes.get(f.coin_id),
-            p.rsi_cartera.get(f.coin_id),
-        )
-        for f in p.filas
-    )
+    filas = "".join(_fila(f, p.moneda) + _su_detalle(p, f, hoy) for f in p.filas)
     # Con una sola cripto el total sería la misma fila repetida.
     if len(p.filas) > 1:
         filas += _fila_total(p)
@@ -2313,14 +2313,25 @@ def _proximo(v: Vigilada, moneda: str) -> str:
     return f'<small class="proximo">avisa en {" · ".join(lados)}</small>'
 
 
-def _vigilada(v: Vigilada, moneda: str, marca: str = "") -> str:
+def _boton_abrir(coin_id: str, id_: str) -> str:
+    return f"""<button class="abrir" type="button"
+      aria-expanded="false" aria-controls="{id_}"
+      aria-label="Ver el detalle de {_nombre(coin_id)}"></button>"""
+
+
+def _vigilada(v: Vigilada, moneda: str, marca: str = "", abre: bool = False) -> str:
     tono = _tono(v.cambio_24h)
     precio = "" if v.precio is None else f' data-cotiza="{v.precio}"'
+    id_ = f"dv-{escape(v.coin_id)}"
+    clase, boton = "fila fila--corta", ""
+    if abre:
+        clase += f' fila--abre" data-abre="{id_}'
+        boton = _boton_abrir(v.coin_id, id_)
     return f"""
-<li class="fila fila--corta" data-busca="{escape(busca(v.coin_id))}"
+<li class="{clase}" data-busca="{escape(busca(v.coin_id))}"
     data-pk="v-{escape(v.coin_id)}"{precio}>
   <div class="fila__nombre">
-    <strong>{_enlace(v.coin_id)}{marca}</strong>
+    <strong>{_enlace(v.coin_id)}{boton}{marca}</strong>
     <small>{escape(describir(v.watch, moneda))}</small>
     {_proximo(v, moneda)}
     {_insignias(v)}
@@ -2331,7 +2342,7 @@ def _vigilada(v: Vigilada, moneda: str, marca: str = "") -> str:
 </li>"""
 
 
-def _vigiladas(p: Panel) -> str:
+def _vigiladas(p: Panel, hoy: date) -> str:
     if not p.vigiladas:
         cuerpo = '<p class="vacio">No vigilas ninguna. Prueba con /vigilar btc 5%</p>'
     else:
@@ -2342,9 +2353,14 @@ def _vigiladas(p: Panel) -> str:
             baja: ' <span class="pastilla pastilla--baja pastilla--marca">'
             "▼ la que más baja</span>",
         }
-        filas = "".join(
-            _vigilada(v, p.moneda, marcas.get(v.coin_id, "")) for v in p.vigiladas
-        )
+        # Las que tienes salen igual que en la cartera, con lo tuyo.
+        conocidas = p.sin_tener | {f.coin_id: f for f in p.filas}
+        filas = ""
+        for v in p.vigiladas:
+            f = conocidas.get(v.coin_id)
+            filas += _vigilada(v, p.moneda, marcas.get(v.coin_id, ""), f is not None)
+            if f:
+                filas += _su_detalle(p, f, hoy, "dv")
         cuerpo = f'<ul class="lista">{filas}</ul>'
     titulo = f"Lo que vigilo{_cuenta(len(p.vigiladas))}"
     return _tarjeta(titulo, cuerpo, 3, clave="vigilo")
@@ -3232,7 +3248,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _correlacion(p),
             _mapa_horas(p, ahora),
             _grafica_dominio(p),
-            _vigiladas(p),
+            _vigiladas(p, ahora.astimezone().date()),
             _alertas(p, ahora),
             _recientes(p, ahora.astimezone().year),
             _fechas(p, ahora.astimezone().date()),

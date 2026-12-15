@@ -2936,3 +2936,22 @@ def test_el_detalle_lleva_el_rsi_de_los_ultimos_dias():
 def test_sin_rsi_el_detalle_no_lo_pinta():
     html = pagina(_panel(), AHORA, parado=False)
     assert 'class="detalle__rsi"' not in html
+
+
+def test_la_que_vigilas_y_no_tienes_abre_su_grafica():
+    vigiladas = [
+        panel.Vigilada("solana", Watch("solana", percent=5), 150.0, 1.0),
+        panel.Vigilada("cardano", Watch("cardano", percent=5), None, None),
+    ]
+    fila = panel.Fila("solana", 0.0, 150.0, 0.0, None, 1.0, 0.0, larga=[140.0, 150.0])
+
+    html = pagina(
+        _panel(vigiladas=vigiladas, sin_tener={"solana": fila}), AHORA, parado=False
+    )
+
+    assert 'data-abre="dv-solana"' in html
+    detalle = html.split('id="dv-solana"')[1].split("</li>")[0]
+    assert "El precio de Solana" in detalle
+    assert "Metiste" not in detalle
+    # Sin precios guardados no hay nada que abrir.
+    assert "dv-cardano" not in html

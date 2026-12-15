@@ -16888,3 +16888,26 @@ def test_alerta_media_sale_en_alertas_y_se_quita(con_historia, enviados):
     assert "Bitcoin: que caiga por debajo de la de 30 días" in enviados[1]
     assert enviados[2] == "Hecho, quitada."
     assert "No tenías alerta" in enviados[3]
+
+
+def test_el_panel_trae_la_grafica_de_las_que_solo_vigilas(config):
+    from dataclasses import replace
+
+    for horas in range(48):
+        _guardar(config, "bitcoin", 60000.0 + horas, horas)
+        _guardar(config, "solana", 150.0 + horas, horas)
+    config = replace(
+        config,
+        watchlist=[Watch("bitcoin", percent=5), Watch("solana", percent=5)],
+        cartera=(Posicion("bitcoin", 1, 50000),),
+    )
+
+    p = main.datos_panel(config)
+
+    assert list(p.sin_tener) == ["solana"]
+    assert p.sin_tener["solana"].larga[-1] == 150.0
+    # No la tienes: ni suma ni sale en la cartera.
+    assert [f.coin_id for f in p.filas] == ["bitcoin"]
+    html = main.pagina_panel(config)
+    assert 'id="dv-solana"' in html
+    assert 'id="dv-bitcoin"' in html

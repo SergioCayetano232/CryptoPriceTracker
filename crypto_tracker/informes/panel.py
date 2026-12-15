@@ -428,6 +428,8 @@ class Panel:
     # El RSI de cada día de las que tienes, para su detalle.
     rsi_cartera: dict[str, list[tuple[date, float]]] = field(default_factory=dict)
     correlacion: correlacion_.Matriz | None = None
+    # Las que vigilas y no tienes, para abrir también su gráfica.
+    sin_tener: dict[str, Fila] = field(default_factory=dict)
 
     @property
     def total(self) -> float | None:
@@ -697,6 +699,31 @@ def filas_cartera(
         for p in con_precio
     ]
     return sorted(filas, key=lambda f: f.valor, reverse=True), faltan
+
+
+def filas_vigiladas(
+    ids: list[str],
+    precios: dict[str, float],
+    antes: dict[str, float],
+    series: dict[str, list[tuple[datetime, float]]],
+    horas: float,
+) -> dict[str, Fila]:
+    """Las que vigilas y no tienes, para su detalle: sin cantidad ni coste."""
+    return {
+        c: Fila(
+            c,
+            0.0,
+            precios[c],
+            0.0,
+            None,
+            cambio(precios[c], antes.get(c)),
+            0.0,
+            larga=muestrear([p for _, p in series.get(c, [])], PUNTOS_GRAFICA),
+            velas=velas_detalle(series.get(c, []), horas),
+        )
+        for c in ids
+        if c in precios
+    }
 
 
 def aportes(filas: list[Fila]) -> list[Aporte]:

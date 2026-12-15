@@ -2459,6 +2459,15 @@ def datos_panel(
         series.setdefault(coin_id, []).append((cuando, precio))
         tramos[coin_id] = (tramos.get(coin_id, (cuando,))[0], cuando)
     velas = {c: panel.velas_detalle(s, horas) for c, s in series.items()}
+    # Las que vigilas y no tienes: su gráfica también se abre.
+    tuyas = [p.coin_id for p in posiciones]
+    otras = [w.coin_id for w in config.watchlist if w.coin_id not in tuyas]
+    for cuando, coin_id, precio in database.get_series(
+        config.database_path, otras, horas, config.vs_currency
+    ):
+        series.setdefault(coin_id, []).append((cuando, precio))
+        tramos[coin_id] = (tramos.get(coin_id, (cuando,))[0], cuando)
+    con_detalle = tuyas + otras
     filas, faltan = panel.filas_cartera(
         posiciones, precios, antes, lineas, largas, velas
     )
@@ -2590,16 +2599,17 @@ def datos_panel(
         **mapa_panel(config),
         comparadas=comparar_panel(config, horas, series),
         stops_atr=stops_atr_panel(config, posiciones),
-        niveles=niveles_panel(config, posiciones),
+        niveles=niveles_panel(config, con_detalle),
         volumenes=volumenes_panel(config, horas, tramos),
         rsi_cartera=panel.rsis_detalle(
             database.cierres_diarios(
                 config.database_path,
-                [p.coin_id for p in posiciones],
+                con_detalle,
                 rsi.HORAS // 24,
                 config.vs_currency,
             )
         ),
+        sin_tener=panel.filas_vigiladas(otras, precios, antes, series, horas),
         correlacion=correlacion_panel(config, posiciones),
     )
 
@@ -2647,7 +2657,7 @@ def stops_atr_panel(config: Config, posiciones: list) -> dict[str, float]:
 def volumenes_panel(
     config: Config, horas: float, tramos: dict[str, tuple[datetime, datetime]]
 ) -> dict[str, panel.Volumenes]:
-    """Lo negociado en el tramo de cada una que tienes, para su detalle."""
+    """Lo negociado en el tramo de cada una, para su detalle."""
     lista = {}
     for coin_id, (desde, hasta) in tramos.items():
         serie = database.get_volumenes(
@@ -2659,17 +2669,17 @@ def volumenes_panel(
     return lista
 
 
-def niveles_panel(config: Config, posiciones: list) -> dict[str, panel.Niveles]:
-    """El soporte, la resistencia y el pivote de cada una que tienes."""
+def niveles_panel(config: Config, ids: list[str]) -> dict[str, panel.Niveles]:
+    """El soporte, la resistencia y el pivote de cada una que se puede abrir."""
     hoy = datetime.now().astimezone().date()
     niveles = {}
-    for p in posiciones:
+    for coin_id in ids:
         serie = database.get_serie(
-            config.database_path, p.coin_id, soporte.POR_DEFECTO, config.vs_currency
+            config.database_path, coin_id, soporte.POR_DEFECTO, config.vs_currency
         )
         n = panel.niveles(serie, hoy)
         if n is not None:
-            niveles[p.coin_id] = n
+            niveles[coin_id] = n
     return niveles
 
 
