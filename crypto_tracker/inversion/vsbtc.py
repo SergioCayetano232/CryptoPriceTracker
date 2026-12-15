@@ -4,7 +4,7 @@ from bisect import bisect_left
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from .movimientos import RESTO, Movimiento
+from .movimientos import RESTO, Movimiento, en_orden
 
 BITCOIN = "bitcoin"
 
@@ -48,7 +48,7 @@ def a_contar(
 ) -> list[tuple[Movimiento, float]]:
     """Los que se pueden comparar, con el bitcoin de ese momento, por orden."""
     contables = []
-    for m in sorted(lista, key=lambda m: m.id):
+    for m in en_orden(lista):
         precio = precio_en(serie_btc, m.cuando)
         if m.coste is not None and precio:
             contables.append((m, precio))

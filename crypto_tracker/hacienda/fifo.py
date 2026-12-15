@@ -5,7 +5,7 @@ from collections import deque
 from dataclasses import dataclass
 from datetime import datetime
 
-from ..inversion.movimientos import RESTO, Movimiento
+from ..inversion.movimientos import RESTO, Movimiento, en_orden
 from ..nucleo.config import Posicion
 
 
@@ -48,7 +48,7 @@ def _repasar(
 ) -> tuple[list[tuple[Movimiento, float | None]], dict[str, deque[Lote]]]:
     lotes: dict[str, deque[Lote]] = {}
     vendidas = []
-    for m in sorted(movimientos, key=lambda m: m.id):
+    for m in en_orden(movimientos):
         cola = lotes.setdefault(m.coin_id, deque())
         _cuadrar(cola, m.antes)
         if m.tipo == "venta":

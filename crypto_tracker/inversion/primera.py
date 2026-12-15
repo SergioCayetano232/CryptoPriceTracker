@@ -33,4 +33,4 @@ class Primera:
 def buscar(movimientos: list[Movimiento]) -> Movimiento | None:
     """La compra más vieja. None si no hay ninguna."""
     compras = [m for m in movimientos if m.tipo == "compra"]
-    return min(compras, key=lambda m: m.id, default=None)
+    return min(compras, key=lambda m: (m.cuando, m.id), default=None)

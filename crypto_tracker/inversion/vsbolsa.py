@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import requests
 
-from .movimientos import Movimiento
+from .movimientos import Movimiento, en_orden
 from .vsbtc import cantidades
 
 URL = "https://query1.finance.yahoo.com/v8/finance/chart/{}"
@@ -135,7 +135,7 @@ def calcular(
 ) -> Contra | None:
     """None si no hay nada que comparar o falta el precio de hoy de alguna."""
     contables = []
-    for m in sorted(lista, key=lambda m: m.id):
+    for m in en_orden(lista):
         precio = precio_en(serie, m.cuando)
         if m.coste is not None and precio:
             contables.append((m, precio))

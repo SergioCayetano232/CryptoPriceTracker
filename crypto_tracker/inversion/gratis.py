@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 from ..hacienda import fifo
 from ..hacienda.impuestos import cuota
 from ..nucleo.config import Posicion
-from .movimientos import RESTO, Movimiento
+from .movimientos import RESTO, Movimiento, en_orden
 
 EJEMPLO = "/gratis btc"
 
@@ -54,7 +54,7 @@ def metido(posicion: Posicion, historia: list[Movimiento] | tuple) -> float | No
     No vale lo invertido de la posición: al vender baja en proporción, como si lo
     que ganaste con esa venta no te hubiera devuelto nada.
     """
-    historia = sorted(historia, key=lambda m: m.id)
+    historia = en_orden(historia)
     if not historia:
         return posicion.invertido
     neto = 0.0

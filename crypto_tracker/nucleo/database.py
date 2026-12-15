@@ -2,6 +2,7 @@
 
 import logging
 import sqlite3
+from collections.abc import Sequence
 from contextlib import contextmanager
 from dataclasses import replace
 from datetime import date, datetime, time, timedelta, timezone
@@ -2200,9 +2201,12 @@ def apuntar_movimiento(
     nota: str | None = None,
     comision: float | None = None,
     cuando: datetime | None = None,
+    detras: Sequence[Movimiento] = (),
 ) -> int:
-    """Guarda como queda la cripto y el movimiento. Devuelve su numero."""
-    # cuando solo lo pasa /importar, con la fecha de Binance
+    """Guarda como queda la cripto y el movimiento. Devuelve su numero.
+
+    detras son los que ya estaban y van después por fecha, ya rehechos."""
+    # cuando lo pasan /importar y las que apuntas con fecha
     cuando = (cuando or datetime.now(timezone.utc)).isoformat(timespec="seconds")
     # En la misma transaccion: si uno se guardara sin el otro, deshacer
     # pondria la cripto como estaba antes de algo que no llego a pasar.
@@ -2224,14 +2228,15 @@ def apuntar_movimiento(
                 comision,
             ),
         )
+        _reescribir(conn, detras)
     return cursor.lastrowid
 
 
 def ultimo_movimiento(db_path: str) -> datetime | None:
-    """La fecha del último apuntado, o None si no hay ninguno."""
+    """La fecha más nueva de las apuntadas, o None si no hay ninguna."""
     with _connect(db_path) as conn:
         fila = conn.execute(
-            "SELECT created_at FROM movimientos ORDER BY id DESC LIMIT 1"
+            "SELECT created_at FROM movimientos ORDER BY created_at DESC LIMIT 1"
         ).fetchone()
     return datetime.fromisoformat(fila["created_at"]) if fila else None
 
@@ -2286,8 +2291,13 @@ def get_ventas(db_path: str) -> list[Movimiento]:
     return [_movimiento(f) for f in filas]
 
 
-def deshacer_ultimo(db_path: str) -> Movimiento | None:
-    """Deja la cripto como estaba antes del ultimo y lo borra. None si no hay."""
+def deshacer_ultimo(
+    db_path: str,
+    rehecho: tuple[list[Movimiento], Posicion | None] | None = None,
+) -> Movimiento | None:
+    """Deja la cripto como estaba antes del ultimo y lo borra. None si no hay.
+
+    Si lo apuntaste con fecha y hay otros detrás, rehecho es como quedan sin él."""
     with _connect(db_path) as conn:
         fila = conn.execute(
             "SELECT * FROM movimientos ORDER BY id DESC LIMIT 1"
@@ -2295,7 +2305,9 @@ def deshacer_ultimo(db_path: str) -> Movimiento | None:
         if fila is None:
             return None
         movimiento = _movimiento(fila)
-        _escribir_posicion(conn, movimiento.coin_id, movimiento.antes)
+        detras, queda = rehecho or ([], movimiento.antes)
+        _reescribir(conn, detras)
+        _escribir_posicion(conn, movimiento.coin_id, queda)
         conn.execute("DELETE FROM movimientos WHERE id = ?", (movimiento.id,))
     return movimiento
 
@@ -2305,21 +2317,25 @@ def reescribir_movimientos(
 ) -> None:
     """Todo o nada: a medias, deshacer dejaría la cripto como no estuvo nunca."""
     with _connect(db_path) as conn:
-        conn.executemany(
-            "UPDATE movimientos SET cantidad = ?, coste = ?, antes_cantidad = ?, "
-            "antes_invertido = ? WHERE id = ?",
-            [
-                (
-                    m.cantidad,
-                    m.coste,
-                    m.antes.cantidad if m.antes else None,
-                    m.antes.invertido if m.antes else None,
-                    m.id,
-                )
-                for m in historia
-            ],
-        )
+        _reescribir(conn, historia)
         _escribir_posicion(conn, coin_id, final)
+
+
+def _reescribir(conn: sqlite3.Connection, historia: Sequence[Movimiento]) -> None:
+    conn.executemany(
+        "UPDATE movimientos SET cantidad = ?, coste = ?, antes_cantidad = ?, "
+        "antes_invertido = ? WHERE id = ?",
+        [
+            (
+                m.cantidad,
+                m.coste,
+                m.antes.cantidad if m.antes else None,
+                m.antes.invertido if m.antes else None,
+                m.id,
+            )
+            for m in historia
+        ],
+    )
 
 
 def _movimiento(f: sqlite3.Row) -> Movimiento:

@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 
-from .movimientos import RESTO, Movimiento
+from .movimientos import RESTO, Movimiento, en_orden
 
 # Con menos, pasarlo a anual da cosas como +1.200% por una buena semana.
 MIN_DIAS = 30
@@ -59,7 +59,7 @@ def contables(lista: list[Movimiento]) -> tuple[list[Movimiento], dict[str, floa
     """Los que entran en la cuenta, por orden, y lo que te queda de cada una."""
     tienes: dict[str, float] = {}
     dentro = []
-    for m in sorted(lista, key=lambda m: m.id):
+    for m in en_orden(lista):
         # No es dinero que hayas metido, pero lo que vale hoy sí es tuyo.
         if m.tipo == "recompensa":
             tienes[m.coin_id] = tienes.get(m.coin_id, 0.0) + m.cantidad

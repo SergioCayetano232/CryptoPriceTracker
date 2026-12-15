@@ -39,6 +39,12 @@ class Movimiento:
     emocion: str | None = None  # con qué ánimo, de los botones; las de antes, sin
 
 
+def en_orden(lista: list[Movimiento] | tuple) -> list[Movimiento]:
+    """Del más viejo al más nuevo. Por fecha y no por número: puedes apuntar hoy
+    una compra de hace un mes."""
+    return sorted(lista, key=lambda m: (m.cuando, m.id))
+
+
 def interpretar_deshacer(argumento: str) -> int | None:
     """'' -> None (la ultima). '12' -> 12, el numero que lleva el boton."""
     if not argumento:

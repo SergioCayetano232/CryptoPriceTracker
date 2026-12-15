@@ -4,7 +4,7 @@ import calendar
 from dataclasses import dataclass
 from datetime import date
 
-from ..inversion.movimientos import Movimiento
+from ..inversion.movimientos import Movimiento, en_orden
 
 # Si un día cumplen muchas, el resumen no puede llenarse solo de esto.
 MAX = 3
@@ -45,7 +45,7 @@ def de_hoy(movimientos: list[Movimiento], hoy: date) -> list[Movimiento]:
         for m in movimientos
         if m.tipo == "compra" and _cumple(m.cuando.astimezone().date(), hoy)
     ]
-    return sorted(compras, key=lambda m: m.id)
+    return en_orden(compras)
 
 
 def calcular(

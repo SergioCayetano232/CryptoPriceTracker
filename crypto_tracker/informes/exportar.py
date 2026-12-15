@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta, timezone
 from io import StringIO
 
 from ..inversion.ganancias import de_venta
-from ..inversion.movimientos import Movimiento
+from ..inversion.movimientos import Movimiento, en_orden
 from ..nucleo.periodo import PeriodoError, leer
 from ..nucleo.simbolos import a_id
 from .panel import Fecha
@@ -44,7 +44,7 @@ def movimientos_a_csv(lista: list[Movimiento], currency: str) -> bytes:
             "numero",
         ]
     )
-    for m in sorted(lista, key=lambda m: m.id):
+    for m in en_orden(lista):
         ganancia = de_venta(m.antes, m.cantidad, m.coste) if m.tipo == "venta" else None
         fichero.writerow(
             [

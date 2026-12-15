@@ -2,7 +2,7 @@
 
 import logging
 from dataclasses import replace
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from ..avisos import alerts
 from ..curiosidades import apodo
@@ -27,6 +27,7 @@ from ..inversion import (
     comision,
     comisiones,
     compras,
+    confecha,
     contribucion,
     corregir,
     cuenta_binance,
@@ -74,7 +75,7 @@ from ..nucleo import (
     simbolos,
     telegram,
 )
-from ..nucleo.config import Config
+from ..nucleo.config import Config, Posicion
 from .base import (
     SIN_CARTERA,
     _con_cambios,
@@ -101,16 +102,18 @@ def _en_negrita(nombres: list[str], ultimo: str) -> str:
 
 def _comprar(config: Config, argumento: str) -> str | comandos.ConBotones:
     try:
+        argumento, fecha = confecha.separar(argumento, date.today())
         argumento, apunte = nota.separar(argumento)
         argumento, texto_comision = comision.separar(argumento)
         coin_id, cantidad, coste = movimientos.interpretar_compra(argumento)
     except movimientos.MovimientoError as e:
         return telegram.escape(str(e))
 
+    cuando = confecha.momento(fecha, date.today())
     antes = movimientos.buscar(_con_cambios(config).cartera, coin_id)
     # Sin coste hace falta el precio de ahora; si es nueva, de paso vemos que existe.
     # Si no, solo sirve para pillar erratas, y sin el se apunta igual.
-    imprescindible = coste is None or antes is None
+    imprescindible = (coste is None and cuando is None) or antes is None
     try:
         precio = coingecko.get_prices([coin_id], config.vs_currency).get(coin_id)
     except coingecko.CoinGeckoError as e:
@@ -122,6 +125,10 @@ def _comprar(config: Config, argumento: str) -> str | comandos.ConBotones:
             f"No encuentro <b>{telegram.escape(coin_id)}</b> en CoinGecko. "
             f"Prueba con /buscar {telegram.escape(coin_id)}"
         )
+    if cuando is not None:
+        precio = _precio_de_entonces(config, coin_id, cuando)
+        if coste is None and precio is None:
+            return _falta_el_precio(fecha, "/compra bitcoin 0.01 600")
     if coste is None:
         coste = cantidad * precio
     pagada = None
@@ -133,17 +140,24 @@ def _comprar(config: Config, argumento: str) -> str | comandos.ConBotones:
         # Va dentro de lo que te costó: si no, el precio medio te saldría más bajo.
         coste += pagada
 
-    ahora = movimientos.comprar(antes, coin_id, cantidad, coste)
+    try:
+        tenias, ahora, detras = _encajar(
+            config, coin_id, "compra", cantidad, coste, antes, cuando
+        )
+    except movimientos.MovimientoError as e:
+        return telegram.escape(str(e))
     numero = database.apuntar_movimiento(
         config.database_path,
         coin_id,
         "compra",
         cantidad,
         coste,
-        antes,
+        tenias,
         ahora,
         apunte,
         pagada,
+        cuando,
+        detras,
     )
     logger.info("Cartera: compra %s de %s por %s", cantidad, coin_id, coste)
     texto = alerts.formatear_compra(
@@ -155,10 +169,13 @@ def _comprar(config: Config, argumento: str) -> str | comandos.ConBotones:
         precio,
         pagada,
         apunte,
+        fecha if cuando else None,
     )
+    # La de otro mes no gasta del límite de este.
+    de_este_mes = cuando is None or fecha >= date.today().replace(day=1)
     # La compra ya está apuntada: si esto falla, mejor sin aviso que sin respuesta.
     try:
-        actual = _limite_del_mes(config)
+        actual = _limite_del_mes(config) if de_este_mes else None
     except database.DatabaseError as e:
         logger.warning("No se pudo mirar el límite de compras: %s", e)
         actual = None
@@ -169,20 +186,71 @@ def _comprar(config: Config, argumento: str) -> str | comandos.ConBotones:
     )
 
 
+def _encajar(
+    config: Config,
+    coin_id: str,
+    tipo: str,
+    cantidad: float,
+    coste: float | None,
+    actual: Posicion | None,
+    cuando: datetime | None,
+) -> tuple[Posicion | None, Posicion | None, list[movimientos.Movimiento]]:
+    """(lo que tenías entonces, lo que tienes ahora, los de detrás ya rehechos)."""
+    historia = []
+    if cuando is not None:
+        historia = database.get_movimientos(config.database_path, None, coin_id)
+    if not any(m.cuando > cuando for m in historia):
+        if tipo == "venta":
+            return actual, movimientos.vender(actual, coin_id, cantidad), []
+        return actual, movimientos.comprar(actual, coin_id, cantidad, coste), []
+    tenias = corregir.en_fecha(historia, cuando, actual)
+    nuevo = movimientos.Movimiento(0, coin_id, tipo, cantidad, coste, tenias, cuando)
+    detras, ahora = corregir.meter(historia, nuevo, actual)
+    return tenias, ahora, detras
+
+
+def _precio_de_entonces(config: Config, coin_id: str, cuando: datetime) -> float | None:
+    """El guardado más cercano a ese momento, sin gastar consultas."""
+    horas = (datetime.now(timezone.utc) - cuando) / timedelta(hours=1) + 13
+    serie = database.get_serie(config.database_path, coin_id, horas, config.vs_currency)
+    return vsbtc.precio_en(serie, cuando)
+
+
+def _falta_el_precio(fecha: date, ejemplo: str) -> str:
+    return (
+        f"No tengo guardado el precio del {fecha:%d/%m/%Y}. Dime también el "
+        f"importe: {ejemplo} el {fecha:%d/%m/%Y}"
+    )
+
+
 def _vender(config: Config, argumento: str) -> str | comandos.ConBotones:
     try:
+        argumento, fecha = confecha.separar(argumento, date.today())
         argumento, apunte = nota.separar(argumento)
         argumento, texto_comision = comision.separar(argumento)
         coin_id, cantidad, precio = movimientos.interpretar_venta(argumento)
-        antes = movimientos.buscar(_con_cambios(config).cartera, coin_id)
-        queda = movimientos.vender(antes, coin_id, cantidad)
+        cuando = confecha.momento(fecha, date.today())
+        actual = movimientos.buscar(_con_cambios(config).cartera, coin_id)
+        antes = actual
+        if cuando is not None:
+            historia = database.get_movimientos(config.database_path, None, coin_id)
+            antes = corregir.en_fecha(historia, cuando, actual)
+        if cuando is not None and antes is None and actual is not None:
+            return f"El {fecha:%d/%m/%Y} aún no tenías {telegram.escape(coin_id)}."
+        # Solo para ver que había bastante: lo que queda sale de _encajar.
+        movimientos.vender(antes, coin_id, cantidad)
         vendido = antes.cantidad if cantidad is None else cantidad
         cobrado = movimientos.cobrado(precio, vendido) if precio else None
     except movimientos.MovimientoError as e:
         return telegram.escape(str(e))
 
-    if cobrado is None:
+    if cobrado is None and cuando is None:
         cobrado = _cobrado_ahora(config, coin_id, vendido)
+    elif cobrado is None:
+        entonces = _precio_de_entonces(config, coin_id, cuando)
+        if entonces is None:
+            return _falta_el_precio(fecha, "/venta bitcoin 0.005 350")
+        cobrado = entonces * vendido
     pagada = None
     # Sin saber lo que te dieron no hay de dónde restarla: se apunta sin ella.
     if texto_comision and cobrado is not None:
@@ -191,6 +259,12 @@ def _vender(config: Config, argumento: str) -> str | comandos.ConBotones:
             cobrado = comision.de_venta(cobrado, pagada)
         except comision.ComisionError as e:
             return telegram.escape(str(e))
+    try:
+        antes, queda, detras = _encajar(
+            config, coin_id, "venta", vendido, cobrado, actual, cuando
+        )
+    except movimientos.MovimientoError as e:
+        return telegram.escape(str(e))
     numero = database.apuntar_movimiento(
         config.database_path,
         coin_id,
@@ -201,6 +275,8 @@ def _vender(config: Config, argumento: str) -> str | comandos.ConBotones:
         queda,
         apunte,
         pagada,
+        cuando,
+        detras,
     )
     logger.info("Cartera: vende %s de %s por %s", vendido, coin_id, cobrado)
     return comandos.ConBotones(
@@ -213,6 +289,7 @@ def _vender(config: Config, argumento: str) -> str | comandos.ConBotones:
             ganancias.de_venta(antes, vendido, cobrado),
             pagada,
             apunte,
+            fecha if cuando else None,
         ),
         botones.deshacer_movimiento(numero) + botones.emociones(numero),
     )
@@ -567,7 +644,20 @@ def _deshacer(config: Config, argumento: str) -> str:
             "Mira /movimientos y deshaz primero la de arriba."
         )
 
-    hecho = database.deshacer_ultimo(config.database_path)
+    ultimo = ultimos[0]
+    historia = database.get_movimientos(config.database_path, None, ultimo.coin_id)
+    rehecho = None
+    # La última que apuntaste puede no ser la última por fecha.
+    if any(m.cuando > ultimo.cuando for m in historia):
+        actual = movimientos.buscar(_con_cambios(config).cartera, ultimo.coin_id)
+        try:
+            rehecho = corregir.quitar(historia, ultimo.id, actual)
+        except movimientos.MovimientoError as e:
+            return telegram.escape(str(e))
+
+    hecho = database.deshacer_ultimo(config.database_path, rehecho)
+    if rehecho:
+        hecho = replace(hecho, antes=rehecho[1])
     logger.info("Cartera: deshace la %s de %s", hecho.tipo, hecho.coin_id)
     return alerts.formatear_deshecho(hecho, config.vs_currency)
 

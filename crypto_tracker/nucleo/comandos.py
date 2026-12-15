@@ -898,6 +898,7 @@ EJEMPLOS = {
         ("/compra bitcoin 0.01 @60000", "con el precio de cada una"),
         ("/compra bitcoin 0.01 600 com 1.5", "con 1,5 € de comisión, o com 0.1%"),
         ("/compra bitcoin 0.01 600 por el halving", "con una nota de por qué"),
+        ("/compra bitcoin 0.01 600 el 01/12", "si la apuntas tarde; vale ayer"),
     ],
     "venta": [
         ("/venta bitcoin 0.005 350", "una parte, por 350 € en total"),
@@ -905,6 +906,7 @@ EJEMPLOS = {
         ("/venta bitcoin 0.005", "sin precio, al de ahora"),
         ("/venta bitcoin todo", "la saca de la cartera"),
         ("/venta bitcoin 0.005 350 com 1", "se resta de lo que te dieron"),
+        ("/venta bitcoin 0.005 350 el 01/12", "si la apuntas tarde; vale ayer"),
     ],
     "historico": [
         ("/historico bitcoin", "gráfica de las últimas 24 h"),

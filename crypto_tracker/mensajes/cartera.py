@@ -306,13 +306,15 @@ def formatear_compra(
     precio: float | None = None,
     comision: float | None = None,
     nota: str | None = None,
+    fecha: date | None = None,
 ) -> str:
     """Lo que se contesta a un /compra: lo apuntado y como queda."""
     simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
     nombre = escape(ahora.coin_id.replace("-", " ").title())
     texto = (
         f"🛒 Apunto <b>{texto_cantidad(cantidad)}</b> de {nombre} "
-        f"por {simbolo}{_num(coste)}{_con_comision(comision, simbolo)}.\n"
+        f"por {simbolo}{_num(coste)}{_con_comision(comision, simbolo)}"
+        f"{_el_dia(fecha)}.\n"
         f"Ahora tienes {texto_cantidad(ahora.cantidad)}"
     )
     if ahora.invertido is not None:
@@ -332,8 +334,9 @@ def formatear_compra(
     raro = descuadre(cantidad, coste - (comision or 0), precio)
     if raro is not None:
         texto += (
-            f"\n\n⚠️ Esta la pagas a {simbolo}{_num(coste / cantidad)} cada una y ahora "
-            f"está a {simbolo}{_num(precio)} ({raro:+.0f}%). "
+            f"\n\n⚠️ Esta la pagas a {simbolo}{_num(coste / cantidad)} cada una y "
+            f"{'ese día estaba' if fecha else 'ahora está'} a "
+            f"{simbolo}{_num(precio)} ({raro:+.0f}%). "
             "Si es una errata, dale a Deshacer."
         )
     return texto
@@ -348,6 +351,7 @@ def formatear_venta(
     ganancia: float | None = None,
     comision: float | None = None,
     nota: str | None = None,
+    fecha: date | None = None,
 ) -> str:
     """Lo que se contesta a un /venta. queda es None si ya no tienes nada."""
     simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
@@ -355,7 +359,7 @@ def formatear_venta(
     texto = f"💸 Apunto la venta de <b>{texto_cantidad(vendido)}</b> de {nombre}"
     if cobrado is not None:
         texto += f" por {simbolo}{_num(cobrado)}{_con_comision(comision, simbolo)}"
-    texto += ".\n"
+    texto += f"{_el_dia(fecha)}.\n"
     if nota:
         texto += f"📝 {escape(nota)}\n"
     if ganancia is not None:
@@ -372,6 +376,11 @@ def formatear_venta(
     if queda.invertido is not None:
         texto += f", que te costaron {simbolo}{_num(queda.invertido)}"
     return texto + ". Mira /cartera"
+
+
+def _el_dia(fecha: date | None) -> str:
+    # Con el año: sin ponerlo, un 20/12 escrito el día 15 es el del año pasado.
+    return f" el {fecha:%d/%m/%Y}" if fecha else ""
 
 
 def _con_comision(comision: float | None, simbolo: str) -> str:

@@ -19,6 +19,7 @@ from crypto_tracker.curiosidades import (
     refran,
     tarot,
 )
+from crypto_tracker.hacienda import fifo
 from crypto_tracker.indicadores import comisionred, estacional, funding, gwei, miedo
 from crypto_tracker.indicadores.precio import Precio
 from crypto_tracker.informes import grafica
@@ -3515,6 +3516,89 @@ def test_vender_mas_de_lo_que_tienes(config, enviados):
     assert "Solo tienes 0,02 de bitcoin" in enviados[0]
     assert "No tienes solana" in enviados[1]
     assert database.get_cambios_cartera(config.database_path) == {}
+
+
+def _dia_de_hace(dias):
+    from datetime import date, timedelta
+
+    return f"{date.today() - timedelta(days=dias):%d/%m/%Y}"
+
+
+def test_una_compra_de_hace_dias_va_en_su_sitio(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"solana": 150.0})
+    hace_20 = _dia_de_hace(20)
+    main.atender(config, _mensaje(f"/compra solana 1 300 el {_dia_de_hace(10)}"))
+    main.atender(config, _mensaje(f"/venta solana 1 400 el {_dia_de_hace(5)}"))
+    # La de 100 es la más vieja: con FIFO, es la que se vendió.
+    main.atender(config, _mensaje(f"/compra solana 1 100 el {hace_20} la olvidé"))
+
+    assert f"por €100,00 el {hace_20}" in enviados[2]
+    assert "📝 la olvidé" in enviados[2]
+    todos = database.get_movimientos(config.database_path, None)
+    [(_, coste)] = fifo.ventas(todos)
+    assert coste == 100
+    venta = next(m for m in todos if m.tipo == "venta")
+    assert venta.antes == Posicion("solana", 2, 400)
+    assert database.get_cambios_cartera(config.database_path) == {
+        "solana": Posicion("solana", 1, 200)
+    }
+
+
+def test_deshacer_una_que_fue_en_medio(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"solana": 150.0})
+    main.atender(config, _mensaje(f"/compra solana 1 300 el {_dia_de_hace(10)}"))
+    main.atender(config, _mensaje(f"/compra solana 2 100 el {_dia_de_hace(20)}"))
+    main.atender(config, _mensaje("/deshacer"))
+
+    assert "Quito la compra de <b>2</b>" in enviados[2]
+    assert "Vuelves a tener 1, que te costaron €300,00" in enviados[2]
+    [m] = database.get_movimientos(config.database_path)
+    assert m.antes is None
+    assert database.get_cambios_cartera(config.database_path) == {
+        "solana": Posicion("solana", 1, 300)
+    }
+
+
+def test_vender_antes_de_comprarla_no_se_puede(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"solana": 150.0})
+    main.atender(config, _mensaje(f"/compra solana 1 300 el {_dia_de_hace(10)}"))
+    main.atender(config, _mensaje(f"/venta solana 1 400 el {_dia_de_hace(15)}"))
+
+    assert f"El {_dia_de_hace(15)} aún no tenías solana" in enviados[1]
+    assert len(database.get_movimientos(config.database_path)) == 1
+
+
+def test_una_venta_vieja_que_deja_otra_sin_saldo_no_se_puede(
+    config, enviados, monkeypatch
+):
+    _precio(monkeypatch, {"solana": 150.0})
+    main.atender(config, _mensaje(f"/compra solana 1 300 el {_dia_de_hace(10)}"))
+    main.atender(config, _mensaje(f"/venta solana 1 400 el {_dia_de_hace(3)}"))
+    main.atender(config, _mensaje(f"/venta solana 0.5 200 el {_dia_de_hace(5)}"))
+
+    assert "Así no cuadra" in enviados[2]
+    assert len(database.get_movimientos(config.database_path)) == 2
+
+
+def test_compra_con_fecha_sin_importe(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"solana": 150.0})
+    main.atender(config, _mensaje("/compra solana 2 ayer"))
+    assert "No tengo guardado el precio" in enviados[0]
+    assert not database.get_movimientos(config.database_path)
+
+    # El de ese día, no el de ahora
+    for horas in range(1, 49):
+        _guardar(config, "solana", 100.0, horas)
+    main.atender(config, _mensaje("/compra solana 2 ayer"))
+    assert "por €200,00 el " in enviados[1]
+
+
+def test_una_compra_del_año_pasado_no_gasta_del_limite(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"solana": 150.0})
+    database.guardar_limite_compras(config.database_path, 300)
+    main.atender(config, _mensaje(f"/compra solana 1 290 el {_dia_de_hace(365)}"))
+
+    assert "límite" not in enviados[0].lower()
 
 
 def test_compra_lleva_boton_para_deshacerla(config, monkeypatch):

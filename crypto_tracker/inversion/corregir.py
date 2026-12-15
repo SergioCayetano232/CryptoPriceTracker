@@ -2,10 +2,11 @@
 
 import math
 from dataclasses import dataclass, replace
+from datetime import datetime
 
 from ..avisos.puntuales import numero
 from ..nucleo.config import Posicion
-from .movimientos import Movimiento, MovimientoError, comprar, vender
+from .movimientos import Movimiento, MovimientoError, comprar, en_orden, vender
 
 EJEMPLO = "/corregir 12 cantidad 0.02 o /corregir 12 importe 700"
 
@@ -45,23 +46,57 @@ def calcular(
     actual: Posicion | None,
 ) -> Correccion:
     """historia son todos los de esa cripto. MovimientoError si no se puede hacer."""
-    orden = sorted(historia, key=lambda m: m.id)
-    # Sin esto, rehacer pisaría cualquier cosa que no venga de los movimientos.
-    if not _cuadra(orden, actual):
-        raise MovimientoError(
-            "Lo apuntado de esa cripto no cuadra con lo que tienes ahora, así que "
-            "prefiero no tocarlo. Mira /movimientos y /cartera"
-        )
+    orden = en_orden(historia)
+    _comprobar(orden, actual)
 
     original = next(m for m in orden if m.id == numero_mov)
     nuevo = _con_cambio(original, campo, texto)
     if (nuevo.cantidad, nuevo.coste) == (original.cantidad, original.coste):
         raise MovimientoError("Ya está así, no cambio nada.")
 
-    rehecha, final = _rehacer([nuevo if m.id == numero_mov else m for m in orden])
+    rehecha, final = _rehacer(
+        [nuevo if m.id == numero_mov else m for m in orden], orden[0].antes
+    )
     despues = next(m for m in rehecha if m.id == numero_mov)
-    rehechos = sum(m.id > numero_mov for m in orden)
+    rehechos = len(orden) - 1 - orden.index(original)
     return Correccion(original, despues, campo, rehecha, final, rehechos)
+
+
+def en_fecha(
+    historia: list[Movimiento], cuando: datetime, actual: Posicion | None
+) -> Posicion | None:
+    """Lo que tenías de esa cripto en ese momento."""
+    despues = [m for m in en_orden(historia) if m.cuando > cuando]
+    return despues[0].antes if despues else actual
+
+
+def meter(
+    historia: list[Movimiento], nuevo: Movimiento, actual: Posicion | None
+) -> tuple[list[Movimiento], Posicion | None]:
+    """Los que van detrás de nuevo, rehechos, y cómo queda la cripto."""
+    orden = en_orden(historia)
+    _comprobar(orden, actual)
+    despues = [m for m in orden if m.cuando > nuevo.cuando]
+    return _rehacer(despues, _aplicar(nuevo.antes, nuevo))
+
+
+def quitar(
+    historia: list[Movimiento], numero_mov: int, actual: Posicion | None
+) -> tuple[list[Movimiento], Posicion | None]:
+    """Los que iban detrás, como si ese no hubiera estado, y cómo queda la cripto."""
+    orden = en_orden(historia)
+    _comprobar(orden, actual)
+    i = next(i for i, m in enumerate(orden) if m.id == numero_mov)
+    return _rehacer(orden[i + 1 :], orden[i].antes)
+
+
+def _comprobar(orden: list[Movimiento], actual: Posicion | None) -> None:
+    # Sin esto, rehacer pisaría cualquier cosa que no venga de los movimientos.
+    if not _cuadra(orden, actual):
+        raise MovimientoError(
+            "Lo apuntado de esa cripto no cuadra con lo que tienes ahora, así que "
+            "prefiero no tocarlo. Mira /movimientos y /cartera"
+        )
 
 
 def _con_cambio(m: Movimiento, campo: str, texto: str) -> Movimiento:
@@ -94,8 +129,10 @@ def _aplicar(posicion: Posicion | None, m: Movimiento) -> Posicion | None:
     return comprar(posicion, m.coin_id, m.cantidad, m.coste)
 
 
-def _rehacer(orden: list[Movimiento]) -> tuple[list[Movimiento], Posicion | None]:
-    posicion = orden[0].antes
+def _rehacer(
+    orden: list[Movimiento], posicion: Posicion | None
+) -> tuple[list[Movimiento], Posicion | None]:
+    """posicion es lo que tenías antes del primero."""
     rehecha = []
     for m in orden:
         rehecha.append(replace(m, antes=posicion))
@@ -105,7 +142,7 @@ def _rehacer(orden: list[Movimiento]) -> tuple[list[Movimiento], Posicion | None
 
 def _cuadra(orden: list[Movimiento], actual: Posicion | None) -> bool:
     try:
-        rehecha, final = _rehacer(orden)
+        rehecha, final = _rehacer(orden, orden[0].antes)
     except MovimientoError:
         return False
     return _igual(final, actual) and all(

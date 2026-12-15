@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 
-from ..inversion.movimientos import Movimiento
+from ..inversion.movimientos import Movimiento, en_orden
 from ..nucleo.config import Posicion
 
 LIMITE = 50_000
@@ -44,7 +44,7 @@ def cartera_en(
 ) -> list[Posicion]:
     """Lo que tenías en ese momento: el 'antes' del primer movimiento de después."""
     antes: dict[str, Posicion | None] = {}
-    for m in sorted(movimientos, key=lambda m: m.cuando):
+    for m in en_orden(movimientos):
         if m.cuando > cuando and m.coin_id not in antes:
             antes[m.coin_id] = m.antes
     tenias = {p.coin_id: p for p in ahora if p.coin_id not in antes}

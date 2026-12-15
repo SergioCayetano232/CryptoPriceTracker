@@ -84,6 +84,7 @@ crypto_tracker/
     comision.py         la comisión de /compra o /venta: 'com 1.5' en dinero o 'com 0.1%' de lo movido
     comisiones.py       lo pagado en comisiones, para /comisiones
     compras.py          /compras: tu mejor y tu peor compra, y cuántas van ganando
+    confecha.py         la fecha de una compra que apuntas tarde: 'el 01/12' o 'ayer'
     contribucion.py     qué cripto explica lo que gana o pierde la cartera, para /contribucion
     convertir.py        entiende lo que le pides a /convertir
     corregir.py         rehacer los movimientos al cambiar uno, para /corregir

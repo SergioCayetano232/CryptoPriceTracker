@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 
 from ..nucleo.config import Posicion
-from .movimientos import RESTO, Movimiento
+from .movimientos import RESTO, Movimiento, en_orden
 
 
 @dataclass(frozen=True)
@@ -48,7 +48,7 @@ def calcular(
 ) -> tuple[list[Hodl], list[str]]:
     """De la que más lleva a la que menos, y las que no sé desde cuándo tienes."""
     por_cripto: dict[str, list[Movimiento]] = {}
-    for m in sorted(movimientos, key=lambda m: m.id):
+    for m in en_orden(movimientos):
         por_cripto.setdefault(m.coin_id, []).append(m)
 
     lista, sin_fecha = [], []
