@@ -5388,6 +5388,20 @@ kbd {
 .metes__mes--este small { color: var(--acento); font-weight: 700; }
 .recargado .metes span { animation: none; }
 
+/* La página de cuando algo falla: una tarjeta sola en medio. */
+.error {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  box-sizing: border-box;
+}
+.error .tarjeta { max-width: 420px; text-align: center; }
+.error h1 { margin: 8px 0; font-size: 22px; }
+.error p { margin: 0 0 12px; line-height: 1.5; }
+.error .error__icono { margin: 0; font-size: 44px; line-height: 1.2; }
+.error a { color: var(--acento); font-weight: 600; }
+
 .cascada__dice { margin: 0; font-size: 15px; }
 .cascada {
   display: flex;
@@ -8599,6 +8613,66 @@ def _metas_compartida(p: Panel, imagen: str | None) -> str:
             '<meta name="twitter:card" content="summary_large_image">',
         ]
     return "\n".join(metas)
+
+
+# Por el motivo, que es lo que sabe el servidor: (icono, título, qué hacer).
+ERRORES = {
+    "Falta la clave del panel": (
+        "🔑",
+        "Falta la clave, o no es esa",
+        "Ábrelo con la dirección entera, la que acaba en <code>?clave=…</code> con "
+        "tu PANEL_CLAVE. Si lo usas desde Telegram, manda /panel al bot.",
+    ),
+    "La sesión ha caducado: vuelve a /panel": (
+        "⌛",
+        "La sesión ha caducado",
+        "Manda /panel al bot y vuelve a abrirlo con su botón.",
+    ),
+    "Este enlace ha caducado o no vale": (
+        "⌛",
+        "Este enlace ya no vale",
+        "Puede que haya caducado o que esté a medio copiar. Pídele otro a quien "
+        "te lo pasó.",
+    ),
+    "No se pudo leer la base de datos": (
+        "🛠️",
+        "No he podido leer los datos",
+        "Suele ser cosa de un momento. Si sigue igual, mira lo que dice el panel "
+        'donde lo arrancaste.</p><p><a href="">Volver a probar</a>',
+    ),
+}
+
+
+def pagina_error(codigo: int, motivo: str | None) -> str:
+    """La de cuando algo falla. No repite la dirección pedida, que puede llevar la
+    clave."""
+    icono, titulo, ayuda = ERRORES.get(
+        motivo or "",
+        ("🔭", "Aquí no hay nada", "Mira si la dirección está bien escrita.")
+        if codigo == 404
+        else ("🛠️", "Algo no ha ido bien", "Vuelve a intentarlo en un momento."),
+    )
+    return f"""<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>{titulo} · CryptoPriceTracker</title>
+<style>{CSS}</style>
+</head>
+<body>
+<main class="error">
+  <section class="tarjeta">
+    <p class="error__icono" aria-hidden="true">{icono}</p>
+    <h1>{titulo}</h1>
+    <p>{ayuda}</p>
+    <p class="nota">Error {codigo}</p>
+  </section>
+</main>
+</body>
+</html>"""
 
 
 def pagina_compartida(p: Panel, caduca: datetime, imagen: str | None = None) -> str:

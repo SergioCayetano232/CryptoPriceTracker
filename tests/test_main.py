@@ -14346,6 +14346,43 @@ def test_panel_no_se_cuelga_con_una_conexion_callada(config, monkeypatch):
 DESCARGAS = ("/movimientos.csv", "/fechas.ics")
 
 
+def test_panel_los_errores_con_su_pagina(config, monkeypatch):
+    import urllib.error
+    import urllib.request
+
+    monkeypatch.setenv("PANEL_CLAVE", "una-clave-larga-de-verdad")
+    monkeypatch.delenv("PANEL_URL", raising=False)
+    servidor, hilo = _panel_en_marcha(monkeypatch, config, True)
+    base = f"http://127.0.0.1:{servidor['este'].server_address[1]}"
+
+    def falla(ruta, acepta):
+        pide = urllib.request.Request(base + ruta, headers={"Accept": acepta})
+        with pytest.raises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(pide)
+        return e.value, e.value.read().decode()
+
+    try:
+        error, cuerpo = falla("/?clave=secreta-mal", "text/html,*/*")
+        assert error.code == 403
+        assert "Falta la clave, o no es esa" in cuerpo
+        assert "secreta-mal" not in cuerpo
+        assert "frame-ancestors 'none'" in error.headers["Content-Security-Policy"]
+        error, cuerpo = falla("/ver?pase=1.mal", "text/html,*/*")
+        assert error.code == 403
+        assert "Este enlace ya no vale" in cuerpo
+        error, cuerpo = falla("/<b>otra", "text/html,*/*")
+        assert error.code == 404
+        assert "Aquí no hay nada" in cuerpo
+        assert "<b>otra" not in cuerpo
+        # El widget no pide una página: la de siempre.
+        error, cuerpo = falla("/api.json", "application/json")
+        assert error.code == 403
+        assert "Falta la clave, o no es esa" not in cuerpo
+    finally:
+        servidor["este"].shutdown()
+        hilo.join(5)
+
+
 def test_panel_en_la_red_pide_la_clave(config, monkeypatch):
     import json
     import urllib.error

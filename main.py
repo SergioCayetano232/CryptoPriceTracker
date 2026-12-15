@@ -2986,6 +2986,17 @@ def servir_panel(config: Config, puerto: int, red: bool = False) -> int:
                 self.send_header(nombre, valor)
             super().end_headers()
 
+        def send_error(self, code, message=None, explain=None) -> None:
+            # Solo a quien la va a leer: el widget y el chat se quedan con la de
+            # Python. Si la petición no se entiende, no llega a haber cabeceras.
+            pide = getattr(self, "headers", None) or {}
+            if self.command != "GET" or "text/html" not in pide.get("Accept", ""):
+                super().send_error(code, message, explain)
+                return
+            self.log_error("code %d, message %s", code, message)
+            cuerpo = panel_html.pagina_error(int(code), message).encode()
+            self._mandar(cuerpo, "text/html; charset=utf-8", estado=int(code))
+
         def do_GET(self) -> None:
             ruta = self.path.split("?")[0]
             # El manifiesto y los iconos, sin clave: no dicen nada de tu cartera.
@@ -3123,11 +3134,13 @@ def servir_panel(config: Config, puerto: int, red: bool = False) -> int:
                 exportar.nombre_fechas(),
             )
 
-        def _mandar(self, cuerpo: bytes, tipo: str, archivo: str = "") -> None:
+        def _mandar(
+            self, cuerpo: bytes, tipo: str, archivo: str = "", estado: int = 200
+        ) -> None:
             menos = panel.comprimir(
                 cuerpo, tipo, self.headers.get("Accept-Encoding", "")
             )
-            self.send_response(200)
+            self.send_response(estado)
             self.send_header("Content-Type", tipo)
             self.send_header("Cache-Control", "no-store")
             self.send_header("Vary", "Accept-Encoding")
