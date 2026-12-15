@@ -3127,6 +3127,27 @@ def test_corregir_si_no_cuadra_no_cambia_nada(config, enviados, monkeypatch):
     assert main._con_cambios(config).cartera[0].cantidad == 7
 
 
+def test_corregir_la_fecha(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"solana": 150.0})
+    main.atender(config, _mensaje("/compra solana 1 100 la primera"))
+    main.atender(config, _mensaje("/compra solana 1 300"))
+    main.atender(config, _mensaje(f"/corregir 2 fecha {_dia_de_hace(40)}"))
+
+    assert f"→ <b>{_dia_de_hace(40)}</b>" in enviados[2]
+    assert "He rehecho las cuentas del movimiento" in enviados[2]
+    nueva, vieja = database.get_movimientos(config.database_path)
+    assert f"{nueva.cuando.astimezone():%d/%m/%Y}" == _dia_de_hace(40)
+    assert nueva.antes is None
+    assert vieja.antes == Posicion("solana", 1, 300)
+    assert vieja.nota == "la primera"
+
+    # Y se puede deshacer aunque ya no sea la última por fecha
+    main.atender(config, _mensaje("/deshacer"))
+    assert database.get_cambios_cartera(config.database_path) == {
+        "solana": Posicion("solana", 1, 100)
+    }
+
+
 def test_corregir_uno_que_no_existe(config, enviados):
     main.atender(config, _mensaje("/editar 99 importe 2000"))
 

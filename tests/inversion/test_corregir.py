@@ -1,10 +1,17 @@
 """Tests de /corregir."""
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
-from crypto_tracker.inversion.corregir import CANTIDAD, IMPORTE, calcular, interpretar
+from crypto_tracker.hacienda import fifo
+from crypto_tracker.inversion.corregir import (
+    CANTIDAD,
+    FECHA,
+    IMPORTE,
+    calcular,
+    interpretar,
+)
 from crypto_tracker.inversion.ganancias import de_venta
 from crypto_tracker.inversion.movimientos import Movimiento, MovimientoError
 from crypto_tracker.nucleo.config import Posicion
@@ -41,7 +48,7 @@ def test_interpretar(texto, sale):
 
 @pytest.mark.parametrize(
     "texto",
-    ["", "12", "12 importe", "doce importe 700", "12 importe 700 mas", "12 fecha 700"],
+    ["", "12", "12 importe", "doce importe 700", "12 importe 700 mas", "12 color 700"],
 )
 def test_interpretar_mal(texto):
     with pytest.raises(MovimientoError, match="/corregir 12"):
@@ -196,3 +203,61 @@ def test_si_una_foto_intermedia_no_cuadra_no_toca():
 def test_valores_malos(campo, texto, mensaje):
     with pytest.raises(MovimientoError, match=mensaje):
         calcular(HISTORIA, 1, campo, texto, ACTUAL)
+
+
+def _hace(id, tipo, cantidad, coste, antes, dias):
+    cuando = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(days=dias)
+    return Movimiento(id, C, tipo, cantidad, coste, antes, cuando)
+
+
+def _fecha(dias):
+    return f"{date.today() - timedelta(days=dias):%d/%m/%Y}"
+
+
+# Una compra de 1.000, otra de 3.000 y la venta de una
+POR_DIAS = [
+    _hace(1, "compra", 1, 1000, None, 30),
+    _hace(2, "compra", 1, 3000, Posicion(C, 1, 1000), 20),
+    _hace(3, "venta", 1, 3000, Posicion(C, 2, 4000), 10),
+]
+
+
+def test_interpretar_fecha():
+    assert interpretar("12 fecha 01/12") == (12, FECHA, "01/12")
+    assert interpretar("12 fecha el 01/12") == (12, FECHA, "01/12")
+
+
+def test_la_fecha_la_cambia_de_sitio():
+    c = calcular(POR_DIAS, 2, FECHA, _fecha(40), ACTUAL)
+
+    assert [m.id for m in c.historia] == [2, 1, 3]
+    assert c.despues.antes is None
+    assert c.historia[1].antes == Posicion(C, 1, 3000)
+    assert c.rehechos == 2
+    # La cartera de hoy no cambia, pero FIFO ahora vende la de 3.000.
+    assert c.final == ACTUAL
+    assert fifo.ventas(c.historia)[0][1] == 3000
+
+
+def test_la_fecha_que_deja_una_venta_sin_saldo_no_se_puede():
+    solo_una = [
+        _hace(1, "compra", 1, 1000, None, 30),
+        _hace(2, "venta", 1, 1500, Posicion(C, 1, 1000), 10),
+    ]
+    with pytest.raises(MovimientoError, match="Así no cuadra"):
+        calcular(solo_una, 1, FECHA, _fecha(5), None)
+
+
+@pytest.mark.parametrize(
+    "texto, dice",
+    [("700", "no es una fecha"), ("31/02", "no existe"), (_fecha(-3), "no ha llegado")],
+)
+def test_fecha_mal(texto, dice):
+    with pytest.raises(MovimientoError, match=dice):
+        calcular(POR_DIAS, 2, FECHA, texto, ACTUAL)
+
+
+def test_la_misma_fecha_no_cambia_nada():
+    dia = f"{POR_DIAS[1].cuando.astimezone():%d/%m/%Y}"
+    with pytest.raises(MovimientoError, match="Ya está así"):
+        calcular(POR_DIAS, 2, FECHA, dia, ACTUAL)

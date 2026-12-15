@@ -2324,13 +2324,14 @@ def reescribir_movimientos(
 def _reescribir(conn: sqlite3.Connection, historia: Sequence[Movimiento]) -> None:
     conn.executemany(
         "UPDATE movimientos SET cantidad = ?, coste = ?, antes_cantidad = ?, "
-        "antes_invertido = ? WHERE id = ?",
+        "antes_invertido = ?, created_at = ? WHERE id = ?",
         [
             (
                 m.cantidad,
                 m.coste,
                 m.antes.cantidad if m.antes else None,
                 m.antes.invertido if m.antes else None,
+                m.cuando.isoformat(timespec="seconds"),
                 m.id,
             )
             for m in historia

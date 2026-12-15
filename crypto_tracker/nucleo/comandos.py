@@ -887,6 +887,7 @@ EJEMPLOS = {
         ("/corregir 12 cantidad 0.02", "el número sale en /movimientos"),
         ("/corregir 12 importe 700", "lo que pagaste o te dieron en total"),
         ("/corregir 12 importe @60000", "con el precio de cada una"),
+        ("/corregir 12 fecha 01/12", "si la apuntaste con el día mal"),
     ],
     "recompensa": [
         ("/recompensa eth 0.02", "lo que te ha llegado, al precio de ahora"),

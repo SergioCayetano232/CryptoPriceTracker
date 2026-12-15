@@ -31,7 +31,7 @@ from ..inversion.cartera import Entonces, Valor, mejor_y_peor, peso
 from ..inversion.comisiones import Comisiones
 from ..inversion.compras import Compra, Resumen
 from ..inversion.contribucion import Contribucion
-from ..inversion.corregir import CANTIDAD, Correccion
+from ..inversion.corregir import CANTIDAD, FECHA, Correccion
 from ..inversion.cuenta_binance import Comparacion
 from ..inversion.deposito import Contra as ContraDeposito
 from ..inversion.escenario import Escenario
@@ -452,6 +452,11 @@ def formatear_corregido(c: Correccion, currency: str) -> str:
             f"Cantidad: {texto_cantidad(c.antes.cantidad)} → "
             f"<b>{texto_cantidad(m.cantidad)}</b>"
         )
+    elif c.campo == FECHA:
+        cambio = (
+            f"Fecha: {c.antes.cuando.astimezone():%d/%m/%Y} → "
+            f"<b>{m.cuando.astimezone():%d/%m/%Y}</b>"
+        )
     else:
         antes = (
             "sin apuntar"
@@ -463,11 +468,11 @@ def formatear_corregido(c: Correccion, currency: str) -> str:
     lineas = [f"✏️ Corrijo la {m.tipo} <b>#{m.id}</b> de {nombre}.", cambio]
     if c.rehechos:
         cuantos = (
-            "el movimiento que va detrás"
+            "del movimiento que va detrás"
             if c.rehechos == 1
-            else f"los {c.rehechos} movimientos que van detrás"
+            else f"de los {c.rehechos} movimientos que van detrás"
         )
-        lineas.append(f"He rehecho las cuentas de {cuantos}.")
+        lineas.append(f"He rehecho las cuentas {cuantos}.")
     if c.final is None:
         lineas.append(f"Ya no te queda nada de {nombre}. Mira /cartera")
     else:

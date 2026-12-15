@@ -2,17 +2,27 @@
 
 import math
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import date, datetime, timezone
 
 from ..avisos.puntuales import numero
+from ..indicadores.dia import DiaError, leer_fecha
 from ..nucleo.config import Posicion
+from .confecha import momento
 from .movimientos import Movimiento, MovimientoError, comprar, en_orden, vender
 
 EJEMPLO = "/corregir 12 cantidad 0.02 o /corregir 12 importe 700"
 
 CANTIDAD = "cantidad"
 IMPORTE = "importe"
-CAMPOS = {"cantidad": CANTIDAD, "importe": IMPORTE, "coste": IMPORTE}
+FECHA = "fecha"
+CAMPOS = {
+    "cantidad": CANTIDAD,
+    "importe": IMPORTE,
+    "coste": IMPORTE,
+    "fecha": FECHA,
+    "dia": FECHA,
+    "día": FECHA,
+}
 
 
 @dataclass(frozen=True)
@@ -28,13 +38,18 @@ class Correccion:
 def interpretar(argumento: str) -> tuple[int, str, str]:
     """'12 importe 700' -> (12, 'importe', '700')."""
     partes = argumento.split()
+    # '12 fecha el 01/12' es lo que sale solo, como en /compra.
+    if len(partes) == 4 and partes[2].lower() == "el":
+        del partes[2]
     if len(partes) != 3 or not partes[0].lstrip("#").isdecimal():
         raise MovimientoError(
             f"Escríbelo así: {EJEMPLO}. El número sale en /movimientos."
         )
     campo = CAMPOS.get(partes[1].lower())
     if campo is None:
-        raise MovimientoError(f"Puedo cambiar la cantidad o el importe: {EJEMPLO}")
+        raise MovimientoError(
+            f"Puedo cambiar la cantidad, el importe o la fecha: {EJEMPLO}"
+        )
     return int(partes[0].lstrip("#")), campo, partes[2]
 
 
@@ -51,14 +66,15 @@ def calcular(
 
     original = next(m for m in orden if m.id == numero_mov)
     nuevo = _con_cambio(original, campo, texto)
-    if (nuevo.cantidad, nuevo.coste) == (original.cantidad, original.coste):
+    if nuevo == original:
         raise MovimientoError("Ya está así, no cambio nada.")
 
-    rehecha, final = _rehacer(
-        [nuevo if m.id == numero_mov else m for m in orden], orden[0].antes
-    )
+    # Con otra fecha puede cambiar de sitio.
+    cambiada = en_orden([nuevo if m.id == numero_mov else m for m in orden])
+    rehecha, final = _rehacer(cambiada, orden[0].antes)
     despues = next(m for m in rehecha if m.id == numero_mov)
-    rehechos = len(orden) - 1 - orden.index(original)
+    primero = min(orden.index(original), cambiada.index(nuevo))
+    rehechos = len(orden) - 1 - primero
     return Correccion(original, despues, campo, rehecha, final, rehechos)
 
 
@@ -100,6 +116,8 @@ def _comprobar(orden: list[Movimiento], actual: Posicion | None) -> None:
 
 
 def _con_cambio(m: Movimiento, campo: str, texto: str) -> Movimiento:
+    if campo == FECHA:
+        return _con_fecha(m, texto, date.today())
     por_unidad = texto.startswith("@")
     valor = numero(texto.removeprefix("@"))
     if valor is None or (campo == CANTIDAD and por_unidad):
@@ -111,6 +129,23 @@ def _con_cambio(m: Movimiento, campo: str, texto: str) -> Movimiento:
     if valor < 0:
         raise MovimientoError("El importe no puede ser negativo.")
     return replace(m, coste=valor * m.cantidad if por_unidad else valor)
+
+
+def _con_fecha(m: Movimiento, texto: str, hoy: date) -> Movimiento:
+    try:
+        fecha = leer_fecha(texto, hoy)
+    except DiaError as e:
+        raise MovimientoError(f"{e}.") from None
+    if fecha is None:
+        raise MovimientoError(
+            f"'{texto}' no es una fecha. Ejemplo: /corregir {m.id} fecha 01/12"
+        )
+    if fecha > hoy:
+        raise MovimientoError("Ese día todavía no ha llegado.")
+    # El mismo día se queda con su hora, que es más de fiar que el mediodía.
+    if fecha == m.cuando.astimezone().date():
+        return m
+    return replace(m, cuando=momento(fecha, hoy) or datetime.now(timezone.utc))
 
 
 def _aplicar(posicion: Posicion | None, m: Movimiento) -> Posicion | None:
