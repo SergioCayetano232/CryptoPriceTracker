@@ -20,4 +20,9 @@ ENV PYTHONUNBUFFERED=1
 
 # docker stop manda SIGTERM y lo cortaría a medias; con esto es como un Ctrl+C.
 STOPSIGNAL SIGINT
+
+# Si lleva un rato sin guardar precios sale como "unhealthy" en docker compose ps.
+HEALTHCHECK --interval=5m --timeout=30s --start-period=10m --retries=2 \
+    CMD ["python", "-m", "crypto_tracker.nucleo.vivo"]
+
 CMD ["python", "main.py", "--loop"]

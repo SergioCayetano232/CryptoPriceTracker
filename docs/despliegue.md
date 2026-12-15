@@ -18,10 +18,16 @@ pierde al actualizar ni al borrar el contenedor.
 | Para | Escribe |
 |---|---|
 | Ver lo que va haciendo | `docker compose logs -f` |
+| Ver si sigue guardando precios | `docker compose ps` |
 | Mandar el mensaje de prueba | `docker compose run --rm bot python main.py --test` |
 | Actualizar tras bajar cambios | `docker compose up -d --build` |
 | Pararlo | `docker compose down` |
 | Sacar una copia de la base de datos | `docker compose cp bot:/app/data/prices.db ./copia.db` |
+
+**Si se queda colgado**, en `docker compose ps` sale `unhealthy` en vez de
+`healthy`: lleva media hora sin guardar precios (o tres consultas, si tu
+`CHECK_INTERVAL` es largo). También sale así si es CoinGecko lo que falla. Docker
+solo lo dice, no lo reinicia; para eso, `docker compose restart`.
 
 **La hora** va por la zona de Madrid. Si estás en otra, añade al `.env` algo
 como `TZ=America/Mexico_City`; si no, el resumen del día te llegaría a otra hora.

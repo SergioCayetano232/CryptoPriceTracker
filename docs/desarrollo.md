@@ -37,6 +37,7 @@ crypto_tracker/
     temas.py            los temas en que se reparte /ayuda
     usuarios.py         los invitados de /invitar, cada uno con su archivo
     vigiladas.py        lo que cambias con /vigilar
+    vivo.py             le dice a Docker si sigue guardando precios o se ha colgado
 
   avisos/               los avisos y alertas, y lo que te recuerda el bot por su cuenta
     alertaratio.py      /alerta eth/btc 0.05: avisa una vez cuando una valga eso en la otra
