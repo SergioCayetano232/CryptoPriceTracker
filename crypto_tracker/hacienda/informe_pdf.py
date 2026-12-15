@@ -211,6 +211,11 @@ def _hacienda(fig, informe: Informe, simbolo: str, y: float) -> float:
         )
         return y
 
+    if i.restado:
+        fig.text(IZQ, _y(y), "Pérdidas de otros años", fontsize=10, color=TEXTO)
+        fig.text(0.42, _y(y), _con_signo(-i.restado, simbolo), fontsize=10,
+                 color=SUAVE, ha="right")  # fmt: skip
+        y += 0.24
     for tipo, base, cuota in i.tramos:
         fig.text(IZQ, _y(y), f"Al {tipo}%", fontsize=10, color=TEXTO)
         fig.text(0.42, _y(y), _dinero(base, simbolo), fontsize=10, color=SUAVE,

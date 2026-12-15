@@ -506,7 +506,7 @@ def _gratis(config: Config, argumento: str) -> str | comandos.ConBotones:
             "al vender, lo que te dieron: /venta bitcoin 0.005 350"
         )
     este_año = impuestos.calcular(todos, date.today().year)
-    g = gratis.con_impuestos(lista[0], cartera_[0], suyos[coin_id], este_año.ganancia)
+    g = gratis.con_impuestos(lista[0], cartera_[0], suyos[coin_id], este_año.neta)
     texto = alerts.formatear_gratis(g, config.vs_currency)
     teclado = botones.para_gratis(g)
     return comandos.ConBotones(texto, teclado) if teclado else texto
@@ -614,7 +614,7 @@ def _plan_compensar(config: Config, hoy: date) -> compensar.Compensacion | str:
 
     precios = {}
     # Sin ganancia no hay nada que compensar y no merece gastar una consulta.
-    if este_año.ganancia > 0 and cartera:
+    if este_año.neta > 0 and cartera:
         try:
             precios = coingecko.get_prices(
                 [p.coin_id for p in cartera], config.vs_currency

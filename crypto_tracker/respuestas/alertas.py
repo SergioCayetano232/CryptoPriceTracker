@@ -612,7 +612,7 @@ def _escalera(config: Config, argumento: str) -> str:
     historia = [m for m in todos if m.coin_id == coin_id]
     try:
         e = escalera.calcular(
-            antes, precios, porcentaje, ahora, este_año.ganancia, historia
+            antes, precios, porcentaje, ahora, este_año.neta, historia
         )
     except escalera.EscaleraError as error:
         return telegram.escape(str(error))

@@ -2518,10 +2518,13 @@ def _hacienda(p: Panel, año: int) -> str:
     h = p.hacienda
     if h is None:
         return ""
+    menos = ""
+    if h.restado:
+        menos = f", menos {_dinero(h.restado, p.moneda)} que perdiste otros años"
     if h.ganancia > 0:
         cuenta = (
-            f"<b>+{_dinero(h.ganancia, p.moneda)}</b> de ganancia: a Hacienda le "
-            f"tocarían unos <b>{_dinero(h.total, p.moneda)}</b>"
+            f"<b>+{_dinero(h.ganancia, p.moneda)}</b> de ganancia{menos}: a Hacienda "
+            f"le tocarían unos <b>{_dinero(h.total, p.moneda)}</b>"
         )
     else:
         cuenta = f"<b>{_dinero(h.ganancia, p.moneda)}</b>: por ahora no le tocaría nada"

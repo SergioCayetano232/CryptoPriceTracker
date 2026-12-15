@@ -26,6 +26,7 @@ class Simulacion:
     queda: float
     ya_ganado: float  # lo de este año, antes de esta venta
     sin_datos: int  # ventas de este año que no se pueden contar
+    pendiente: float = 0.0  # pérdidas de otros años por restar
 
     @property
     def ganancia(self) -> float | None:
@@ -41,7 +42,8 @@ class Simulacion:
         if self.ganancia is None:
             return None
         # Sobre lo que ya llevas: vender poco puede caer ya en un tramo más caro.
-        return cuota(self.ya_ganado + self.ganancia) - cuota(self.ya_ganado)
+        llevas = self.ya_ganado - self.pendiente
+        return cuota(llevas + self.ganancia) - cuota(llevas)
 
 
 def interpretar(argumento: str) -> tuple[str, float | None, str | None]:
@@ -72,4 +74,5 @@ def calcular(
         queda.cantidad if queda else 0,
         este_año.ganancia,
         este_año.sin_datos,
+        este_año.pendiente,
     )

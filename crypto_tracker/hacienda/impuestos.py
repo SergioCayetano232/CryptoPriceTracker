@@ -15,6 +15,10 @@ TRAMOS = [
 ]
 
 
+# Lo que pierdes un año se puede restar en los cuatro siguientes.
+AÑOS_PARA_RESTAR = 4
+
+
 class ImpuestosError(Exception):
     """El año no se entiende."""
 
@@ -26,6 +30,21 @@ class Impuestos:
     tramos: list[tuple[int, float, float]]  # (tipo, lo que cae en él, lo que pagas)
     sin_datos: int  # ventas que no se pueden contar
     ventas: int
+    # (año, lo que queda por restar) de los cuatro de antes, el más viejo primero.
+    de_antes: tuple[tuple[int, float], ...] = ()
+
+    @property
+    def pendiente(self) -> float:
+        return sum(p for _, p in self.de_antes)
+
+    @property
+    def neta(self) -> float:
+        """La ganancia menos todo lo pendiente: negativa si sobra por restar."""
+        return self.ganancia - self.pendiente
+
+    @property
+    def restado(self) -> float:
+        return min(self.pendiente, max(self.ganancia, 0.0))
 
     @property
     def total(self) -> float:
@@ -68,12 +87,53 @@ def recompensas_de(movimientos: list[Movimiento], año: int) -> float:
 
 def calcular(movimientos: list[Movimiento], año: int) -> Impuestos:
     """movimientos son todos, de cualquier año: el coste sale de compras viejas."""
-    del_año = [(v, c) for v, c in fifo.ventas(movimientos) if v.cuando.year == año]
-    contadas = [
+    ventas = fifo.ventas(movimientos)
+    del_año = [(v, c) for v, c in ventas if v.cuando.year == año]
+    total = _ganancia(del_año)
+    sin_datos = sum(v.coste is None or c is None for v, c in del_año)
+    de_antes = _por_restar(ventas, año)
+    neta = total - sum(p for _, p in de_antes)
+    return Impuestos(
+        año, total, por_tramos(neta), sin_datos, len(del_año), tuple(de_antes)
+    )
+
+
+def _ganancia(ventas: list[tuple[Movimiento, float | None]]) -> float:
+    return sum(
         v.coste - coste
-        for v, coste in del_año
+        for v, coste in ventas
         if v.coste is not None and coste is not None
-    ]
-    total = sum(contadas)
-    sin_datos = len(del_año) - len(contadas)
-    return Impuestos(año, total, por_tramos(total), sin_datos, len(del_año))
+    )
+
+
+def _por_restar(
+    ventas: list[tuple[Movimiento, float | None]], año: int
+) -> list[tuple[int, float]]:
+    """Las pérdidas que llegan a ese año sin gastar ni caducar."""
+    quedan: list[tuple[int, float]] = []
+    for otro in sorted({v.cuando.year for v, _ in ventas if v.cuando.year < año}):
+        quedan = _vivas(quedan, otro)
+        ganancia = _ganancia([(v, c) for v, c in ventas if v.cuando.year == otro])
+        if ganancia < 0:
+            quedan.append((otro, -ganancia))
+        else:
+            quedan = gastar(quedan, ganancia)
+    return _vivas(quedan, año)
+
+
+def _vivas(quedan: list[tuple[int, float]], año: int) -> list[tuple[int, float]]:
+    return [(a, p) for a, p in quedan if año - a <= AÑOS_PARA_RESTAR]
+
+
+def gastar(
+    quedan: list[tuple[int, float]] | tuple, ganancia: float
+) -> list[tuple[int, float]]:
+    """Lo que sobra tras restarlas de una ganancia. Primero la que antes caduca."""
+    sobran = []
+    for año, perdida in quedan:
+        usado = min(perdida, max(ganancia, 0.0))
+        ganancia -= usado
+        # Los decimales dejan restos que no son una pérdida por restar.
+        if perdida - usado >= 0.01:
+            sobran.append((año, perdida - usado))
+    return sobran

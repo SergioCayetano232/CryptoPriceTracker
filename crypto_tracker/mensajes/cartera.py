@@ -10,7 +10,7 @@ from ..avisos.hito import siguiente as siguiente_hito
 from ..avisos.recordar import DIAS as DIAS_SEMANA
 from ..avisos.volumen import Volumen
 from ..hacienda.compensar import Compensacion
-from ..hacienda.impuestos import Impuestos
+from ..hacienda.impuestos import Impuestos, gastar
 from ..hacienda.lotes import MAX_LOTES, Lotes, Vivo
 from ..hacienda.modelo721 import LIMITE as LIMITE_721
 from ..hacienda.modelo721 import SUBIDA as SUBIDA_721
@@ -1523,13 +1523,28 @@ def formatear_impuestos(i: Impuestos, currency: str, recibido: float = 0.0) -> s
         )
     else:
         lineas.append(f"Has ganado vendiendo <b>{_ganancia(i.ganancia, simbolo)}</b>")
+        if i.restado:
+            lineas.append(
+                f"Menos {simbolo}{_num(i.restado)} que perdiste {_en_años(i)}"
+            )
         lineas.append("")
         for tipo, base, cuota in i.tramos:
             lineas.append(f"Al {tipo}%: {simbolo}{_num(base)} → {simbolo}{_num(cuota)}")
+        if i.tramos:
+            lineas.append(
+                f"\n💸 A Hacienda, unos <b>{simbolo}{_num(i.total)}</b>  "
+                f"<i>({i.tipo_medio:.2f}% de media)</i>"
+            )
+        else:
+            lineas.append("💸 A Hacienda, nada: lo tapan esas pérdidas.")
+    if i.restado:
         lineas.append(
-            f"\n💸 A Hacienda, unos <b>{simbolo}{_num(i.total)}</b>  "
-            f"<i>({i.tipo_medio:.2f}% de media)</i>"
+            "<i>Eso si las declaraste en su año y no las has restado ya de "
+            "otra cosa.</i>"
         )
+    sobra = sum(p for _, p in gastar(i.de_antes, i.ganancia))
+    if sobra:
+        lineas.append(f"De otros años te quedan {simbolo}{_num(sobra)} por restar.")
 
     if recompensas:
         lineas.append(f"\n{recompensas}")
@@ -1549,6 +1564,13 @@ def formatear_impuestos(i: Impuestos, currency: str, recibido: float = 0.0) -> s
     return "\n".join(lineas)
 
 
+def _en_años(i: Impuestos) -> str:
+    """'en 2023 y 2025': solo los que se gastan, no los que siguen enteros."""
+    sobran = gastar(i.de_antes, i.ganancia)
+    *otros, ultimo = [str(año) for año, p in i.de_antes if (año, p) not in sobran]
+    return f"en {', '.join(otros)} y {ultimo}" if otros else f"en {ultimo}"
+
+
 def _sivendo_hacienda(s: Simulacion, simbolo: str) -> str:
     if s.hacienda > 0:
         return f"💸 A Hacienda, unos <b>{simbolo}{_num(s.hacienda)}</b>"
@@ -1558,7 +1580,10 @@ def _sivendo_hacienda(s: Simulacion, simbolo: str) -> str:
             "esa pérdida se resta de lo que ya has ganado este año."
         )
     if s.ganancia > 0:
-        return "💸 A Hacienda, nada: lo tapan las pérdidas que ya llevas este año."
+        return (
+            "💸 A Hacienda, nada: lo tapan las pérdidas que "
+            f"{'traes de otros años' if s.pendiente else 'ya llevas este año'}."
+        )
     return (
         "💸 A Hacienda, nada. Si pierdes, lo puedes restar de lo que ganes los "
         "próximos 4 años."
@@ -1646,10 +1671,19 @@ def formatear_compensar(c: Compensacion, currency: str, hoy: date) -> str:
         )
 
     simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    menos = ""
+    if c.restado:
+        menos = f", menos {simbolo}{_num(c.restado)} que perdiste otros años"
+        if c.restado >= c.ganancia:
+            return (
+                f"Llevas ganado vendiendo {_ganancia(c.ganancia, simbolo)}, pero lo "
+                "tapa lo que perdiste otros años: no hace falta vender nada. "
+                "Míralo en /impuestos"
+            )
     lineas = [
         f"🧾 <b>Compensar pérdidas de {c.año}</b>",
         "",
-        f"Llevas ganado vendiendo <b>{_ganancia(c.ganancia, simbolo)}</b>: "
+        f"Llevas ganado vendiendo <b>{_ganancia(c.ganancia, simbolo)}</b>{menos}: "
         f"a Hacienda, unos {simbolo}{_num(c.antes)}",
         "",
     ]

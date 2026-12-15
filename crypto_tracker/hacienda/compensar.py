@@ -33,6 +33,7 @@ class Compensacion:
     ventas: list[Venta]
     sin_mirar: list[str]  # les falta el precio o lo que costaron
     sin_datos: int  # ventas de este año que no se pueden contar
+    restado: float = 0.0  # lo que ya tapan las pérdidas de otros años
 
     @property
     def compensado(self) -> float:
@@ -40,11 +41,11 @@ class Compensacion:
 
     @property
     def queda(self) -> float:
-        return self.ganancia - self.compensado
+        return self.ganancia - self.restado - self.compensado
 
     @property
     def antes(self) -> float:
-        return cuota(self.ganancia)
+        return cuota(self.ganancia - self.restado)
 
     @property
     def ahorro(self) -> float:
@@ -86,7 +87,7 @@ def calcular(
     orden = sorted(maximas, key=lambda c: maximas[c], reverse=True)
 
     ventas = []
-    falta = max(este_año.ganancia, 0.0)
+    falta = max(este_año.neta, 0.0)
     for coin_id in orden:
         if falta < CENTIMO or maximas[coin_id] < CENTIMO:
             break
@@ -97,7 +98,12 @@ def calcular(
         falta -= perdida
 
     return Compensacion(
-        este_año.año, este_año.ganancia, ventas, sin_mirar, este_año.sin_datos
+        este_año.año,
+        este_año.ganancia,
+        ventas,
+        sin_mirar,
+        este_año.sin_datos,
+        este_año.restado,
     )
 
 
