@@ -16,7 +16,7 @@ crypto_tracker/
 
   nucleo/               lo que lo mueve todo: configuración, base de datos, Telegram y precios
     ajustes.py          lo que tienes puesto en el .env, para /ajustes
-    backup.py           el zip con la base de datos, para /backup
+    backup.py           el zip con la base de datos, para /backup y /restaurar
     binance.py          precios de respaldo por si CoinGecko no contesta
     botones.py          los botones de debajo de los avisos
     coingecko.py        consulta los precios
@@ -301,7 +301,7 @@ crypto_tracker/
     recordatorios.py    /recordar, /pienso y /prediccion
     revisiones.py       los avisos del ciclo aparte de los de precio
     comparaciones.py    /equivale y los «cuántos X te da tu cartera»
-    datos.py            /exportar, /backup y /rellenar
+    datos.py            /exportar, /backup, /restaurar y /rellenar
     ratos.py            /horoscopo, /bola, /quiz...
 
 main.py                 el ciclo, el bucle de Telegram y la lista de comandos

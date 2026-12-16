@@ -166,6 +166,7 @@ COMANDOS = {
     "exportar": "Precios o tus compras en CSV (ej: /exportar btc 30d o movimientos)",
     "rellenar": "Bajar los precios pasados que no tengo (ej: /rellenar btc 90d)",
     "backup": "Te mando la base de datos entera, por si se muere el servidor",
+    "restaurar": "Volver a poner una copia de /backup: mándame el zip",
     "mercado": "Lo que vale todo el mercado y cuánto es de Bitcoin",
     "dominancia": "Si el dinero se va a las altcoins o vuelve a bitcoin, y avisarte",
     "halving": "Cuánto falta para el próximo halving de Bitcoin",

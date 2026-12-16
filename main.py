@@ -100,6 +100,7 @@ from crypto_tracker.inversion import (
 )
 from crypto_tracker.nucleo import (
     ajustes,
+    backup,
     binance,
     botones,
     coingecko,
@@ -266,6 +267,8 @@ from crypto_tracker.respuestas.datos import (
     _backup,
     _exportar,
     _rellenar,
+    _restaurar,
+    preparar_copia,
 )
 from crypto_tracker.respuestas.mercado import (
     _aleatoria,
@@ -1255,13 +1258,19 @@ def atender(config: Config, mensaje: dict) -> None:
 
 
 def recibir_archivo(config: Config, documento: dict) -> None:
-    """Un archivo en el chat: solo sé qué hacer con el CSV de un exchange."""
+    """Un archivo en el chat: el CSV de un exchange o el zip de una copia mía."""
     nombre = documento.get("file_name") or ""
     logger.info("Archivo recibido: %s", nombre)
     contenido = None
-    if not nombre.lower().endswith(".csv"):
-        respuesta = "Solo sé leer el CSV de Binance, Kraken o Coinbase. Mira /importar"
-    elif (documento.get("file_size") or 0) > MAX_CSV:
+    es_zip = nombre.lower().endswith(".zip")
+    if not es_zip and not nombre.lower().endswith(".csv"):
+        respuesta = (
+            "Solo sé leer el CSV de Binance, Kraken o Coinbase (mira /importar) y "
+            "el zip de /backup."
+        )
+    elif es_zip and (documento.get("file_size") or 0) > backup.MAX_BAJAR:
+        respuesta = backup.PESA
+    elif not es_zip and (documento.get("file_size") or 0) > MAX_CSV:
         respuesta = "Ese CSV es demasiado grande. Mira /importar"
     else:
         contenido = telegram.descargar(config.telegram_token, documento["file_id"])
@@ -1269,11 +1278,14 @@ def recibir_archivo(config: Config, documento: dict) -> None:
 
     if contenido is not None:
         try:
-            respuesta = _preparar_importacion(
-                config, contenido.decode("utf-8-sig", errors="replace")
-            )
+            if es_zip:
+                respuesta = preparar_copia(config, contenido)
+            else:
+                respuesta = _preparar_importacion(
+                    config, contenido.decode("utf-8-sig", errors="replace")
+                )
         except database.DatabaseError as e:
-            logger.error("Error de la base de datos leyendo el CSV: %s", e)
+            logger.error("Error de la base de datos leyendo el archivo: %s", e)
             respuesta = "⚠️ Algo ha fallado con la base de datos. Mira el log."
 
     teclado = None
@@ -1964,6 +1976,7 @@ COMANDOS: dict[str, Callable[[Config, str], Respuesta]] = {
     "semaforo": lambda c, a: _semaforo(c, a),
     "rellenar": lambda c, a: _rellenar(c, a),
     "backup": lambda c, a: _backup(c),
+    "restaurar": lambda c, a: _restaurar(c, a),
     "cuando": lambda c, a: _cuando(c, a),
     "redondo": lambda c, a: _redondo(c, a),
     "dia": lambda c, a: _dia(c, a),

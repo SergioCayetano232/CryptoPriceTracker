@@ -20,6 +20,9 @@ from .base import _con_cambios
 
 logger = logging.getLogger("crypto_tracker")
 
+# La que espera tu «sí», de cada chat. En memoria: si reinicias, se manda otra vez.
+_copias: dict[str, bytes] = {}
+
 
 def _backup(config: Config) -> str | comandos.Archivo:
     try:
@@ -34,6 +37,44 @@ def _backup(config: Config) -> str | comandos.Archivo:
     return comandos.Archivo(
         contenido, backup.nombre(hoy), backup.pie(hoy), backup.FALLO
     )
+
+
+def preparar_copia(config: Config, contenido: bytes) -> str | comandos.ConBotones:
+    """Me has mandado un zip: te digo lo que trae y espero a que pulses."""
+    if not backup.es_copia(contenido):
+        return (
+            "En ese zip no hay una copia mía. Si es de un exchange, mándame el CSV "
+            "de dentro: mira /importar"
+        )
+    try:
+        trae = backup.leer(contenido)
+    except backup.CopiaError as e:
+        return str(e)
+    _copias[config.telegram_chat_id] = contenido
+    return comandos.ConBotones(
+        backup.pregunta(trae),
+        [[("♻️ Restaurar", "/restaurar si"), ("✖️ Cancelar", "/restaurar no")]],
+    )
+
+
+def _restaurar(config: Config, argumento: str) -> str:
+    orden = argumento.strip().lower()
+    if orden not in ("si", "sí", "no"):
+        return backup.AYUDA
+    contenido = _copias.pop(config.telegram_chat_id, None)
+    if orden == "no":
+        return "Vale, lo dejo todo como está."
+    if contenido is None:
+        return "No tengo ninguna copia pendiente. Mándame primero el zip de /backup."
+    try:
+        trae = backup.restaurar(contenido, config.database_path)
+    except backup.CopiaError as e:
+        return str(e)
+    except OSError as e:
+        logger.error("No se pudo restaurar la copia: %s", e)
+        return "No he podido restaurarla, parece cosa del disco. Mira el log."
+    logger.info("Copia restaurada: %d movimientos", trae.movimientos)
+    return backup.hecha(trae, config.database_path)
 
 
 def _rellenar(config: Config, argumento: str) -> str:

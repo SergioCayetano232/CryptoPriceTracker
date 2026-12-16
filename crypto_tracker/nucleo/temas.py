@@ -294,6 +294,7 @@ TEMAS = [
             "consultas",
             "copia",
             "backup",
+            "restaurar",
             "rellenar",
             "invitar",
             "usuarios",

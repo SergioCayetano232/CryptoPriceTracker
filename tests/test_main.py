@@ -14153,9 +14153,7 @@ def test_importar_venta_sin_cripto(config, enviados, monkeypatch, con_csv):
 def test_importar_archivo_que_no_es_csv(config, enviados, con_csv):
     main.atender(config, _archivo("foto.jpg"))
 
-    assert enviados[0] == (
-        "Solo sé leer el CSV de Binance, Kraken o Coinbase. Mira /importar"
-    )
+    assert enviados[0].startswith("Solo sé leer el CSV de Binance, Kraken o Coinbase")
 
 
 def test_importar_csv_que_no_es_de_binance(config, enviados, monkeypatch, con_csv):
