@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 import main
-from crypto_tracker.avisos import condicion, direccion
+from crypto_tracker.avisos import aviso_supertrend, condicion, direccion
 from crypto_tracker.avisos.aviso_semaforo import AvisoSemaforo
 from crypto_tracker.curiosidades import (
     bola,
@@ -12714,6 +12714,75 @@ def test_supertrend_sin_historia(config):
     assert "Necesito 12 días seguidos" in main.responder(config, "supertrend", "")
     assert "De una en una" in main.responder(config, "supertrend", "btc eth")
     assert "supertrend" in main.responder(config, "ayuda", "supertrend")
+
+
+def _dias_supertrend(config, coin_id, cierres, hoy=None):
+    """Un precio al mediodía de cada día hasta ayer, y el de hoy si lo dices."""
+    ahora = datetime.now().astimezone()
+    for atras, precio in enumerate(reversed(cierres), start=1):
+        dia = (ahora - timedelta(days=atras)).replace(hour=12, minute=0, second=0)
+        _precio_de(config, coin_id, precio, (ahora - dia).total_seconds() / 60)
+    if hoy:
+        _precio_de(config, coin_id, hoy, 0)
+
+
+def _ayer_mirado(config):
+    """Como si los avisos se hubieran puesto ayer."""
+    from dataclasses import replace
+
+    ruta = config.database_path
+    ayer = (datetime.now().astimezone() - timedelta(days=1)).date()
+    lista = [replace(a, mirado=ayer) for a in database.avisos_supertrend(ruta)]
+    database.guardar_avisos_supertrend(ruta, lista)
+
+
+SUBIENDO = [100.0 + i for i in range(30)]
+
+
+def test_supertrend_avisa_poner_listar_y_quitar(config, enviados):
+    _dias_supertrend(config, "bitcoin", SUBIENDO)
+    _precio_de(config, "solana", 100.0, 1)
+
+    for texto in ("btc avisa", "avisa", "sol avisa", "ada avisa", "btc avisa no"):
+        main.atender(config, _mensaje(f"/supertrend {texto}"))
+    main.atender(config, _mensaje("/supertrend btc eth avisa"))
+
+    assert "se dé la vuelta. Ahora va 🟢 al alza" in enviados[0]
+    assert "Bitcoin: 🟢 al alza" in enviados[1]
+    assert "Necesito 12 días seguidos" in enviados[2]
+    assert "No tengo precios guardados" in enviados[3]
+    assert "ya no te aviso del Supertrend de <b>bitcoin</b>" in enviados[4]
+    assert "De una en una" in enviados[5]
+    assert database.avisos_supertrend(config.database_path) == []
+
+
+def test_supertrend_avisa_una_vez_al_darse_la_vuelta(config, enviados):
+    _dias_supertrend(config, "bitcoin", [*SUBIENDO, 90.0])
+    ayer = (datetime.now().astimezone() - timedelta(days=1)).date()
+    avisos = [aviso_supertrend.AvisoSupertrend("bitcoin", True, ayer)]
+    database.guardar_avisos_supertrend(config.database_path, avisos)
+
+    main.revisar_supertrend(config, {"bitcoin"})
+    assert enviados == []
+    main.revisar_supertrend(config, set())
+    _ayer_mirado(config)
+    main.revisar_supertrend(config, set())
+
+    assert len(enviados) == 1
+    assert f"se dio la vuelta el {ayer:%d/%m}: ahora va 🔴 a la baja" in enviados[0]
+    assert "Cerró a €90,00" in enviados[0]
+
+
+def test_supertrend_avisa_no_cuenta_el_dia_de_hoy(config, enviados):
+    _dias_supertrend(config, "bitcoin", SUBIENDO, hoy=50.0)
+    main.atender(config, _mensaje("/supertrend btc avisa"))
+    _ayer_mirado(config)
+
+    main.revisar_supertrend(config, set())
+
+    # Sin cerrar, /supertrend ya dice que baja, pero el aviso espera.
+    assert "A la baja" in main.responder(config, "supertrend", "btc")
+    assert len(enviados) == 1
 
 
 # --- /obv ---

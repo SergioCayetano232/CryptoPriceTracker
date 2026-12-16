@@ -31,6 +31,9 @@ from ..avisos.aviso_racha import leer as leer_rachas
 from ..avisos.aviso_semaforo import AvisoSemaforo
 from ..avisos.aviso_semaforo import guardar as texto_semaforos
 from ..avisos.aviso_semaforo import leer as leer_semaforos
+from ..avisos.aviso_supertrend import AvisoSupertrend
+from ..avisos.aviso_supertrend import guardar as texto_supertrend
+from ..avisos.aviso_supertrend import leer as leer_supertrend
 from ..avisos.aviso_tendencias import Estado as EstadoTendencias
 from ..avisos.aviso_tendencias import a_texto as texto_tendencias
 from ..avisos.aviso_tendencias import de_texto as leer_tendencias
@@ -245,6 +248,8 @@ AVISOS_RACHA = "avisos_racha"
 AVISOS_MAXIMO = "avisos_maximo"
 # Las de /semaforo btc avisa, en JSON. Sin fila, ninguna.
 AVISOS_SEMAFORO = "avisos_semaforo"
+# Las de /supertrend btc avisa y hacia dónde iba cada una, en JSON.
+AVISOS_SUPERTREND = "avisos_supertrend"
 # Las de /patron btc avisa y el último día que miré cada una, en JSON.
 AVISOS_PATRON = "avisos_patron"
 # La última encuesta de /encuesta, en JSON. Sin fila, no la tienes puesta.
@@ -1223,6 +1228,25 @@ def guardar_avisos_maximo(db_path: str, lista: list[AvisoMaximo]) -> None:
         conn.execute(
             "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
             (AVISOS_MAXIMO, texto_maximos(lista)),
+        )
+
+
+def avisos_supertrend(db_path: str) -> list[AvisoSupertrend]:
+    with _connect(db_path) as conn:
+        fila = conn.execute(
+            "SELECT valor FROM ajustes WHERE clave = ?", (AVISOS_SUPERTREND,)
+        ).fetchone()
+    return leer_supertrend(fila["valor"]) if fila else []
+
+
+def guardar_avisos_supertrend(db_path: str, lista: list[AvisoSupertrend]) -> None:
+    with _connect(db_path) as conn:
+        if not lista:
+            conn.execute("DELETE FROM ajustes WHERE clave = ?", (AVISOS_SUPERTREND,))
+            return
+        conn.execute(
+            "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
+            (AVISOS_SUPERTREND, texto_supertrend(lista)),
         )
 
 

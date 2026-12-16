@@ -47,6 +47,7 @@ crypto_tracker/
     aviso_patron.py     /patron btc avisa: las que miro al cerrar el día
     aviso_racha.py      /racha btc avisa 5: cuándo avisar de una racha larga
     aviso_semaforo.py   /semaforo btc avisa: cuándo avisar de que cambia la luz
+    aviso_supertrend.py /supertrend btc avisa: cuándo avisar de que se da la vuelta
     aviso_tendencias.py cuándo avisar de que algo tuyo está de moda
     avisorsi.py         cuándo avisar de sobrecompra o sobreventa
     bajon.py            aviso de cuando la cartera cae mucho desde su récord, sin tener que preguntar

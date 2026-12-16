@@ -19,6 +19,7 @@ from ..avisos import (
     aviso_miedo,
     aviso_racha,
     aviso_semaforo,
+    aviso_supertrend,
     aviso_tendencias,
     avisorsi,
     bajon,
@@ -59,6 +60,7 @@ from .base import (
     _medir_pareja,
     _silenciado,
     _sin_sonido,
+    _supertrend_cerrado,
     _variacion,
 )
 
@@ -1082,6 +1084,46 @@ def _apuntar_semaforo(config: Config, nuevo: aviso_semaforo.AvisoSemaforo) -> No
         )
     except database.DatabaseError as e:
         logger.error("No se pudo apuntar el aviso del semaforo: %s", e)
+
+
+def revisar_supertrend(
+    config: Config, calladas: set[str], sueltos: buzon.Buzon | None = None
+) -> None:
+    """Las de /supertrend btc avisa: una vez al día, por si se ha dado la vuelta."""
+    if _silenciado(config):
+        return
+    hoy = datetime.now().astimezone().date()
+    try:
+        salen = [
+            (a, _supertrend_cerrado(config, a.coin_id))
+            for a in database.avisos_supertrend(config.database_path)
+            if a.mirado != hoy and a.coin_id not in calladas
+        ]
+    except database.DatabaseError as e:
+        logger.error("No se pudieron mirar los avisos de supertrend: %s", e)
+        return
+    for a, s in salen:
+        cambia, nuevo = aviso_supertrend.revisar(a, s, hoy)
+        apuntar = partial(_apuntar_supertrend, config, nuevo)
+        if not cambia:
+            apuntar()
+            continue
+        texto = alerts.formatear_supertrend_cambia(a.coin_id, s, config.vs_currency)
+        if not _avisar(config, texto, sueltos, apuntar):
+            logger.error("No se pudo avisar del supertrend de %s", a.coin_id)
+
+
+def _apuntar_supertrend(
+    config: Config, nuevo: aviso_supertrend.AvisoSupertrend
+) -> None:
+    try:
+        actuales = database.avisos_supertrend(config.database_path)
+        database.guardar_avisos_supertrend(
+            config.database_path,
+            [nuevo if x.coin_id == nuevo.coin_id else x for x in actuales],
+        )
+    except database.DatabaseError as e:
+        logger.error("No se pudo apuntar el aviso de supertrend: %s", e)
 
 
 def revisar_patrones(

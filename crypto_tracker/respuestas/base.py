@@ -5,7 +5,7 @@ from dataclasses import replace
 from datetime import datetime, time
 
 from ..avisos import alertaratio, alerts, diario, direccion, juntas, puntuales
-from ..indicadores import miedo, rsi, volatilidad
+from ..indicadores import estocastico, miedo, rsi, supertrend, volatilidad
 from ..indicadores.miedo import Indice
 from ..informes import grafica, panel
 from ..inversion import cartera, movimientos
@@ -175,6 +175,15 @@ def _luces_cerradas(
     )
     hoy = datetime.now().astimezone().date()
     return panel.semaforos([c for c in cierres if c[0] < hoy], indice)
+
+
+def _supertrend_cerrado(config: Config, coin_id: str) -> supertrend.Supertrend | None:
+    """El Supertrend sin el día de hoy, que a medias puede darse la vuelta y volver."""
+    serie = database.get_serie(
+        config.database_path, coin_id, supertrend.HORAS, config.vs_currency
+    )
+    hoy = datetime.now().astimezone().date()
+    return supertrend.calcular([v for v in estocastico.velas(serie) if v.dia < hoy])
 
 
 def _silenciado(config: Config) -> datetime | None:

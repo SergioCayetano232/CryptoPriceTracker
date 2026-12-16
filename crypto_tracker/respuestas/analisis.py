@@ -8,6 +8,7 @@ from ..avisos import (
     aviso_patron,
     aviso_racha,
     aviso_semaforo,
+    aviso_supertrend,
     puntuales,
     ruido,
     voto,
@@ -80,6 +81,7 @@ from .base import (
     SIN_CARTERA,
     _con_cambios,
     _luces_cerradas,
+    _supertrend_cerrado,
     _tinta,
     _valor_guardado,
 )
@@ -896,7 +898,49 @@ def _adx(config: Config, argumento: str) -> str:
     return alerts.formatear_adx(coin_id, resultado)
 
 
+def _faltan_dias_supertrend(coin_id: str) -> str:
+    return (
+        f"Necesito {supertrend.MINIMO} días seguidos de precios de "
+        f"<b>{telegram.escape(coin_id)}</b> y no los tengo. Con /rellenar "
+        f"{telegram.escape(coin_id)} bajo los que faltan"
+    )
+
+
+def _supertrend_avisa(config: Config, argumento: str) -> str:
+    try:
+        coin_id, poner = aviso_supertrend.interpretar(argumento)
+    except aviso_supertrend.AvisoSupertrendError as e:
+        return telegram.escape(str(e))
+    lista = database.avisos_supertrend(config.database_path)
+    if coin_id is None:
+        return alerts.formatear_supertrends_puestos(lista)
+    nombre = f"<b>{telegram.escape(coin_id)}</b>"
+    if not poner:
+        if not any(a.coin_id == coin_id for a in lista):
+            return f"No tenías puesto el aviso del Supertrend de {nombre}."
+        database.guardar_avisos_supertrend(
+            config.database_path, aviso_supertrend.sin(lista, coin_id)
+        )
+        return f"Hecho, ya no te aviso del Supertrend de {nombre}."
+    if database.get_last_price(config.database_path, coin_id) is None:
+        return (
+            f"No tengo precios guardados de {nombre}. Solo sé de las que vigilo: "
+            "ponla con /vigilar"
+        )
+    sale = _supertrend_cerrado(config, coin_id)
+    if sale is None:
+        return _faltan_dias_supertrend(coin_id)
+    hoy = datetime.now().astimezone().date()
+    nuevo = aviso_supertrend.AvisoSupertrend(coin_id, sale.sube, hoy)
+    database.guardar_avisos_supertrend(
+        config.database_path, aviso_supertrend.poner(lista, nuevo)
+    )
+    return alerts.formatear_supertrend_puesto(nuevo)
+
+
 def _supertrend(config: Config, argumento: str) -> str:
+    if aviso_supertrend.es_aviso(argumento):
+        return _supertrend_avisa(config, argumento)
     if len(argumento.split()) > 1:
         return "De una en una. Por ejemplo: /supertrend bitcoin"
     if argumento:
@@ -912,11 +956,7 @@ def _supertrend(config: Config, argumento: str) -> str:
     )
     resultado = supertrend.calcular(estocastico.velas(serie))
     if resultado is None:
-        return (
-            f"Necesito {supertrend.MINIMO} días seguidos de precios de "
-            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. Con /rellenar "
-            f"{telegram.escape(coin_id)} bajo los que faltan"
-        )
+        return _faltan_dias_supertrend(coin_id)
     hoy = datetime.now().astimezone().date()
     return alerts.formatear_supertrend(coin_id, resultado, config.vs_currency, hoy)
 

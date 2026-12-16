@@ -375,6 +375,7 @@ from crypto_tracker.respuestas.revisiones import (
     revisar_rsi,
     revisar_salvo,
     revisar_semaforos,
+    revisar_supertrend,
     revisar_tendencias,
     revisar_volumen,
 )
@@ -594,6 +595,7 @@ def ejecutar_ciclo(
     revisar_maximos(config, precios, calladas, sueltos)
     revisar_rachas(config, calladas, sueltos)
     revisar_semaforos(config, calladas, sueltos)
+    revisar_supertrend(config, calladas, sueltos)
     revisar_patrones(config, calladas, sueltos)
     revisar_rsi(config, vigiladas, calladas, sueltos)
     revisar_cruces(config, vigiladas, calladas, sueltos)

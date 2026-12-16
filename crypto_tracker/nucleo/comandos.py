@@ -1204,6 +1204,8 @@ EJEMPLOS = {
     "supertrend": [
         ("/supertrend bitcoin", "hacia dónde va y a qué precio se daría la vuelta"),
         ("/supertrend", "a secas, la primera que vigilo"),
+        ("/supertrend bitcoin avisa", "te aviso cuando se dé la vuelta"),
+        ("/supertrend avisa", "las que tienes puestas"),
     ],
     "keltner": [
         ("/keltner bitcoin", "el canal y si las de Bollinger caben dentro"),

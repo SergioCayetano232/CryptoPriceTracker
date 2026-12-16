@@ -6,6 +6,8 @@ from datetime import date, datetime
 from ..avisos.aviso_patron import EJEMPLO as EJEMPLO_PATRON
 from ..avisos.aviso_semaforo import EJEMPLO as EJEMPLO_SEMAFORO
 from ..avisos.aviso_semaforo import AvisoSemaforo
+from ..avisos.aviso_supertrend import EJEMPLO as EJEMPLO_SUPERTREND
+from ..avisos.aviso_supertrend import AvisoSupertrend
 from ..avisos.direccion import EJEMPLO as EJEMPLO_DIRECCION
 from ..avisos.direccion import Saldo, Vigilada, a_moneda, coin_id, es_eth, ver
 from ..avisos.perdido import Perdido
@@ -1419,6 +1421,54 @@ def formatear_atr(coin_id: str, a: Atr, currency: str) -> str:
         "con el meneo de un día normal. Sale de lo guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
+
+
+def _rumbo(sube: bool) -> str:
+    return "🟢 al alza" if sube else "🔴 a la baja"
+
+
+def formatear_supertrend_puesto(a: AvisoSupertrend) -> str:
+    """Respuesta al poner /supertrend btc avisa."""
+    return (
+        f"🔔 Te aviso cuando el Supertrend de <b>{_nombre(a.coin_id)}</b> se dé la "
+        f"vuelta. Ahora va {_rumbo(a.sube)}.\n"
+        "<i>Lo miro una vez al día, con el día ya cerrado, así que puede no "
+        "coincidir con /supertrend.</i>\n"
+        f"Para quitarlo: /supertrend {escape(a.coin_id)} avisa no"
+    )
+
+
+def formatear_supertrends_puestos(lista: list[AvisoSupertrend]) -> str:
+    """/supertrend avisa a secas: las que tienes puestas."""
+    if not lista:
+        return f"No tienes ningún aviso del Supertrend. Ponlo así: {EJEMPLO_SUPERTREND}"
+    return "\n".join(
+        [
+            "🧵 <b>Avisos del Supertrend</b>",
+            "",
+            *(f"{_nombre(a.coin_id)}: {_rumbo(a.sube)}" for a in lista),
+            "",
+            "<i>Para quitar uno: /supertrend btc avisa no</i>",
+        ]
+    )
+
+
+def formatear_supertrend_cambia(coin_id: str, s: Supertrend, currency: str) -> str:
+    """El aviso de que una se ha dado la vuelta."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    # Con el bot callado o apagado pudo ser hace días: mejor decir cuándo.
+    cuando = f" el {s.giro:%d/%m}" if s.giro else ""
+    lado = "por debajo" if s.sube else "por encima"
+    distancia = f"{abs(s.distancia):.1f}".replace(".", ",")
+    return (
+        f"🧵 El Supertrend de <b>{_nombre(coin_id)}</b> se dio la vuelta{cuando}: "
+        f"ahora va {_rumbo(s.sube)}\n"
+        f"Cerró a {simbolo}{_num(s.ahora)} y la línea está en "
+        f"{simbolo}{_num(s.linea)}, un {distancia}% {lado}. Si cierra un día {lado} "
+        "de ella, vuelve a cambiar.\n"
+        "<i>Con el precio de lado da muchas vueltas en falso, y no es un consejo. "
+        f"Para quitarlo: /supertrend {escape(coin_id)} avisa no</i>"
+    )
 
 
 def formatear_supertrend(coin_id: str, s: Supertrend, currency: str, hoy: date) -> str:
