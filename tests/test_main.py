@@ -394,7 +394,8 @@ def test_historico_ofrece_las_velas(config, fotos_con_botones):
         [
             ("🕯️ En velas", "/historico btc velas"),
             ("〰️ Con medias", "/historico btc medias"),
-        ]
+        ],
+        [("📊 Con volumen", "/historico btc volumen")],
     ]
 
 
@@ -474,6 +475,45 @@ def test_historico_lleva_las_alertas_de_esa_cripto(config):
     database.crear_puntual(ruta, "solana", 100, True, "eur")
 
     assert main._rayas_de(config, "bitcoin") == [(70000, False), (50000, True)]
+
+
+@pytest.mark.parametrize("forma", ["", " velas"])
+def test_historico_con_volumen(config, fotos_con_botones, monkeypatch, forma):
+    for dias in range(12):
+        _guardar(config, "bitcoin", 60000.0 + dias * 10, dias * 24)
+    with database._connect(config.database_path) as conn:
+        conn.execute("UPDATE prices SET volume = 2e9 + id")
+    usadas = []
+    funcion = "dibujar_velas" if forma else "dibujar"
+    original = getattr(grafica, funcion)
+    monkeypatch.setattr(
+        grafica,
+        funcion,
+        lambda *a, **kw: usadas.append(kw["volumen"]) or original(*a, **kw),
+    )
+
+    main.atender(config, _mensaje(f"/historico btc 11d{forma} volumen"))
+    main.atender(config, _mensaje(f"/historico btc 11d{forma}"))
+
+    con, sin = usadas
+    assert len(con) >= 10 and sin == {}
+    png, pie, botones = fotos_con_botones[0]
+    assert png.startswith(b"\x89PNG")
+    assert "Negociado en 24 h €2.000 millones" in pie
+    assert botones[1] == [("📈 Sin volumen", f"/historico btc 11d{forma}")]
+    # Al cambiar de forma o poner las medias, el volumen se queda.
+    assert all(b[1].endswith("volumen") for b in botones[0])
+    assert "Negociado" not in fotos_con_botones[1][1]
+
+
+def test_historico_sin_volumen_guardado_lo_dice(config, fotos_con_botones):
+    _horas_de_precios(config, 20)
+
+    main.atender(config, _mensaje("/historico btc volumen"))
+
+    png, pie, _ = fotos_con_botones[0]
+    assert png.startswith(b"\x89PNG")
+    assert "Aún no tengo volumen de ese tramo" in pie
 
 
 def test_historico_en_velas_con_pocas(config, enviados, fotos_con_botones):
