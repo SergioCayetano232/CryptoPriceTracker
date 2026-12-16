@@ -4,15 +4,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from crypto_tracker.indicadores.velas import (
-    Vela,
-    agrupar,
-    donde,
-    pedidas,
-    tamaño,
-    volumen_pedido,
-    volumenes,
-)
+from crypto_tracker.indicadores.velas import Vela, agrupar, donde, pedidas, tamaño
 
 AQUI = datetime(2026, 11, 20, 0, 0).astimezone()
 
@@ -92,14 +84,3 @@ def test_donde_cae_cada_momento():
     # En el hueco o fuera del tramo, en ninguna.
     assert donde(velas, 4, _a(9)) is None
     assert donde(velas, 4, _a(-1)) is None
-
-
-def test_volumen_pedido_este_donde_este():
-    assert volumen_pedido("btc 30d Volumen velas") == (True, "btc 30d velas")
-    assert volumen_pedido("btc 30d") == (False, "btc 30d")
-
-
-def test_volumenes_se_queda_con_el_ultimo_de_cada_rato():
-    serie = [(_a(1), 5.0), (_a(3), 8.0), (_a(5), 6.0), (_a(6), 0.0)]
-
-    assert volumenes(serie, 4) == {_a(0): 8.0, _a(4): 6.0}

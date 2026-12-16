@@ -4,7 +4,6 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 PALABRA = "velas"
-CON_VOLUMEN = "volumen"
 # Con menos no se ve nada que no diga ya la línea.
 MINIMO = 5
 
@@ -29,13 +28,6 @@ def pedidas(argumento: str) -> tuple[bool, str]:
     return quiere, " ".join(p for p in partes if p.lower() != PALABRA)
 
 
-def volumen_pedido(argumento: str) -> tuple[bool, str]:
-    """'btc 30d volumen' -> (True, 'btc 30d'). Da igual dónde vaya la palabra."""
-    partes = argumento.split()
-    resto = [p for p in partes if p.lower() != CON_VOLUMEN]
-    return len(resto) < len(partes), " ".join(resto)
-
-
 def tamaño(horas: float) -> int:
     """Las horas de cada vela: que salgan entre 20 y 60 más o menos."""
     if horas <= 48:
@@ -45,23 +37,14 @@ def tamaño(horas: float) -> int:
     return 24
 
 
-def _inicio(cuando: datetime, cada: int) -> datetime:
-    inicio = cuando.astimezone().replace(minute=0, second=0, microsecond=0)
-    return inicio - timedelta(hours=inicio.hour % cada)
-
-
-def volumenes(serie: list[tuple[datetime, float]], cada: int) -> dict[datetime, float]:
-    """Lo negociado en cada rato, por su inicio, para que case con las velas.
-
-    Lo guardado ya es la suma de 24 h: vale el último, sumar contaría de más."""
-    return {_inicio(cuando, cada): v for cuando, v in serie if v > 0}
-
-
 def agrupar(serie: list[tuple[datetime, float]], cada: int) -> list[Vela]:
     """En la hora de aquí: la vela de las 00:00 empieza a tu medianoche."""
     grupos: dict[datetime, list[float]] = {}
     for cuando, precio in serie:
-        grupos.setdefault(_inicio(cuando, cada), []).append(precio)
+        local = cuando.astimezone()
+        inicio = local.replace(minute=0, second=0, microsecond=0)
+        inicio -= timedelta(hours=inicio.hour % cada)
+        grupos.setdefault(inicio, []).append(precio)
     return [
         Vela(inicio, p[0], max(p), min(p), p[-1])
         for inicio, p in sorted(grupos.items())

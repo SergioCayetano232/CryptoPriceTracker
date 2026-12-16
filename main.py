@@ -2125,7 +2125,6 @@ def programados(config: Config, ahora: datetime | None = None) -> None:
 
 def _historico(config: Config, argumento: str) -> str | comandos.Foto:
     en_velas, argumento = velas.pedidas(argumento)
-    con_volumen, argumento = velas.volumen_pedido(argumento)
     con_medias, argumento = media.pedidas(argumento)
     try:
         coin_id, horas = periodo.interpretar(argumento)
@@ -2162,14 +2161,6 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
         else None
     )
 
-    cada = velas.tamaño(horas)
-    negociado = _volumen_de(config, coin_id, horas, cada) if con_volumen else {}
-    pie = ""
-    if con_volumen:
-        pie = "\n" + alerts.linea_negociado(
-            list(negociado.values()), config.vs_currency
-        )
-
     def mensaje(con_linea: bool) -> str:
         return alerts.con_fuente(
             alerts.formatear_historico(
@@ -2181,34 +2172,19 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
                 desde,
                 {d: v[-1] for d, v in medias.items()} if con_medias else None,
             )
-            + pie
         )
 
     # Los botones repiten lo que escribiste, cambiando solo la forma.
     comando = f"/historico {argumento or coin_id}"
-
-    def repetir(en_velas: bool, con_medias: bool, con_volumen: bool) -> str:
-        return (
-            comando
-            + (" velas" if en_velas else "")
-            + (" medias" if con_medias else "")
-            + (" volumen" if con_volumen else "")
-        )
-
+    forma = " velas" if en_velas else ""
     medias_o_no = (
-        "📈 Sin medias" if con_medias else "〰️ Con medias",
-        repetir(en_velas, not con_medias, con_volumen),
-    )
-    volumen_o_no = (
-        "📈 Sin volumen" if con_volumen else "📊 Con volumen",
-        repetir(en_velas, con_medias, not con_volumen),
-    )
-    boton = (
-        "📈 En línea" if en_velas else "🕯️ En velas",
-        repetir(not en_velas, con_medias, con_volumen),
+        ("📈 Sin medias", f"{comando}{forma}")
+        if con_medias
+        else ("〰️ Con medias", f"{comando}{forma} medias")
     )
     momentos = [cuando for cuando, _ in serie]
     if en_velas:
+        cada = velas.tamaño(horas)
         lista = velas.agrupar(serie, cada)
         if len(lista) < velas.MINIMO:
             salen = "sale 1 vela" if len(lista) == 1 else f"salen {len(lista)} velas"
@@ -2218,9 +2194,12 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
                 f"{telegram.escape(comando)}, o vuelve cuando lleve más días "
                 "guardando precios."
             )
+        boton = ("📈 En línea", comando + (" medias" if con_medias else ""))
         # La media de cada vela, la de cuando cierra; la última aún no ha cerrado.
         cierres = [v.inicio + timedelta(hours=cada) for v in lista]
         momentos = [min(c, momentos[-1]) for c in cierres]
+    else:
+        boton = ("🕯️ En velas", f"{comando} velas" + (" medias" if con_medias else ""))
     medias = _medias_de(config, coin_id, horas, momentos) if con_medias else {}
 
     try:
@@ -2237,7 +2216,6 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
                 medio=medio,
                 medias=medias,
                 alertas=rayas,
-                volumen=negociado,
                 tinta=_tinta(config),
             )
         else:
@@ -2250,8 +2228,6 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
                 medio=medio,
                 medias=medias,
                 alertas=rayas,
-                volumen=negociado,
-                cada=cada,
                 tinta=_tinta(config),
             )
     except Exception as e:
@@ -2263,28 +2239,8 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
         png,
         mensaje(con_linea=False),
         mensaje(con_linea=True),
-        [
-            fila
-            for fila in ([boton, medias_o_no], [volumen_o_no])
-            # Telegram no traga botones con un comando más largo.
-            if all(len(b[1].encode()) <= botones.MAX_DATOS for b in fila)
-        ],
+        [[b for b in (boton, medias_o_no) if len(b[1].encode()) <= botones.MAX_DATOS]],
     )
-
-
-def _volumen_de(
-    config: Config, coin_id: str, horas: float, cada: int
-) -> dict[datetime, float]:
-    """Lo negociado en cada rato del tramo. Vacío si no da ni para dos barras."""
-    try:
-        serie = database.get_volumenes(
-            config.database_path, coin_id, horas, config.vs_currency
-        )
-    except database.DatabaseError as e:
-        logger.error("No se pudo leer el volumen para /historico: %s", e)
-        return {}
-    lista = velas.volumenes(serie, cada)
-    return lista if len(lista) >= 2 else {}
 
 
 def _medias_de(

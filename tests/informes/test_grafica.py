@@ -191,34 +191,6 @@ def test_velas_con_tus_compras_y_las_de_fuera_del_tramo():
     assert png.startswith(b"\x89PNG")
 
 
-def test_con_volumen_las_fechas_salen_una_vez_y_abajo(monkeypatch):
-    from matplotlib.figure import Figure
-
-    from crypto_tracker.indicadores.velas import Vela
-
-    figuras = []
-    original = Figure.savefig
-    monkeypatch.setattr(
-        Figure,
-        "savefig",
-        lambda f, *a, **kw: figuras.append(f) or original(f, *a, **kw),
-    )
-    inicios = [AHORA - timedelta(days=d) for d in range(10, 0, -1)]
-    volumen = {d: 3e9 if i == 4 else 1e9 for i, d in enumerate(inicios)}
-    velas = [Vela(d, 100.0, 110.0, 95.0, 105.0) for d in inicios]
-
-    dibujar("bitcoin", [(d, 100.0) for d in inicios], "eur", 240, volumen=volumen)
-    dibujar_velas("bitcoin", velas, 24, "eur", 240, volumen=volumen)
-
-    for figura in figuras:
-        debajo, precio = figura.axes
-        assert len(debajo.patches) == 10
-        assert "doble de lo normal" in debajo.get_title(loc="left")
-        textos = [t.get_text() for t in debajo.get_xticklabels() if t.get_visible()]
-        assert any(textos)
-        assert not any(t.label1.get_visible() for t in precio.xaxis.get_major_ticks())
-
-
 def test_lo_invertido_lejos_de_la_serie_no_peta():
     assert dibujar("cartera", _serie([1.0, 2.0]), "eur", 24, invertido=1000).startswith(
         b"\x89PNG"

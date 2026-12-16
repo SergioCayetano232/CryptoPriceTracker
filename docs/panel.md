@@ -12,7 +12,7 @@ naranja las que se salen del margen, con lo que comprar y vender para volver, co
 verla de 24 h, 30 o 90 días, y la línea pasa de un tramo a otro sin saltar, tus compras y ventas como puntos y una raya de puntitos con lo que metiste, para ver el hueco que te separa de ganar, y en gris el tramo de antes saliendo del mismo punto, para ver si este va mejor; con ⬇ PNG te la bajas como imagen para mandarla, solo con el %), tus últimas compras y ventas con lo que se ha
 movido el precio desde entonces y su nota, si le pusiste (con «Ver los…» se abren todos, con las recompensas, para filtrar por cripto, tipo, año o una palabra de la nota y ver cuánto suman; con ⬇ CSV te las bajas todas, y debajo lo que llevas este año en
 comisiones, lo que te ha llegado en `/recompensa` y, si pagas en euros, lo que le tocaría a Hacienda de lo vendido), lo que vigilas y las alertas que tienes
-puestas, ordenadas por lo poco que les falta y con una barra que se llena según se acercan (vacía si les falta un 20 % o más), con los últimos avisos que te ha
+puestas, ordenadas por lo poco que les falta, con los últimos avisos que te ha
 mandado debajo y lo que se ha movido desde entonces. Arriba del todo pasa una cinta con lo que vigilas, su precio y cómo va en 24 h; se para al pasar el ratón, y si tienes quitadas las animaciones, se queda quieta. Se actualiza sola cada minuto (el anillo del
 punto verde marca lo que falta), y cada fila
 cuyo precio ha cambiado se tiñe un momento de verde o de rojo, y las cifras ruedan hasta la nueva. En el móvil, al bajar,

@@ -194,17 +194,6 @@ def formatear_historico(
     return texto
 
 
-def linea_negociado(volumenes: list[float], currency: str) -> str:
-    """Debajo de /historico ... volumen. Vacía es que no hay con qué hacer barras."""
-    if not volumenes:
-        return (
-            "<i>Aún no tengo volumen de ese tramo: lo voy guardando con los "
-            "precios.</i>"
-        )
-    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
-    return f"Negociado en 24 h {simbolo}{grande(volumenes[-1])}"
-
-
 def formatear_cartera(
     valores: list[Valor],
     total: Valor,
