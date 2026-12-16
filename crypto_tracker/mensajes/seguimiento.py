@@ -1352,6 +1352,15 @@ def formatear_quitadas(quitadas: list[int], no_estaban: list[int]) -> str:
     return "\n".join(lineas)
 
 
+def formatear_recuperadas(numeros: list[int]) -> str:
+    """Respuesta al botón de deshacer un /quitar."""
+    if not numeros:
+        return "Esas ya no las puedo recuperar: solo guardo las del último /quitar."
+    if len(numeros) == 1:
+        return f"↩️ Vuelve a estar puesta la {numeros[0]}. Mírala en /alertas"
+    return f"↩️ Vuelven a estar puestas las {len(numeros)}. Míralas en /alertas"
+
+
 def formatear_pausadas(
     cambian: list[Puntual],
     ya_estaban: list[int],

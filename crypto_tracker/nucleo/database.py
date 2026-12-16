@@ -1,5 +1,6 @@
 """Guarda el historico de precios en SQLite."""
 
+import json
 import logging
 import sqlite3
 from collections.abc import Sequence
@@ -245,6 +246,10 @@ AVISOS_PATRON = "avisos_patron"
 ENCUESTA = "encuesta"
 # El id del mensaje fijado de /envivo. Sin fila, no hay ninguno.
 ENVIVO = "envivo"
+# Las del último /quitar, en JSON, para el botón de deshacer.
+QUITADAS = "alertas_quitadas"
+# Lo que una alerta lleva aparte, en ajustes: tipo:número de la alerta.
+EXTRAS_ALERTA = ("movil", "stop", "pareja")
 
 
 class DatabaseError(Exception):
@@ -2139,14 +2144,59 @@ def borrar_puntual(db_path: str, alerta_id: int) -> bool:
         return cursor.rowcount > 0
 
 
-def borrar_puntuales(db_path: str, currency: str) -> int:
-    """Quita todas las alertas. Devuelve cuantas habia."""
-    # Solo las de esta moneda: las otras no salen en /alertas y no sabrias que se van.
+def quitar_puntuales(db_path: str, alertas: list[int]) -> list[int]:
+    """Las de /quitar. Devuelve las que había, y las guarda por si te arrepientes."""
+    huecos = ",".join("?" * len(alertas))
     with _connect(db_path) as conn:
-        cursor = conn.execute(
-            "DELETE FROM alertas_puntuales WHERE currency = ?", (currency,)
+        filas = conn.execute(
+            f"SELECT * FROM alertas_puntuales WHERE id IN ({huecos}) ORDER BY id",
+            alertas,
+        ).fetchall()
+        numeros = [f["id"] for f in filas]
+        if not numeros:
+            return []
+        # Con lo suyo: sin el %, un /stop recuperado ya no se movería.
+        claves = [f"{tipo}:{n}" for tipo in EXTRAS_ALERTA for n in numeros]
+        extras = conn.execute(
+            "SELECT clave, valor FROM ajustes WHERE clave IN "
+            f"({','.join('?' * len(claves))})",
+            claves,
+        ).fetchall()
+        guardado = {
+            "alertas": [dict(f) for f in filas],
+            "extras": {e["clave"]: e["valor"] for e in extras},
+        }
+        conn.execute(
+            "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
+            (QUITADAS, json.dumps(guardado)),
         )
-        return cursor.rowcount
+        conn.execute(f"DELETE FROM alertas_puntuales WHERE id IN ({huecos})", alertas)
+    return numeros
+
+
+def recuperar_puntuales(db_path: str, primera: int) -> list[int]:
+    """Vuelve a poner las del último /quitar, con su número. primera es la menor de
+    ellas: así el botón de un /quitar viejo no recupera las de otro."""
+    with _connect(db_path) as conn:
+        fila = conn.execute(
+            "SELECT valor FROM ajustes WHERE clave = ?", (QUITADAS,)
+        ).fetchone()
+        guardado = json.loads(fila["valor"]) if fila else {"alertas": []}
+        alertas = guardado["alertas"]
+        if not alertas or alertas[0]["id"] != primera:
+            return []
+        for a in alertas:
+            conn.execute(
+                f"INSERT INTO alertas_puntuales ({', '.join(a)}) "
+                f"VALUES ({', '.join('?' * len(a))})",
+                list(a.values()),
+            )
+        conn.executemany(
+            "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
+            list(guardado["extras"].items()),
+        )
+        conn.execute("DELETE FROM ajustes WHERE clave = ?", (QUITADAS,))
+    return [a["id"] for a in alertas]
 
 
 def guardar_cambio(db_path: str, coin_id: str, regla: str | None) -> None:

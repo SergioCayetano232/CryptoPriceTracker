@@ -424,18 +424,42 @@ def test_mover_puntual(db):
     assert database.get_puntuales(db, "eur") == [movida]
 
 
-def test_borrar_todas_las_puntuales(db):
-    database.crear_puntual(db, "bitcoin", 70000.0, True, "eur")
-    database.crear_puntual(db, "solana", 100.0, False, "eur")
+def test_quitar_y_recuperar_deja_las_alertas_igual(db):
+    caduca = datetime(2030, 1, 1, tzinfo=timezone.utc)
+    database.crear_puntual(db, "bitcoin", 70000.0, True, "eur", caduca, "vender")
+    stop = database.crear_puntual(db, "solana", 100.0, False, "eur", repite=True)
+    database.pausar_puntual(db, stop.id, True)
+    database.guardar_stop(db, stop.id, -15.0)
     de_dolares = database.crear_puntual(db, "bitcoin", 80000.0, True, "usd")
+    antes = database.get_puntuales(db, "eur")
 
-    assert database.borrar_puntuales(db, "eur") == 2
+    assert database.quitar_puntuales(db, [stop.id, 1, 99]) == [1, stop.id]
     assert database.get_puntuales(db, "eur") == []
-    assert database.get_puntuales(db, "usd") == [de_dolares]  # esas no se tocan
+    assert database.stops(db) == {}  # y esto limpia los huérfanos
+    assert database.get_puntuales(db, "usd") == [de_dolares]
+
+    assert database.recuperar_puntuales(db, 1) == [1, stop.id]
+    assert database.get_puntuales(db, "eur") == antes
+    assert database.stops(db) == {stop.id: -15.0}
 
 
-def test_borrar_todas_sin_ninguna(db):
-    assert database.borrar_puntuales(db, "eur") == 0
+def test_solo_se_recuperan_las_del_ultimo_quitar(db):
+    una = database.crear_puntual(db, "bitcoin", 70000.0, True, "eur")
+    otra = database.crear_puntual(db, "solana", 100.0, False, "eur")
+    database.quitar_puntuales(db, [una.id])
+    database.quitar_puntuales(db, [otra.id])
+
+    assert database.recuperar_puntuales(db, una.id) == []
+    assert database.recuperar_puntuales(db, otra.id) == [otra.id]
+    assert database.recuperar_puntuales(db, otra.id) == []  # dos toques al botón
+
+
+def test_quitar_ninguna_no_olvida_las_de_antes(db):
+    a = database.crear_puntual(db, "bitcoin", 70000.0, True, "eur")
+    database.quitar_puntuales(db, [a.id])
+
+    assert database.quitar_puntuales(db, [99]) == []
+    assert database.recuperar_puntuales(db, a.id) == [a.id]
 
 
 def test_una_base_vieja_gana_la_tabla_al_arrancar(tmp_path):

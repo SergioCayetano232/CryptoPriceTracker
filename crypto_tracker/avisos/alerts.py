@@ -413,6 +413,7 @@ from ..mensajes.seguimiento import (
     formatear_ratio_ahora,
     formatear_recordatorio,
     formatear_recordatorios,
+    formatear_recuperadas,
     formatear_resultado,
     formatear_rezagadas,
     formatear_sin_objetivo,

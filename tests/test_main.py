@@ -2044,6 +2044,25 @@ def test_quitar_todas(config, enviados):
     assert database.get_puntuales(config.database_path, "eur") == []
 
 
+def test_quitar_lleva_un_boton_para_deshacer(config, monkeypatch):
+    mandados = []
+    monkeypatch.setattr(
+        telegram, "send_message", lambda *a, **kw: mandados.append((a[2], kw))
+    )
+    a = database.crear_puntual(config.database_path, "bitcoin", 70000, True, "eur")
+    b = database.crear_puntual(config.database_path, "solana", 100, False, "eur")
+
+    main.contestar(config, "/quitar todas")
+    [[(texto, orden)]] = mandados[0][1]["botones"]
+    main.contestar(config, orden)
+    main.contestar(config, orden)
+
+    assert texto == "↩️ Deshacer"
+    assert database.get_puntuales(config.database_path, "eur") == [a, b]
+    assert mandados[1][0].startswith("↩️ Vuelven a estar puestas las 2")
+    assert mandados[2][0].startswith("Esas ya no las puedo recuperar")
+
+
 def test_quitar_todas_con_una_sola(config, enviados):
     database.crear_puntual(config.database_path, "bitcoin", 70000, True, "eur")
 

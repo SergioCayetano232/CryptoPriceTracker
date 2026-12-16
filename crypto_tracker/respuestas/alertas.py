@@ -49,12 +49,15 @@ def _comando_quitar(config: Config, argumento: str) -> Respuesta:
     if not argumento:
         return _alertas(config)
     if argumento.lower() == "todas":
-        cuantas = database.borrar_puntuales(config.database_path, config.vs_currency)
-        if not cuantas:
+        # Solo las de esta moneda: las otras no salen en /alertas.
+        puestas = database.get_puntuales(config.database_path, config.vs_currency)
+        if not puestas:
             return "No tenías ninguna alerta puesta."
-        if cuantas == 1:
-            return "🗑 Alerta quitada."
-        return f"🗑 {cuantas} alertas quitadas."
+        return _quitar_estas(config, [a.id for a in puestas])
+    partes = argumento.lower().split()
+    if partes[0] == "deshacer" and len(partes) == 2 and partes[1].isdecimal():
+        vuelven = database.recuperar_puntuales(config.database_path, int(partes[1]))
+        return alerts.formatear_recuperadas(vuelven)
     try:
         numeros = puntuales.numeros(argumento)
     except puntuales.PuntualError:
@@ -64,9 +67,16 @@ def _comando_quitar(config: Config, argumento: str) -> Respuesta:
             "¿Cuál? Mira el número con /alertas y luego, por ejemplo, /quitar 3 "
             "o /quitar 2 5. Para quitarlas todas: /quitar todas"
         )
-    quitadas = [n for n in numeros if database.borrar_puntual(config.database_path, n)]
+    return _quitar_estas(config, numeros)
+
+
+def _quitar_estas(config: Config, numeros: list[int]) -> Respuesta:
+    quitadas = database.quitar_puntuales(config.database_path, numeros)
     no_estaban = [n for n in numeros if n not in quitadas]
-    return alerts.formatear_quitadas(quitadas, no_estaban)
+    texto = alerts.formatear_quitadas(quitadas, no_estaban)
+    if not quitadas:
+        return texto
+    return comandos.ConBotones(texto, botones.deshacer_quitar(quitadas[0]))
 
 
 def _pausar(config: Config, argumento: str, pausada: bool) -> Respuesta:
@@ -203,15 +213,13 @@ def _alertas(config: Config) -> str | comandos.ConBotones:
     return comandos.ConBotones(texto, botones.para_alertas(pendientes))
 
 
-def _quitar_de_cripto(config: Config, coin_id: str) -> str:
+def _quitar_de_cripto(config: Config, coin_id: str) -> Respuesta:
     """/quitar bitcoin: todas las de esa cripto de una vez."""
     pendientes = database.get_puntuales(config.database_path, config.vs_currency)
     numeros = puntuales.de_cripto(pendientes, coin_id)
     if not numeros:
         return f"No tienes ninguna alerta de {telegram.escape(coin_id)}. Mira /alertas"
-    for n in numeros:
-        database.borrar_puntual(config.database_path, n)
-    return alerts.formatear_quitadas(numeros, [])
+    return _quitar_estas(config, numeros)
 
 
 def _lista_vigiladas(config: Config) -> str | comandos.ConBotones:

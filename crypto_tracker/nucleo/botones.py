@@ -221,6 +221,11 @@ def deshacer_movimiento(
     return [[(texto, f"/deshacer {movimiento_id}")]]
 
 
+def deshacer_quitar(primera: int) -> list[list[tuple[str, str]]]:
+    # Con la primera: el botón de un /quitar viejo no recupera las del último.
+    return [[("↩️ Deshacer", f"/quitar deshacer {primera}")]]
+
+
 def para_pienso(comando: str, coin_id: str) -> list[list[tuple[str, str]]]:
     """Apuntar la compra al precio de ahora, o dejarlo estar."""
     filas = [
