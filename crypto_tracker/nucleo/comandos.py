@@ -859,6 +859,7 @@ EJEMPLOS = {
     ],
     "pausar": [
         ("/pausar 3", "la número 3 de /alertas"),
+        ("/pausar 3 2d", "dos días y vuelve sola"),
         ("/pausar 2 5", "varias"),
         ("/pausar bitcoin", "todas las de esa cripto"),
         ("/pausar todas", "todas"),

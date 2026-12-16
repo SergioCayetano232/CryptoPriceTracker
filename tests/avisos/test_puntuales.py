@@ -39,6 +39,7 @@ from crypto_tracker.avisos.puntuales import (
     separar_mover,
     separar_nota,
     separar_pareja,
+    separar_pausa,
     separar_siempre,
     sube,
 )
@@ -625,6 +626,24 @@ def test_olvidadas_como_mucho_cinco():
     lista = olvidadas(alertas, {"bitcoin": 100000}, ahora)
 
     assert [a.id for a, _ in lista] == [7, 6, 5, 4, 3]
+
+
+@pytest.mark.parametrize(
+    "argumento, resto, horas",
+    [
+        ("3 2d", "3", 48),
+        ("2 5 12h", "2 5", 12),
+        ("btc 1w", "btc", 168),
+        ("2 5", "2 5", None),
+        ("3", "3", None),
+        ("", "", None),
+    ],
+)
+def test_separar_pausa(argumento, resto, horas):
+    ahora = datetime(2026, 12, 16, 12, tzinfo=timezone.utc)
+    hasta = ahora + timedelta(hours=horas) if horas else None
+
+    assert separar_pausa(argumento, ahora) == (resto, hasta)
 
 
 def test_una_pausada_ni_salta_ni_esta_a_punto():

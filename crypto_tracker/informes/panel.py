@@ -173,6 +173,7 @@ class Alerta:
     repite: bool = False
     dormida: bool = False
     pausada: bool = False
+    pausada_hasta: datetime | None = None
 
     @property
     def falta(self) -> float | None:
@@ -1163,6 +1164,7 @@ def alertas(
             p.repite,
             p.dormida,
             p.pausada,
+            p.pausada_hasta,
         )
         for p in puntuales
     ]

@@ -2180,6 +2180,54 @@ def test_pausar_varias_por_cripto_y_todas(config, enviados, monkeypatch):
     assert "¿Cuál?" in enviados[-1]
 
 
+def test_pausar_un_rato_y_vuelve_sola(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 71000.0})
+    a = database.crear_puntual(config.database_path, "bitcoin", 70000, True, "eur")
+
+    main.atender(config, _mensaje(f"/pausar {a.id} 2d"))
+    main.atender(config, _mensaje("/alertas"))
+    [leida] = database.get_puntuales(config.database_path, "eur")
+    cuando = f"el {leida.pausada_hasta.astimezone():%d/%m a las %H:%M}"
+    en_dos_dias = datetime.now(timezone.utc) + timedelta(days=2)
+    assert abs(leida.pausada_hasta - en_dos_dias) < timedelta(minutes=1)
+    assert f"⏸ En pausa la 1 hasta {cuando}. Luego vuelve sola" in enviados[0]
+    assert f"en pausa, vuelve {cuando}" in enviados[1]
+
+    main.ejecutar_ciclo(config, {})
+    assert len(enviados) == 2
+
+    # Pasado el rato, avisa en el primer ciclo sin hacer nada.
+    ayer = datetime.now(timezone.utc) - timedelta(days=1)
+    database.pausar_puntual(config.database_path, a.id, True, ayer)
+    main.ejecutar_ciclo(config, {})
+    assert "70.000" in enviados[2]
+
+
+def test_pausar_otra_vez_cambia_la_hora(config, enviados):
+    for coin_id in ("bitcoin", "solana"):
+        database.crear_puntual(config.database_path, coin_id, 70000, True, "eur")
+
+    def hasta():
+        lista = database.get_puntuales(config.database_path, "eur")
+        return [(a.pausada, a.pausada_hasta is not None) for a in lista]
+
+    main.atender(config, _mensaje("/pausar 1"))
+    main.atender(config, _mensaje("/pausar 1 2 12h"))
+    assert hasta() == [(True, True), (True, True)]
+    assert "Luego vuelven solas; antes, con /reanudar 1 2" in enviados[-1]
+    main.atender(config, _mensaje("/pausar todas"))
+    assert hasta() == [(True, False), (True, False)]
+    main.atender(config, _mensaje("/pausar btc 3d"))
+    main.atender(config, _mensaje("/reanudar todas"))
+    assert hasta() == [(False, False), (False, False)]
+    for malo in ("/pausar 2d", "/pausar 1 900d", "/reanudar 1 2d"):
+        main.atender(config, _mensaje(malo))
+    assert "¿Cuál?" in enviados[-3]
+    assert "Como mucho un año" in enviados[-2]
+    assert "¿Cuál?" in enviados[-1]
+    assert hasta() == [(False, False), (False, False)]
+
+
 def test_pausar_sin_alertas(config, enviados):
     main.atender(config, _mensaje("/pausar 3"))
     assert "No tienes alertas" in enviados[0]

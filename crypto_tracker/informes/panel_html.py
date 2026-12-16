@@ -2479,9 +2479,12 @@ def _alerta(a: Alerta, moneda: str, cerca: bool = False) -> str:
     nombre = "Tu cartera" if a.coin_id == "cartera" else _nombre(a.coin_id)
     # Sin rojo ni verde: que falte un 5 % no es ni bueno ni malo.
     if a.pausada:
+        vuelve = f"con /reanudar {a.id}"
+        if a.pausada_hasta:
+            vuelve = f"el {a.pausada_hasta.astimezone():%d/%m a las %H:%M}"
         falta = (
             '<span class="num num--neutro">En pausa'
-            f"<small>vuelve con /reanudar {a.id}</small></span>"
+            f"<small>vuelve {vuelve}</small></span>"
         )
     elif a.dormida:
         falta = (

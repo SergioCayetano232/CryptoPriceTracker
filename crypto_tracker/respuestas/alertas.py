@@ -85,6 +85,14 @@ def _pausar(config: Config, argumento: str, pausada: bool) -> Respuesta:
     pendientes = database.get_puntuales(config.database_path, config.vs_currency)
     if not pendientes:
         return _alertas(config)
+    hasta = None
+    if pausada:
+        try:
+            argumento, hasta = puntuales.separar_pausa(
+                argumento, datetime.now(timezone.utc)
+            )
+        except puntuales.PuntualError as e:
+            return telegram.escape(str(e))
     try:
         numeros = puntuales.numeros(argumento)
     except puntuales.PuntualError:
@@ -98,23 +106,31 @@ def _pausar(config: Config, argumento: str, pausada: bool) -> Respuesta:
                 nombre = telegram.escape(coin_id)
                 return f"No tienes ninguna alerta de {nombre}. Mira /alertas"
         else:
+            tiempo = ". Si quieres que vuelva sola, /pausar 3 2d" if pausada else ""
             return (
                 "¿Cuál? Mira el número con /alertas y luego, por ejemplo, "
                 f"/{comando} 3, /{comando} 2 5, /{comando} btc o /{comando} todas"
+                f"{tiempo}"
             )
 
     puestas = {a.id: a for a in pendientes}
     cambian = [
-        puestas[n] for n in numeros if n in puestas and puestas[n].pausada != pausada
+        puestas[n]
+        for n in numeros
+        # Si ya está en pausa, vale para cambiarle la hora o quitársela.
+        if n in puestas
+        and (puestas[n].pausada, puestas[n].pausada_hasta) != (pausada, hasta)
     ]
     for a in cambian:
-        database.pausar_puntual(config.database_path, a.id, pausada)
+        database.pausar_puntual(config.database_path, a.id, pausada, hasta)
     if cambian:
         logger.info("Alertas con /%s: %s", comando, [a.id for a in cambian])
     ya_estaban = [n for n in numeros if n in puestas and puestas[n] not in cambian]
     no_estan = [n for n in numeros if n not in puestas]
     if pausada or not cambian:
-        return alerts.formatear_pausadas(cambian, ya_estaban, no_estan, pausada)
+        return alerts.formatear_pausadas(
+            cambian, ya_estaban, no_estan, pausada, hasta=hasta
+        )
     # Mientras callaba ha podido llegar al precio: que no te pille de sorpresa.
     # Las que además piden el miedo o el RSI no sé si saltarían.
     vuelven = [replace(a, pausada=False) for a in cambian if not a.condicion]

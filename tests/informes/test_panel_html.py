@@ -1407,6 +1407,21 @@ def test_las_alertas_llevan_su_barra_de_cercania():
     assert 'le falta un 20 % o más"><span style="width:50.0%">' in html
 
 
+def test_una_alerta_en_pausa_dice_cuando_vuelve():
+    hasta = AHORA + timedelta(days=2)
+    alertas = [
+        panel.Alerta(1, "bitcoin", 110.0, True, 100.0, pausada=True),
+        panel.Alerta(
+            2, "solana", 120.0, True, 119.0, pausada=True, pausada_hasta=hasta
+        ),
+    ]
+
+    html = pagina(_panel(alertas=alertas), AHORA, parado=False)
+
+    assert "<small>vuelve con /reanudar 1</small>" in html
+    assert f"<small>vuelve el {hasta.astimezone():%d/%m a las %H:%M}</small>" in html
+
+
 def test_recuerda_el_tramo_y_el_orden():
     html = pagina(_panel(), AHORA, parado=False)
 

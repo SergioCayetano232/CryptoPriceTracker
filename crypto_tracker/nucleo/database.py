@@ -114,7 +114,8 @@ CREATE TABLE IF NOT EXISTS alertas_puntuales (
     condicion  TEXT,
     repite     INTEGER,
     dormida    INTEGER,
-    pausada    INTEGER
+    pausada    INTEGER,
+    pausada_hasta TEXT
 );
 
 -- Lo que cambias por Telegram encima del WATCHLIST del .env. regla va con el
@@ -318,6 +319,8 @@ COLUMNAS_NUEVAS = [
     ("alertas_puntuales", "dormida", "INTEGER"),
     # Las de /pausar. A NULL, como estaban: avisando.
     ("alertas_puntuales", "pausada", "INTEGER"),
+    # Hasta cuándo, si lo dijiste. A NULL, hasta que mandes /reanudar.
+    ("alertas_puntuales", "pausada_hasta", "TEXT"),
 ]
 
 
@@ -2052,13 +2055,21 @@ def crear_puntual(
 
 def get_puntuales(db_path: str, currency: str) -> list[Puntual]:
     """Las alertas pendientes. Las de otra moneda no cuentan, saltarian mal."""
+    ahora = datetime.now(timezone.utc)
     with _connect(db_path) as conn:
         filas = conn.execute(
             "SELECT id, coin_id, objetivo, sube, caduca_at, nota, created_at, "
-            "condicion, repite, dormida, pausada FROM alertas_puntuales "
+            "condicion, repite, dormida, pausada, pausada_hasta FROM alertas_puntuales "
             "WHERE currency = ? ORDER BY id",
             (currency,),
         ).fetchall()
+
+    def pausa(f: sqlite3.Row) -> tuple[bool, datetime | None]:
+        """Las de /pausar 3 2d vuelven solas: pasada la hora, ya no está en pausa."""
+        if not f["pausada"] or not f["pausada_hasta"]:
+            return bool(f["pausada"]), None
+        hasta = datetime.fromisoformat(f["pausada_hasta"])
+        return (True, hasta) if hasta > ahora else (False, None)
 
     return [
         Puntual(
@@ -2072,7 +2083,7 @@ def get_puntuales(db_path: str, currency: str) -> list[Puntual]:
             leer_condicion(f["condicion"]),
             bool(f["repite"]),
             bool(f["dormida"]),
-            bool(f["pausada"]),
+            *pausa(f),
         )
         for f in filas
     ]
@@ -2175,11 +2186,14 @@ def dormir_puntual(db_path: str, alerta_id: int, dormida: bool) -> None:
         )
 
 
-def pausar_puntual(db_path: str, alerta_id: int, pausada: bool) -> None:
+def pausar_puntual(
+    db_path: str, alerta_id: int, pausada: bool, hasta: datetime | None = None
+) -> None:
+    """Sin hasta, en pausa hasta que la reanudes."""
     with _connect(db_path) as conn:
         conn.execute(
-            "UPDATE alertas_puntuales SET pausada = ? WHERE id = ?",
-            (int(pausada), alerta_id),
+            "UPDATE alertas_puntuales SET pausada = ?, pausada_hasta = ? WHERE id = ?",
+            (int(pausada), hasta.isoformat() if hasta else None, alerta_id),
         )
 
 

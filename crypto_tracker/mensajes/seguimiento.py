@@ -763,6 +763,13 @@ def formatear_puntual(alerta: Puntual, precio: float, currency: str) -> str:
     return texto
 
 
+def _vuelve(a: Puntual) -> str:
+    """Hasta cuándo está en pausa: la hora si la dijiste y, si no, el comando."""
+    if a.pausada_hasta:
+        return f"el {a.pausada_hasta.astimezone():%d/%m a las %H:%M}"
+    return f"/reanudar {a.id}"
+
+
 def formatear_movida(
     antes: Puntual, movida: Puntual, precio: float, currency: str
 ) -> str:
@@ -771,7 +778,7 @@ def formatear_movida(
     cabecera = f"✏️ Movida la {movida.id}: estaba en {simbolo}{_num(antes.objetivo)}."
     texto = f"{cabecera}\n{formatear_puntual(movida, precio, currency)}"
     if movida.pausada:
-        texto += f"\n⏸ Sigue en pausa: no avisa hasta /reanudar {movida.id}"
+        texto += f"\n⏸ Sigue en pausa: no avisa hasta {_vuelve(movida)}"
     return texto
 
 
@@ -1270,7 +1277,8 @@ def formatear_puntuales(
             falta = "ya avisó, vuelve a vigilar al alejarse"
         if a.pausada:
             linea += "  ⏸"
-            falta = f"en pausa, vuelve con /reanudar {a.id}"
+            con = "" if a.pausada_hasta else "con "
+            falta = f"en pausa, vuelve {con}{_vuelve(a)}"
         lineas.append(f"{linea}  <i>{falta}</i>" if falta else linea)
         hecho = progreso(a, (precios or {}).get(a.coin_id))
         if hecho is not None:
@@ -1411,16 +1419,25 @@ def formatear_pausadas(
     no_estan: list[int],
     pausada: bool,
     llegadas: list[int] | None = None,
+    hasta: datetime | None = None,
 ) -> str:
     """Respuesta de /pausar y /reanudar. llegadas son las que ya están en su precio."""
     lineas = []
     cuales = _numeros([a.id for a in cambian])
     varias = len(cambian) > 1
     if cambian and pausada:
-        lineas.append(
-            f"⏸ En pausa {cuales}. No {'avisan' if varias else 'avisa'} hasta que "
-            f"mandes /reanudar {' '.join(str(a.id) for a in cambian)}"
-        )
+        reanudar = f"/reanudar {' '.join(str(a.id) for a in cambian)}"
+        if hasta:
+            lineas.append(
+                f"⏸ En pausa {cuales} hasta el {hasta.astimezone():%d/%m a las %H:%M}. "
+                f"Luego {'vuelven solas' if varias else 'vuelve sola'}; antes, con "
+                f"{reanudar}"
+            )
+        else:
+            lineas.append(
+                f"⏸ En pausa {cuales}. No {'avisan' if varias else 'avisa'} hasta que "
+                f"mandes {reanudar}"
+            )
         if any(a.caduca for a in cambian):
             lineas.append("⌛ La caducidad sigue corriendo aunque esté en pausa.")
     elif cambian:

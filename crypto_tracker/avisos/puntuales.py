@@ -50,6 +50,7 @@ class Puntual:
     repite: bool = False  # las de "siempre": no se borran al saltar
     dormida: bool = False  # ya saltó y espera a que el precio se aleje
     pausada: bool = False  # con /pausar: sigue puesta pero no avisa
+    pausada_hasta: datetime | None = None  # None, hasta que mandes /reanudar
 
 
 def separar_nota(argumento: str) -> tuple[str, str | None]:
@@ -177,6 +178,22 @@ def interpretar_relativa(argumento: str) -> tuple[str, float] | None:
         raise PuntualError("No puede bajar un 100 % o más, se quedaría en nada.")
 
     return a_id(partes[0]), porcentaje
+
+
+def separar_pausa(argumento: str, ahora: datetime) -> tuple[str, datetime | None]:
+    """'2 5 3d' -> ('2 5', dentro de tres días). Sin tramo al final, None."""
+    partes = argumento.split()
+    # Con letra por fuerza: en "/pausar 2 5" el 5 es otra alerta, no cinco horas.
+    if not partes or partes[-1].isdigit() or not es_tramo(partes[-1]):
+        return argumento, None
+    try:
+        horas = leer(partes[-1])
+    except PeriodoError as e:
+        raise PuntualError(str(e)) from None
+    # Sin segundos sueltos: es lo que se guarda y lo que se enseña.
+    return " ".join(partes[:-1]), (ahora + timedelta(hours=horas)).replace(
+        microsecond=0
+    )
 
 
 def numeros(argumento: str) -> list[int]:

@@ -843,6 +843,35 @@ def test_una_base_sin_pausada_la_gana_al_arrancar(tmp_path):
     assert database.get_puntuales(ruta, "eur")[0].pausada is False
 
 
+def test_una_en_pausa_de_antes_sigue_en_pausa_al_ganar_la_hora(tmp_path):
+    import sqlite3
+
+    ruta = str(tmp_path / "vieja.db")
+    database.init_db(ruta)
+    a = database.crear_puntual(ruta, "bitcoin", 70000, True, "eur")
+    database.pausar_puntual(ruta, a.id, True)
+    conn = sqlite3.connect(ruta)
+    conn.execute("ALTER TABLE alertas_puntuales DROP COLUMN pausada_hasta")
+    conn.commit()
+    conn.close()
+
+    database.init_db(ruta)
+
+    [antigua] = database.get_puntuales(ruta, "eur")
+    assert (antigua.pausada, antigua.pausada_hasta) == (True, None)
+
+
+def test_quitar_y_recuperar_conserva_la_hora_de_la_pausa(db):
+    a = database.crear_puntual(db, "bitcoin", 70000, True, "eur")
+    hasta = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(days=2)
+    database.pausar_puntual(db, a.id, True, hasta)
+
+    database.quitar_puntuales(db, [a.id])
+    database.recuperar_puntuales(db, a.id)
+
+    assert database.get_puntuales(db, "eur")[0].pausada_hasta == hasta
+
+
 # --- movimientos ---
 
 
