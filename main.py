@@ -2200,6 +2200,7 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
 
     try:
         marcas, medio = _lo_tuyo(config, coin_id, serie[0][0])
+        rayas = _rayas_de(config, coin_id)
         if en_velas:
             png = grafica.dibujar_velas(
                 coin_id,
@@ -2210,6 +2211,7 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
                 marcas=marcas,
                 medio=medio,
                 medias=medias,
+                alertas=rayas,
                 tinta=_tinta(config),
             )
         else:
@@ -2221,6 +2223,7 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
                 marcas=marcas,
                 medio=medio,
                 medias=medias,
+                alertas=rayas,
                 tinta=_tinta(config),
             )
     except Exception as e:
@@ -2245,6 +2248,20 @@ def _medias_de(
     serie = database.get_serie(config.database_path, coin_id, atras, config.vs_currency)
     lineas = {d: media.linea(serie, d, momentos) for d in media.EN_GRAFICA}
     return {d: v for d, v in lineas.items() if any(x is not None for x in v)}
+
+
+def _rayas_de(config: Config, coin_id: str) -> list[tuple[float, bool]]:
+    """(precio, si es un /stop) de las alertas de esa, menos las que están en pausa."""
+    try:
+        lista = database.get_puntuales(config.database_path, config.vs_currency)
+    except database.DatabaseError as e:
+        logger.error("No se pudieron leer las alertas para /historico: %s", e)
+        return []
+    return [
+        (a.objetivo, stop.es_stop(a.nota))
+        for a in lista
+        if a.coin_id == coin_id and not a.pausada
+    ]
 
 
 def _lo_tuyo(

@@ -463,6 +463,19 @@ def test_historico_con_medias_sin_dias(config, fotos_con_botones):
     assert "Me faltan días guardados para las medias" in fotos_con_botones[0][1]
 
 
+def test_historico_lleva_las_alertas_de_esa_cripto(config):
+    ruta = config.database_path
+    database.crear_puntual(ruta, "bitcoin", 70000, True, "eur", nota="vender")
+    database.crear_puntual(
+        ruta, "bitcoin", 50000, False, "eur", nota="Stop: -15% sobre lo que te costó"
+    )
+    callada = database.crear_puntual(ruta, "bitcoin", 80000, True, "eur")
+    database.pausar_puntual(ruta, callada.id, True)
+    database.crear_puntual(ruta, "solana", 100, True, "eur")
+
+    assert main._rayas_de(config, "bitcoin") == [(70000, False), (50000, True)]
+
+
 def test_historico_en_velas_con_pocas(config, enviados, fotos_con_botones):
     for precio in (60000.0, 61000.0, 62000.0):
         database.save_prices(config.database_path, {"bitcoin": precio}, "eur")

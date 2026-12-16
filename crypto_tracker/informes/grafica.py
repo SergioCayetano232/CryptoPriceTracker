@@ -52,9 +52,12 @@ class Tinta:
     igual: str
     vacia: str  # la diagonal de /correlacion todas
     paleta: tuple[str, ...]
+    alerta: str  # el morado del panel: ni el verde ni el rojo, que son del precio
 
 
-CLARA = Tinta(FONDO, TEXTO, SUAVE, REJILLA, VERDE, ROJO, IGUAL, "#f8fafc", PALETA)
+CLARA = Tinta(
+    FONDO, TEXTO, SUAVE, REJILLA, VERDE, ROJO, IGUAL, "#f8fafc", PALETA, "#6d4aff"
+)
 # La paleta es la del panel en oscuro: los azules y verdes de día ahí no se ven.
 OSCURA = Tinta(
     NOCHE,
@@ -66,6 +69,7 @@ OSCURA = Tinta(
     "#334155",
     "#111a2c",
     ("#5b9cf0", "#f58a5b", "#3fd19a", "#ffbe3d", "#f29cbf", "#3fb33f"),
+    "#a78bfa",
 )
 
 
@@ -84,13 +88,14 @@ def dibujar(
     marcas: list[tuple[datetime, float, str]] = (),
     medio: float | None = None,
     medias: dict[int, list[float | None]] | None = None,
+    alertas: list[tuple[float, bool]] = (),
     tinta: Tinta = CLARA,
 ) -> bytes:
     """Devuelve el PNG de la serie, que va del precio mas viejo al de ahora.
 
     invertido dibuja una linea discontinua con lo que te costo, para la cartera.
     marcas son tus compras y ventas del tramo, y medio tu precio medio. medias es
-    {7: un valor por precio}, la media de esos días.
+    {7: un valor por precio}, la media de esos días. alertas, (precio, si es un /stop).
     """
     # Import aqui dentro: si el servidor aun no tiene matplotlib, el bot sigue
     # funcionando y /historico manda texto como antes.
@@ -160,6 +165,8 @@ def dibujar(
     _lo_tuyo(
         fig, ax, [(c.astimezone(), p, t) for c, p, t in marcas], medio, simbolo, tinta
     )
+
+    _alertas(ax, alertas, precios, simbolo, tinta)
 
     if techo != suelo:
         tramo = (fechas[-1] - fechas[0]).total_seconds()
@@ -271,6 +278,66 @@ def _lo_tuyo(
         )
 
 
+# En partes del alto: dos letreros más juntos que esto se pisan.
+HUECO_LETRERO = 0.06
+# Dónde puede ir un letrero, en partes del ancho. A la izquierda va el precio medio.
+SITIOS_LETRERO = (0.5, 0.36, 0.64, 0.82)
+
+
+def _sitio_letrero(precios: list[float], altura: float) -> float:
+    """El sitio donde la línea del precio queda más lejos, para no taparla."""
+
+    def hueco(x: float) -> float:
+        n = len(precios)
+        cerca = precios[int((x - 0.09) * n) : int((x + 0.09) * n) + 1]
+        return min(abs(p - altura) for p in cerca or precios)
+
+    return max(SITIOS_LETRERO, key=hueco)
+
+
+def _alertas(
+    ax,
+    alertas: list[tuple[float, bool]],
+    precios: list[float],
+    simbolo: str,
+    tinta: Tinta,
+) -> None:
+    """Tus /alerta y /stop como rayas. Las que no caben en el dibujo no lo estiran:
+    de esas, solo la más cercana por cada lado, escrita en el borde."""
+    bajo, alto = ax.get_ylim()
+    dentro = sorted(a for a in alertas if bajo < a[0] < alto)
+    arriba = min((a for a in alertas if a[0] >= alto), default=None)
+    abajo = max((a for a in alertas if a[0] <= bajo), default=None)
+
+    def letrero(a: tuple[float, bool], donde: float, va: str, flecha: str = "") -> None:
+        ax.annotate(
+            f"{flecha}{'Stop' if a[1] else 'Alerta'} {simbolo}{_num(a[0])}",
+            (_sitio_letrero(precios, bajo + donde * (alto - bajo)), donde),
+            xycoords="axes fraction",
+            xytext=(0, 3 if va == "bottom" else -3 if va == "top" else 0),
+            textcoords="offset points",
+            ha="center",
+            va=va,
+            fontsize=8,
+            color=tinta.alerta,
+            zorder=6,
+            # Sin fondo, la línea del precio pasa por encima de las letras.
+            bbox={"fc": tinta.fondo, "ec": "none", "alpha": 0.8, "pad": 1},
+        )
+
+    ultimo = None
+    for a in dentro:
+        ax.axhline(a[0], color=tinta.alerta, linewidth=1, linestyle=(0, (1, 2)))
+        donde = (a[0] - bajo) / (alto - bajo)
+        if ultimo is None or donde - ultimo >= HUECO_LETRERO:
+            letrero(a, donde, "bottom")
+            ultimo = donde
+    if arriba:
+        letrero(arriba, 1, "top", "↑ ")
+    if abajo:
+        letrero(abajo, 0, "bottom", "↓ ")
+
+
 def _cabecera(
     fig, nombre: str, periodo: str, precio: str, detalle: str, color: str, tinta: Tinta
 ):
@@ -294,6 +361,7 @@ def dibujar_velas(
     marcas: list[tuple[datetime, float, str]] = (),
     medio: float | None = None,
     medias: dict[int, list[float | None]] | None = None,
+    alertas: list[tuple[float, bool]] = (),
     tinta: Tinta = CLARA,
 ) -> bytes:
     """Como dibujar(), pero en velas: verde si cerró por encima de donde abrió."""
@@ -346,6 +414,7 @@ def dibujar_velas(
         )
     _medias(ax, range(len(velas)), medias, tinta)
     _lo_tuyo(fig, ax, tuyas, medio, simbolo, tinta)
+    _alertas(ax, alertas, [v.cierre for v in velas], simbolo, tinta)
 
     for lado in ("top", "right", "left"):
         ax.spines[lado].set_visible(False)

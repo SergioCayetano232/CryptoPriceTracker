@@ -127,6 +127,53 @@ def test_con_tus_compras_ventas_y_precio_medio_lejos():
     assert png.startswith(b"\x89PNG")
 
 
+def _letreros(alertas, bajo=100.0, alto=200.0):
+    """Lo que escribe _alertas en un eje de bajo a alto."""
+    from matplotlib.figure import Figure
+
+    from crypto_tracker.informes.grafica import CLARA, _alertas
+
+    ax = Figure().add_subplot()
+    ax.set_ylim(bajo, alto)
+    _alertas(ax, alertas, [alto, bajo], "€", CLARA)
+    assert ax.get_ylim() == (bajo, alto)
+    return [t.get_text() for t in ax.texts], len(ax.lines)
+
+
+def test_las_alertas_de_dentro_llevan_raya_y_de_las_de_fuera_la_mas_cercana():
+    textos, rayas = _letreros(
+        [(150, False), (120, True), (900, False), (300, False), (90, False), (10, True)]
+    )
+
+    assert textos == [
+        "Stop €120,00",
+        "Alerta €150,00",
+        "↑ Alerta €300,00",
+        "↓ Alerta €90,00",
+    ]
+    assert rayas == 2
+
+
+def test_dos_alertas_pegadas_no_pisan_su_letrero():
+    textos, rayas = _letreros([(150, False), (152, False), (170, False)])
+
+    assert textos == ["Alerta €150,00", "Alerta €170,00"]
+    assert rayas == 3
+
+
+def test_el_letrero_se_aparta_de_la_linea():
+    from crypto_tracker.informes.grafica import _sitio_letrero
+
+    baja = [200.0 - i for i in range(100)]
+
+    assert _sitio_letrero(baja, 195) == 0.82
+    assert _sitio_letrero(baja, 105) == 0.36
+
+
+def test_sin_alertas_no_pinta_nada():
+    assert _letreros([]) == ([], 0)
+
+
 def test_velas_con_tus_compras_y_las_de_fuera_del_tramo():
     from crypto_tracker.indicadores.velas import Vela
 
