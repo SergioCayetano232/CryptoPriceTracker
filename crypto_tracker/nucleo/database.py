@@ -17,6 +17,9 @@ from ..avisos.avisados import Aviso
 from ..avisos.aviso_dominancia import AvisoDominancia
 from ..avisos.aviso_dominancia import a_texto as texto_dominancia
 from ..avisos.aviso_dominancia import de_texto as leer_dominancia
+from ..avisos.aviso_maximo import AvisoMaximo
+from ..avisos.aviso_maximo import guardar as texto_maximos
+from ..avisos.aviso_maximo import leer as leer_maximos
 from ..avisos.aviso_miedo import Estado as EstadoMiedo
 from ..avisos.aviso_miedo import guardar as texto_miedo
 from ..avisos.aviso_miedo import leer as leer_miedo
@@ -238,6 +241,8 @@ AVISO_DOMINANCIA = "aviso_dominancia"
 ALERTAS_MEDIA = "alertas_media"
 # Las de /racha btc avisa 5, en JSON. Sin fila, ninguna.
 AVISOS_RACHA = "avisos_racha"
+# Las de /ath btc avisa y el máximo que sé de cada una, en JSON.
+AVISOS_MAXIMO = "avisos_maximo"
 # Las de /semaforo btc avisa, en JSON. Sin fila, ninguna.
 AVISOS_SEMAFORO = "avisos_semaforo"
 # Las de /patron btc avisa y el último día que miré cada una, en JSON.
@@ -1199,6 +1204,25 @@ def guardar_avisos_racha(db_path: str, lista: list[AvisoRacha]) -> None:
         conn.execute(
             "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
             (AVISOS_RACHA, texto_rachas(lista)),
+        )
+
+
+def avisos_maximo(db_path: str) -> list[AvisoMaximo]:
+    with _connect(db_path) as conn:
+        fila = conn.execute(
+            "SELECT valor FROM ajustes WHERE clave = ?", (AVISOS_MAXIMO,)
+        ).fetchone()
+    return leer_maximos(fila["valor"]) if fila else []
+
+
+def guardar_avisos_maximo(db_path: str, lista: list[AvisoMaximo]) -> None:
+    with _connect(db_path) as conn:
+        if not lista:
+            conn.execute("DELETE FROM ajustes WHERE clave = ?", (AVISOS_MAXIMO,))
+            return
+        conn.execute(
+            "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
+            (AVISOS_MAXIMO, texto_maximos(lista)),
         )
 
 

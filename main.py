@@ -366,6 +366,7 @@ from crypto_tracker.respuestas.revisiones import (
     revisar_ideal,
     revisar_juntas,
     revisar_longshort,
+    revisar_maximos,
     revisar_meta,
     revisar_miedo,
     revisar_patrones,
@@ -590,6 +591,7 @@ def ejecutar_ciclo(
     revisar_longshort(config, calladas, sueltos)
     revisar_alertas_ratio(config, precios, calladas, sueltos)
     revisar_alertas_media(config, precios, calladas, sueltos)
+    revisar_maximos(config, precios, calladas, sueltos)
     revisar_rachas(config, calladas, sueltos)
     revisar_semaforos(config, calladas, sueltos)
     revisar_patrones(config, calladas, sueltos)

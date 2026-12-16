@@ -15,6 +15,7 @@ from ..avisos import (
     alertaratio,
     alerts,
     aviso_dominancia,
+    aviso_maximo,
     aviso_miedo,
     aviso_racha,
     aviso_semaforo,
@@ -936,6 +937,58 @@ def revisar_alertas_media(
         # Si no llega, se queda puesta y lo intenta el siguiente ciclo.
         if not _avisar(config, texto, sueltos, quitar):
             logger.error("No se pudo avisar de la media de %s", a.coin_id)
+
+
+def revisar_maximos(
+    config: Config,
+    precios: dict[str, float],
+    calladas: set[str],
+    sueltos: buzon.Buzon | None = None,
+    ahora: datetime | None = None,
+) -> None:
+    """Las de /ath btc avisa. Solo pregunta a CoinGecko si alguna pasa su máximo."""
+    if _silenciado(config):
+        return
+    ahora = ahora or datetime.now(timezone.utc)
+    moneda = config.vs_currency
+    try:
+        lista = [
+            a
+            for a in database.avisos_maximo(config.database_path)
+            if a.coin_id not in calladas
+            and aviso_maximo.toca_mirar(a, precios.get(a.coin_id), moneda, ahora)
+        ]
+    except database.DatabaseError as e:
+        logger.error("No se pudieron leer los avisos de máximos: %s", e)
+        return
+    if not lista:
+        return
+    try:
+        maximos = coingecko.maximos([a.coin_id for a in lista], moneda)
+    except coingecko.CoinGeckoError as e:
+        logger.warning("No se pudieron mirar los máximos: %s", e)
+        maximos = {}
+
+    for a in lista:
+        m = maximos.get(a.coin_id)
+        avisa, nuevo = aviso_maximo.revisar(a, m, moneda, ahora)
+        if not avisa:
+            _apuntar_maximo(config, nuevo)
+            continue
+        texto = alerts.formatear_aviso_maximo(a, nuevo, m)
+        if not _avisar(config, texto, sueltos, partial(_apuntar_maximo, config, nuevo)):
+            logger.error("No se pudo avisar del máximo de %s", a.coin_id)
+
+
+def _apuntar_maximo(config: Config, nuevo: aviso_maximo.AvisoMaximo) -> None:
+    try:
+        actuales = database.avisos_maximo(config.database_path)
+        database.guardar_avisos_maximo(
+            config.database_path,
+            [nuevo if a.coin_id == nuevo.coin_id else a for a in actuales],
+        )
+    except database.DatabaseError as e:
+        logger.error("No se pudo apuntar el aviso de máximos: %s", e)
 
 
 def revisar_rachas(

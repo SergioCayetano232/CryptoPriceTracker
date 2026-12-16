@@ -12544,6 +12544,88 @@ def test_racha_avisa_corta_o_callada_no_salta(config, enviados):
     assert len(enviados) == 2
 
 
+# --- /ath avisa ---
+
+
+def test_ath_avisa_poner_listar_y_quitar(config, enviados, monkeypatch):
+    pedidas = _maximos(monkeypatch, {"bitcoin": (75000.0, 100000.0)})
+    _precio_de(config, "bitcoin", 75000.0, 1)
+
+    for texto in ("btc avisa", "avisa", "sol avisa", "btc avisa no", "btc avisa 5"):
+        main.atender(config, _mensaje(f"/ath {texto}"))
+
+    assert "pase de €100.000,00" in enviados[0]
+    assert "le falta un +33.33%" in enviados[0]
+    assert "Bitcoin: al pasar de €100.000,00" in enviados[1]
+    assert "No tengo precios guardados de <b>solana</b>" in enviados[2]
+    assert "ya no te aviso de los máximos de <b>bitcoin</b>" in enviados[3]
+    assert "Escríbelo así" in enviados[4]
+    assert pedidas == [["bitcoin"]]
+    assert database.avisos_maximo(config.database_path) == []
+
+
+def test_ath_avisa_solo_pregunta_al_pasarlo_y_una_vez_al_dia(
+    config, enviados, monkeypatch
+):
+    pedidas = _maximos(monkeypatch, {"bitcoin": (75000.0, 100000.0)})
+    _precio_de(config, "bitcoin", 75000.0, 1)
+    main.atender(config, _mensaje("/ath btc avisa"))
+    ahora = datetime.now(timezone.utc)
+
+    main.revisar_maximos(config, {"bitcoin": 99000.0}, set(), ahora=ahora)
+    assert len(pedidas) == 1  # la de ponerlo
+
+    nuevas = _maximos(monkeypatch, {"bitcoin": (101000.0, 101000.0)})
+    main.revisar_maximos(config, {"bitcoin": 101000.0}, {"bitcoin"}, ahora=ahora)
+    assert nuevas == []
+    for horas, precio in ((0, 101000.0), (2, 103000.0), (20, 105000.0)):
+        cuando = ahora + timedelta(hours=horas)
+        main.revisar_maximos(config, {"bitcoin": precio}, set(), ahora=cuando)
+
+    assert len(nuevas) == 1
+    assert len(enviados) == 2
+    assert "nuevo máximo histórico: €101.000,00" in enviados[1]
+    assert "era €100.000,00" in enviados[1]
+
+    _maximos(monkeypatch, {"bitcoin": (106000.0, 106000.0)})
+    mañana = ahora + timedelta(hours=25)
+    main.revisar_maximos(config, {"bitcoin": 106000.0}, set(), ahora=mañana)
+    assert "€106.000,00" in enviados[2]
+
+
+def test_ath_avisa_si_coingecko_falla_espera_una_hora(config, enviados, monkeypatch):
+    _maximos(monkeypatch, {"bitcoin": (75000.0, 100000.0)})
+    _precio_de(config, "bitcoin", 75000.0, 1)
+    main.atender(config, _mensaje("/ath btc avisa"))
+    ahora = datetime.now(timezone.utc)
+    veces = []
+
+    def falla(*a):
+        veces.append(a)
+        raise coingecko.CoinGeckoError("Sin conexion")
+
+    monkeypatch.setattr(coingecko, "maximos", falla)
+    for minutos in (0, 10, 50, 61):
+        cuando = ahora + timedelta(minutes=minutos)
+        main.revisar_maximos(config, {"bitcoin": 101000.0}, set(), ahora=cuando)
+
+    assert len(veces) == 2
+    assert len(enviados) == 1
+
+
+def test_ath_avisa_sale_en_el_ciclo(config, enviados, monkeypatch):
+    _maximos(monkeypatch, {"bitcoin": (75000.0, 100000.0)})
+    _precio_de(config, "bitcoin", 75000.0, 1)
+    main.atender(config, _mensaje("/ath btc avisa"))
+    _maximos(monkeypatch, {"bitcoin": (101000.0, 101000.0)})
+    _precio(monkeypatch, {"bitcoin": 101000.0})
+
+    main.ejecutar_ciclo(config, {})
+    main.ejecutar_ciclo(config, {})
+
+    assert sum("nuevo máximo histórico" in t for t in enviados) == 1
+
+
 # --- /pivotes ---
 
 

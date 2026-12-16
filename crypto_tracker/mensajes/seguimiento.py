@@ -4,6 +4,8 @@ from datetime import date, datetime, time
 
 from ..avisos.alerta_media import AlertaMedia
 from ..avisos.alertaratio import AlertaRatio
+from ..avisos.aviso_maximo import EJEMPLO as EJEMPLO_MAXIMO
+from ..avisos.aviso_maximo import AvisoMaximo
 from ..avisos.aviso_racha import EJEMPLO as EJEMPLO_RACHA
 from ..avisos.aviso_racha import AvisoRacha
 from ..avisos.cada import EJEMPLO as EJEMPLO_CADA
@@ -26,7 +28,7 @@ from ..curiosidades.encuesta import BANDA as BANDA_ENCUESTA
 from ..curiosidades.encuesta import Encuesta, limites, se_cierra
 from ..curiosidades.liga import Puesto, posiciones
 from ..curiosidades.prediccion import Marcador, Prediccion
-from ..indicadores.maximo import hace
+from ..indicadores.maximo import Maximo, hace
 from ..indicadores.miedo import Indice
 from ..indicadores.miedo import nombre as nombre_miedo
 from ..indicadores.racha import Racha
@@ -969,6 +971,48 @@ def formatear_aviso_media(
         f"{cabecera} de {a.dias} días\n"
         f"Está a {simbolo}{_num(precio)} y la media, a {simbolo}{_num(media)}.\n"
         "<i>Ya he quitado la alerta.</i>"
+    )
+
+
+def formatear_maximo_puesto(a: AvisoMaximo, m: Maximo) -> str:
+    """Respuesta al poner /ath btc avisa."""
+    simbolo = SIMBOLOS.get(a.moneda.lower(), a.moneda.upper() + " ")
+    falta = m.falta()
+    como = f"le falta un +{falta:.2f}%" if falta else "ahora mismo está ahí"
+    return (
+        f"🔔 Te aviso cuando <b>{_nombre(a.coin_id)}</b> pase de "
+        f"{simbolo}{_num(a.maximo)}, su máximo histórico ({como}).\n"
+        "<i>Y de los siguientes, uno al día como mucho.</i>\n"
+        f"Para quitarlo: /ath {escape(a.coin_id)} avisa no"
+    )
+
+
+def formatear_avisos_maximo(lista: list[AvisoMaximo]) -> str:
+    """/ath avisa a secas: las que tienes puestas."""
+    if not lista:
+        return f"No tienes ningún aviso de máximos. Ponlo así: {EJEMPLO_MAXIMO}"
+    lineas = ["🏔 <b>Avisos de máximo histórico</b>", ""]
+    for a in lista:
+        simbolo = SIMBOLOS.get(a.moneda.lower(), a.moneda.upper() + " ")
+        lineas.append(f"{_nombre(a.coin_id)}: al pasar de {simbolo}{_num(a.maximo)}")
+    lineas += ["", "<i>Para quitar uno: /ath btc avisa no</i>"]
+    return "\n".join(lineas)
+
+
+def formatear_aviso_maximo(antes: AvisoMaximo, ahora: AvisoMaximo, m: Maximo) -> str:
+    """El aviso cuando una marca un nuevo máximo histórico."""
+    simbolo = SIMBOLOS.get(ahora.moneda.lower(), ahora.moneda.upper() + " ")
+    texto = (
+        f"🏔 <b>{_nombre(ahora.coin_id)}</b> ha marcado un nuevo máximo histórico: "
+        f"{simbolo}{_num(ahora.maximo)}\n"
+        f"El que tenía apuntado era {simbolo}{_num(antes.maximo)}."
+    )
+    # Si lo marcó hace unas horas, puede que ya no esté ahí.
+    if m.falta():
+        texto += f" Ahora está a {simbolo}{_num(m.precio)}."
+    return texto + (
+        "\n<i>Si marca más, te aviso mañana. "
+        f"Para quitarlo: /ath {escape(ahora.coin_id)} avisa no</i>"
     )
 
 

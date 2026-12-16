@@ -7,6 +7,7 @@ from ..avisos import (
     alerts,
     avisados,
     aviso_dominancia,
+    aviso_maximo,
     aviso_miedo,
     aviso_tendencias,
     direccion,
@@ -140,7 +141,46 @@ def _precio(config: Config, argumento: str) -> str | comandos.ConBotones:
     return comandos.ConBotones(texto, botones.actualizar(comando))
 
 
+def _ath_avisa(config: Config, argumento: str) -> str:
+    try:
+        coin_id, poner = aviso_maximo.interpretar(argumento)
+    except aviso_maximo.AvisoMaximoError as e:
+        return telegram.escape(str(e))
+    lista = database.avisos_maximo(config.database_path)
+    if coin_id is None:
+        return alerts.formatear_avisos_maximo(lista)
+    nombre = f"<b>{telegram.escape(coin_id)}</b>"
+    if not poner:
+        if not any(a.coin_id == coin_id for a in lista):
+            return f"No tenías ningún aviso de máximos de {nombre}."
+        database.guardar_avisos_maximo(
+            config.database_path, aviso_maximo.sin(lista, coin_id)
+        )
+        return f"Hecho, ya no te aviso de los máximos de {nombre}."
+    # Si no la miro en cada ciclo, no me enteraría de cuándo lo pasa.
+    if database.get_last_price(config.database_path, coin_id) is None:
+        return (
+            f"No tengo precios guardados de {nombre}, así que no me enteraría. "
+            "Solo sé de las que vigilo o tienes: ponla con /vigilar"
+        )
+    try:
+        m = coingecko.maximos([coin_id], config.vs_currency).get(coin_id)
+    except coingecko.CoinGeckoError as e:
+        return f"No he podido mirarlo ahora mismo: {telegram.escape(str(e))}"
+    if m is None:
+        return alerts.formatear_no_encuentro([coin_id])
+    nuevo = aviso_maximo.AvisoMaximo(
+        coin_id, config.vs_currency, max(m.maximo, m.precio)
+    )
+    database.guardar_avisos_maximo(
+        config.database_path, aviso_maximo.poner(lista, nuevo)
+    )
+    return alerts.formatear_maximo_puesto(nuevo, m)
+
+
 def _ath(config: Config, argumento: str) -> str:
+    if aviso_maximo.es_aviso(argumento):
+        return _ath_avisa(config, argumento)
     coin_ids = simbolos.varias(argumento)
     if not argumento:
         vigiladas = _con_cambios(config).watchlist

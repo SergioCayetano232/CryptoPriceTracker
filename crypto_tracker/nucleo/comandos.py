@@ -971,6 +971,13 @@ EJEMPLOS = {
         ("/media bitcoin 14d", "solo la de esos días"),
         ("/media", "a secas, la primera que vigilo"),
     ],
+    "ath": [
+        ("/ath bitcoin", "su máximo y su mínimo histórico, y cuánto le falta"),
+        ("/ath btc eth sol", "el máximo de varias a la vez"),
+        ("/ath", "a secas, las que vigilo"),
+        ("/ath bitcoin avisa", "te aviso cuando marque un nuevo máximo"),
+        ("/ath avisa", "las que tienes puestas"),
+    ],
     "racha": [
         ("/racha bitcoin", "cuántos días seguidos lleva subiendo o bajando"),
         ("/racha", "a secas, la primera que vigilo"),
