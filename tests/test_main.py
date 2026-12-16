@@ -14395,7 +14395,7 @@ CSV_BINANCE = (
 @pytest.fixture
 def con_csv(monkeypatch):
     """Lo que bajaría de Telegram al mandar el archivo."""
-    monkeypatch.setattr(main, "_importacion", None)
+    monkeypatch.setattr(main, "_importaciones", {})
     monkeypatch.setattr(
         telegram, "descargar", lambda token, file_id: CSV_BINANCE.encode()
     )
@@ -16681,6 +16681,25 @@ def _archivo_de(config, chat):
     from crypto_tracker.nucleo import usuarios
 
     return usuarios.archivo(config, str(chat))
+
+
+def test_el_csv_de_un_invitado_no_acaba_en_la_cartera_del_dueño(
+    config, a_quien, con_csv
+):
+    _con_invitado(config, a_quien)
+    suyo = _de(555, "")
+    suyo["document"] = _archivo()["document"]
+    main.atender(config, suyo)
+
+    main.atender(config, _mensaje("/importar si"))
+    assert "No tengo nada pendiente" in a_quien[-1][1]
+    main.atender(config, _mensaje("/importar no"))
+    assert database.get_movimientos(config.database_path) == []
+
+    # Y que el dueño pulse lo suyo no le quita lo pendiente al invitado.
+    main.atender(config, _de(555, "/importar si"))
+    assert database.get_movimientos(_archivo_de(config, 555)) != []
+    assert database.get_movimientos(config.database_path) == []
 
 
 def test_liga_sin_nada_cerrado(config, enviados):

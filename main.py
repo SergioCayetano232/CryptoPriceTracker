@@ -399,9 +399,9 @@ IMAGENES |= {"claras": False, "no": False}
 
 # El del bucle en marcha, para que /bot sepa como va. None fuera de --loop.
 _pulso: salud.Pulso | None = None
-# Lo leído del último CSV, a la espera de que pulses Importar. Si se reinicia
-# el bot se pierde, pero basta con volver a mandarlo.
-_importacion: list[importar.Operacion] | None = None
+# Lo leído del último CSV de cada chat, a la espera de que pulse Importar. Si se
+# reinicia el bot se pierde, pero basta con volver a mandarlo.
+_importaciones: dict[str, list[importar.Operacion]] = {}
 # Un historial de años de Binance no llega ni a 1 MB.
 MAX_CSV = 5 * 1024 * 1024
 
@@ -1301,7 +1301,6 @@ def recibir_archivo(config: Config, documento: dict) -> None:
 
 
 def _preparar_importacion(config: Config, texto: str) -> str | comandos.ConBotones:
-    global _importacion
     try:
         lectura = importar.leer(texto, config.vs_currency)
     except importar.ImportarError as e:
@@ -1319,7 +1318,7 @@ def _preparar_importacion(config: Config, texto: str) -> str | comandos.ConBoton
         else:
             nuevas.append(op)
 
-    _importacion = nuevas or None
+    _importaciones[config.telegram_chat_id] = nuevas
     texto = alerts.formatear_importacion(
         nuevas,
         lectura.saltadas,
@@ -1338,20 +1337,19 @@ def _preparar_importacion(config: Config, texto: str) -> str | comandos.ConBoton
 
 
 def _comando_importar(config: Config, argumento: str) -> str:
-    global _importacion
     orden = argumento.strip().lower()
     if orden == "no":
-        _importacion = None
+        _importaciones.pop(config.telegram_chat_id, None)
         return "Vale, no apunto nada."
     if orden != "si":
         return IMPORTAR_AYUDA
-    if not _importacion:
+    pendientes = _importaciones.pop(config.telegram_chat_id, None)
+    if not pendientes:
         return (
             "No tengo nada pendiente. Mándame primero el CSV de Binance, Kraken "
             "o Coinbase."
         )
 
-    pendientes, _importacion = _importacion, None
     apuntadas = fallidas = 0
     for op in pendientes:
         antes = movimientos.buscar(_con_cambios(config).cartera, op.coin_id)
