@@ -2950,6 +2950,59 @@ def test_comprar_con_un_cero_de_mas_avisa(config, enviados, monkeypatch):
     assert len(database.get_movimientos(config.database_path)) == 1
 
 
+def _envejecer(config, minutos):
+    """Mueve al pasado lo apuntado hasta ahora."""
+    cuando = datetime.now(timezone.utc) - timedelta(minutes=minutos)
+    with database._connect(config.database_path) as conn:
+        conn.execute("UPDATE movimientos SET created_at = ?", (cuando.isoformat(),))
+
+
+def test_comprar_dos_veces_lo_mismo_avisa_pero_lo_apunta(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 60000.0})
+
+    main.atender(config, _mensaje("/compra btc 0.01 600"))
+    main.atender(config, _mensaje("/compra btc 0.01 601"))
+
+    assert "Deshacer" not in enviados[0]
+    assert "otra compra igual de hace un momento (la #1)" in enviados[1]
+    assert len(database.get_movimientos(config.database_path)) == 2
+
+
+def test_comprar_otra_cantidad_o_mas_tarde_no_avisa(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 60000.0, "solana": 100.0})
+
+    main.atender(config, _mensaje("/compra btc 0.01 600"))
+    main.atender(config, _mensaje("/compra btc 0.02 1200"))
+    main.atender(config, _mensaje("/venta btc 0.01 600"))
+    main.atender(config, _mensaje("/compra sol 0.01 1"))
+    _envejecer(config, 11)
+    main.atender(config, _mensaje("/compra btc 0.01 600"))
+
+    assert not any(
+        "otra compra igual" in t or "otra venta igual" in t for t in enviados
+    )
+
+
+def test_repetida_tambien_en_ventas_recompensas_y_con_fecha(
+    config, enviados, monkeypatch
+):
+    _precio(monkeypatch, {"bitcoin": 60000.0})
+
+    for texto in (
+        "/compra btc 1 60000 ayer",
+        "/compra btc 1 60000 ayer",
+        "/venta btc 0.1 6000",
+        "/venta btc 0.1 6000",
+        "/recompensa btc 0.01 600",
+        "/recompensa btc 0.01 600",
+    ):
+        main.atender(config, _mensaje(texto))
+
+    assert "otra compra igual de ese mismo día (la #1)" in enviados[1]
+    assert "otra venta igual de hace un momento (la #3)" in enviados[3]
+    assert "otra recompensa igual de hace un momento (la #5)" in enviados[5]
+
+
 def test_comprar_mal_escrito(config, enviados):
     main.atender(config, _mensaje("/compra bitcoin"))
 

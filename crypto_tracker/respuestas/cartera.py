@@ -181,9 +181,22 @@ def _comprar(config: Config, argumento: str) -> str | comandos.ConBotones:
         actual = None
     if actual and (linea := alerts.linea_limite(actual, config.vs_currency)):
         texto += "\n\n" + linea
+    texto += _aviso_repetida(config, coin_id, numero, cuando is not None)
     return comandos.ConBotones(
         texto, botones.deshacer_movimiento(numero) + botones.emociones(numero)
     )
+
+
+def _aviso_repetida(config: Config, coin_id: str, numero: int, con_fecha: bool) -> str:
+    """Si acabas de apuntar otra igual, una línea para avisarte. Ya está apuntada:
+    si fallo mirándolo, mejor callarme que dejarte sin respuesta."""
+    try:
+        lista = database.get_movimientos(config.database_path, None, coin_id)
+    except database.DatabaseError as e:
+        logger.warning("No se pudo mirar si estaba repetida: %s", e)
+        return ""
+    otra = movimientos.repetida(lista, numero)
+    return alerts.linea_repetida(otra, con_fecha) if otra else ""
 
 
 def _encajar(
@@ -290,7 +303,8 @@ def _vender(config: Config, argumento: str) -> str | comandos.ConBotones:
             pagada,
             apunte,
             fecha if cuando else None,
-        ),
+        )
+        + _aviso_repetida(config, coin_id, numero, cuando is not None),
         botones.deshacer_movimiento(numero) + botones.emociones(numero),
     )
 
@@ -326,7 +340,8 @@ def _recompensa(config: Config, argumento: str) -> str | comandos.ConBotones:
     )
     logger.info("Cartera: recompensa de %s de %s", cantidad, coin_id)
     return comandos.ConBotones(
-        alerts.formatear_recompensa(cantidad, valor, ahora, config.vs_currency, apunte),
+        alerts.formatear_recompensa(cantidad, valor, ahora, config.vs_currency, apunte)
+        + _aviso_repetida(config, coin_id, numero, False),
         botones.deshacer_movimiento(numero),
     )
 

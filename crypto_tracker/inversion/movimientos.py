@@ -3,7 +3,7 @@
 import re
 import unicodedata
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from ..avisos.puntuales import numero
 from ..nucleo.config import Posicion
@@ -45,6 +45,27 @@ def en_orden(lista: list[Movimiento] | tuple) -> list[Movimiento]:
     """Del más viejo al más nuevo. Por fecha y no por número: puedes apuntar hoy
     una compra de hace un mes."""
     return sorted(lista, key=lambda m: (m.cuando, m.id))
+
+
+# Dos iguales en menos de esto suelen ser la misma, mandada dos veces.
+MARGEN_REPETIDA = timedelta(minutes=10)
+
+
+def repetida(lista: list[Movimiento], numero: int) -> Movimiento | None:
+    """Otra igual que la número tal y casi a la vez, o None. El importe no cuenta:
+    sin ponerlo, la segunda sale al precio de un minuto después."""
+    nueva = next((m for m in lista if m.id == numero), None)
+    if nueva is None:
+        return None
+    for m in lista:
+        if (
+            m.id < numero
+            and (m.coin_id, m.tipo) == (nueva.coin_id, nueva.tipo)
+            and abs(m.cantidad - nueva.cantidad) < 1e-12
+            and abs(m.cuando - nueva.cuando) <= MARGEN_REPETIDA
+        ):
+            return m
+    return None
 
 
 TIPOS = {

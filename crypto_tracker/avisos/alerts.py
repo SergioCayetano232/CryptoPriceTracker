@@ -206,6 +206,7 @@ from ..mensajes.cartera import (
     formatear_volumen,
     formatear_vsbolsa,
     formatear_vsbtc,
+    linea_repetida,
 )
 from ..mensajes.comparaciones import (
     _meses,

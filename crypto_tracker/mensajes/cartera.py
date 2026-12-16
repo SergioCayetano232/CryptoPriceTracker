@@ -395,6 +395,15 @@ def _con_comision(comision: float | None, simbolo: str) -> str:
     return f" (con {simbolo}{texto} de comisión)"
 
 
+def linea_repetida(otra: Movimiento, con_fecha: bool) -> str:
+    """Debajo de una /compra que parece mandada dos veces."""
+    cuando = "ese mismo día" if con_fecha else "hace un momento"
+    return (
+        f"\n\n⚠️ Ya tenías otra {otra.tipo} igual de {cuando} (la #{otra.id}). "
+        "Si es la misma, dale a Deshacer."
+    )
+
+
 def formatear_movimientos(
     lista: list[Movimiento],
     currency: str,
