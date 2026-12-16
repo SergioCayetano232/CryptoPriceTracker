@@ -907,6 +907,38 @@ def test_orden_de_la_cartera(ruta, sale):
     assert panel.orden(ruta) == sale
 
 
+@pytest.mark.parametrize(
+    "ruta, sale",
+    [
+        ("/", "tuyo"),
+        ("/?orden=24h&vigilo=rsi", "rsi"),
+        ("/?vigilo=ganancia", "tuyo"),
+    ],
+)
+def test_orden_de_lo_que_vigilas(ruta, sale):
+    assert panel.orden_vigilo(ruta) == sale
+
+
+@pytest.mark.parametrize(
+    "como, sale",
+    [
+        ("tuyo", ["solana", "cardano", "bitcoin"]),
+        ("24h", ["bitcoin", "solana", "cardano"]),
+        ("rsi", ["cardano", "bitcoin", "solana"]),
+        ("nombre", ["bitcoin", "cardano", "solana"]),
+    ],
+)
+def test_ordenar_lo_que_vigilas(como, sale):
+    # A cardano le falta el de 24 h y a solana el RSI: van al final.
+    lista = [
+        panel.Vigilada("solana", Watch("solana", percent=5), 1.0, -2.0),
+        panel.Vigilada("cardano", Watch("cardano", percent=5), 1.0, None, rsi=70.0),
+        panel.Vigilada("bitcoin", Watch("bitcoin", percent=5), 1.0, 3.0, rsi=40.0),
+    ]
+
+    assert [v.coin_id for v in panel.ordenar_vigiladas(lista, como)] == sale
+
+
 def _filas_para_ordenar():
     filas, _ = panel.filas_cartera(
         [

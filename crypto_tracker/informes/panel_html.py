@@ -34,6 +34,7 @@ from .mes import MESES
 from .panel import (
     LEJOS_ALERTA,
     ORDENES,
+    ORDENES_VIGILO,
     PUNTOS_GRAFICA,
     SEGUNDOS_CINTA,
     TOPE_HISTOGRAMA,
@@ -69,6 +70,7 @@ from .panel import (
     meta_plan,
     mosaico,
     muestrear,
+    ordenar_vigiladas,
     posicion_medio,
     rachas,
     raya_atr,
@@ -2184,15 +2186,23 @@ def _fila_total(p: Panel) -> str:
 </li>"""
 
 
-NOMBRES_ORDEN = {"valor": "Valor", "24h": "24 h", "ganancia": "Ganancia"}
+NOMBRES_ORDEN = {
+    "valor": "Valor",
+    "24h": "24 h",
+    "ganancia": "Ganancia",
+    "tuyo": "Tu orden",
+    "rsi": "RSI",
+    "nombre": "Nombre",
+}
 
 
-def _ordenes(elegido: str) -> str:
+def _ordenes(elegido: str, ordenes: tuple = ORDENES, que: str = "orden") -> str:
+    """que es el parámetro de la dirección: orden en la cartera, vigilo en lo otro."""
     botones = "".join(
-        f'<button class="orden" type="button" data-orden="{o}" '
+        f'<button class="orden" type="button" data-{que}="{o}" '
         f'aria-pressed="{"true" if o == elegido else "false"}">'
         f"{NOMBRES_ORDEN[o]}</button>"
-        for o in ORDENES
+        for o in ordenes
     )
     return f'<div class="ordenes" role="group" aria-label="Ordenar por">{botones}</div>'
 
@@ -2440,14 +2450,17 @@ def _vigiladas(p: Panel, hoy: date) -> str:
         # Las que tienes salen igual que en la cartera, con lo tuyo.
         conocidas = p.sin_tener | {f.coin_id: f for f in p.filas}
         filas = ""
-        for v in p.vigiladas:
+        for v in ordenar_vigiladas(p.vigiladas, p.orden_vigilo):
             f = conocidas.get(v.coin_id)
             filas += _vigilada(v, p.moneda, marcas.get(v.coin_id, ""), f is not None)
             if f:
                 filas += _su_detalle(p, f, hoy, "dv")
         cuerpo = f'<ul class="lista">{filas}</ul>'
     titulo = f"Lo que vigilo{_cuenta(len(p.vigiladas))}"
-    return _tarjeta(titulo, cuerpo, 3, clave="vigilo")
+    junto = ""
+    if len(p.vigiladas) > 1:
+        junto = _ordenes(p.orden_vigilo, ORDENES_VIGILO, "vigilo")
+    return _tarjeta(titulo, cuerpo, 3, junto=junto, clave="vigilo")
 
 
 def _cercania(a: Alerta) -> str:
@@ -6914,7 +6927,7 @@ CSS += "".join(
 CLAVE = "panel-oculto"
 TEMA = "panel-tema"
 # Lo último que elegiste en los botones, para abrir igual la próxima vez.
-RECORDADOS = ("tramo", "orden")
+RECORDADOS = ("tramo", "orden", "vigilo")
 
 # Esconde las que has quitado con 🧩, y su botón de la barra del móvil. Es una hoja
 # de estilos suelta, y no una clase en cada una, para que el refresco no las traiga.
@@ -7476,6 +7489,7 @@ JS = f"""
     else if (e.target.closest('.lupa')) buscar();
     else if (e.target.closest('.tema')) cambiarTema(e.target.closest('.tema'));
     else if (e.target.closest('.estado')) refrescar();
+    else if (e.target.closest('[data-vigilo]')) elegir(e.target, 'vigilo');
     else if (e.target.closest('.orden')) elegir(e.target.closest('.orden'), 'orden');
     else if (e.target.closest('.tramo')) elegir(e.target.closest('.tramo'), 'tramo');
     else if (e.target.closest('.abrir')) abrir(e.target.closest('.abrir'));

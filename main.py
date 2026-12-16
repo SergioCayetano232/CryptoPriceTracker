@@ -2500,7 +2500,10 @@ def _imprimir_resumen(precios: list[float], currency: str) -> None:
 
 
 def datos_panel(
-    config: Config, tramo: str = panel.TRAMO, orden: str = panel.ORDENES[0]
+    config: Config,
+    tramo: str = panel.TRAMO,
+    orden: str = panel.ORDENES[0],
+    vigilo: str = panel.ORDENES_VIGILO[0],
 ) -> panel.Panel:
     """Lo que sale en el panel, todo de la base de datos: no gasta consultas."""
     config = _con_cambios(config)
@@ -2692,6 +2695,7 @@ def datos_panel(
         ),
         anterior=panel.tramo_anterior(historia, serie, horas),
         metido=panel.metido_por_mes(todos, date.today()),
+        orden_vigilo=vigilo,
         sin_tener=panel.filas_vigiladas(otras, precios, antes, series, horas),
         correlacion=correlacion_panel(config, posiciones),
         movimientos=len(todos),
@@ -2915,7 +2919,9 @@ def emociones_panel(
 
 def pagina_panel(config: Config, ruta: str = "/") -> str:
     """ruta es la dirección pedida: de ahí salen el tramo y el orden."""
-    datos = datos_panel(config, panel.tramo(ruta), panel.orden(ruta))
+    datos = datos_panel(
+        config, panel.tramo(ruta), panel.orden(ruta), panel.orden_vigilo(ruta)
+    )
     ahora = datetime.now(timezone.utc)
     return panel_html.pagina(
         datos, ahora, panel.parado(datos.actualizado, ahora, config.check_interval)

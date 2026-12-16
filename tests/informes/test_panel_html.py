@@ -1214,6 +1214,23 @@ def test_con_una_sola_no_hay_que_ordenar():
     assert 'aria-label="Ordenar por"' not in pagina(_panel(), AHORA, parado=False)
 
 
+def test_lo_que_vigilas_se_ordena_aparte_de_la_cartera():
+    from crypto_tracker.nucleo.config import Watch
+
+    vigiladas = [
+        panel.Vigilada("solana", Watch("solana", percent=5), 100.0, 1.0),
+        panel.Vigilada("bitcoin", Watch("bitcoin", percent=5), 60000.0, 3.0),
+    ]
+
+    html = pagina(_panel(vigiladas=vigiladas, orden_vigilo="24h"), AHORA, parado=False)
+
+    assert 'data-vigilo="24h" aria-pressed="true">24 h<' in html
+    assert 'data-vigilo="tuyo" aria-pressed="false">Tu orden<' in html
+    assert html.index('data-pk="v-bitcoin"') < html.index('data-pk="v-solana"')
+    una = pagina(_panel(vigiladas=vigiladas[:1]), AHORA, parado=False)
+    assert 'class="orden" type="button" data-vigilo' not in una
+
+
 def test_proximas_fechas_con_lo_que_falta():
     from datetime import date
 
@@ -1395,7 +1412,7 @@ def test_recuerda_el_tramo_y_el_orden():
 
     # Al elegir se guarda, y al entrar sin ellos en la dirección se ponen.
     assert "localStorage.setItem('panel-' + que, boton.dataset[que]);" in html
-    assert "['tramo', 'orden'].forEach" in html
+    assert "['tramo', 'orden', 'vigilo'].forEach" in html
     assert "if (falta) location.replace(url);" in html
 
 

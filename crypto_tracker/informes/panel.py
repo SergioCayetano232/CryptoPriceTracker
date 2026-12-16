@@ -81,6 +81,8 @@ DIAS_CUMPLES = 60
 
 # Cómo se puede ordenar lo que tienes. Sin decir nada, por lo que vale.
 ORDENES = ("valor", "24h", "ganancia")
+# Y lo que vigilas. Sin decir nada, como las tienes puestas.
+ORDENES_VIGILO = ("tuyo", "24h", "rsi", "nombre")
 
 # Las barras de lo que gana cada una: con más, no caben junto al anillo.
 APORTES = 6
@@ -474,6 +476,7 @@ class Panel:
     sin_tener: dict[str, Fila] = field(default_factory=dict)
     # Cuántos movimientos hay en total, para el botón que los abre todos.
     movimientos: int = 0
+    orden_vigilo: str = ORDENES_VIGILO[0]
 
     @property
     def total(self) -> float | None:
@@ -1468,6 +1471,27 @@ def orden(ruta: str) -> str:
     """El ?orden= de la dirección, o por valor si no viene o no vale."""
     pedido = parse_qs(urlsplit(ruta).query).get("orden", [""])[0]
     return pedido if pedido in ORDENES else ORDENES[0]
+
+
+def orden_vigilo(ruta: str) -> str:
+    """El ?vigilo= de la dirección: va aparte del de la cartera."""
+    pedido = parse_qs(urlsplit(ruta).query).get("vigilo", [""])[0]
+    return pedido if pedido in ORDENES_VIGILO else ORDENES_VIGILO[0]
+
+
+def ordenar_vigiladas(lista: list[Vigilada], como: str) -> list[Vigilada]:
+    """Los números, de más a menos y las que no lo tienen al final. El nombre, de
+    la A a la Z."""
+    if como == "nombre":
+        return sorted(lista, key=lambda v: v.coin_id)
+    if como not in ("24h", "rsi"):
+        return lista
+
+    def clave(v: Vigilada) -> tuple[bool, float]:
+        dato = v.cambio_24h if como == "24h" else v.rsi
+        return dato is None, -(dato or 0)
+
+    return sorted(lista, key=clave)
 
 
 def ordenar(filas: list[Fila], como: str) -> list[Fila]:
