@@ -10,7 +10,7 @@ Abre <http://127.0.0.1:8000> y verás la cartera con su reparto en un anillo (lo
 colores de `/reparto`; si tienes un `/ideal`, va por dentro en un aro fino, y en
 naranja las que se salen del margen, con lo que comprar y vender para volver, como `/rebalanceo`; al pasar o tocar una, se resalta y sale su % en el centro), al lado lo que gana o pierde cada una en barras, una gráfica de los últimos 7 días, que se dibuja sola al abrir (con botones para
 verla de 24 h, 30 o 90 días, y la línea pasa de un tramo a otro sin saltar, tus compras y ventas como puntos y una raya de puntitos con lo que metiste, para ver el hueco que te separa de ganar, y en gris el tramo de antes saliendo del mismo punto, para ver si este va mejor; con ⬇ PNG te la bajas como imagen para mandarla, solo con el %), tus últimas compras y ventas con lo que se ha
-movido el precio desde entonces y su nota, si le pusiste (con ⬇ CSV te las bajas todas, y debajo lo que llevas este año en
+movido el precio desde entonces y su nota, si le pusiste (con «Ver los…» se abren todos, con las recompensas, para filtrar por cripto, tipo, año o una palabra de la nota y ver cuánto suman; con ⬇ CSV te las bajas todas, y debajo lo que llevas este año en
 comisiones, lo que te ha llegado en `/recompensa` y, si pagas en euros, lo que le tocaría a Hacienda de lo vendido), lo que vigilas y las alertas que tienes
 puestas, ordenadas por lo poco que les falta, con los últimos avisos que te ha
 mandado debajo y lo que se ha movido desde entonces. Arriba del todo pasa una cinta con lo que vigilas, su precio y cómo va en 24 h; se para al pasar el ratón, y si tienes quitadas las animaciones, se queda quieta. Se actualiza sola cada minuto (el anillo del

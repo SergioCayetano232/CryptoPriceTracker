@@ -6,7 +6,7 @@ import pytest
 
 from crypto_tracker.avisos.puntuales import Puntual
 from crypto_tracker.informes import panel
-from crypto_tracker.informes.panel_html import _importe, pagina
+from crypto_tracker.informes.panel_html import _importe, movimientos, pagina
 from crypto_tracker.nucleo.config import Posicion, Watch
 
 AHORA = datetime(2026, 11, 20, 12, 0, tzinfo=timezone.utc)
@@ -3004,3 +3004,40 @@ def test_una_alerta_en_pausa_lo_dice():
     assert [a.id for a in lista] == [2, 1]
     assert "En pausa<small>vuelve con /reanudar 1</small>" in html
     assert "sale en el próximo aviso" not in html
+
+
+def _apunte(id=1, coin="bitcoin", tipo="compra", coste=600.0, cambio=5.0, nota=None):
+    return panel.Apunte(id, coin, tipo, 0.01, coste, AHORA, cambio, nota)
+
+
+def test_todos_los_movimientos_con_su_numero_y_sus_filtros():
+    html = movimientos(
+        [_apunte(12, nota='el "halving"'), _apunte(3, "solana", "venta", cambio=-4.0)],
+        "eur",
+    )
+
+    assert "#12" in html and "#3" in html
+    assert 'por <span class="dinero">€600,00</span> · a €60.000,00' in html
+    assert 'data-nota="el &quot;halving&quot;"' in html
+    assert '<option value="solana">Solana</option>' in html
+    assert '<option value="venta">Ventas</option>' in html
+    # Que baje después de vender es acertar.
+    assert 'num--sube">-4,00 %<small>desde que vendiste' in html
+
+
+def test_todos_los_movimientos_sin_nada_que_filtrar():
+    html = movimientos([_apunte(coste=None, cambio=None)], "eur")
+
+    assert "<select" not in html and "<input" not in html
+    assert "sin precio" in html
+
+
+def test_el_boton_de_verlos_todos_solo_si_hay_mas():
+    r = panel.Reciente("bitcoin", "compra", 0.01, 60000.0, AHORA, 5.0)
+
+    assert "Ver los 9</button>" in pagina(
+        _panel(recientes=[r], movimientos=9), AHORA, parado=False
+    )
+    assert "Ver los" not in pagina(
+        _panel(recientes=[r], movimientos=1), AHORA, parado=False
+    )

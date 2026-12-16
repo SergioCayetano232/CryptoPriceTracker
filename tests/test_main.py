@@ -14427,7 +14427,7 @@ def test_panel_no_se_cuelga_con_una_conexion_callada(config, monkeypatch):
         hilo.join()
 
 
-DESCARGAS = ("/movimientos.csv", "/fechas.ics")
+DESCARGAS = ("/movimientos.csv", "/movimientos.html", "/fechas.ics")
 
 
 def test_panel_los_errores_con_su_pagina(config, monkeypatch):
@@ -14505,6 +14505,33 @@ def test_panel_en_la_red_pide_la_clave(config, monkeypatch):
         hilo.join()
 
 
+def test_panel_todos_los_movimientos(config, monkeypatch):
+    import urllib.request
+
+    monkeypatch.delenv("PANEL_URL", raising=False)
+    for i in range(7):
+        database.apuntar_movimiento(
+            config.database_path, "bitcoin", "compra", 0.1 + i, 600, None, None
+        )
+    database.apuntar_movimiento(
+        config.database_path, "solana", "recompensa", 2, 50, None, None, "por <staking>"
+    )
+    database.save_prices(config.database_path, {"bitcoin": 70000.0}, "eur")
+    servidor, hilo = _panel_en_marcha(monkeypatch, config, False)
+    base = f"http://127.0.0.1:{servidor['este'].server_address[1]}"
+    try:
+        with urllib.request.urlopen(base + "/") as r:
+            assert "Ver los 8</button>" in r.read().decode()
+        with urllib.request.urlopen(base + "/movimientos.html") as r:
+            html = r.read().decode()
+        assert html.count("<li ") == 8
+        assert "Recompensa de Solana" in html
+        assert "por &lt;staking&gt;" in html
+    finally:
+        servidor["este"].shutdown()
+        hilo.join()
+
+
 def test_panel_en_la_red_sin_clave_no_arranca(config, monkeypatch):
     monkeypatch.setenv("PANEL_CLAVE", "corta")
 
@@ -14562,6 +14589,7 @@ def test_panel_desde_telegram_solo_para_ti(config, monkeypatch):
             "/app/panel",
             "/app/panel?sesion=1.mal",
             "/app/movimientos.csv",
+            "/app/movimientos.html",
             "/app/fechas.ics",
         ):
             with pytest.raises(urllib.error.HTTPError) as e:

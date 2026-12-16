@@ -59,7 +59,7 @@ from ..inversion import sharpe as sharpe_
 from ..inversion import tesis as tesis_
 from ..inversion import timing as timing_
 from ..inversion.cartera import Valor
-from ..inversion.movimientos import Movimiento
+from ..inversion.movimientos import Movimiento, en_orden
 from ..mensajes.base import SIMBOLOS, _num
 from ..nucleo.config import Posicion, Watch
 from ..nucleo.simbolos import de_id
@@ -210,6 +210,20 @@ class Reciente:
     cuando: datetime
     cambio: float | None  # lo que se ha movido el precio desde entonces, en %
     nota: str | None = None  # el porqué; las de antes no la tienen
+
+
+@dataclass(frozen=True)
+class Apunte:
+    """Cualquiera de tus movimientos, para la lista entera del panel."""
+
+    id: int  # el de /corregir
+    coin_id: str
+    tipo: str  # "compra", "venta" o "recompensa"
+    cantidad: float
+    coste: float | None
+    cuando: datetime
+    cambio: float | None  # lo que se ha movido el precio desde entonces, en %
+    nota: str | None = None
 
 
 @dataclass(frozen=True)
@@ -444,6 +458,8 @@ class Panel:
     metido: list[Metido] = field(default_factory=list)
     # Las que vigilas y no tienes, para abrir también su gráfica.
     sin_tener: dict[str, Fila] = field(default_factory=dict)
+    # Cuántos movimientos hay en total, para el botón que los abre todos.
+    movimientos: int = 0
 
     @property
     def total(self) -> float | None:
@@ -1163,6 +1179,25 @@ def recientes(
     ]
 
 
+def apuntes(lista: list[Movimiento], precios: dict[str, float]) -> list[Apunte]:
+    """Todos, también las recompensas y los que no tienen precio; el más nuevo antes."""
+    return [
+        Apunte(
+            m.id,
+            m.coin_id,
+            m.tipo,
+            m.cantidad,
+            m.coste,
+            m.cuando,
+            cambio(precios.get(m.coin_id), m.coste / m.cantidad)
+            if m.coste and m.cantidad
+            else None,
+            m.nota,
+        )
+        for m in reversed(en_orden(lista))
+    ]
+
+
 def rsis(cierres: list[tuple[date, str, float]]) -> dict[str, float]:
     """El RSI de cada una con los cierres de cada día. Sin días bastantes, no sale."""
     por_cripto: dict[str, list[tuple[date, float]]] = {}
@@ -1355,8 +1390,8 @@ def reparto(filas: list[Fila], cartera: list[str]) -> list[reparto_.Trozo]:
     cartera es el orden de la cartera: fija el color de cada una, ordenes como
     ordenes la tabla."""
     sitio = {c: i for i, c in enumerate(cartera)}
-    en_orden = sorted(filas, key=lambda f: sitio.get(f.coin_id, len(sitio)))
-    return reparto_.trozos(en_orden)
+    ordenadas = sorted(filas, key=lambda f: sitio.get(f.coin_id, len(sitio)))
+    return reparto_.trozos(ordenadas)
 
 
 @dataclass(frozen=True)

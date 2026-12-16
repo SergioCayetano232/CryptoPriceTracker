@@ -2629,6 +2629,7 @@ def datos_panel(
         metido=panel.metido_por_mes(todos, date.today()),
         sin_tener=panel.filas_vigiladas(otras, precios, antes, series, horas),
         correlacion=correlacion_panel(config, posiciones),
+        movimientos=len(todos),
     )
 
 
@@ -2928,6 +2929,17 @@ def imagen_enlace(config: Config) -> bytes | None:
         return None
 
 
+def movimientos_panel(config: Config) -> str:
+    """Todas tus compras, ventas y recompensas, para el diálogo del panel."""
+    lista = database.get_movimientos(config.database_path, None)
+    precios = {}
+    for coin_id in {m.coin_id for m in lista}:
+        precio = database.get_last_price(config.database_path, coin_id)
+        if precio is not None:
+            precios[coin_id] = precio
+    return panel_html.movimientos(panel.apuntes(lista, precios), config.vs_currency)
+
+
 def json_panel(config: Config) -> str:
     datos = datos_panel(config)
     ahora = datetime.now(timezone.utc)
@@ -3037,6 +3049,7 @@ def servir_panel(config: Config, puerto: int, red: bool = False) -> int:
                 return
             descargas = {
                 "/movimientos.csv": self._movimientos,
+                "/movimientos.html": self._todos,
                 "/fechas.ics": self._fechas,
             }
             if descargar := descargas.get(ruta.removeprefix("/app")):
@@ -3134,6 +3147,15 @@ def servir_panel(config: Config, puerto: int, red: bool = False) -> int:
                 "text/csv; charset=utf-8",
                 exportar.nombre_movimientos(date.today()),
             )
+
+        def _todos(self) -> None:
+            try:
+                cuerpo = movimientos_panel(config)
+            except database.DatabaseError as e:
+                logger.error("No se pudieron sacar los movimientos: %s", e)
+                self.send_error(500, "No se pudo leer la base de datos")
+                return
+            self._mandar(cuerpo.encode(), "text/html; charset=utf-8")
 
         def _fechas(self) -> None:
             try:

@@ -38,6 +38,7 @@ from .panel import (
     TOPE_HISTOGRAMA,
     TRAMOS,
     Alerta,
+    Apunte,
     Dia,
     Fila,
     Marca,
@@ -2570,6 +2571,80 @@ def _reciente(r: Reciente, moneda: str) -> str:
 </li>"""
 
 
+DE_TIPO = {
+    "compra": ("▲", "Compra", "desde la compra"),
+    "venta": ("▼", "Venta", "desde que vendiste"),
+    "recompensa": ("✦", "Recompensa", "desde que llegó"),
+}
+
+
+def _apunte(a: Apunte, moneda: str) -> str:
+    signo, nombre, lado = DE_TIPO.get(a.tipo, ("•", a.tipo.title(), "desde entonces"))
+    # En una venta, que luego baje es acertar, como en _reciente.
+    tono = _tono(a.cambio if a.tipo != "venta" else -(a.cambio or 0))
+    if a.cambio is None:
+        tono, lado = "neutro", "sin precio"
+    cuando = a.cuando.astimezone()
+    por = f" por {_dinero(a.coste, moneda)}" if a.coste else ""
+    cada = ""
+    if a.coste and a.cantidad:
+        cada = f" · a {_importe(a.coste / a.cantidad, moneda)}"
+    nota = f"<small>📝 {escape(a.nota)}</small>" if a.nota else ""
+    return f"""
+<li class="fila fila--alerta" data-tipo="{escape(a.tipo)}"
+    data-cripto="{escape(a.coin_id)}" data-ano="{cuando.year}"
+    data-coste="{a.coste or 0}" data-nota="{escape(a.nota or "")}">
+  <div class="fila__nombre">
+    <strong><span class="tipo tipo--{escape(a.tipo)}">{signo}</span>
+      {nombre} de {_nombre(a.coin_id)}</strong>
+    <small><span class="dinero">{_cantidad(a.cantidad)}</span>{por}{cada}</small>
+    <small>{cuando:%d/%m/%Y} · #{a.id}</small>{nota}
+  </div>
+  <span class="num num--{tono}">{_pct(a.cambio)}<small>{lado}</small></span>
+</li>"""
+
+
+def _opciones(que: str, todas: str, opciones: list[tuple[str, str]]) -> str:
+    """Un desplegable para filtrar. Con una sola opción no hay nada que elegir."""
+    if len(opciones) < 2:
+        return ""
+    lista = "".join(
+        f'<option value="{escape(valor)}">{escape(texto)}</option>'
+        for valor, texto in opciones
+    )
+    nombre = "año" if que == "ano" else que
+    return (
+        f'<select data-filtro="{que}" aria-label="Filtrar por {nombre}">'
+        f'<option value="">{todas}</option>{lista}</select>'
+    )
+
+
+def movimientos(lista: list[Apunte], moneda: str) -> str:
+    """Lo de dentro del diálogo de movimientos. Se pide al abrirlo: con años de
+    compras pesaría demasiado en el refresco de cada minuto."""
+    criptos = sorted({a.coin_id for a in lista})
+    tipos = [t for t in DE_TIPO if any(a.tipo == t for a in lista)]
+    años = sorted({a.cuando.astimezone().year for a in lista}, reverse=True)
+    filtros = (
+        _opciones(
+            "cripto", "Todas", [(c, c.replace("-", " ").title()) for c in criptos]
+        )
+        + _opciones("tipo", "Todo", [(t, DE_TIPO[t][1] + "s") for t in tipos])
+        + _opciones("ano", "Siempre", [(str(a), str(a)) for a in años])
+    )
+    if any(a.nota for a in lista):
+        filtros += (
+            '<input type="search" data-filtro="nota" placeholder="En la nota"'
+            ' aria-label="Buscar en la nota" autocomplete="off" spellcheck="false">'
+        )
+    simbolo = escape(SIMBOLOS.get(moneda, moneda.upper() + " "))
+    filas = "".join(_apunte(a, moneda) for a in lista)
+    return f"""
+<div class="todos__filtros">{filtros}</div>
+<p class="todos__cuenta" aria-live="polite" data-simbolo="{simbolo}"></p>
+<ul class="lista todos__lista" tabindex="0" aria-label="Tus movimientos">{filas}</ul>"""
+
+
 def _limite(p: Panel) -> str:
     li = p.limite
     if li is None:
@@ -2650,9 +2725,16 @@ def _recientes(p: Panel, año: int) -> str:
             '<a class="descargar" href="movimientos.csv" download '
             'title="Todas tus compras y ventas, para Excel">⬇ CSV</a>'
         )
+        ver = ""
+        if p.movimientos > len(p.recientes):
+            ver = (
+                '<p class="ver-todos"><button class="descargar" type="button">'
+                f"Ver los {p.movimientos}</button></p>"
+            )
         cuerpo = (
             _limite(p)
             + lista
+            + ver
             + _comisiones(p, año)
             + _recompensas(p, año)
             + _hacienda(p, año)
@@ -3289,6 +3371,16 @@ ELEGIR = """
   </p>
 </dialog>"""
 
+# Lo de dentro se pide al abrirlo, con movimientos.html.
+TODOS = """
+<dialog class="atajos todos" aria-labelledby="todos-titulo">
+  <p class="todos__cabeza">
+    <strong id="todos-titulo">Tus movimientos</strong>
+    <button class="todos__cerrar descargar" type="button">Cerrar</button>
+  </p>
+  <div class="todos__dentro"></div>
+</dialog>"""
+
 # También fuera de <main>, para que el refresco no borre lo que estás escribiendo.
 BUSCADOR = """
 <div class="buscador" role="search" hidden>
@@ -3379,6 +3471,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
 </footer>
 {ATAJOS}
 {ELEGIR}
+{TODOS}
 {BUSCADOR}
 <button class="salir-tele" type="button" title="Salir (Esc)">✕ Salir</button>
 <div class="tirar" aria-hidden="true"><span>↻</span></div>
@@ -5195,6 +5288,59 @@ kbd {
 }
 .elige__pie button { border: 0; color: inherit; font: inherit; cursor: pointer; }
 .elige__pie button:disabled { opacity: 0.4; cursor: default; }
+
+.ver-todos { margin: 12px 0 0; text-align: center; }
+.ver-todos button, .todos__cerrar { border: 0; font-family: inherit; cursor: pointer; }
+.todos {
+  width: min(600px, calc(100% - 24px));
+  height: min(760px, calc(100dvh - 40px));
+  flex-direction: column;
+}
+.todos[open] { display: flex; }
+.todos__cabeza {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 14px;
+}
+.todos__cabeza strong { font-size: 17px; }
+.todos__dentro { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.todos__filtros { display: flex; flex-wrap: wrap; gap: 8px; }
+/* A 16 px, como el buscador: con menos, el iPhone hace zoom. */
+.todos__filtros select, .todos__filtros input {
+  flex: 1 1 120px;
+  min-width: 0;
+  padding: 7px 12px;
+  border: 1px solid var(--linea-fila);
+  border-radius: var(--radio-chico);
+  background: var(--neutro-fondo);
+  color: var(--texto);
+  font: inherit;
+  font-size: 16px;
+}
+.todos__filtros option { background: var(--fondo); color: var(--texto); }
+.todos__filtros :focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 1px;
+}
+.todos__cuenta {
+  margin: 12px 0 4px;
+  color: var(--suave);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.todos__lista {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -10px;
+  padding: 0 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.todos__lista:focus-visible { outline: 2px solid var(--acento); }
+/* Cientos de filas rebotando a la vez marean. */
+.todos .fila { animation: none; }
+.tipo--recompensa { color: var(--acento); }
 
 /* En el móvil no hay teclado: el enlace no llevaría a nada útil. */
 @media (hover: none) {
@@ -7311,6 +7457,7 @@ JS = f"""
       enlace.href = enlace.getAttribute('href').split('?')[0] + location.search;
     }}
     else if (e.target.closest('.ver-atajos')) atajos();
+    else if (e.target.closest('.ver-todos button')) verTodos();
     else if (e.target.closest('.png')) guardarPng(e.target.closest('.png'));
     else if (e.target.closest('.cal__dia[data-dia]')) {{
       verDia(e.target.closest('.cal__dia[data-dia]'));
@@ -7474,7 +7621,7 @@ JS = f"""
     // Con Cmd o Ctrl es del navegador: Cmd+R tiene que seguir recargando.
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
     // Escribiendo «tron» en el buscador, la t no puede cambiar el tema.
-    if (e.target === caja) return;
+    if (e.target === caja || e.target.closest('.todos__filtros')) return;
     if (e.key === '/') {{
       // Si no, Firefox abre su búsqueda rápida.
       e.preventDefault();
@@ -7775,6 +7922,59 @@ JS = f"""
       guardarFuera([]);
       elige.querySelectorAll('input').forEach(function (c) {{ c.checked = true; }});
     }}
+  }});
+  var todos = document.querySelector('.todos');
+  function verTodos() {{
+    var dentro = todos.querySelector('.todos__dentro');
+    dentro.innerHTML = '<p class="vacio">Cargando…</p>';
+    todos.showModal();
+    fetch('movimientos.html' + location.search, {{ cache: 'no-store' }})
+      .then(function (r) {{ return r.ok ? r.text() : Promise.reject(r.status); }})
+      .then(function (html) {{
+        dentro.innerHTML = html;
+        filtrarTodos();
+      }})
+      .catch(function () {{
+        dentro.innerHTML =
+          '<p class="vacio">No he podido cargarlos. ¿Está el panel en marcha?</p>';
+      }});
+  }}
+  function filtrarTodos() {{
+    var cuenta = todos.querySelector('.todos__cuenta');
+    var pide = {{}};
+    todos.querySelectorAll('[data-filtro]').forEach(function (f) {{
+      pide[f.dataset.filtro] = f.value;
+    }});
+    var nota = sinAcentos(pide.nota || '');
+    var n = 0, suma = {{ compra: 0, venta: 0 }}, primera = true;
+    todos.querySelectorAll('.todos__lista > li').forEach(function (li) {{
+      var d = li.dataset;
+      var entra = (!pide.cripto || d.cripto === pide.cripto) &&
+        (!pide.tipo || d.tipo === pide.tipo) && (!pide.ano || d.ano === pide.ano) &&
+        (!nota || sinAcentos(d.nota).indexOf(nota) !== -1);
+      li.classList.toggle('fuera', !entra);
+      li.classList.toggle('fila--primera', entra && primera);
+      if (!entra) return;
+      primera = false;
+      n++;
+      if (d.tipo in suma) suma[d.tipo] += parseFloat(d.coste);
+    }});
+    cuenta.textContent = n === 0 ? 'Ninguno con eso'
+      : n === 1 ? '1 movimiento' : n + ' movimientos';
+    [['compra', ' · comprado '], ['venta', ' · vendido ']].forEach(function (par) {{
+      if (!suma[par[0]]) return;
+      var p = suma[par[0]].toFixed(2).split('.');
+      var cifra = document.createElement('span');
+      cifra.className = 'dinero';
+      cifra.textContent = cuenta.dataset.simbolo +
+        p[0].replace(/\\B(?=(\\d{{3}})+(?!\\d))/g, '.') + ',' + p[1];
+      cuenta.append(par[1], cifra);
+    }});
+    tapar();
+  }}
+  todos.addEventListener('input', filtrarTodos);
+  todos.addEventListener('click', function (e) {{
+    if (e.target === todos || e.target.closest('.todos__cerrar')) todos.close();
   }});
   var arrastre = null;
   document.addEventListener('pointerdown', function (e) {{
