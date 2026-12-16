@@ -32,6 +32,7 @@ from ..mensajes.mercado import HUMOR_COMPRAS
 from ..nucleo.simbolos import de_id
 from .mes import MESES
 from .panel import (
+    LEJOS_ALERTA,
     ORDENES,
     PUNTOS_GRAFICA,
     SEGUNDOS_CINTA,
@@ -2449,6 +2450,17 @@ def _vigiladas(p: Panel, hoy: date) -> str:
     return _tarjeta(titulo, cuerpo, 3, clave="vigilo")
 
 
+def _cercania(a: Alerta) -> str:
+    if a.cercania is None:
+        return ""
+    # La cifra ya está al lado: para un lector de pantalla sería repetirla.
+    return (
+        '<span class="cercania" aria-hidden="true" title="Llena, a punto de saltar; '
+        f'vacía, le falta un {LEJOS_ALERTA} % o más">'
+        f'<span style="width:{a.cercania:.1f}%"></span></span>'
+    )
+
+
 def _alerta(a: Alerta, moneda: str, cerca: bool = False) -> str:
     flecha = "↑" if a.sube else "↓"
     nombre = "Tu cartera" if a.coin_id == "cartera" else _nombre(a.coin_id)
@@ -2490,6 +2502,7 @@ def _alerta(a: Alerta, moneda: str, cerca: bool = False) -> str:
     <small>#{a.id} · ahora {_importe(a.precio, moneda)}{aviso}</small>{nota}
   </div>
   {falta}
+  {_cercania(a)}
 </li>"""
 
 
@@ -4617,6 +4630,23 @@ h2 {
   box-shadow: inset 3px 0 var(--acento);
 }
 .fila--cerca + .fila { border-top-color: transparent; }
+.fila--alerta { row-gap: 8px; }
+.cercania {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--linea-fila);
+  overflow: hidden;
+}
+.cercania span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--acento);
+  transform-origin: left;
+  animation: crece 900ms var(--suave-curva) both 300ms;
+}
+.recargado .cercania span { animation: none; }
 .cerca { color: var(--acento); font-weight: 600; white-space: nowrap; }
 .apilada svg {
   display: block;

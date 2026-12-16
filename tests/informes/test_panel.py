@@ -1,5 +1,6 @@
 """Tests de los datos del panel web."""
 
+from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
@@ -133,6 +134,24 @@ def test_alerta_de_la_cartera_usa_lo_que_vale_todo():
 )
 def test_alerta_alcanzada(objetivo, sube, precio, alcanzada):
     assert panel.Alerta(1, "bitcoin", objetivo, sube, precio).alcanzada is alcanzada
+
+
+@pytest.mark.parametrize(
+    "objetivo, sube, precio, cercania",
+    [
+        (110.0, True, 100.0, 50.0),
+        (95.0, False, 100.0, 75.0),
+        (200.0, True, 100.0, 0.0),
+        (100.0, True, 101.0, 100.0),
+        (100.0, True, None, None),
+    ],
+)
+def test_cercania_de_una_alerta(objetivo, sube, precio, cercania):
+    a = panel.Alerta(1, "bitcoin", objetivo, sube, precio)
+
+    assert a.cercania == (cercania and pytest.approx(cercania))
+    assert replace(a, pausada=True).cercania is None
+    assert replace(a, dormida=True).cercania is None
 
 
 def test_muestrear_se_queda_con_el_ultimo():

@@ -1378,6 +1378,18 @@ def test_una_alerta_dormida_no_dice_que_va_a_salir():
     assert 'title="Avisa cada vez">🔁' in html
 
 
+def test_las_alertas_llevan_su_barra_de_cercania():
+    alertas = [
+        panel.Alerta(1, "bitcoin", 110.0, True, 100.0),
+        panel.Alerta(2, "solana", 120.0, True, 119.0, pausada=True),
+    ]
+
+    html = pagina(_panel(alertas=alertas), AHORA, parado=False)
+
+    assert html.count('<span class="cercania"') == 1
+    assert 'le falta un 20 % o más"><span style="width:50.0%">' in html
+
+
 def test_recuerda_el_tramo_y_el_orden():
     html = pagina(_panel(), AHORA, parado=False)
 

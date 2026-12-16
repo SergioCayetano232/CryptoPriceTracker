@@ -189,6 +189,20 @@ class Alerta:
             self.precio >= self.objetivo if self.sube else self.precio <= self.objetivo
         )
 
+    @property
+    def cercania(self) -> float | None:
+        """De 0, lejos, a 100, a punto de saltar. None si ahora no puede saltar."""
+        if self.falta is None or self.dormida or self.pausada:
+            return None
+        if self.alcanzada:
+            return 100.0
+        return max(0.0, 100 - abs(self.falta) / LEJOS_ALERTA * 100)
+
+
+# A esta distancia, en %, la barra de una alerta sale vacía. La misma para todas:
+# así se comparan de un vistazo.
+LEJOS_ALERTA = 20
+
 
 @dataclass(frozen=True)
 class Dia:
