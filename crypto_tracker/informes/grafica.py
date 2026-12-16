@@ -2,13 +2,15 @@
 
 import io
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
+from statistics import median
 
 from ..avisos.alerts import SIMBOLOS, _num
 from ..indicadores.arcoiris import FRANJAS, Arcoiris
 from ..indicadores.calendario import Mes, semanas
 from ..indicadores.correlacion import Matriz
 from ..indicadores.mapa import Mapa, repartir
+from ..indicadores.mercado import grande
 from ..indicadores.velas import Vela
 from ..indicadores.velas import donde as donde_vela
 from ..inversion.reparto import OTRAS, Trozo
@@ -89,6 +91,8 @@ def dibujar(
     medio: float | None = None,
     medias: dict[int, list[float | None]] | None = None,
     alertas: list[tuple[float, bool]] = (),
+    volumen: dict[datetime, float] | None = None,
+    cada: int = 24,
     tinta: Tinta = CLARA,
 ) -> bytes:
     """Devuelve el PNG de la serie, que va del precio mas viejo al de ahora.
@@ -96,6 +100,7 @@ def dibujar(
     invertido dibuja una linea discontinua con lo que te costo, para la cartera.
     marcas son tus compras y ventas del tramo, y medio tu precio medio. medias es
     {7: un valor por precio}, la media de esos días. alertas, (precio, si es un /stop).
+    volumen es lo negociado por cada rato de cada horas, para las barras de debajo.
     """
     # Import aqui dentro: si el servidor aun no tiene matplotlib, el bot sigue
     # funcionando y /historico manda texto como antes.
@@ -138,7 +143,7 @@ def dibujar(
 
     fig = Figure(figsize=(8, 4.5), dpi=150, facecolor=tinta.fondo)
     izquierda = _margen_eje(alto + margen)
-    ax = fig.add_axes((izquierda, 0.1, 0.94 - izquierda, 0.67))
+    ax, debajo = _ejes(fig, izquierda, volumen, tinta)
     ax.set_facecolor(tinta.fondo)
     ax.set_ylim(bajo - margen, alto + margen)
 
@@ -202,6 +207,14 @@ def dibujar(
         mdates.DateFormatter(_formato_eje(horas), tz=fechas[-1].tzinfo)
     )
     ax.margins(x=0.01)
+    if debajo:
+        medio_rato = timedelta(hours=cada) / 2
+        barras = [(c + medio_rato, v) for c, v in sorted(volumen.items())]
+        _barras_volumen(ax, debajo, barras, medio_rato * 1.6, simbolo, tinta)
+        debajo.xaxis.set_major_locator(mdates.AutoDateLocator(minticks=4, maxticks=7))
+        debajo.xaxis.set_major_formatter(
+            mdates.DateFormatter(_formato_eje(horas), tz=fechas[-1].tzinfo)
+        )
 
     nombre = titulo or coin_id.replace("-", " ").title()
     periodo = subtitulo or nombre_periodo(horas)
@@ -210,6 +223,48 @@ def dibujar(
     salida = io.BytesIO()
     fig.savefig(salida, format="png", facecolor=tinta.fondo)
     return salida.getvalue()
+
+
+def _ejes(fig, izquierda: float, volumen: dict | None, tinta: Tinta) -> tuple:
+    """El del precio y, si hay volumen, otro más bajito debajo para sus barras."""
+    ancho = 0.94 - izquierda
+    if not volumen:
+        return fig.add_axes((izquierda, 0.1, ancho, 0.67)), None
+    debajo = fig.add_axes((izquierda, 0.1, ancho, 0.11))
+    debajo.set_facecolor(tinta.fondo)
+    return fig.add_axes((izquierda, 0.27, ancho, 0.5)), debajo
+
+
+# Desde aquí la barra va en naranja, como en el panel.
+VOLUMEN_FUERTE = 2.0
+
+
+def _barras_volumen(
+    ax, debajo, barras: list[tuple], ancho, simbolo: str, tinta: Tinta
+) -> None:
+    """barras son (x, lo negociado), con la misma x que el precio de encima."""
+    normal = median(v for _, v in barras)
+    fuertes = [v >= normal * VOLUMEN_FUERTE for _, v in barras]
+    debajo.bar(
+        [x for x, _ in barras],
+        [v for _, v in barras],
+        width=ancho,
+        color=[tinta.paleta[3] if f else tinta.suave for f in fuertes],
+        alpha=0.65,
+        linewidth=0,
+    )
+    texto = f"Negociado en 24 h: {simbolo}{grande(barras[-1][1])}"
+    if any(fuertes):
+        texto += " · en naranja, el doble de lo normal o más"
+    debajo.set_title(texto, loc="left", fontsize=8, color=tinta.suave, pad=4)
+    debajo.set_xlim(ax.get_xlim())
+    debajo.set_yticks([])
+    for lado in ("top", "right", "left"):
+        debajo.spines[lado].set_visible(False)
+    debajo.spines["bottom"].set_color(tinta.rejilla)
+    debajo.tick_params(colors=tinta.suave, labelsize=8, length=0, pad=6)
+    # Las fechas, una sola vez y abajo del todo.
+    ax.tick_params(labelbottom=False)
 
 
 def _valores(medias: dict[int, list[float | None]] | None) -> list[float]:
@@ -279,7 +334,7 @@ def _lo_tuyo(
 
 
 # En partes del alto: dos letreros más juntos que esto se pisan.
-HUECO_LETRERO = 0.06
+HUECO_LETRERO = 0.08
 # Dónde puede ir un letrero, en partes del ancho. A la izquierda va el precio medio.
 SITIOS_LETRERO = (0.5, 0.36, 0.64, 0.82)
 
@@ -362,6 +417,7 @@ def dibujar_velas(
     medio: float | None = None,
     medias: dict[int, list[float | None]] | None = None,
     alertas: list[tuple[float, bool]] = (),
+    volumen: dict[datetime, float] | None = None,
     tinta: Tinta = CLARA,
 ) -> bytes:
     """Como dibujar(), pero en velas: verde si cerró por encima de donde abrió."""
@@ -392,7 +448,7 @@ def dibujar_velas(
 
     fig = Figure(figsize=(8, 4.5), dpi=150, facecolor=tinta.fondo)
     izquierda = _margen_eje(techo + margen)
-    ax = fig.add_axes((izquierda, 0.1, 0.94 - izquierda, 0.67))
+    ax, debajo = _ejes(fig, izquierda, volumen, tinta)
     ax.set_facecolor(tinta.fondo)
     ax.set_ylim(suelo - margen, techo + margen)
 
@@ -424,8 +480,16 @@ def dibujar_velas(
     ax.tick_params(colors=tinta.suave, labelsize=8, length=0, pad=6)
     ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: _eje(v)))
     ticks = list(range(0, len(velas), max(1, round(len(velas) / 6))))
-    ax.set_xticks(ticks, [velas[i].inicio.strftime(_formato_eje(horas)) for i in ticks])
+    fechas = [velas[i].inicio.strftime(_formato_eje(horas)) for i in ticks]
+    ax.set_xticks(ticks, fechas)
     ax.set_xlim(-0.7, len(velas) - 0.3)
+    if debajo:
+        barras = [
+            (x, volumen[v.inicio]) for x, v in enumerate(velas) if v.inicio in volumen
+        ]
+        if barras:
+            _barras_volumen(ax, debajo, barras, ancho, simbolo, tinta)
+        debajo.set_xticks(ticks, fechas)
 
     tramo = "1 hora" if cada == 1 else "1 día" if cada == 24 else f"{cada} horas"
     _cabecera(
