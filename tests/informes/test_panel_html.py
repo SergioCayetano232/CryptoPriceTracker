@@ -3136,3 +3136,56 @@ def test_perdiendo_ni_el_colchon():
 
 def test_sin_compras_con_precio_no_sale_el_banco():
     assert "¿Le gana al banco?" not in pagina(_panel(), AHORA, parado=False)
+
+
+def _tu_año(**cambios):
+    from crypto_tracker.informes.tarjeta_anual import TarjetaAnual
+
+    datos = dict(
+        año=2026,
+        hasta=date(2026, 12, 17),
+        desde=None,
+        total=34.5,
+        meses={1: 10.0, 2: -5.0, 3: 0.01},
+        mejor=("solana", 80.0),
+        mejor_mes=(1, 10.0),
+        compras=12,
+        ventas=1,
+        mejor_compra=("solana", 120.0),
+        verdes=9,
+        juzgadas=12,
+    )
+    datos.update(cambios)
+    return TarjetaAnual(**datos)
+
+
+def test_tu_año_en_el_panel():
+    html = pagina(_panel(anual=_tu_año()), AHORA, parado=False)
+
+    assert "Tu 2026" in html
+    assert 'num--sube">+34,50 %<small>del 1 de enero a hoy' in html
+    assert 'title="Enero: +10,00 %"' in html
+    assert 'anual__barra--baja" style="--alto:50"' in html
+    # Uno casi plano lleva un mínimo para verse, y los meses sin precios, nada.
+    assert 'style="--alto:4"' in html
+    assert 'title="Abril: sin precios"' in html
+    assert "Solana · +80,00 %" in html
+    assert "12 compras" in html and "y 1 venta<" in html
+    assert "9 de 12 van en verde" in html
+    # Va arriba, debajo de la cabecera.
+    assert html.index("Tu 2026") < html.index('id="t-grafica"')
+
+
+def test_tu_año_si_empezo_a_mitad():
+    html = pagina(
+        _panel(anual=_tu_año(desde=date(2026, 5, 3), hasta=None, mejor=None)),
+        AHORA,
+        parado=False,
+    )
+
+    assert "desde el 03/05, el primer día con precios" in html
+    assert "La que mejor fue" not in html
+
+
+def test_sin_tu_año_no_sale():
+    assert 'class="anual__total' not in pagina(_panel(), AHORA, parado=False)

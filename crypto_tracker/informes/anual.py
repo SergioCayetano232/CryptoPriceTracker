@@ -100,3 +100,21 @@ def calcular(
         ganado=calcular_ganancias(ventas).total,
         mis_compras=calcular_compras(compras, al_final),
     )
+
+
+def año_del_panel(hoy: date) -> int | None:
+    """En diciembre el que se acaba y en enero el que acabó; el resto, ninguno."""
+    if hoy.month == 12:
+        return hoy.year
+    return hoy.year - 1 if hoy.month == 1 else None
+
+
+def filas_de_cierres(
+    cierres: list[tuple[date, str, float]], año: int
+) -> list[tuple[datetime, str, float]]:
+    """Los cierres de cada día del año, como si fueran los precios guardados."""
+    return [
+        (datetime.combine(dia, time(23, 59)).astimezone(), coin_id, precio)
+        for dia, coin_id, precio in cierres
+        if dia.year == año
+    ]

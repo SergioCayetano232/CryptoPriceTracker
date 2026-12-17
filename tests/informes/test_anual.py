@@ -185,3 +185,31 @@ def test_formatear_nada():
     texto = _texto(calcular(2025, POSICIONES, [], []))
 
     assert texto.startswith("De 2025 no tengo nada")
+
+
+@pytest.mark.parametrize(
+    "hoy, año",
+    [(date(2026, 12, 17), 2026), (date(2027, 1, 20), 2026), (date(2026, 6, 1), None)],
+)
+def test_el_panel_lo_saca_en_diciembre_y_en_enero(hoy, año):
+    from crypto_tracker.informes.anual import año_del_panel
+
+    assert año_del_panel(hoy) == año
+
+
+def test_los_cierres_del_año_valen_como_precios_guardados():
+    from crypto_tracker.informes.anual import filas_de_cierres
+
+    cierres = [
+        (date(2024, 12, 31), "bitcoin", 90.0),
+        (date(2025, 1, 1), "bitcoin", 100.0),
+        (date(2025, 3, 1), "bitcoin", 120.0),
+    ]
+
+    filas = filas_de_cierres(cierres, 2025)
+
+    assert [(f[0].date(), f[2]) for f in filas] == [
+        (date(2025, 1, 1), 100.0),
+        (date(2025, 3, 1), 120.0),
+    ]
+    assert calcular(2025, POSICIONES[:1], filas, []).cartera.porcentaje == 20.0

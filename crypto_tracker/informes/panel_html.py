@@ -1115,6 +1115,79 @@ def _riesgo(p: Panel) -> str:
     return _tarjeta(f"Riesgo · {dias} d", cuerpo, 2, "ancha", clave="riesgo")
 
 
+def _meses_del_año(meses: dict[int, float]) -> str:
+    tope = max((abs(v) for v in meses.values()), default=0) or 1
+    barras = []
+    for mes in range(1, 13):
+        nombre = MESES[mes - 1]
+        v = meses.get(mes)
+        if v is None:
+            barra, titulo = "", f"{nombre.capitalize()}: sin precios"
+        else:
+            # Un mes casi plano se vería vacío: con un mínimo, se ve que estuvo.
+            alto = max(abs(v) / tope * 100, 4)
+            barra = (
+                f'<span class="anual__barra anual__barra--{_tono(v)}" '
+                f'style="--alto:{alto:.0f}"></span>'
+            )
+            titulo = f"{nombre.capitalize()}: {_pct(v)}"
+        barras.append(
+            f'<li class="anual__mes" title="{titulo}" style="--n:{mes}">'
+            f'<span class="anual__caja">{barra}</span><small>{nombre[0]}</small></li>'
+        )
+    return f'<ol class="anual__meses" aria-label="Mes a mes">{"".join(barras)}</ol>'
+
+
+def _anual(p: Panel) -> str:
+    t = p.anual
+    if t is None:
+        return ""
+    if t.desde:
+        cuando = f"desde el {t.desde:%d/%m}, el primer día con precios"
+    elif t.hasta:
+        cuando = "del 1 de enero a hoy"
+    else:
+        cuando = "el año entero"
+    total = ""
+    if t.total is not None:
+        total = (
+            f'<p class="anual__total num--{_tono(t.total)}">{_pct(t.total)}'
+            f"<small>{cuando}</small></p>"
+        )
+    fichas = []
+    if t.mejor:
+        coin_id, v = t.mejor
+        fichas.append(
+            _ficha("La que mejor fue", f"{_nombre(coin_id)} · {_pct(v)}", "en el año")
+        )
+    if t.mejor_mes:
+        mes, v = t.mejor_mes
+        fichas.append(
+            _ficha("El mejor mes", f"{MESES[mes - 1].capitalize()} · {_pct(v)}", "")
+        )
+    if t.compras or t.ventas:
+        compras = f"{t.compras} compra{'' if t.compras == 1 else 's'}"
+        ventas = f"y {t.ventas} venta{'' if t.ventas == 1 else 's'}"
+        fichas.append(_ficha("Movimientos", compras, ventas))
+    if t.mejor_compra:
+        coin_id, v = t.mejor_compra
+        fichas.append(
+            _ficha(
+                "Tu mejor compra",
+                f"{_nombre(coin_id)} · {_pct(v)}",
+                f"{t.verdes} de {t.juzgadas} van en verde",
+            )
+        )
+    meses = _meses_del_año(t.meses) if t.meses else ""
+    cuerpo = f"""
+{total}
+{meses}
+<div class="riesgo">{"".join(fichas)}</div>
+<p class="nota">Como <code>/anual tarjeta</code>, que te la da en imagen para
+  enseñarla. Sale en diciembre y en enero.</p>"""
+    return _tarjeta(f"Tu {t.año}", cuerpo, 1, "ancha anual", clave="anual")
+
+
 def datos_banco(p: Panel) -> dict:
     """Lo que necesita el JS para rehacer el depósito con otro interés."""
     b = p.banco
@@ -3507,6 +3580,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _fija(p),
             _cinta(p),
             _cabecera(p, ahora, parado),
+            _anual(p),
             _grafica(p),
             _cartera(p, ahora.astimezone().date()),
             _mosaico(p),
@@ -6078,6 +6152,57 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 }
 .plan__leyenda b { color: var(--texto); }
 
+.anual__total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0 0 6px;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.anual__total small { font-size: 13px; font-weight: 400; color: var(--suave); }
+.anual__meses {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 6px;
+  margin: 8px 0 18px;
+  padding: 0;
+  list-style: none;
+}
+.anual__mes {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--suave);
+  text-transform: uppercase;
+}
+.anual__caja { position: relative; width: 100%; height: 72px; }
+.anual__caja::before {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  border-top: 1px dashed var(--linea-fila);
+}
+.anual__barra {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  height: calc(var(--alto) * 0.5%);
+  border-radius: 4px;
+  animation: histo 600ms var(--muelle) both;
+  animation-delay: calc(var(--n, 1) * 40ms + 200ms);
+}
+.anual__barra--sube { bottom: 50%; background: var(--sube); transform-origin: bottom; }
+.anual__barra--baja { top: 50%; background: var(--baja); transform-origin: top; }
+.anual__barra--neutro { bottom: 50%; background: var(--suave); }
+.recargado .anual__barra { animation: none; }
+.anual .riesgo__cifra { font-size: 20px; }
+
 .banco__mando { max-width: 360px; }
 .banco__dice { margin: 16px 0 12px; font-size: 18px; font-weight: 650; }
 .banco__barras { display: grid; gap: 8px; }
@@ -7027,6 +7152,7 @@ PLEGABLES = (
     "simulador",
     "abanico",
     "banco",
+    "anual",
     "equilibrio",
     "lotes",
     "plan",

@@ -64,6 +64,7 @@ from ..inversion.movimientos import Movimiento, en_orden
 from ..mensajes.base import SIMBOLOS, _num
 from ..nucleo.config import Posicion, Watch
 from ..nucleo.simbolos import de_id
+from .tarjeta_anual import TarjetaAnual
 
 # Más puntos que esto no se ven en pantalla y solo engordan la página.
 PUNTOS_GRAFICA = 160
@@ -489,6 +490,8 @@ class Panel:
     orden_vigilo: str = ORDENES_VIGILO[0]
     # La cartera contra un depósito al 3 %; None sin compras con precio.
     banco: Banco | None = None
+    # Tu año, como /anual tarjeta: en diciembre el de ahora y en enero el pasado.
+    anual: TarjetaAnual | None = None
 
     @property
     def total(self) -> float | None:

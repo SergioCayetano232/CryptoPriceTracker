@@ -75,12 +75,14 @@ from crypto_tracker.indicadores import (
 )
 from crypto_tracker.indicadores import horas as horas_
 from crypto_tracker.informes import (
+    anual,
     exportar,
     grafica,
     icono_app,
     panel,
     panel_html,
     tarjeta,
+    tarjeta_anual,
 )
 from crypto_tracker.inversion import (
     cartera,
@@ -2661,6 +2663,7 @@ def datos_panel(
         recompensas=panel.recompensas(todos, date.today().year),
         al_año=panel.al_año(todos, precios, datetime.now(timezone.utc)),
         banco=panel.banco(todos, precios, datetime.now(timezone.utc)),
+        anual=anual_panel(config, posiciones, todos),
         tesis=tesis_panel(config, precios),
         **prediccion_panel(config, precios),
         aciertos=tesis.marcador(database.get_tesis(config.database_path)),
@@ -2840,6 +2843,25 @@ def meta_panel(config: Config) -> float | None:
         logger.debug("Sin la meta en el panel: %s", e)
         return None
     return None if guardada is None else guardada.cifra
+
+
+def anual_panel(
+    config: Config, posiciones: list, todos: list
+) -> tarjeta_anual.TarjetaAnual | None:
+    """Lo de /anual tarjeta, solo en diciembre y enero. Con los cierres de cada
+    día: un año de precios cada cinco minutos, en cada refresco, pesa."""
+    hoy = date.today()
+    año = anual.año_del_panel(hoy)
+    if año is None:
+        return None
+    cierres = database.cierres_diarios(
+        config.database_path,
+        [p.coin_id for p in posiciones],
+        (hoy - date(año, 1, 1)).days + 1,
+        config.vs_currency,
+    )
+    filas = anual.filas_de_cierres(cierres, año)
+    return tarjeta_anual.calcular(anual.calcular(año, posiciones, filas, todos), hoy)
 
 
 # El índice cambia una vez al día: con preguntar cada hora sobra.
