@@ -3189,3 +3189,16 @@ def test_tu_año_si_empezo_a_mitad():
 
 def test_sin_tu_año_no_sale():
     assert 'class="anual__total' not in pagina(_panel(), AHORA, parado=False)
+
+
+def test_las_de_abajo_entran_al_llegar_a_ellas():
+    from crypto_tracker.informes.panel_html import CSS, JS
+
+    # Solo si el navegador sabe: si no, la clase no se pone y entran como siempre.
+    assert "CSS.supports('animation-timeline: view()')" in JS
+    assert "marcarAsoma();\n  // pagehide" in JS
+    assert "pintarVisita();\n        marcarAsoma();" in JS
+    assert "animation-timeline: view();" in CSS
+    # Y al imprimir, nada a medio aparecer.
+    impreso = "@page { margin: 14mm; }\n  .tarjeta.seccion.asoma { animation: none; }"
+    assert impreso in CSS

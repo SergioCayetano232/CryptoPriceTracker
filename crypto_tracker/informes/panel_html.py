@@ -3855,6 +3855,17 @@ body::after {
   from { opacity: 0; transform: translateY(14px) scale(0.99); }
 }
 
+/* Las que al abrir quedan por debajo entran al llegar a ellas, al ritmo del dedo.
+   Lo marca el JS solo si el navegador sabe hacerlo; si no, entran como todas. */
+.tarjeta.seccion.asoma {
+  animation: asoma linear both;
+  animation-timeline: view();
+  animation-range: entry 5% entry 55%;
+}
+@keyframes asoma {
+  from { opacity: 0; transform: translateY(40px) scale(0.97); }
+}
+
 h2 {
   margin: 0 0 14px;
   font-size: 13px;
@@ -6750,6 +6761,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
     --aviso: #a36800;
   }
   @page { margin: 14mm; }
+  .tarjeta.seccion.asoma { animation: none; }
   body {
     background: none;
     -webkit-print-color-adjust: exact;
@@ -8904,6 +8916,7 @@ JS = f"""
         avisarNuevos();
         celebrar();
         pintarVisita();
+        marcarAsoma();
         document.querySelector('link[rel=icon]').href =
           nuevo.querySelector('link[rel=icon]').href;
         tapar();
@@ -8997,6 +9010,13 @@ JS = f"""
     }});
   }}
   pintarVisita();
+  function marcarAsoma() {{
+    if (!window.CSS || !CSS.supports('animation-timeline: view()')) return;
+    document.querySelectorAll('.tarjeta.seccion').forEach(function (t) {{
+      if (t.getBoundingClientRect().top > innerHeight) t.classList.add('asoma');
+    }});
+  }}
+  marcarAsoma();
   // pagehide por Safari en el móvil, que al cerrar no siempre avisa de lo otro.
   window.addEventListener('pagehide', guardarVisita);
   document.addEventListener('visibilitychange', function () {{
