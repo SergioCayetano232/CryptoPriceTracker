@@ -2095,6 +2095,46 @@ def test_alertas_sin_ninguna_no_gasta_consultas(config, enviados, monkeypatch):
     assert "No tienes alertas" in enviados[0]
 
 
+def test_alertas_de_una_cripto(config, enviados, monkeypatch):
+    pedidas = _precio(monkeypatch, {"bitcoin": 62500.0, "solana": 125.0})
+    database.crear_puntual(config.database_path, "bitcoin", 70000, True, "eur")
+    database.crear_puntual(config.database_path, "solana", 100, False, "eur")
+    database.crear_puntual(config.database_path, "bitcoin", 60000, False, "eur")
+
+    main.atender(config, _mensaje("/alertas btc"))
+
+    texto = enviados[0]
+    assert pedidas == [["bitcoin"]]  # solo el precio de la que pides
+    assert "🎯 <b>Tus alertas de Bitcoin</b>" in texto
+    assert "Solana" not in texto
+    # "todas" borraría también la de solana.
+    assert "todas: /quitar bitcoin" in texto and "/quitar todas" not in texto
+    assert "Las de todas: /alertas" in texto
+
+
+def test_alertas_de_una_cripto_sin_ninguna(config, enviados, monkeypatch):
+    pedidas = _precio(monkeypatch, {"bitcoin": 62500.0})
+    database.crear_puntual(config.database_path, "bitcoin", 70000, True, "eur")
+
+    main.atender(config, _mensaje("/alertas sol"))
+    main.atender(config, _mensaje("/alertas btc sol"))
+
+    assert pedidas == []
+    assert "No tienes alertas de Solana. Todas en /alertas" in enviados[0]
+    assert "De una en una. Así: /alertas bitcoin" in enviados[1]
+
+
+def test_alertas_de_la_cartera_sola(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 62500.0})
+    database.crear_puntual(config.database_path, "cartera", 6000, True, "eur")
+    database.crear_puntual(config.database_path, "bitcoin", 70000, True, "eur")
+
+    main.atender(config, _mensaje("/alertas cartera"))
+
+    assert "Tus alertas de tu cartera" in enviados[0]
+    assert "Bitcoin" not in enviados[0]
+
+
 def test_quitar_todas(config, enviados):
     database.crear_puntual(config.database_path, "bitcoin", 70000, True, "eur")
     database.crear_puntual(config.database_path, "solana", 100, False, "eur")

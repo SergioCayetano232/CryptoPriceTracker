@@ -1842,7 +1842,7 @@ COMANDOS: dict[str, Callable[[Config, str], Respuesta]] = {
     "stop": _con_cartera(lambda c, a: _stop(c, a)),
     "vigilar": _comando_vigilar,
     "dejar": lambda c, a: _dejar(c, simbolos.varias(a)),
-    "alertas": lambda c, a: _alertas(c),
+    "alertas": lambda c, a: _alertas(c, a),
     "quitar": _comando_quitar,
     "mover": lambda c, a: _mover(c, a),
     "pausar": lambda c, a: _pausar(c, a, True),

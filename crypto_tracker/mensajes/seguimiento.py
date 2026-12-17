@@ -1250,13 +1250,20 @@ def formatear_puntuales(
     precios: dict[str, float] | None = None,
     ahora: datetime | None = None,
     parejas: dict[int, int] | None = None,
+    de: str | None = None,
 ) -> str:
-    """Respuesta de /alertas. Con precios, dice cuanto le falta a cada una."""
+    """Respuesta de /alertas. Con precios, dice cuanto le falta a cada una. Con de,
+    solo hay las de esa cripto."""
+    titulo = escape((de or "").replace("-", " ").title())
+    if de == CARTERA:
+        titulo = "tu cartera"
+    if not alertas and de:
+        return f"No tienes alertas de {titulo}. Todas en /alertas"
     if not alertas:
         return "No tienes alertas puestas. Crea una con /alerta bitcoin 70000"
 
     simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
-    lineas = ["🎯 <b>Tus alertas</b>", ""]
+    lineas = [f"🎯 <b>Tus alertas{f' de {titulo}' if de else ''}</b>", ""]
     puestas = {a.id for a in alertas}
     for a in alertas:
         nombre = (
@@ -1297,8 +1304,11 @@ def formatear_puntuales(
         if a.nota:
             lineas.append(f"      📝 {escape(a.nota)}")
     lineas.append(f"\nPara quitar una: /quitar {alertas[0].id}")
+    # Filtradas, "todas" borraría también las de las demás.
     if len(alertas) > 1:
-        lineas[-1] += " · todas: /quitar todas"
+        lineas[-1] += f" · todas: /quitar {escape(de) if de else 'todas'}"
+    if de:
+        lineas.append("Las de todas: /alertas")
     return "\n".join(lineas)
 
 

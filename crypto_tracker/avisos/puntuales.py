@@ -246,6 +246,16 @@ def de_cripto(alertas: list[Puntual], coin_id: str) -> list[int]:
     return [a.id for a in alertas if a.coin_id == coin_id]
 
 
+def cripto_pedida(argumento: str) -> str | None:
+    """'/alertas btc' -> 'bitcoin'; a secas, None (todas). 'cartera' es la cartera."""
+    palabras = argumento.split()
+    if not palabras:
+        return None
+    if len(palabras) > 1:
+        raise PuntualError("De una en una. Así: /alertas bitcoin")
+    return a_id(palabras[0])
+
+
 def objetivo_relativo(precio: float, porcentaje: float) -> float:
     return precio * (1 + porcentaje / 100)
 

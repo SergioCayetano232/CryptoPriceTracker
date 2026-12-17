@@ -653,3 +653,20 @@ def test_una_pausada_ni_salta_ni_esta_a_punto():
 
     assert cumplidas([ya_llego, a_punto], precios) == []
     assert cerca([ya_llego, a_punto], precios) == []
+
+
+@pytest.mark.parametrize(
+    "argumento, esperado",
+    [("", None), ("btc", "bitcoin"), (" SOL ", "solana"), ("cartera", "cartera")],
+)
+def test_de_que_cripto_son_las_alertas(argumento, esperado):
+    from crypto_tracker.avisos.puntuales import cripto_pedida
+
+    assert cripto_pedida(argumento) == esperado
+
+
+def test_las_alertas_de_una_en_una():
+    from crypto_tracker.avisos.puntuales import PuntualError, cripto_pedida
+
+    with pytest.raises(PuntualError):
+        cripto_pedida("btc sol")

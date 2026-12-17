@@ -204,8 +204,14 @@ def _mover(config: Config, argumento: str) -> str:
     )
 
 
-def _alertas(config: Config) -> str | comandos.ConBotones:
+def _alertas(config: Config, argumento: str = "") -> str | comandos.ConBotones:
+    try:
+        de = puntuales.cripto_pedida(argumento)
+    except puntuales.PuntualError as e:
+        return telegram.escape(str(e))
     pendientes = database.get_puntuales(config.database_path, config.vs_currency)
+    if de:
+        pendientes = [a for a in pendientes if a.coin_id == de]
     precios = _precios_alertas(config, pendientes)
     pendientes = puntuales.por_cercania(pendientes, precios)
     texto = alerts.formatear_puntuales(
@@ -213,14 +219,19 @@ def _alertas(config: Config) -> str | comandos.ConBotones:
         config.vs_currency,
         precios,
         parejas=database.parejas(config.database_path),
+        de=de,
     )
     if precios:
         texto = alerts.con_fuente(texto)
     de_ratio = _alertas_ratio(config)
+    if de:
+        de_ratio = [r for r in de_ratio if de in (r.coin_id, r.contra)]
     if de_ratio:
         lista = alerts.formatear_alertas_ratio(de_ratio)
         texto = f"{texto}\n\n{lista}" if pendientes else lista
     de_media = database.alertas_media(config.database_path)
+    if de:
+        de_media = [m for m in de_media if m.coin_id == de]
     if de_media:
         lista = alerts.formatear_alertas_media(de_media)
         texto = f"{texto}\n\n{lista}" if pendientes or de_ratio else lista
