@@ -126,7 +126,8 @@ def _comprar(config: Config, argumento: str) -> str | comandos.ConBotones:
             f"Prueba con /buscar {telegram.escape(coin_id)}"
         )
     if cuando is not None:
-        precio = _precio_de_entonces(config, coin_id, cuando)
+        # Con el importe puesto solo sirve para pillar erratas: no gasto consulta.
+        precio = _precio_de_entonces(config, coin_id, cuando, pedir=coste is None)
         if coste is None and precio is None:
             return _falta_el_precio(fecha, "/compra bitcoin 0.01 600")
     if coste is None:
@@ -238,11 +239,23 @@ def _encajar(
     return tenias, ahora, detras
 
 
-def _precio_de_entonces(config: Config, coin_id: str, cuando: datetime) -> float | None:
-    """El guardado más cercano a ese momento, sin gastar consultas."""
+def _precio_de_entonces(
+    config: Config, coin_id: str, cuando: datetime, pedir: bool = True
+) -> float | None:
+    """El guardado más cercano a ese momento, o el de CoinGecko si no hay."""
     horas = (datetime.now(timezone.utc) - cuando) / timedelta(hours=1) + 13
     serie = database.get_serie(config.database_path, coin_id, horas, config.vs_currency)
-    return vsbtc.precio_en(serie, cuando)
+    guardado = vsbtc.precio_en(serie, cuando)
+    if guardado is not None or not pedir:
+        return guardado
+    # Si no lo tengo, se lo pido a CoinGecko: hasta un año atrás, el plan gratis.
+    dias = dia.dias_a_pedir(cuando.astimezone().date(), date.today())
+    try:
+        bajados = coingecko.historico(coin_id, dias, config.vs_currency)
+    except coingecko.CoinGeckoError as e:
+        logger.info("Sin el precio de %s del %s: %s", coin_id, cuando, e)
+        return None
+    return vsbtc.precio_en(bajados, cuando)
 
 
 def _falta_el_precio(fecha: date, ejemplo: str) -> str:

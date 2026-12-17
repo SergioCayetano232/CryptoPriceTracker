@@ -1,7 +1,7 @@
 """/dia: a cuánto estaba una cripto un día concreto."""
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 
 from ..nucleo.periodo import MAXIMO
@@ -82,3 +82,24 @@ def cercano(serie: list[tuple[datetime, float]], fecha: date) -> date | None:
     dias = {cuando.astimezone().date() for cuando, _ in serie}
     # Con empate, el de antes: suele ser lo que se busca.
     return min(dias, key=lambda d: (abs((d - fecha).days), d), default=None)
+
+
+# Más atrás, el plan gratis de CoinGecko ya no da precios.
+UN_AÑO = 365
+
+
+def dias_a_pedir(fecha: date, hoy: date) -> int:
+    """Lo que hay que pedirle a CoinGecko para que llegue a ese día."""
+    # Uno de más: con el día justo, las primeras horas se quedan fuera.
+    return (hoy - fecha).days + 1
+
+
+def de_coingecko(serie: list[tuple[datetime, float]], fecha: date) -> Dia | None:
+    """Como calcular, con lo bajado de CoinGecko cuando no hay nada guardado."""
+    d = calcular(serie, fecha)
+    if d is None or d.maximo != d.minimo:
+        return d
+    # De hace más de 90 días da uno al día, a las 00:00 UTC: es como abrió. Cerró
+    # a lo que marca el siguiente.
+    cierre = next((p for c, p in serie if c.astimezone().date() > fecha), d.cierre)
+    return replace(d, apertura=cierre, cierre=cierre, maximo=cierre, minimo=cierre)

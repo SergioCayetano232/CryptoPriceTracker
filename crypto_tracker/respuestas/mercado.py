@@ -924,7 +924,24 @@ def _dia(config: Config, argumento: str) -> str:
         return alerts.formatear_dia(coin_id, resultado, config.vs_currency)
 
     nombre = telegram.escape(coin_id)
+    try:
+        bajados = coingecko.historico(
+            coin_id, dia.dias_a_pedir(fecha, date.today()), config.vs_currency
+        )
+    except coingecko.CoinGeckoError as e:
+        # Más de un año atrás, el plan gratis dice que no.
+        logger.info("Sin el %s de %s en CoinGecko: %s", fecha, coin_id, e)
+        bajados = []
+    resultado = dia.de_coingecko(bajados, fecha)
+    if resultado is not None:
+        return alerts.formatear_dia(coin_id, resultado, config.vs_currency)
+
     otro = dia.cercano(serie, fecha)
+    if otro is None and (date.today() - fecha).days > dia.UN_AÑO:
+        return (
+            f"No tengo precios de <b>{nombre}</b> del {fecha:%d/%m/%Y}, y CoinGecko "
+            "gratis solo da el último año."
+        )
     if otro is None:
         return (
             f"No tengo precios guardados de <b>{nombre}</b>. Solo sé de las que "

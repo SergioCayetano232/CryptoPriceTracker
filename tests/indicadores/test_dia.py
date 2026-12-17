@@ -139,3 +139,41 @@ def test_formatear_con_un_solo_precio():
     assert "Cerró a <b>€100,00</b>\n" in texto
     assert "en el día" not in texto
     assert "Máximo" not in texto
+
+
+def test_a_coingecko_se_le_pide_hasta_ese_dia():
+    from crypto_tracker.indicadores.dia import dias_a_pedir
+
+    assert dias_a_pedir(date(2026, 10, 12), HOY) == 2
+    assert dias_a_pedir(date(2025, 10, 13), HOY) == 366
+
+
+def test_de_coingecko_cada_hora_sale_como_lo_guardado():
+    from crypto_tracker.indicadores.dia import de_coingecko
+
+    dia = date(2026, 10, 10)
+    serie = [(_a_las(dia, 9), 100.0), (_a_las(dia, 20), 120.0), (_a_las(HOY, 9), 90.0)]
+
+    assert de_coingecko(serie, dia) == calcular(serie, dia)
+
+
+def test_de_coingecko_uno_al_dia_cierra_con_el_siguiente():
+    from datetime import timezone
+
+    from crypto_tracker.indicadores.dia import de_coingecko
+
+    def medianoche(d):
+        return datetime(d.year, d.month, d.day, tzinfo=timezone.utc)
+
+    dia = date(2026, 3, 1)
+    serie = [
+        (medianoche(dia), 50000.0),
+        (medianoche(date(2026, 3, 2)), 52000.0),
+        (medianoche(HOY), 60000.0),
+    ]
+
+    d = de_coingecko(serie, dia)
+
+    assert d.cierre == 52000.0 and d.maximo == d.minimo == 52000.0
+    assert d.ahora == 60000.0
+    assert de_coingecko(serie, date(2026, 2, 1)) is None

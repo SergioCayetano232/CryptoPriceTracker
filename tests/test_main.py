@@ -103,6 +103,16 @@ def sin_maximos_de_verdad(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def sin_historico_de_verdad(monkeypatch):
+    """/dia y lo que apuntas con fecha lo piden si no está guardado."""
+
+    def sin_red(coin_id, dias, cur="eur"):
+        raise coingecko.CoinGeckoError("sin red en los tests")
+
+    monkeypatch.setattr(coingecko, "historico", sin_red)
+
+
+@pytest.fixture(autouse=True)
 def sin_binance_de_verdad(monkeypatch):
     """Si CoinGecko falla en un test, el ciclo tiraria de Binance por internet."""
     monkeypatch.setattr(binance, "precios", lambda ids, cur: {})
@@ -8028,6 +8038,54 @@ def test_dia_sin_precios_y_mal_escrito(config, enviados):
 
     assert "No tengo precios guardados de <b>solana</b>" in enviados[0]
     assert "/dia bitcoin 01/09" in enviados[1]
+
+
+def test_dia_sin_guardar_lo_pide_a_coingecko(config, enviados, monkeypatch):
+    pedidos = []
+    hace_tres = (datetime.now(timezone.utc) - timedelta(days=3)).astimezone()
+    serie = [
+        (hace_tres.replace(hour=9), 100.0),
+        (hace_tres.replace(hour=21), 120.0),
+        (datetime.now(timezone.utc), 150.0),
+    ]
+    monkeypatch.setattr(
+        coingecko,
+        "historico",
+        lambda cid, dias, cur="eur": pedidos.append((cid, dias)) or serie,
+    )
+
+    main.atender(config, _mensaje(f"/dia sol {hace_tres:%d/%m/%Y}"))
+
+    assert pedidos == [("solana", 4)]
+    assert "Cerró a <b>€120,00</b>, +20.00% en el día" in enviados[0]
+    assert "Desde entonces +25.00%: ahora €150,00" in enviados[0]
+
+
+def test_dia_de_hace_mas_de_un_año_sin_guardar(config, enviados):
+    main.atender(config, _mensaje("/dia btc 01/10/2020"))
+
+    assert "CoinGecko gratis solo da el último año" in enviados[0]
+
+
+def test_compra_con_fecha_sin_guardar_va_a_coingecko(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"solana": 150.0})
+    ayer = datetime.now(timezone.utc) - timedelta(days=1)
+    monkeypatch.setattr(
+        coingecko, "historico", lambda cid, dias, cur="eur": [(ayer, 100.0)]
+    )
+
+    main.atender(config, _mensaje("/compra solana 2 ayer"))
+
+    assert "por €200,00 el " in enviados[0]
+
+
+def test_compra_con_fecha_e_importe_no_gasta_consulta(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"solana": 150.0})
+    monkeypatch.setattr(coingecko, "historico", lambda *a, **k: pytest.fail())
+
+    main.atender(config, _mensaje("/compra solana 2 300 ayer"))
+
+    assert "por €300,00 el " in enviados[0]
 
 
 # --- /cuando ---
