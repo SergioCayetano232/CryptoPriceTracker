@@ -5244,6 +5244,107 @@ def test_altseason_avisa_no_consulta_en_cada_ciclo(config, enviados, monkeypatch
     revisiones.revisar_altseason(config, ahora=datetime.now(timezone.utc))
 
 
+def _puestos(monkeypatch, puestos):
+    pedidas = []
+
+    def precios_semana(ids, cur):
+        pedidas.append(list(ids))
+        return {
+            c: Precio(c, 1.0, None, None, puesto=p)
+            for c, p in puestos.items()
+            if c in ids
+        }
+
+    monkeypatch.setattr(coingecko, "precios_semana", precios_semana)
+    return pedidas
+
+
+def test_puesto_dice_donde_va(config, enviados, monkeypatch):
+    _puestos(monkeypatch, {"solana": 6, "nueva": None})
+
+    main.atender(config, _mensaje("/puesto sol"))
+    main.atender(config, _mensaje("/puesto nueva"))
+    main.atender(config, _mensaje("/puesto nada"))
+
+    assert "<b>Solana</b> va en el puesto <b>6</b>" in enviados[0]
+    assert "/puesto solana avisa 10" in enviados[0]
+    assert "aún no tiene puesto" in enviados[1]
+    assert "nada" in enviados[2]
+
+
+def test_puesto_avisa_y_quitarlo(config, enviados, monkeypatch):
+    _puestos(monkeypatch, {"solana": 6})
+
+    main.atender(config, _mensaje("/puesto sol avisa 5"))
+    main.atender(config, _mensaje("/puesto"))
+    main.atender(config, _mensaje("/puesto sol"))
+    main.atender(config, _mensaje("/puesto sol avisa no"))
+    main.atender(config, _mensaje("/puesto sol avisa no"))
+    main.atender(config, _mensaje("/puesto"))
+
+    assert "<b>Solana</b> entre en el top 5 (ahora va en el puesto 6)" in enviados[0]
+    assert "Solana: que entre en el top 5" in enviados[1]
+    assert "Te aviso cuando entre en el top 5" in enviados[2]
+    assert "ya no te aviso" in enviados[3]
+    assert "No tenías aviso" in enviados[4]
+    assert "No tienes avisos de puesto" in enviados[5]
+    assert database.avisos_puesto(config.database_path) == ([], None)
+
+
+def test_puesto_avisa_una_vez_al_entrar(config, enviados, monkeypatch):
+    _puestos(monkeypatch, {"solana": 6, "tron": 9})
+    main.atender(config, _mensaje("/puesto sol avisa 5"))
+    main.atender(config, _mensaje("/puesto tron avisa 10"))
+    ahora = datetime.now(timezone.utc)
+
+    pedidas = _puestos(monkeypatch, {"solana": 5, "tron": 9})
+    revisiones.revisar_puestos(config, set(), ahora=ahora)
+    revisiones.revisar_puestos(config, set(), ahora=ahora + timedelta(hours=1))
+    _puestos(monkeypatch, {"solana": 4, "tron": 12})
+    revisiones.revisar_puestos(config, set(), ahora=ahora + timedelta(hours=6))
+
+    avisos = [t for t in enviados if "top" in t and "Era un aviso" in t]
+    assert pedidas == [["solana", "tron"]]  # las dos en una consulta, y no a la hora
+    assert "Solana entra en el top 5</b>: va en el puesto 5" in avisos[0]
+    assert "Tron sale del top 10</b>: va en el puesto 12" in avisos[1]
+    assert len(avisos) == 2  # solana ya no vuelve a avisar
+    assert database.avisos_puesto(config.database_path)[0] == []
+
+
+def test_puesto_callada_no_avisa(config, enviados, monkeypatch):
+    _puestos(monkeypatch, {"solana": 6})
+    main.atender(config, _mensaje("/puesto sol avisa 5"))
+    _puestos(monkeypatch, {"solana": 3})
+
+    revisiones.revisar_puestos(config, {"solana"}, ahora=datetime.now(timezone.utc))
+
+    assert not any("Era un aviso" in t for t in enviados)
+    assert len(database.avisos_puesto(config.database_path)[0]) == 1
+
+
+def test_puesto_sin_conexion_no_insiste(config, enviados, monkeypatch):
+    _puestos(monkeypatch, {"solana": 6})
+    main.atender(config, _mensaje("/puesto sol avisa 5"))
+    veces = []
+
+    def falla(ids, cur):
+        veces.append(1)
+        raise coingecko.CoinGeckoError("Sin conexion con CoinGecko")
+
+    monkeypatch.setattr(coingecko, "precios_semana", falla)
+    ahora = datetime.now(timezone.utc)
+    revisiones.revisar_puestos(config, set(), ahora=ahora)
+    revisiones.revisar_puestos(config, set(), ahora=ahora + timedelta(minutes=5))
+
+    assert veces == [1]
+
+
+def test_puesto_mal_escrito(config, enviados):
+    main.atender(config, _mensaje("/puesto sol avisa"))
+
+    assert "Así: /puesto solana avisa 10" in enviados[0]
+
+
 def test_altseason_avisa_mal_escrito(config, enviados):
     main.atender(config, _mensaje("/altseason avisa 80"))
 

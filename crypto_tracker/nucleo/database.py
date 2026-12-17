@@ -28,6 +28,9 @@ from ..avisos.aviso_miedo import guardar as texto_miedo
 from ..avisos.aviso_miedo import leer as leer_miedo
 from ..avisos.aviso_patron import guardar as texto_patrones
 from ..avisos.aviso_patron import leer as leer_patrones
+from ..avisos.aviso_puesto import AvisoPuesto
+from ..avisos.aviso_puesto import a_texto as texto_puesto
+from ..avisos.aviso_puesto import de_texto as leer_puesto
 from ..avisos.aviso_racha import AvisoRacha
 from ..avisos.aviso_racha import guardar as texto_rachas
 from ..avisos.aviso_racha import leer as leer_rachas
@@ -244,6 +247,8 @@ AVISO_TENDENCIAS = "aviso_tendencias"
 AVISO_MIEDO = "aviso_miedo"
 # Lo de /altseason avisa, en JSON. Sin fila, no está puesto.
 AVISO_ALTSEASON = "aviso_altseason"
+# Las de /puesto sol avisa 10 y cuándo se miró, en JSON. Sin fila, ninguna.
+AVISOS_PUESTO = "avisos_puesto"
 # El de /dominancia avisa: nivel|sube o baja|cuándo se puso. Sin fila, no está.
 AVISO_DOMINANCIA = "aviso_dominancia"
 # Las de /alerta btc media200, en JSON. Sin fila, ninguna.
@@ -1198,6 +1203,27 @@ def guardar_aviso_altseason(db_path: str, e: EstadoAltseason | None) -> None:
         conn.execute(
             "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
             (AVISO_ALTSEASON, texto_altseason(e)),
+        )
+
+
+def avisos_puesto(db_path: str) -> tuple[list[AvisoPuesto], datetime | None]:
+    with _connect(db_path) as conn:
+        fila = conn.execute(
+            "SELECT valor FROM ajustes WHERE clave = ?", (AVISOS_PUESTO,)
+        ).fetchone()
+    return leer_puesto(fila["valor"]) if fila else ([], None)
+
+
+def guardar_avisos_puesto(
+    db_path: str, lista: list[AvisoPuesto], mirado: datetime | None
+) -> None:
+    with _connect(db_path) as conn:
+        if not lista:
+            conn.execute("DELETE FROM ajustes WHERE clave = ?", (AVISOS_PUESTO,))
+            return
+        conn.execute(
+            "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
+            (AVISOS_PUESTO, texto_puesto(lista, mirado)),
         )
 
 

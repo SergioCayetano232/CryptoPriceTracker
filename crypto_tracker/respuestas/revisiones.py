@@ -18,6 +18,7 @@ from ..avisos import (
     aviso_dominancia,
     aviso_maximo,
     aviso_miedo,
+    aviso_puesto,
     aviso_racha,
     aviso_semaforo,
     aviso_supertrend,
@@ -781,6 +782,53 @@ def revisar_altseason(
     texto = alerts.formatear_aviso_altseason(temporada, zona)
     if not _avisar(config, texto, sueltos, avisada):
         logger.error("No se pudo avisar de la altseason")
+
+
+def revisar_puestos(
+    config: Config,
+    calladas: set[str],
+    sueltos: buzon.Buzon | None = None,
+    ahora: datetime | None = None,
+) -> None:
+    """Con /puesto sol avisa 10: si alguna entra en ese top o sale de él."""
+    try:
+        lista, mirado = database.avisos_puesto(config.database_path)
+    except database.DatabaseError as err:
+        logger.error("No se pudieron leer los avisos de puesto: %s", err)
+        return
+    ahora = ahora or datetime.now(timezone.utc)
+    if not lista or _silenciado(config) or not aviso_puesto.toca_mirar(mirado, ahora):
+        return
+    # Apunto la hora antes de nada: si CoinGecko o Telegram fallan, no insisto en
+    # cada ciclo gastando consultas.
+    database.guardar_avisos_puesto(config.database_path, lista, ahora)
+    try:
+        precios = coingecko.precios_semana(
+            [a.coin_id for a in lista], config.vs_currency
+        )
+    except coingecko.CoinGeckoError as err:
+        logger.warning("No se pudo mirar el puesto: %s", err)
+        return
+    saltan = []
+    for a in lista:
+        p = precios.get(a.coin_id)
+        puesto = p.puesto if p else None
+        if a.coin_id not in calladas and aviso_puesto.salta(a, puesto):
+            saltan.append((a, puesto))
+    if not saltan:
+        return
+
+    def avisada() -> None:
+        quedan = [a for a in lista if a not in {s[0] for s in saltan}]
+        logger.info("Aviso de puesto: %s", [a.coin_id for a, _ in saltan])
+        try:
+            database.guardar_avisos_puesto(config.database_path, quedan, ahora)
+        except database.DatabaseError as err:
+            logger.error("No se pudieron quitar los avisos de puesto: %s", err)
+
+    # Si no llega, se quedan puestos y lo intenta en la próxima vuelta.
+    if not _avisar(config, alerts.formatear_aviso_puesto(saltan), sueltos, avisada):
+        logger.error("No se pudo avisar del puesto")
 
 
 def revisar_dominancia(config: Config, sueltos: buzon.Buzon | None = None) -> None:

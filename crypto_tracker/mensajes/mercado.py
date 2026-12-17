@@ -6,6 +6,9 @@ from typing import TYPE_CHECKING
 from ..avisos.avisados import Ultimo
 from ..avisos.aviso_dominancia import AvisoDominancia
 from ..avisos.aviso_miedo import Estado as EstadoMiedo
+from ..avisos.aviso_puesto import CADA as CADA_PUESTO
+from ..avisos.aviso_puesto import EJEMPLO as EJEMPLO_PUESTO
+from ..avisos.aviso_puesto import AvisoPuesto
 from ..avisos.aviso_tendencias import Nueva
 from ..avisos.recordar import DIAS as NOMBRES_DIAS
 from ..indicadores.altseason import ALTCOINS, BITCOIN, CUANTAS, DIAS, Moneda, Temporada
@@ -357,6 +360,56 @@ def formatear_aviso_altseason(t: Temporada, zona: str) -> str:
             "Todo el detalle en /altseason. Para no recibirlo más: /altseason avisa no",
         ]
     )
+
+
+def _quiere_puesto(a: AvisoPuesto) -> str:
+    return f"{'entre en el' if a.entra else 'salga del'} top {a.tope}"
+
+
+def formatear_puesto(coin_id: str, puesto: int, aviso: AvisoPuesto | None) -> str:
+    """/puesto solana: dónde va y, si lo tienes, el aviso."""
+    nombre = escape(coin_id.replace("-", " ").title())
+    texto = f"🏅 <b>{nombre}</b> va en el puesto <b>{puesto}</b> por tamaño de mercado."
+    if aviso:
+        return texto + f"\nTe aviso cuando {_quiere_puesto(aviso)}."
+    return texto + f"\nPara que te avise: /puesto {escape(coin_id)} avisa 10"
+
+
+def formatear_puesto_puesto(a: AvisoPuesto, puesto: int) -> str:
+    """Respuesta a /puesto solana avisa 10."""
+    nombre = escape(a.coin_id.replace("-", " ").title())
+    horas = int(CADA_PUESTO.total_seconds() // 3600)
+    return (
+        f"🔔 Te aviso cuando <b>{nombre}</b> {_quiere_puesto(a)} (ahora va en el "
+        f"puesto {puesto}). Lo miro cada {horas} horas. Avisa una vez y se "
+        "quita sola.\n"
+        f"Para quitarlo: /puesto {escape(a.coin_id)} avisa no"
+    )
+
+
+def formatear_avisos_puesto(lista: list[AvisoPuesto]) -> str:
+    """/puesto a secas: los avisos puestos."""
+    if not lista:
+        return f"No tienes avisos de puesto. Pon uno así: {escape(EJEMPLO_PUESTO)}"
+    lineas = ["🏅 <b>Avisos de puesto</b>", ""]
+    for a in lista:
+        nombre = escape(a.coin_id.replace("-", " ").title())
+        lineas.append(f"{nombre}: que {_quiere_puesto(a)}")
+    lineas.append(f"\nPara quitar uno: /puesto {escape(lista[0].coin_id)} avisa no")
+    return "\n".join(lineas)
+
+
+def formatear_aviso_puesto(saltan: list[tuple[AvisoPuesto, int]]) -> str:
+    """El aviso de /puesto ... avisa: una o varias han entrado o salido."""
+    lineas = []
+    for a, puesto in saltan:
+        nombre = escape(a.coin_id.replace("-", " ").title())
+        donde = f"va en el puesto {puesto}"
+        if a.entra:
+            lineas.append(f"🏅 <b>{nombre} entra en el top {a.tope}</b>: {donde}")
+        else:
+            lineas.append(f"📉 <b>{nombre} sale del top {a.tope}</b>: {donde}")
+    return "\n".join(lineas + ["", "Era un aviso de una vez: ya está quitado."])
 
 
 def formatear_mapa(m: Mapa) -> str:

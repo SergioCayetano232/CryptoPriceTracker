@@ -297,6 +297,7 @@ from crypto_tracker.respuestas.mercado import (
     _precio,
     _premium,
     _profundidad,
+    _puesto,
     _redondo,
     _sectores,
     _spread,
@@ -373,6 +374,7 @@ from crypto_tracker.respuestas.revisiones import (
     revisar_meta,
     revisar_miedo,
     revisar_patrones,
+    revisar_puestos,
     revisar_rachas,
     revisar_rezagadas,
     revisar_rsi,
@@ -612,6 +614,7 @@ def ejecutar_ciclo(
     revisar_gwei(config, sueltos)
     revisar_miedo(config, sueltos)
     revisar_altseason(config, sueltos)
+    revisar_puestos(config, calladas, sueltos)
     revisar_dominancia(config, sueltos)
     revisar_tendencias(config, calladas, sueltos)
     if calladas:
@@ -1880,6 +1883,7 @@ COMANDOS: dict[str, Callable[[Config, str], Respuesta]] = {
     "ath": lambda c, a: _ath(c, a),
     "tendencias": lambda c, a: _tendencias(c, a),
     "dominancia": lambda c, a: _dominancia(c, a),
+    "puesto": lambda c, a: _puesto(c, a),
     "mercado": lambda c, a: _mercado(c),
     "top": lambda c, a: _top(c),
     "altseason": lambda c, a: _altseason(c, a),

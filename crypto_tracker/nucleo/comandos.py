@@ -169,6 +169,7 @@ COMANDOS = {
     "restaurar": "Volver a poner una copia de /backup: mándame el zip",
     "mercado": "Lo que vale todo el mercado y cuánto es de Bitcoin",
     "dominancia": "Si el dinero se va a las altcoins o vuelve a bitcoin, y avisarte",
+    "puesto": "En qué puesto va una por tamaño, y avisarte si entra o sale de un top",
     "halving": "Cuánto falta para el próximo halving de Bitcoin",
     "cumple": "Los años de Bitcoin y cuánto falta para su cumpleaños",
     "whitepaper": "Los años del whitepaper de Satoshi y cuánto falta para cumplir",
@@ -1029,6 +1030,12 @@ EJEMPLOS = {
         ("/dominancia", "qué parte del mercado es bitcoin y hacia dónde va"),
         ("/dominancia avisa 60", "te aviso cuando bitcoin llegue al 60 %"),
         ("/dominancia avisa no", "quitar el aviso"),
+    ],
+    "puesto": [
+        ("/puesto solana", "en qué puesto va por tamaño de mercado"),
+        ("/puesto solana avisa 10", "te aviso si entra en el top 10 (o si sale)"),
+        ("/puesto", "los avisos que tienes puestos"),
+        ("/puesto solana avisa no", "quitar el aviso"),
     ],
     "miedo": [
         ("/miedo", "cómo está hoy, ayer y hace una semana"),

@@ -226,6 +226,7 @@ TEMAS = [
             "mercado",
             "dominancia",
             "altseason",
+            "puesto",
             "miedo",
             "tendencias",
             "top",

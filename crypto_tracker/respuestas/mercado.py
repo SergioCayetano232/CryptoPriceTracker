@@ -10,6 +10,7 @@ from ..avisos import (
     aviso_dominancia,
     aviso_maximo,
     aviso_miedo,
+    aviso_puesto,
     aviso_tendencias,
     direccion,
 )
@@ -275,6 +276,40 @@ def _altseason(config: Config, argumento: str = "") -> str:
         return "CoinGecko no me ha dado la lista ahora mismo. Prueba en un rato."
     mias = [w.coin_id for w in _con_cambios(config).watchlist]
     return alerts.con_fuente(alerts.formatear_altseason(temporada, mias))
+
+
+def _puesto(config: Config, argumento: str = "") -> str:
+    try:
+        coin_id, pedido = aviso_puesto.interpretar(argumento)
+    except aviso_puesto.AvisoPuestoError as e:
+        return telegram.escape(str(e))
+    lista, mirado = database.avisos_puesto(config.database_path)
+    if coin_id is None:
+        return alerts.formatear_avisos_puesto(lista)
+    nombre = f"<b>{telegram.escape(coin_id)}</b>"
+    if pedido is False:
+        if not any(a.coin_id == coin_id for a in lista):
+            return f"No tenías aviso del puesto de {nombre}."
+        database.guardar_avisos_puesto(
+            config.database_path, aviso_puesto.sin(lista, coin_id), mirado
+        )
+        return f"Hecho, ya no te aviso del puesto de {nombre}."
+    try:
+        p = coingecko.precios_semana([coin_id], config.vs_currency).get(coin_id)
+    except coingecko.CoinGeckoError as e:
+        return f"No he podido mirarlo ahora mismo: {telegram.escape(str(e))}"
+    if p is None:
+        return alerts.formatear_no_encuentro([coin_id])
+    if p.puesto is None:
+        return f"{nombre} aún no tiene puesto en CoinGecko: es muy nueva."
+    if pedido is None:
+        actual = next((a for a in lista if a.coin_id == coin_id), None)
+        return alerts.formatear_puesto(coin_id, p.puesto, actual)
+    nueva = aviso_puesto.poner(
+        lista, coin_id, pedido, p.puesto, datetime.now(timezone.utc)
+    )
+    database.guardar_avisos_puesto(config.database_path, nueva, mirado)
+    return alerts.formatear_puesto_puesto(nueva[-1], p.puesto)
 
 
 def _avisar_altseason(config: Config) -> str:
