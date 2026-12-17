@@ -16,6 +16,7 @@ from ..indicadores import miedo
 from ..indicadores import rsi as rsi_
 from ..indicadores.mercado import grande
 from ..indicadores.velas import Vela
+from ..inversion import deposito as deposito_
 from ..inversion import plan as plan_
 from ..inversion import riesgo as riesgo_
 from ..inversion import sharpe as sharpe_
@@ -1112,6 +1113,58 @@ def _riesgo(p: Panel) -> str:
   depósito. De 1 para arriba está bien.</p>"""
     dias = s.contados if s else sharpe_.DIAS
     return _tarjeta(f"Riesgo · {dias} d", cuerpo, 2, "ancha", clave="riesgo")
+
+
+def datos_banco(p: Panel) -> dict:
+    """Lo que necesita el JS para rehacer el depósito con otro interés."""
+    b = p.banco
+    return {
+        "simbolo": SIMBOLOS.get(p.moneda, p.moneda.upper() + " "),
+        "vale": round(b.contra.real, 2),
+        "flujos": [[round(años, 4), round(dinero, 2)] for años, dinero in b.flujos],
+    }
+
+
+def _banco(p: Panel) -> str:
+    b = p.banco
+    if b is None:
+        return ""
+    empate = b.contra.empate
+    if empate is None:
+        al_año = ""
+    elif empate <= 0:
+        al_año = (
+            '<p class="banco__empate">Perdiendo, hasta debajo del colchón '
+            "estaría mejor.</p>"
+        )
+    else:
+        al_año = (
+            '<p class="banco__empate">Para empatar, el depósito tendría que dar un '
+            f"<b>{_pct(empate, signo=False)}</b> al año.</p>"
+        )
+    datos = escape(json.dumps(datos_banco(p)))
+    cuerpo = f"""
+<label class="plan__mando banco__mando"><span>En un depósito al
+    <b class="plan__ver num" data-banco-ver></b></span>
+  <input type="range" data-banco-tipo min="0.5" max="10" step="0.5"
+         value="{deposito_.TIPO:g}" aria-label="Interés del depósito al año"></label>
+<p class="banco__dice" aria-live="polite"></p>
+<div class="banco__barras">
+  <div class="banco__fila banco__fila--tuya"><span>Tu cartera</span>
+    <span class="banco__barra"><span></span></span><b class="num"></b></div>
+  <div class="banco__fila banco__fila--deposito"><span>El depósito</span>
+    <span class="banco__barra"><span></span></span><b class="num"></b></div>
+</div>
+{al_año}
+<p class="nota">Como <code>/deposito</code>: el mismo dinero, en las mismas fechas y
+  sacando lo mismo al vender. Sin impuestos ni en uno ni en otro, y solo lo apuntado
+  con precio.</p>"""
+    return f"""
+<section class="tarjeta seccion banco" style="--i:2" data-banco="{datos}"
+         id="t-banco" data-tarjeta="banco">
+  {ASA}<h2>{_plegable("banco", "¿Le gana al banco?")}</h2>
+  {cuerpo}
+</section>"""
 
 
 def _abanico(p: Panel) -> str:
@@ -3461,6 +3514,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _histograma(p),
             _abanico(p),
             _riesgo(p),
+            _banco(p),
             _equilibrio(p),
             _lotes(p),
             _metido(p),
@@ -6024,6 +6078,41 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 }
 .plan__leyenda b { color: var(--texto); }
 
+.banco__mando { max-width: 360px; }
+.banco__dice { margin: 16px 0 12px; font-size: 18px; font-weight: 650; }
+.banco__barras { display: grid; gap: 8px; }
+.banco__fila {
+  display: grid;
+  grid-template-columns: 90px 1fr minmax(90px, auto);
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--suave);
+}
+.banco__fila b {
+  color: var(--texto);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.banco__barra {
+  height: 10px;
+  border-radius: 99px;
+  background: var(--linea-fila);
+  overflow: hidden;
+}
+.banco__barra span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transition: width var(--rapido) var(--suave-curva);
+}
+.banco__fila--tuya .banco__barra span {
+  background: linear-gradient(90deg, var(--acento), var(--sube));
+}
+.banco__fila--deposito .banco__barra span { background: var(--aviso); }
+.banco__empate { margin: 14px 0 0; font-size: 13px; color: var(--suave); }
+.banco__empate b { color: var(--texto); }
+
 .compras__regla {
   position: relative;
   height: 6px;
@@ -6937,6 +7026,7 @@ PLEGABLES = (
     "prediccion",
     "simulador",
     "abanico",
+    "banco",
     "equilibrio",
     "lotes",
     "plan",
@@ -7200,6 +7290,55 @@ JS = f"""
       sec.querySelector('.plan__leyenda--' + k + ' b').textContent = dinero(partes[k]);
     }});
   }}
+  // Fuera de <main>, como el plan: el refresco no te devuelve al 3 %.
+  var bancoTipo = null;
+  function calcularBanco() {{
+    var sec = document.querySelector('[data-banco]');
+    if (!sec) return;
+    var d = JSON.parse(sec.dataset.banco);
+    var input = sec.querySelector('[data-banco-tipo]');
+    if (bancoTipo === null) bancoTipo = parseFloat(input.value);
+    input.value = bancoTipo;
+    var tapado = oculto();
+    function dinero(v) {{
+      if (tapado) return '•••';
+      var p = Math.abs(v).toFixed(0);
+      return (v < 0 ? '-' : '') + d.simbolo +
+        p.replace(/\\B(?=(\\d{{3}})+(?!\\d))/g, '.');
+    }}
+    var deposito = 0, intereses = 0;
+    d.flujos.forEach(function (f) {{
+      var crece = Math.pow(1 + bancoTipo / 100, f[0]);
+      deposito += f[1] * crece;
+      intereses += f[1] * (crece - 1);
+    }});
+    // Si vendiste por más de lo que tendría, se queda a cero: no te debe nada.
+    deposito = Math.max(deposito, 0);
+    sec.querySelector('[data-banco-ver]').textContent =
+      String(bancoTipo).replace('.', ',') + ' %';
+    var tope = Math.max(d.vale, deposito) || 1;
+    [['tuya', d.vale], ['deposito', deposito]].forEach(function (x) {{
+      var fila = sec.querySelector('.banco__fila--' + x[0]);
+      fila.querySelector('.banco__barra span').style.width = x[1] / tope * 100 + '%';
+      fila.querySelector('b').textContent = dinero(x[1]);
+    }});
+    var dif = d.vale - deposito;
+    var dice = sec.querySelector('.banco__dice');
+    var pct = deposito > 0 ? Math.abs(dif / deposito * 100) : null;
+    var cuanto = dinero(Math.abs(dif)) +
+      (pct === null ? '' : ' (' + pct.toFixed(1).replace('.', ',') + ' %)');
+    dice.className = 'banco__dice ' + (dif >= 0 ? 'num--sube' : 'num--baja');
+    dice.textContent = dif >= 0
+      ? 'Le gana al banco por ' + cuanto
+      : 'El banco te habría dado ' + cuanto + ' más';
+    sec.querySelector('.banco__fila--deposito').title =
+      'De eso, ' + dinero(intereses) + ' serían intereses';
+  }}
+  document.addEventListener('input', function (e) {{
+    if (!e.target.matches || !e.target.matches('[data-banco-tipo]')) return;
+    bancoTipo = parseFloat(e.target.value);
+    calcularBanco();
+  }});
   document.addEventListener('input', function (e) {{
     var campo = e.target.dataset && e.target.dataset.planCampo;
     if (campo) {{
@@ -7251,6 +7390,7 @@ JS = f"""
     }}
     simular();
     calcularPlan();
+    calcularBanco();
     pintarMedida();
   }}
   function copiarResumen(boton) {{

@@ -139,3 +139,14 @@ def test_formatear_sin_tir_ni_deposito():
     assert "de intereses" not in texto
     assert "📅" not in texto
     assert "2 movimientos no cuentan" in texto
+
+
+def test_los_flujos_van_con_sus_años_y_las_ventas_en_negativo():
+    from crypto_tracker.inversion.deposito import flujos
+
+    lista = [
+        _mov(1, "bitcoin", "compra", 0.1, 1000.0, 0),
+        _mov(2, "bitcoin", "venta", 0.05, 600.0, 365),
+    ]
+
+    assert flujos(lista, _dia(730)) == [(2.0, 1000.0), (1.0, -600.0)]

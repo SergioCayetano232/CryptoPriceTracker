@@ -63,12 +63,10 @@ def calcular(
 
     dentro, _ = contables(lista)
     saldo = intereses = 0.0
-    for m in dentro:
-        años = (ahora - m.cuando).total_seconds() / 86400 / 365
-        signo = 1 if m.tipo == "compra" else -1
+    for años, dinero in flujos(dentro, ahora):
         crece = (1 + tipo / 100) ** años
-        saldo += signo * m.coste * crece
-        intereses += signo * m.coste * (crece - 1)
+        saldo += dinero * crece
+        intereses += dinero * (crece - 1)
 
     return Contra(
         real=r.vale,
@@ -80,3 +78,14 @@ def calcular(
         empate=r.anual,
         fuera=r.fuera,
     )
+
+
+def flujos(dentro: list[Movimiento], ahora: datetime) -> list[tuple[float, float]]:
+    """(años que lleva, lo que entró) de cada una; las ventas, en negativo."""
+    return [
+        (
+            (ahora - m.cuando).total_seconds() / 86400 / 365,
+            m.coste if m.tipo == "compra" else -m.coste,
+        )
+        for m in dentro
+    ]

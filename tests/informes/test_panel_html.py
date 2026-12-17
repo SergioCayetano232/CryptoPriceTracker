@@ -3106,3 +3106,33 @@ def test_sin_cartera_no_hay_visita_que_comparar():
     html = pagina(_panel(filas=[]), AHORA, parado=False)
 
     assert 'class="visita"' not in html
+
+
+def _con_banco(empate=12.0):
+    from crypto_tracker.inversion.deposito import Contra
+
+    contra = Contra(6000.0, 5300.0, 300.0, 3.0, AHORA - timedelta(days=700), empate, 0)
+    return panel.Banco(contra, [(1.9, 5000.0)])
+
+
+def test_la_tarjeta_del_banco_lleva_lo_que_necesita_el_js():
+    from crypto_tracker.informes.panel_html import datos_banco
+
+    p = _panel(banco=_con_banco())
+    html = pagina(p, AHORA, parado=False)
+
+    assert datos_banco(p) == {"simbolo": "€", "vale": 6000.0, "flujos": [[1.9, 5000.0]]}
+    assert "¿Le gana al banco?" in html
+    assert 'data-banco-tipo min="0.5" max="10" step="0.5"' in html
+    assert 'value="3"' in html
+    assert "tendría que dar un <b>12,0 %</b> al año" in html
+
+
+def test_perdiendo_ni_el_colchon():
+    html = pagina(_panel(banco=_con_banco(empate=-4.0)), AHORA, parado=False)
+
+    assert "hasta debajo del colchón" in html
+
+
+def test_sin_compras_con_precio_no_sale_el_banco():
+    assert "¿Le gana al banco?" not in pagina(_panel(), AHORA, parado=False)

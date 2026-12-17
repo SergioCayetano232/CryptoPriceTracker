@@ -39,6 +39,7 @@ from ..indicadores.miedo import Indice
 from ..indicadores.velas import Vela
 from ..inversion import comisiones as comisiones_
 from ..inversion import contribucion as contribucion_
+from ..inversion import deposito as deposito_
 from ..inversion import emocion as emocion_
 from ..inversion import equilibrio as equilibrio_
 from ..inversion import escenario as escenario_
@@ -378,6 +379,14 @@ class LotesPanel:
 
 
 @dataclass(frozen=True)
+class Banco:
+    """Lo de /deposito, con lo que necesita el JS para cambiar el interés."""
+
+    contra: deposito_.Contra
+    flujos: list[tuple[float, float]]
+
+
+@dataclass(frozen=True)
 class Panel:
     moneda: str
     filas: list[Fila]
@@ -478,6 +487,8 @@ class Panel:
     # Cuántos movimientos hay en total, para el botón que los abre todos.
     movimientos: int = 0
     orden_vigilo: str = ORDENES_VIGILO[0]
+    # La cartera contra un depósito al 3 %; None sin compras con precio.
+    banco: Banco | None = None
 
     @property
     def total(self) -> float | None:
@@ -644,6 +655,16 @@ def al_año(
 ) -> float | None:
     r = rentabilidad_.calcular(movimientos, precios, ahora)
     return None if r is None else r.anual
+
+
+def banco(
+    movimientos: list[Movimiento], precios: dict[str, float], ahora: datetime
+) -> Banco | None:
+    contra = deposito_.calcular(movimientos, precios, ahora, deposito_.TIPO)
+    if contra is None:
+        return None
+    dentro, _ = rentabilidad_.contables(movimientos)
+    return Banco(contra, deposito_.flujos(dentro, ahora))
 
 
 def comisiones(

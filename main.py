@@ -2660,6 +2660,7 @@ def datos_panel(
         hacienda=panel.hacienda(todos, date.today().year, config.vs_currency),
         recompensas=panel.recompensas(todos, date.today().year),
         al_año=panel.al_año(todos, precios, datetime.now(timezone.utc)),
+        banco=panel.banco(todos, precios, datetime.now(timezone.utc)),
         tesis=tesis_panel(config, precios),
         **prediccion_panel(config, precios),
         aciertos=tesis.marcador(database.get_tesis(config.database_path)),
