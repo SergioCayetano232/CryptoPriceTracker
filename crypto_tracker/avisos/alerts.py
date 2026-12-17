@@ -276,6 +276,8 @@ from ..mensajes.mercado import (
     _lado_sesgo,
     formatear_aleatoria,
     formatear_altseason,
+    formatear_altseason_puesto,
+    formatear_aviso_altseason,
     formatear_aviso_comisionred,
     formatear_aviso_dominancia,
     formatear_aviso_gwei,

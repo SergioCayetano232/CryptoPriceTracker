@@ -14,6 +14,9 @@ from ..avisos.alerta_media import guardar as texto_medias
 from ..avisos.alerta_media import leer as leer_medias
 from ..avisos.alertaratio import AlertaRatio
 from ..avisos.avisados import Aviso
+from ..avisos.aviso_altseason import Estado as EstadoAltseason
+from ..avisos.aviso_altseason import guardar as texto_altseason
+from ..avisos.aviso_altseason import leer as leer_altseason
 from ..avisos.aviso_dominancia import AvisoDominancia
 from ..avisos.aviso_dominancia import a_texto as texto_dominancia
 from ..avisos.aviso_dominancia import de_texto as leer_dominancia
@@ -239,6 +242,8 @@ AVISO_GWEI = "aviso_gwei"
 AVISO_TENDENCIAS = "aviso_tendencias"
 # Lo de /miedo avisa, en JSON. Sin fila, no está puesto.
 AVISO_MIEDO = "aviso_miedo"
+# Lo de /altseason avisa, en JSON. Sin fila, no está puesto.
+AVISO_ALTSEASON = "aviso_altseason"
 # El de /dominancia avisa: nivel|sube o baja|cuándo se puso. Sin fila, no está.
 AVISO_DOMINANCIA = "aviso_dominancia"
 # Las de /alerta btc media200, en JSON. Sin fila, ninguna.
@@ -1174,6 +1179,25 @@ def guardar_aviso_miedo(db_path: str, e: EstadoMiedo | None) -> None:
         conn.execute(
             "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
             (AVISO_MIEDO, texto_miedo(e)),
+        )
+
+
+def aviso_altseason(db_path: str) -> EstadoAltseason | None:
+    with _connect(db_path) as conn:
+        fila = conn.execute(
+            "SELECT valor FROM ajustes WHERE clave = ?", (AVISO_ALTSEASON,)
+        ).fetchone()
+    return leer_altseason(fila["valor"]) if fila else None
+
+
+def guardar_aviso_altseason(db_path: str, e: EstadoAltseason | None) -> None:
+    with _connect(db_path) as conn:
+        if e is None:
+            conn.execute("DELETE FROM ajustes WHERE clave = ?", (AVISO_ALTSEASON,))
+            return
+        conn.execute(
+            "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
+            (AVISO_ALTSEASON, texto_altseason(e)),
         )
 
 

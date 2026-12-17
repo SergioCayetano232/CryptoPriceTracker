@@ -5162,6 +5162,54 @@ def test_altseason(config, enviados, monkeypatch):
     assert "De las tuyas" not in texto  # bitcoin no cuenta
 
 
+def _avisos_altseason(enviados):
+    return [t for t in enviados if "Empieza la temporada" in t]
+
+
+def test_altseason_avisa_y_quitarlo(config, enviados, monkeypatch):
+    _altseason(monkeypatch, bitcoin=-25.0)  # 49 de 50 le ganan: índice 98
+
+    main.atender(config, _mensaje("/altseason avisa"))
+    revisiones.revisar_altseason(config, ahora=datetime.now(timezone.utc))
+
+    assert "llegue a <b>75</b>" in enviados[0]
+    assert "Ahora está en 98. Ya es temporada" in enviados[0]
+    assert _avisos_altseason(enviados) == []
+    assert database.aviso_altseason(config.database_path).zona == "altcoins"
+
+    main.atender(config, _mensaje("/altseason avisa no"))
+    assert "ya no te aviso de la altseason" in enviados[-1]
+    assert database.aviso_altseason(config.database_path) is None
+
+
+def test_altseason_avisa_una_vez_al_empezar(config, enviados, monkeypatch):
+    _altseason(monkeypatch)  # índice 2: de bitcoin
+    main.atender(config, _mensaje("/altseason avisa"))
+    ahora = datetime.now(timezone.utc) + timedelta(days=1)
+
+    _altseason(monkeypatch, bitcoin=-25.0)
+    revisiones.revisar_altseason(config, ahora=ahora)
+    revisiones.revisar_altseason(config, ahora=ahora + timedelta(days=1))
+
+    [aviso] = _avisos_altseason(enviados)
+    assert "Empieza la temporada de altcoins: índice 98" in aviso
+    assert "49 de 50 le ganan a bitcoin en 30 días" in aviso
+
+
+def test_altseason_avisa_no_consulta_en_cada_ciclo(config, enviados, monkeypatch):
+    _altseason(monkeypatch)
+    main.atender(config, _mensaje("/altseason avisa"))
+    monkeypatch.setattr(coingecko, "altseason_hoy", lambda: pytest.fail())
+
+    revisiones.revisar_altseason(config, ahora=datetime.now(timezone.utc))
+
+
+def test_altseason_avisa_mal_escrito(config, enviados):
+    main.atender(config, _mensaje("/altseason avisa 80"))
+
+    assert "Así: /altseason avisa" in enviados[0]
+
+
 def test_altseason_marca_las_tuyas(config, enviados, monkeypatch):
     _precio(monkeypatch, {"solana": 150.0, "ethereum": 3000.0})
     _altseason(monkeypatch)

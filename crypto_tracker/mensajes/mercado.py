@@ -327,6 +327,38 @@ def formatear_altseason(t: Temporada, mias: list[str]) -> str:
     return "\n".join(texto)
 
 
+def formatear_altseason_puesto(t: Temporada | None, ya: bool) -> str:
+    """Respuesta a /altseason avisa. ya, si al ponerlo ya está en una temporada."""
+    texto = (
+        f"🔔 Te aviso cuando el índice de altseason llegue a <b>{ALTCOINS}</b> "
+        f"(temporada de altcoins) o baje a <b>{BITCOIN}</b> (de bitcoin). Lo miro "
+        "una vez al día y aviso una vez cada vez que empieza, no cada día que sigue."
+    )
+    if t is not None:
+        texto += f"\nAhora está en {t.indice}."
+        if ya:
+            texto += " Ya es temporada, así que te aviso cuando empiece la próxima."
+    return texto + "\nPara quitarlo: /altseason avisa no"
+
+
+def formatear_aviso_altseason(t: Temporada, zona: str) -> str:
+    """El aviso de /altseason avisa: ha empezado una temporada."""
+    if zona == "altcoins":
+        cabecera = f"🌈 <b>Empieza la temporada de altcoins: índice {t.indice}</b>"
+    else:
+        cabecera = f"🟠 <b>Empieza la temporada de bitcoin: índice {t.indice}</b>"
+    gana = "le gana" if len(t.ganan) == 1 else "le ganan"
+    return "\n".join(
+        [
+            cabecera,
+            f"{len(t.ganan)} de {len(t.monedas)} {gana} a bitcoin en {DIAS} días, "
+            f"que lleva {_signo(t.bitcoin)}.",
+            "",
+            "Todo el detalle en /altseason. Para no recibirlo más: /altseason avisa no",
+        ]
+    )
+
+
 def formatear_mapa(m: Mapa) -> str:
     """El pie de /mapa, y lo que se manda si la imagen no sale."""
     mas = max(m.casillas, key=lambda c: c.variacion)

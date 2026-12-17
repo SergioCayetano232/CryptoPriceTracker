@@ -14,6 +14,7 @@ from ..avisos import (
     alerta_media,
     alertaratio,
     alerts,
+    aviso_altseason,
     aviso_dominancia,
     aviso_maximo,
     aviso_miedo,
@@ -738,6 +739,48 @@ def revisar_miedo(
     texto = alerts.formatear_aviso_miedo(lista, zona, e)
     if not _avisar(config, texto, sueltos, avisada):
         logger.error("No se pudo avisar del miedo y codicia")
+
+
+def revisar_altseason(
+    config: Config,
+    sueltos: buzon.Buzon | None = None,
+    ahora: datetime | None = None,
+) -> None:
+    """Con /altseason avisa: si empieza la temporada de altcoins o la de bitcoin."""
+    try:
+        e = database.aviso_altseason(config.database_path)
+    except database.DatabaseError as err:
+        logger.error("No se pudo leer el aviso de la altseason: %s", err)
+        return
+    ahora = ahora or datetime.now(timezone.utc)
+    if e is None or _silenciado(config) or not aviso_altseason.toca_mirar(e, ahora):
+        return
+    try:
+        temporada = coingecko.altseason_hoy()
+    except coingecko.CoinGeckoError as err:
+        # Apunto la hora igual: si CoinGecko falla, no insisto en cada ciclo.
+        logger.warning("No se pudo mirar la altseason: %s", err)
+        temporada = None
+    if temporada is None:
+        database.guardar_aviso_altseason(config.database_path, replace(e, mirado=ahora))
+        return
+    zona, nuevo = aviso_altseason.revisar(e, temporada.indice)
+    nuevo = replace(nuevo, mirado=ahora)
+    if zona is None:
+        database.guardar_aviso_altseason(config.database_path, nuevo)
+        return
+
+    def avisada() -> None:
+        logger.info("Aviso de la altseason: %s a %s", zona, temporada.indice)
+        try:
+            database.guardar_aviso_altseason(config.database_path, nuevo)
+        except database.DatabaseError as err:
+            logger.error("No se pudo guardar el aviso de la altseason: %s", err)
+
+    # Si no llega, no lo guardo: en el siguiente ciclo lo intenta otra vez.
+    texto = alerts.formatear_aviso_altseason(temporada, zona)
+    if not _avisar(config, texto, sueltos, avisada):
+        logger.error("No se pudo avisar de la altseason")
 
 
 def revisar_dominancia(config: Config, sueltos: buzon.Buzon | None = None) -> None:

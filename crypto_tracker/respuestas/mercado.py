@@ -6,6 +6,7 @@ from datetime import date, datetime, timezone
 from ..avisos import (
     alerts,
     avisados,
+    aviso_altseason,
     aviso_dominancia,
     aviso_maximo,
     aviso_miedo,
@@ -254,7 +255,18 @@ def _top(config: Config) -> str | comandos.ConBotones:
     return comandos.ConBotones(alerts.con_fuente(texto), botones.actualizar("/top"))
 
 
-def _altseason(config: Config) -> str:
+def _altseason(config: Config, argumento: str = "") -> str:
+    try:
+        pedido = aviso_altseason.interpretar(argumento)
+    except aviso_altseason.AvisoAltseasonError as e:
+        return telegram.escape(str(e))
+    if pedido is False:
+        if database.aviso_altseason(config.database_path) is None:
+            return "No tenías puesto el aviso de la altseason."
+        database.guardar_aviso_altseason(config.database_path, None)
+        return "Hecho, ya no te aviso de la altseason."
+    if pedido:
+        return _avisar_altseason(config)
     try:
         temporada = coingecko.altseason_hoy()
     except coingecko.CoinGeckoError as e:
@@ -263,6 +275,22 @@ def _altseason(config: Config) -> str:
         return "CoinGecko no me ha dado la lista ahora mismo. Prueba en un rato."
     mias = [w.coin_id for w in _con_cambios(config).watchlist]
     return alerts.con_fuente(alerts.formatear_altseason(temporada, mias))
+
+
+def _avisar_altseason(config: Config) -> str:
+    try:
+        temporada = coingecko.altseason_hoy()
+    except coingecko.CoinGeckoError:
+        # Se pone igual: el aviso lo mirará en el siguiente ciclo.
+        temporada = None
+    e = aviso_altseason.Estado()
+    if temporada is not None:
+        # Si ya es temporada, no aviso de ella hasta que acabe y vuelva.
+        e = aviso_altseason.Estado(
+            aviso_altseason.zona(temporada.indice), datetime.now(timezone.utc)
+        )
+    database.guardar_aviso_altseason(config.database_path, e)
+    return alerts.formatear_altseason_puesto(temporada, e.zona is not None)
 
 
 def _mapa(config: Config) -> str | comandos.Foto:
