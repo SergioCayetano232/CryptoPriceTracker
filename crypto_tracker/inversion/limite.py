@@ -70,3 +70,30 @@ def gastado(movimientos: list[Movimiento], hoy: date) -> float:
         and (m.cuando.astimezone().year, m.cuando.astimezone().month)
         == (hoy.year, hoy.month)
     )
+
+
+def _mes(m: Movimiento) -> tuple[int, int]:
+    local = m.cuando.astimezone()
+    return local.year, local.month
+
+
+# Con dos meses seguidos aún no es costumbre, y felicitar por eso queda raro.
+RACHA_MINIMA = 3
+
+
+def racha_meses(movimientos: list[Movimiento], hoy: date) -> int:
+    """Cuántos meses seguidos llevas comprando, contando este. 0 si este no."""
+    meses = {_mes(m) for m in movimientos if m.tipo == "compra"}
+    año, mes = hoy.year, hoy.month
+    racha = 0
+    while (año, mes) in meses:
+        racha += 1
+        año, mes = (año, mes - 1) if mes > 1 else (año - 1, 12)
+    return racha
+
+
+def primera_del_mes(movimientos: list[Movimiento], numero: int, hoy: date) -> bool:
+    """Si la compra número es la única de este mes: solo entonces crece la racha."""
+    este = (hoy.year, hoy.month)
+    del_mes = [m.id for m in movimientos if m.tipo == "compra" and _mes(m) == este]
+    return del_mes == [numero]

@@ -1,5 +1,6 @@
 """Tests de /limite."""
 
+from dataclasses import replace
 from datetime import date, datetime
 
 import pytest
@@ -102,3 +103,51 @@ def test_formatear_pasado_y_recien_puesto():
     assert texto.startswith("✅ Hecho, te aviso al comprar si te pasas\n\n")
     assert "<code>▓▓▓▓▓▓▓▓▓▓</code> 100%" in texto
     assert "⚠️ Te has pasado €150,00" in texto
+
+
+def test_racha_de_meses_seguidos_comprando():
+    from crypto_tracker.inversion.limite import racha_meses
+
+    movs = [_mov(date(2026, 9, 3)), _mov(date(2026, 10, 30)), _mov(date(2026, 11, 2))]
+
+    assert racha_meses(movs, HOY) == 3
+
+
+def test_la_racha_cruza_el_cambio_de_año():
+    from crypto_tracker.inversion.limite import racha_meses
+
+    movs = [_mov(date(2025, 12, 5)), _mov(date(2026, 1, 5)), _mov(date(2026, 2, 5))]
+
+    assert racha_meses(movs, date(2026, 2, 20)) == 3
+
+
+def test_un_mes_sin_comprar_corta_la_racha():
+    from crypto_tracker.inversion.limite import racha_meses
+
+    movs = [_mov(date(2026, 8, 3)), _mov(date(2026, 10, 3)), _mov(date(2026, 11, 3))]
+
+    assert racha_meses(movs, HOY) == 2
+
+
+def test_las_ventas_y_las_recompensas_no_hacen_racha():
+    from crypto_tracker.inversion.limite import racha_meses
+
+    movs = [
+        _mov(date(2026, 9, 3), tipo="venta"),
+        _mov(date(2026, 10, 3), tipo="recompensa"),
+        _mov(date(2026, 11, 3)),
+    ]
+
+    assert racha_meses(movs, HOY) == 1
+    assert racha_meses([_mov(date(2026, 10, 3))], HOY) == 0
+
+
+def test_solo_la_primera_compra_del_mes_cuenta_la_racha():
+    from crypto_tracker.inversion.limite import primera_del_mes
+
+    vieja = replace(_mov(date(2026, 10, 3)), id=1)
+    primera = replace(_mov(date(2026, 11, 3)), id=2)
+    segunda = replace(_mov(date(2026, 11, 9)), id=3)
+
+    assert primera_del_mes([vieja, primera], 2, HOY)
+    assert not primera_del_mes([vieja, primera, segunda], 3, HOY)

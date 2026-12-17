@@ -7519,6 +7519,22 @@ def test_compra_sin_limite_no_dice_nada(config, enviados, monkeypatch):
     assert "🧮" not in enviados[-1]
 
 
+def test_la_primera_compra_del_mes_dice_la_racha(config, enviados, monkeypatch):
+    monkeypatch.setattr(coingecko, "get_prices", lambda ids, cur: {"bitcoin": 60000.0})
+    hoy = datetime.now().date().replace(day=1)
+    for atras in (2, 1):
+        dia = (hoy - timedelta(days=28 * atras)).replace(day=5)
+        main.atender(config, _mensaje(f"/compra btc 0.001 60 el {dia:%d/%m/%Y}"))
+    assert "🔥" not in enviados[-1]
+
+    main.atender(config, _mensaje("/compra btc 0.001 60"))
+    assert "🔥 Llevas <b>3 meses seguidos</b> comprando" in enviados[-1]
+
+    # La segunda del mes ya no lo repite.
+    main.atender(config, _mensaje("/compra btc 0.001 60"))
+    assert "🔥" not in enviados[-1]
+
+
 def test_doble(con_cartera, enviados, monkeypatch):
     monkeypatch.setattr(
         coingecko, "get_prices", lambda ids, cur: {"bitcoin": 70000.0, "solana": 120.0}

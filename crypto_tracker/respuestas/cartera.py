@@ -181,10 +181,26 @@ def _comprar(config: Config, argumento: str) -> str | comandos.ConBotones:
         actual = None
     if actual and (linea := alerts.linea_limite(actual, config.vs_currency)):
         texto += "\n\n" + linea
+    if de_este_mes:
+        texto += _racha_compras(config, numero)
     texto += _aviso_repetida(config, coin_id, numero, cuando is not None)
     return comandos.ConBotones(
         texto, botones.deshacer_movimiento(numero) + botones.emociones(numero)
     )
+
+
+def _racha_compras(config: Config, numero: int) -> str:
+    """En la primera compra del mes, los meses seguidos que llevas comprando."""
+    try:
+        todos = database.get_movimientos(config.database_path, limite=None)
+    except database.DatabaseError as e:
+        logger.warning("No se pudo mirar la racha de compras: %s", e)
+        return ""
+    hoy = date.today()
+    if not limite.primera_del_mes(todos, numero, hoy):
+        return ""
+    meses = limite.racha_meses(todos, hoy)
+    return "\n\n" + alerts.linea_racha(meses) if meses >= limite.RACHA_MINIMA else ""
 
 
 def _aviso_repetida(config: Config, coin_id: str, numero: int, con_fecha: bool) -> str:

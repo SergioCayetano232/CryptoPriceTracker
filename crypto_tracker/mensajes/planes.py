@@ -278,6 +278,11 @@ def linea_limite(lim: Limite, currency: str) -> str | None:
     return None
 
 
+def linea_racha(meses: int) -> str:
+    """Lo que se añade a la primera /compra del mes si llevas racha."""
+    return f"🔥 Llevas <b>{meses} meses seguidos</b> comprando"
+
+
 def formatear_meta(m: Meta, currency: str) -> str:
     """Respuesta de /meta."""
     simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
