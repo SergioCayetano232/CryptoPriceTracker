@@ -7277,6 +7277,15 @@ JS = f"""
   if (document.documentElement.hasAttribute('{SIN_CONEXION}')) sinConexion();
   var titulo = document.title;
   function oculto() {{ return localStorage.getItem('{CLAVE}') === '1'; }}
+  // Un toque en la mano al hacer algo con el dedo. Solo en Android: Safari no deja
+  // vibrar a una web, y ahí no pasa nada.
+  var VIBRA = {{ coge: 12, hueco: 6, suelta: 18, pliega: 8, error: [40, 50, 40],
+    fiesta: [30, 60, 30, 60, 90] }};
+  function vibrar(que) {{
+    if (!navigator.vibrate) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    navigator.vibrate(VIBRA[que]);
+  }}
   // Dónde está cada deslizador (-1 a 1). Fuera de <main> a propósito: el refresco
   // de cada minuto cambia la página entera y no quiero que te los devuelva a cero.
   var sim = {{}};
@@ -7637,6 +7646,7 @@ JS = f"""
       encodeURIComponent(new XMLSerializer().serializeToString(copia));
   }}
   function temblar(boton) {{
+    vibrar('error');
     boton.classList.remove('temblor');
     void boton.offsetWidth;
     boton.classList.add('temblor');
@@ -7713,6 +7723,7 @@ JS = f"""
       caja.appendChild(trozo);
     }}
     document.body.appendChild(caja);
+    vibrar('fiesta');
     setTimeout(function () {{ caja.remove(); }}, 3500);
   }}
   celebrar();
@@ -7785,7 +7796,10 @@ JS = f"""
       simular();
       return;
     }}
-    if (e.target.closest('.plegar')) return plegar(e.target.closest('.tarjeta'));
+    if (e.target.closest('.plegar')) {{
+      vibrar('pliega');
+      return plegar(e.target.closest('.tarjeta'));
+    }}
     if (e.target.closest('.colores')) return cambiarColores();
     var color = e.target.closest('.paletas button');
     if (color) return cambiarPaleta(color.dataset.color);
@@ -8345,6 +8359,7 @@ JS = f"""
     asa.setPointerCapture(e.pointerId);
     arrastre = {{ t: asa.closest('.tarjeta'), ultima: null }};
     arrastre.t.classList.add('arrastrando');
+    vibrar('coge');
   }});
   document.addEventListener('pointermove', function (e) {{
     if (!arrastre) return;
@@ -8360,6 +8375,7 @@ JS = f"""
     if (bajo && bajo !== arrastre.t && !arrastre.ultima) {{
       moverJunto(arrastre.t, bajo);
       arrastre.ultima = bajo;
+      vibrar('hueco');
     }}
     // Cerca del borde la página corre sola: si no, a las de abajo no llegas.
     if (e.clientY < 60) scrollBy(0, -14);
@@ -8369,6 +8385,7 @@ JS = f"""
     if (!arrastre) return;
     arrastre.t.classList.remove('arrastrando');
     arrastre = null;
+    vibrar('suelta');
     guardarOrden();
   }}
   document.addEventListener('pointerup', soltar);

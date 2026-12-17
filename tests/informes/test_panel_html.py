@@ -3202,3 +3202,13 @@ def test_las_de_abajo_entran_al_llegar_a_ellas():
     # Y al imprimir, nada a medio aparecer.
     impreso = "@page { margin: 14mm; }\n  .tarjeta.seccion.asoma { animation: none; }"
     assert impreso in CSS
+
+
+def test_vibra_al_hacer_cosas_con_el_dedo():
+    from crypto_tracker.informes.panel_html import JS
+
+    # Solo donde hay con qué, y nada si has pedido menos movimiento.
+    assert "if (!navigator.vibrate) return;" in JS
+    assert "vibrar('error');\n    boton.classList.remove('temblor');" in JS
+    for que in ("coge", "hueco", "suelta", "pliega", "fiesta"):
+        assert f"vibrar('{que}');" in JS
