@@ -3085,3 +3085,24 @@ def test_el_boton_de_verlos_todos_solo_si_hay_mas():
     assert "Ver los" not in pagina(
         _panel(recientes=[r], movimientos=1), AHORA, parado=False
     )
+
+
+def test_la_ultima_visita_lleva_lo_que_tienes_y_a_cuanto():
+    from crypto_tracker.informes.panel_html import datos_visita
+
+    datos = datos_visita(_panel())
+
+    assert datos == {"moneda": "eur", "simbolo": "€", "c": {"bitcoin": [0.1, 60000.0]}}
+
+
+def test_la_ultima_visita_sale_oculta_hasta_que_el_js_la_compara():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert '<p class="visita" data-visita="' in html
+    assert 'aria-live="polite" hidden></p>' in html
+
+
+def test_sin_cartera_no_hay_visita_que_comparar():
+    html = pagina(_panel(filas=[]), AHORA, parado=False)
+
+    assert 'class="visita"' not in html

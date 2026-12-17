@@ -454,6 +454,7 @@ def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
   <p class="etiqueta">Tu cartera</p>
   {grande}
   {detalle}
+  {_visita(p) if p.filas else ""}
   {_record(p)}
   {_caida(p)}
   {_meta(p)}
@@ -3259,6 +3260,21 @@ def datos_simulador(p: Panel) -> dict:
     return datos
 
 
+def datos_visita(p: Panel) -> dict:
+    """Lo que guarda el navegador al irte, para comparar al volver."""
+    return {
+        "moneda": p.moneda,
+        "simbolo": SIMBOLOS.get(p.moneda, p.moneda.upper() + " "),
+        "c": {f.coin_id: [f.cantidad, f.precio] for f in p.filas},
+    }
+
+
+def _visita(p: Panel) -> str:
+    # Vacía a propósito: lo de la última vez solo lo sabe el navegador.
+    datos = escape(json.dumps(datos_visita(p)))
+    return f'<p class="visita" data-visita="{datos}" aria-live="polite" hidden></p>'
+
+
 def _simulador(p: Panel) -> str:
     if not p.filas:
         return ""
@@ -4297,6 +4313,26 @@ h2 {
 
 .detalle__nota { color: var(--suave); font-size: 13px; margin-right: 8px; }
 .detalle__par { display: inline-flex; align-items: center; gap: 10px; }
+
+.visita {
+  margin: 12px 0 0;
+  color: var(--suave);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  animation: aparece 450ms var(--muelle) both 250ms;
+}
+.visita b { font-weight: 600; white-space: nowrap; }
+.recargado .visita { animation: none; }
+.fila__visita {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  background: var(--linea-fila);
+  white-space: nowrap;
+}
 
 .record { margin: 14px 0 0; max-width: 340px; }
 .record__texto {
@@ -8601,6 +8637,7 @@ JS = f"""
         pintarPlegadas();
         avisarNuevos();
         celebrar();
+        pintarVisita();
         document.querySelector('link[rel=icon]').href =
           nuevo.querySelector('link[rel=icon]').href;
         tapar();
@@ -8618,6 +8655,96 @@ JS = f"""
         sinConexion();
       }});
   }}
+  // Lo que se ha movido lo que tenías la última vez que miraste, con las cantidades
+  // de entonces: si compraste entre medias, eso no es que haya subido.
+  var VISITA = 'panel-visita', HORA = 3600000;
+  function leerVisita(donde) {{
+    try {{ return JSON.parse(donde.getItem(VISITA)); }}
+    catch (e) {{ return null; }}
+  }}
+  // Al recargar, pagehide ya ha guardado la foto de ahora: la de comparar se queda
+  // en la pestaña, o tirar para actualizar te borraría la línea.
+  var visita = leerVisita(sessionStorage) || leerVisita(localStorage);
+  if (visita) sessionStorage.setItem(VISITA, JSON.stringify(visita));
+  function desdeVisita(antes, ahora) {{
+    var mov = 0, base = 0, lista = [];
+    Object.keys(antes.c).forEach(function (id) {{
+      var a = antes.c[id], b = ahora.c[id];
+      if (!b || !a[1]) return;
+      mov += a[0] * (b[1] - a[1]);
+      base += a[0] * a[1];
+      lista.push({{ id: id, pct: (b[1] / a[1] - 1) * 100 }});
+    }});
+    if (!base) return null;
+    lista.sort(function (x, y) {{ return Math.abs(y.pct) - Math.abs(x.pct); }});
+    // Por debajo del 1 % no es moverse, es el ruido de siempre.
+    var top = lista.filter(function (x) {{ return Math.abs(x.pct) >= 1; }});
+    return {{ mov: mov, pct: mov / base * 100, top: top.slice(0, 2) }};
+  }}
+  function haceCuanto(ms) {{
+    var h = Math.floor(ms / HORA), d = Math.floor(h / 24);
+    if (h < 24) return h === 1 ? 'hace 1 hora' : 'hace ' + h + ' horas';
+    if (d === 1) return 'ayer';
+    return d < 60 ? 'hace ' + d + ' días' : 'hace más de dos meses';
+  }}
+  function guardarVisita() {{
+    var el = document.querySelector('[data-visita]');
+    if (!el) return;
+    var d = JSON.parse(el.dataset.visita);
+    d.t = Date.now();
+    localStorage.setItem(VISITA, JSON.stringify(d));
+  }}
+  function pintarVisita() {{
+    var el = document.querySelector('[data-visita]');
+    if (!el) return;
+    var ahora = JSON.parse(el.dataset.visita);
+    var r = visita && visita.c && visita.moneda === ahora.moneda &&
+      Date.now() - visita.t >= HORA ? desdeVisita(visita, ahora) : null;
+    el.hidden = !r;
+    if (!r) return;
+    var cuando = '👋 Desde tu última visita, ' + haceCuanto(Date.now() - visita.t);
+    if (Math.abs(r.pct) < 0.005) {{
+      el.textContent = cuando + ', sigue igual';
+      return;
+    }}
+    var p = Math.abs(r.mov).toFixed(2).split('.');
+    var dinero = (r.mov < 0 ? '-' : '+') + ahora.simbolo +
+      p[0].replace(/\\B(?=(\\d{{3}})+(?!\\d))/g, '.') + ',' + p[1];
+    function pct(x, n) {{
+      return (x > 0 ? '+' : '') + x.toFixed(n).replace('.', ',') + ' %';
+    }}
+    var cifra = document.createElement('span');
+    cifra.className = 'dinero';
+    cifra.dataset.v = dinero;
+    cifra.textContent = oculto() ? '•••' : dinero;
+    var b = document.createElement('b');
+    b.className = r.mov > 0 ? 'num--sube' : 'num--baja';
+    b.append(cifra, ' · ' + pct(r.pct, 2));
+    el.replaceChildren(cuando + ': ', b);
+    r.top.forEach(function (x) {{
+      var fila = document.querySelector('.fila[data-pk="c-' + x.id + '"] small');
+      if (!fila) return;
+      var marca = document.createElement('span');
+      marca.className = 'fila__visita ' + (x.pct > 0 ? 'num--sube' : 'num--baja');
+      marca.textContent = pct(x.pct, 1) + ' desde tu visita';
+      fila.append(marca);
+    }});
+  }}
+  pintarVisita();
+  // pagehide por Safari en el móvil, que al cerrar no siempre avisa de lo otro.
+  window.addEventListener('pagehide', guardarVisita);
+  document.addEventListener('visibilitychange', function () {{
+    if (document.hidden) {{
+      guardarVisita();
+      return;
+    }}
+    var s = leerVisita(localStorage);
+    if (s && Date.now() - s.t >= HORA) {{
+      visita = s;
+      sessionStorage.setItem(VISITA, JSON.stringify(s));
+      pintarVisita();
+    }}
+  }});
   entrarPorAtajo();
   // Con la pestaña de fondo no pido nada (salvo con los avisos puestos); al volver,
   // si toca, refresco al momento.
