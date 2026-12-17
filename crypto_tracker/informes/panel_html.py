@@ -3875,6 +3875,9 @@ h2 {
   color: var(--suave);
 }
 .h2__cambio { font-weight: 700; }
+/* Que no quede una palabra sola en la última línea, que en el móvil pasaba mucho. */
+h2, .estado__texto, .plan__dice, .banco__dice, .visita { text-wrap: balance; }
+p, li, dd, small { text-wrap: pretty; }
 .tarjeta__cabeza {
   display: flex;
   align-items: center;
@@ -4198,7 +4201,11 @@ h2 {
   background: var(--c);
 }
 .anillo__leyenda span { color: var(--suave); }
-.anillo__leyenda b { font-variant-numeric: tabular-nums; text-align: right; }
+.anillo__leyenda b {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
 .anillo .anillo__ideal { stroke-width: 2.4; }
 .anillo--ideal .anillo__leyenda li { grid-template-columns: 10px auto auto auto; }
 /* Centrado con el bloque de abajo, el anillo se quedaba colgando. */
@@ -4546,6 +4553,8 @@ h2 {
   border-radius: var(--radio-chico);
   font-weight: 600;
   font-size: 14px;
+  /* El espacio antes del % es normal y la partía: el % se iba solo abajo. */
+  white-space: nowrap;
 }
 
 .pastilla--sube { color: var(--sube); background: var(--sube-fondo); }

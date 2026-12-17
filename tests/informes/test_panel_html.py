@@ -3212,3 +3212,14 @@ def test_vibra_al_hacer_cosas_con_el_dedo():
     assert "vibrar('error');\n    boton.classList.remove('temblor');" in JS
     for que in ("coge", "hueco", "suelta", "pliega", "fiesta"):
         assert f"vibrar('{que}');" in JS
+
+
+def test_los_textos_no_dejan_una_palabra_sola():
+    from crypto_tracker.informes.panel_html import CSS
+
+    assert "p, li, dd, small { text-wrap: pretty; }" in CSS
+    assert "text-wrap: balance;" in CSS
+    pastilla = CSS[CSS.index(".pastilla {") :]
+    assert "white-space: nowrap;" in pastilla[: pastilla.index("}")]
+    leyenda = CSS[CSS.index(".anillo__leyenda b {") :]
+    assert "white-space: nowrap;" in leyenda[: leyenda.index("}")]
