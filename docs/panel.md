@@ -100,7 +100,10 @@ Te dice la dirección (algo como `http://192.168.1.20:8000`). Sin `?clave=` y tu
 clave al final, contesta que no y te dice cómo abrirlo. En `/api.json?clave=...` están los datos en
 JSON. Para el widget del iPhone, instala [Scriptable](https://scriptable.app),
 pega `widgets/scriptable.js`, cambia la `URL` del principio y añade un widget
-de Scriptable a la pantalla de inicio. Solo llega con el móvil en la misma wifi.
+de Scriptable a la pantalla de inicio o a la de bloqueo. En el mediano sale además
+cómo van hoy las cuatro que más pesan. En la de bloqueo solo sale el %, que la ve
+cualquiera que coja el móvil; para ver también lo que vale, pon
+`TOTAL_EN_BLOQUEO` en `true`. Solo llega con el móvil en la misma wifi.
 
 **Como una app:** abre el panel en el móvil (con su `?clave=`) y, en Safari,
 Compartir → «Añadir a pantalla de inicio»; en Chrome, menú → «Añadir a
