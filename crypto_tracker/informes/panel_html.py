@@ -25,6 +25,7 @@ from ..inversion.emocion import EMOCIONES, Grupo, en_frase
 from ..inversion.herencia import Sitio, en_exchanges
 from ..inversion.hodl import Hodl
 from ..inversion.meta import Meta
+from ..inversion.movimientos import Movimiento
 from ..inversion.reparto import OTRAS
 from ..inversion.tesis import EnCurso
 from ..mensajes.base import SIMBOLOS, _num, describir
@@ -3226,7 +3227,18 @@ def nivel(cambio: float | None) -> str:
     return f"{'sube' if cambio > 0 else 'baja'}-{fuerza}"
 
 
-def _casilla(d: Dia, hoy: date, moneda: str) -> str:
+def _hecho(m: Movimiento, moneda: str) -> list[str]:
+    """[signo, tipo, qué, cuánto]. El cuánto va aparte: con el 👁 se tapa."""
+    signo, nombre, _ = DE_TIPO.get(m.tipo, ("•", m.tipo.title(), ""))
+    cuanto = _cantidad(m.cantidad)
+    if m.coste:
+        cuanto += f" por {_importe(m.coste, moneda)}"
+    return [signo, m.tipo, f"{nombre} de {m.coin_id.replace('-', ' ').title()}", cuanto]
+
+
+def _casilla(
+    d: Dia, hoy: date, moneda: str, hechos: list[Movimiento] | None = None
+) -> str:
     if d.dia > hoy:
         return '<span class="cal__dia cal__dia--futuro"></span>'
     # Sin la cifra en euros: el 👁 no llega a los title y esto se ve con el ratón.
@@ -3237,15 +3249,25 @@ def _casilla(d: Dia, hoy: date, moneda: str) -> str:
     clase = f"cal__dia cal__dia--{nivel(d.cambio)}"
     if d.dia == hoy:
         clase += " cal__dia--hoy"
-    if d.valor is None:
+    suyos = ""
+    if hechos:
+        clase += " cal__dia--con"
+        n = len(hechos)
+        texto += " · 1 movimiento" if n == 1 else f" · {n} movimientos"
+        lista = json.dumps([_hecho(m, moneda) for m in hechos], ensure_ascii=False)
+        suyos = f' data-hechos="{escape(lista)}"'
+    if d.valor is None and not hechos:
         return f'<span class="{clase}" title="{texto}"></span>'
     # Al tocarla se ve abajo con la cifra, que el JS tapa si toca: en el móvil
     # no hay title que valga.
     cambio_ = _pct(d.cambio) if d.cambio is not None else "primer día"
+    if d.valor is None:
+        cambio_ = "sin dato"
+    valor = _importe(d.valor, moneda) if d.valor is not None else ""
     return (
         f'<span class="{clase}" title="{texto}" data-dia="{cuando}" '
-        f'data-valor="{escape(_importe(d.valor, moneda))}" data-cambio="{cambio_}" '
-        f'data-tono="{_tono(d.cambio)}"></span>'
+        f'data-valor="{escape(valor)}" data-cambio="{cambio_}" '
+        f'data-tono="{_tono(d.cambio)}"{suyos}></span>'
     )
 
 
@@ -3316,7 +3338,12 @@ def _calendario(p: Panel, hoy: date) -> str:
         for i, d in enumerate(p.calendario)
         if d.dia.day == 1 or i == 0
     )
-    casillas = "".join(_casilla(d, hoy, p.moneda) for d in p.calendario)
+    casillas = "".join(
+        _casilla(d, hoy, p.moneda, p.por_dia.get(d.dia)) for d in p.calendario
+    )
+    con_punto = ""
+    if any(d.dia in p.por_dia for d in p.calendario):
+        con_punto = " Los del punto son los que apuntaste algo: tócalos para verlo."
     con_dato = [d for d in p.calendario if d.cambio is not None]
     resumen = (
         '<p class="cal__resumen">Aún no hay dos días seguidos con el precio de '
@@ -3339,7 +3366,7 @@ def _calendario(p: Panel, hoy: date) -> str:
     titulo = "Tu año, día a día" if (hoy - primero).days > 300 else "Día a día"
     cuerpo = f"""
 <p class="nota cal__intro">Lo que hace cada día tu cartera de hoy, desde el
-  {primero:%d/%m/%Y}. Cuanto más intenso, más se movió.</p>
+  {primero:%d/%m/%Y}. Cuanto más intenso, más se movió.{con_punto}</p>
 <div class="cal__scroll">
   <div class="cal" style="--semanas:{semanas}">
     <div class="cal__meses">{meses}</div>
@@ -3349,7 +3376,7 @@ def _calendario(p: Panel, hoy: date) -> str:
   </div>
 </div>
 {_meses(p.calendario, hoy)}
-<p class="cal__dato" hidden></p>
+<div class="cal__dato" aria-live="polite" hidden></div>
 <div class="cal__pie">
   {resumen}
   <p class="cal__escala"><span>baja</span>
@@ -5730,6 +5757,19 @@ kbd {
 .cal__dia--baja-2 { background: color-mix(in srgb, var(--baja) 50%, transparent); }
 .cal__dia--baja-3 { background: color-mix(in srgb, var(--baja) 75%, transparent); }
 .cal__dia--baja-4 { background: var(--baja); }
+/* Los días que apuntaste algo. Con el borde se ve sobre cualquier color. */
+.cal__dia--con { position: relative; }
+.cal__dia--con::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 5px;
+  height: 5px;
+  margin: auto;
+  border-radius: 50%;
+  background: var(--texto);
+  box-shadow: 0 0 0 1.5px var(--fondo);
+}
 .cal__dia--hoy { outline: 2px solid var(--texto); outline-offset: 1px; }
 
 /* El histograma de los días: cada barra crece desde abajo hasta su --alto. */
@@ -6560,6 +6600,10 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   animation: aparece 260ms var(--muelle);
 }
 .cal__dato[hidden] { display: none; }
+/* Con lista, las esquinas de pastilla se comerían el texto. */
+.cal__dato:has(ul) { padding: 8px 14px; border-radius: 14px; }
+.cal__dato ul { margin: 4px 0 2px; padding: 0; list-style: none; }
+.cal__dato li { padding: 2px 0; }
 .cal__escala { --casilla: 11px; display: inline-flex; align-items: center; gap: 3px; }
 .cal__escala span:first-child { margin-right: 4px; }
 .cal__escala span:last-child { margin-left: 4px; }
@@ -7987,7 +8031,21 @@ JS = f"""
     var cambio = document.createElement('span');
     cambio.className = 'num--' + d.tono;
     cambio.textContent = d.cambio;
-    dato.append(b, ' · valía ', oculto() ? '•••' : d.valor, ' · ', cambio);
+    dato.append(b);
+    if (d.valor) dato.append(' · valía ', oculto() ? '•••' : d.valor);
+    dato.append(' · ', cambio);
+    if (d.hechos) {{
+      var lista = document.createElement('ul');
+      JSON.parse(d.hechos).forEach(function (h) {{
+        var li = document.createElement('li');
+        var signo = document.createElement('span');
+        signo.className = 'tipo tipo--' + h[1];
+        signo.textContent = h[0];
+        li.append(signo, ' ' + h[2] + ': ', oculto() ? '•••' : h[3]);
+        lista.append(li);
+      }});
+      dato.append(lista);
+    }}
     dato.hidden = false;
   }}
   // Lo abierto se recuerda: si no, el refresco de cada minuto lo cerraría.

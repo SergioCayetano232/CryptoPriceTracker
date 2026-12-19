@@ -17,7 +17,7 @@ mandado debajo y lo que se ha movido desde entonces. Arriba del todo pasa una ci
 punto verde marca lo que falta), y cada fila
 cuyo precio ha cambiado se tiñe un momento de verde o de rojo, y las cifras ruedan hasta la nueva. En el móvil, al bajar,
 el total se queda en una barra arriba, y abajo tienes otra para saltar a la gráfica, la cartera, lo que vigilas, las alertas o las fechas. En el calendario día a día, al tocar
-un día ves lo que valía la cartera y cuánto se movió, y debajo
+un día ves lo que valía la cartera y cuánto se movió (y, en los que llevan un punto, lo que compraste o vendiste), y debajo
 la racha de días seguidos en verde o en rojo, y lo que hizo cada mes.
 Debajo de lo que tienes, un mosaico: cada una ocupa lo que pesa y el color es
 cómo va en 24 h, más intenso cuanto más se mueve; al tocar una, se abre su detalle.

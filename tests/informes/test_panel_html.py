@@ -1984,7 +1984,9 @@ def test_las_casillas_del_calendario_llevan_su_dato_para_tocarlas():
 
     assert 'data-valor="€5.100,00" data-cambio="+2,00 %" data-tono="sube"' in html
     assert 'data-cambio="primer día"' in html
-    assert '<p class="cal__dato" hidden></p>' in html
+    assert '<div class="cal__dato" aria-live="polite" hidden></div>' in html
+    assert 'class="cal__dia cal__dia--con' not in html
+    assert "Los del punto" not in html
     assert "function verDia(" in html
 
 
@@ -3260,3 +3262,35 @@ def test_el_tramo_de_un_año():
     desde, hasta = serie[0][0].astimezone(), serie[-1][0].astimezone()
     assert f"<span>{desde:%d/%m/%y}</span>" in html
     assert f"<span>{hasta:%d/%m/%y}</span>" in html
+
+
+def test_los_dias_con_movimientos_llevan_un_punto_y_lo_que_hiciste():
+    import json
+    from html import unescape
+
+    from crypto_tracker.inversion.movimientos import Movimiento
+
+    hoy = AHORA.date()
+    ayer = hoy - timedelta(days=1)
+    dias = [panel.Dia(ayer, None, None), panel.Dia(hoy, 5100.0, 2.0)]
+    movs = [
+        Movimiento(1, "bitcoin", "compra", 0.1, 5000.0, None, AHORA),
+        Movimiento(2, "bitcoin", "traspaso", 0.001, None, None, AHORA),
+        Movimiento(3, "solana", "venta", 2.0, 300.0, None, AHORA - timedelta(days=1)),
+    ]
+    html = pagina(
+        _panel(calendario=dias, por_dia=panel.por_dia(movs)), AHORA, parado=False
+    )
+
+    de_ayer, de_hoy = [
+        json.loads(unescape(x.split('"')[0])) for x in html.split('data-hechos="')[1:]
+    ]
+    assert de_ayer == [["▼", "venta", "Venta de Solana", "2 por €300,00"]]
+    assert de_hoy == [
+        ["▲", "compra", "Compra de Bitcoin", "0,1 por €5.000,00"],
+        ["⇢", "traspaso", "Traspaso de Bitcoin", "0,001"],
+    ]
+    # Aunque ese día no tenga precio, se puede tocar.
+    assert 'data-valor="" data-cambio="sin dato"' in html
+    assert ": +2,00 % · 2 movimientos" in html
+    assert "Los del punto son los que apuntaste algo" in html

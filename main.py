@@ -2780,6 +2780,7 @@ def datos_panel(
         sin_tener=panel.filas_vigiladas(otras, precios, antes, series, horas),
         correlacion=correlacion_panel(config, posiciones),
         movimientos=len(todos),
+        por_dia=panel.por_dia(todos),
         hay_largo=panel.hay_largo(historia, datetime.now(timezone.utc)),
     )
 

@@ -501,6 +501,8 @@ class Panel:
     ahorrar: compensar_.Compensacion | None = None
     # Si hay guardado más de lo que enseña el tramo de 90 días, para ofrecer el año.
     hay_largo: bool = False
+    # Lo que apuntaste cada día, para verlo al tocarlo en el calendario.
+    por_dia: dict[date, list[Movimiento]] = field(default_factory=dict)
 
     @property
     def total(self) -> float | None:
@@ -2065,6 +2067,14 @@ def tramo_anterior(
         return []
     factor = serie[0][1] / antes[0][1]
     return [(c, v * factor) for c, v in muestrear(antes, PUNTOS_GRAFICA)]
+
+
+def por_dia(movimientos: list[Movimiento]) -> dict[date, list[Movimiento]]:
+    """Los movimientos de cada día, en la hora de aquí y del primero al último."""
+    dias: dict[date, list[Movimiento]] = {}
+    for m in en_orden(movimientos):
+        dias.setdefault(m.cuando.astimezone().date(), []).append(m)
+    return dias
 
 
 def hay_largo(historia: list[tuple[datetime, float]], ahora: datetime) -> bool:
