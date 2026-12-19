@@ -1707,11 +1707,30 @@ def _comparar(config: Config, argumento: str) -> str | comandos.Foto:
     if not coin_ids:
         vigiladas = _con_cambios(config).watchlist
         coin_ids = [w.coin_id for w in vigiladas][: simbolos.MAX_VARIAS]
+    elif coin_ids == [puntuales.CARTERA]:
+        # Ella sola no se compara con nada: las que vigilas, sin pasar de la gráfica.
+        vigiladas = _con_cambios(config).watchlist
+        coin_ids += [w.coin_id for w in vigiladas][: comparar.MAX_GRAFICA - 1]
     if not coin_ids:
         return "¿Cuáles? Por ejemplo: /comparar btc eth sol 7d"
 
+    posiciones = []
+    if puntuales.CARTERA in coin_ids:
+        posiciones = list(_con_cambios(config).cartera)
+        if not posiciones:
+            return SIN_CARTERA
     series = {
-        c: database.get_serie(config.database_path, c, horas, config.vs_currency)
+        c: cartera.serie_valor(
+            posiciones,
+            database.get_series(
+                config.database_path,
+                [p.coin_id for p in posiciones],
+                horas,
+                config.vs_currency,
+            ),
+        )
+        if c == puntuales.CARTERA
+        else database.get_serie(config.database_path, c, horas, config.vs_currency)
         for c in coin_ids
     }
     resultados, sin_datos = comparar.comparar(series, horas, datetime.now(timezone.utc))

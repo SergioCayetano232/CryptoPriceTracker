@@ -954,6 +954,7 @@ EJEMPLOS = {
     ],
     "comparar": [
         ("/comparar btc eth sol 7d", "de la que mejor ha ido a la peor"),
+        ("/comparar cartera btc eth", "lo que tienes, como una más"),
         ("/comparar", "a secas, las que vigilo en 7 días"),
     ],
     "beta": [

@@ -6465,6 +6465,41 @@ def test_comparar(config, sin_fotos_de_verdad, monkeypatch):
     assert "desde el" not in texto
 
 
+def test_comparar_la_cartera_como_una_mas(config, enviados, sin_fotos_de_verdad):
+    from dataclasses import replace
+
+    main.atender(config, _mensaje("/comparar cartera btc"))
+    assert "No tienes cartera puesta" in enviados[0]
+
+    tienes = (Posicion("bitcoin", 1.0, 50.0), Posicion("ethereum", 2.0, 50.0))
+    config = replace(config, cartera=tienes)
+    main.atender(config, _mensaje("/comparar cartera btc"))
+    assert "No tengo precios guardados" in enviados[1]
+
+    # Las dos a la vez, que es como las guarda el bot: 100 + 200 pasa a 130 + 140.
+    ahora = datetime.now(timezone.utc).replace(microsecond=0)
+    for coin_id, antes, hoy in (("bitcoin", 100, 130), ("ethereum", 100, 70)):
+        database.guardar_serie(
+            config.database_path,
+            coin_id,
+            [(ahora - timedelta(days=6, hours=23), antes), (ahora, hoy)],
+            "eur",
+        )
+    main.atender(config, _mensaje("/comparar cartera btc eth"))
+    main.atender(config, _mensaje("/comparar cartera"))
+
+    png, texto = sin_fotos_de_verdad[0]
+    assert png.startswith(b"\x89PNG")
+    assert "🥇 <b>Bitcoin</b>  🔺 +30.00%" in texto
+    assert "🥈 <b>💼 Tu cartera</b>  🔻 -10.00%" in texto
+    # La media es de las criptos: (30 - 30) / 2.
+    assert "<b>+0.00%</b>" in texto
+    assert "con lo que tienes hoy" in texto
+    assert "€" not in texto
+    sola = sin_fotos_de_verdad[1][1]
+    assert "Tu cartera" in sola and "Bitcoin" in sola
+
+
 def test_comparar_a_secas_las_que_vigilas(config, sin_fotos_de_verdad):
     _precio_de(config, "bitcoin", 100.0, 2 * 24 * 60)
     _precio_de(config, "bitcoin", 120.0, 5)

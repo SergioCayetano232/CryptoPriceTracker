@@ -10,6 +10,7 @@ from ..avisos.aviso_puesto import CADA as CADA_PUESTO
 from ..avisos.aviso_puesto import EJEMPLO as EJEMPLO_PUESTO
 from ..avisos.aviso_puesto import AvisoPuesto
 from ..avisos.aviso_tendencias import Nueva
+from ..avisos.puntuales import CARTERA
 from ..avisos.recordar import DIAS as NOMBRES_DIAS
 from ..indicadores.altseason import ALTCOINS, BITCOIN, CUANTAS, DIAS, Moneda, Temporada
 from ..indicadores.comisionred import TAMAÑO as TAMAÑO_ENVIO
@@ -1054,6 +1055,8 @@ def formatear_comparar(
     for n, r in enumerate(resultados):
         puesto = medallas[n] if n < len(medallas) else f"{n + 1}."
         nombre = escape(r.coin_id.replace("-", " ").title())
+        if r.coin_id == CARTERA:
+            nombre = "💼 Tu cartera"
         linea = (
             f"{puesto} <b>{nombre}</b>  {_flecha(r.porcentaje)} {r.porcentaje:+.2f}%"
         )
@@ -1068,13 +1071,23 @@ def formatear_comparar(
             linea += f" <i>(hasta el {r.hasta.astimezone():%d/%m})</i>"
         texto.append(linea)
 
-    junta = media_comparar(resultados)
+    # Sin la cartera: es mezcla de las otras y contarían dos veces.
+    junta = media_comparar([r for r in resultados if r.coin_id != CARTERA])
     if junta is not None:
         texto += ["", f"De media {_flecha(junta)} <b>{junta:+.2f}%</b>"]
 
     if sin_datos:
-        nombres = ", ".join(f"<b>{escape(c)}</b>" for c in sin_datos)
+        nombres = ", ".join(
+            "todo lo de <b>tu cartera</b>" if c == CARTERA else f"<b>{escape(c)}</b>"
+            for c in sin_datos
+        )
         texto += ["", f"<i>No tengo precios guardados de {nombres}.</i>"]
+    if any(r.coin_id == CARTERA for r in resultados):
+        texto += [
+            "",
+            "<i>Tu cartera, con lo que tienes hoy: lo que metiste o sacaste no "
+            "cuenta.</i>",
+        ]
     return "\n".join(texto)
 
 
