@@ -70,6 +70,7 @@ TEMAS = [
             "compra",
             "venta",
             "recompensa",
+            "traspaso",
             "movimientos",
             "deshacer",
             "corregir",

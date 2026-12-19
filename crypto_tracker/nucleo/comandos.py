@@ -37,6 +37,7 @@ COMANDOS = {
     "venta": "Apuntar una venta (ej: /venta bitcoin 0.005 350 o todo)",
     "importar": "Apuntar tus compras y ventas del CSV de Binance, Kraken o Coinbase",
     "binance": "Lo que tienes de verdad en Binance contra lo apuntado",
+    "traspaso": "Lo que se queda la red al moverla (ej: /traspaso btc 0.0002)",
     "recompensa": "Apuntar staking o un airdrop (ej: /recompensa eth 0.02)",
     "movimientos": "Tus últimas compras y ventas (ej: /movimientos btc)",
     "compras": "Tu mejor y tu peor compra (ej: /compras o /compras btc)",
@@ -916,6 +917,11 @@ EJEMPLOS = {
         ("/corregir 12 importe @60000", "con el precio de cada una"),
         ("/corregir 12 fecha 01/12", "si la apuntaste con el día mal"),
         ("/corregir 12 nota por el halving", "el porqué (o quitar, para borrarlo)"),
+    ],
+    "traspaso": [
+        ("/traspaso btc 0.0002", "lo que cobró la red al pasarla a tu monedero"),
+        ("/traspaso btc 0.0002 el 01/12", "si fue otro día"),
+        ("/traspaso btc 0.0002 a la Ledger", "con una nota"),
     ],
     "recompensa": [
         ("/recompensa eth 0.02", "lo que te ha llegado, al precio de ahora"),

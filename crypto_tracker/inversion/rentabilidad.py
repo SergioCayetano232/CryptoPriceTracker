@@ -64,6 +64,10 @@ def contables(lista: list[Movimiento]) -> tuple[list[Movimiento], dict[str, floa
         if m.tipo == "recompensa":
             tienes[m.coin_id] = tienes.get(m.coin_id, 0.0) + m.cantidad
             continue
+        if m.tipo == "traspaso":
+            # Si venía del .env no está en la cuenta: por debajo de cero, no.
+            tienes[m.coin_id] = max(tienes.get(m.coin_id, 0.0) - m.cantidad, 0.0)
+            continue
         if not m.coste:
             continue
         if m.tipo == "compra":
@@ -99,5 +103,5 @@ def calcular(
         r = tir([*flujos, (ahora, vale)])
         anual = None if r is None else r * 100
 
-    fuera = sum(m.tipo != "recompensa" for m in lista) - len(dentro)
+    fuera = sum(m.tipo in ("compra", "venta") for m in lista) - len(dentro)
     return Rentabilidad(metido, sacado, vale, dias, anual, fuera)

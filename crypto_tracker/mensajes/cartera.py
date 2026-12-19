@@ -410,11 +410,16 @@ def _con_comision(comision: float | None, simbolo: str) -> str:
     return f" (con {simbolo}{texto} de comisión)"
 
 
+def _el_movimiento(m: Movimiento) -> str:
+    return "el traspaso" if m.tipo == "traspaso" else f"la {m.tipo}"
+
+
 def linea_repetida(otra: Movimiento, con_fecha: bool) -> str:
     """Debajo de una /compra que parece mandada dos veces."""
     cuando = "ese mismo día" if con_fecha else "hace un momento"
     return (
-        f"\n\n⚠️ Ya tenías otra {otra.tipo} igual de {cuando} (la #{otra.id}). "
+        f"\n\n⚠️ Ya tenías {'otro' if otra.tipo == 'traspaso' else 'otra'} "
+        f"{otra.tipo} igual de {cuando} (la #{otra.id}). "
         "Si es la misma, dale a Deshacer."
     )
 
@@ -439,7 +444,8 @@ def formatear_movimientos(
     que = f"{f.tipo}s" if f.tipo else "compras y ventas"
     cuando_fue = f" de {f.año}" if f.año else ""
     nota = f" con «{escape(f.texto)}»" if f.texto else ""
-    lineas = [f"📒 <b>Tus últimas {que}{de}{cuando_fue}{nota}</b>"]
+    tus = "Tus últimos" if f.tipo == "traspaso" else "Tus últimas"
+    lineas = [f"📒 <b>{tus} {que}{de}{cuando_fue}{nota}</b>"]
     # Mezclando años, un 15/12 a secas no dice de cuál.
     varios = len({m.cuando.astimezone().year for m in lista}) > 1
     for m in lista:
@@ -452,6 +458,8 @@ def formatear_movimientos(
         elif m.tipo == "recompensa":
             linea = f"🎁 Recompensa de {texto_cantidad(m.cantidad)} de {nombre}"
             por = "que valía"
+        elif m.tipo == "traspaso":
+            linea = f"📤 Traspaso: {texto_cantidad(m.cantidad)} de {nombre} para la red"
         else:
             linea = f"💸 Venta de {texto_cantidad(m.cantidad)} de {nombre}"
         if m.coste is not None:
@@ -509,7 +517,7 @@ def formatear_corregido(c: Correccion, currency: str) -> str:
         )
         cambio = f"Importe: {antes} → <b>{simbolo}{_num(m.coste)}</b>"
 
-    lineas = [f"✏️ Corrijo la {m.tipo} <b>#{m.id}</b> de {nombre}.", cambio]
+    lineas = [f"✏️ Corrijo {_el_movimiento(m)} <b>#{m.id}</b> de {nombre}.", cambio]
     if c.rehechos:
         cuantos = (
             "del movimiento que va detrás"
@@ -530,13 +538,41 @@ def formatear_corregido(c: Correccion, currency: str) -> str:
 def formatear_nota(m: Movimiento, nota: str | None) -> str:
     """Lo que se contesta a /corregir 12 nota. nota es la nueva."""
     nombre = escape(m.coin_id.replace("-", " ").title())
-    cual = f"la {m.tipo} <b>#{m.id}</b> de {nombre}"
+    cual = f"{_el_movimiento(m)} <b>#{m.id}</b> de {nombre}"
     if nota is None:
         return f"Hecho, quitada la nota de {cual}."
     texto = f"📝 Apuntada en {cual}: {escape(nota)}"
     if m.nota:
         texto += f"\n<i>Antes ponía: {escape(m.nota)}</i>"
     return texto
+
+
+def formatear_traspaso(
+    cantidad: float,
+    ahora: Posicion,
+    currency: str,
+    precio: float | None = None,
+    nota: str | None = None,
+    fecha: date | None = None,
+) -> str:
+    """Lo que se contesta a un /traspaso. precio es el último guardado, si lo hay."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    nombre = escape(ahora.coin_id.replace("-", " ").title())
+    valen = f" (hoy, unos {simbolo}{_num(cantidad * precio)})" if precio else ""
+    cuando = f" el {fecha:%d/%m/%Y}" if fecha else ""
+    texto = (
+        f"📤 Quito <b>{texto_cantidad(cantidad)}</b> de {nombre}, lo que se quedó la "
+        f"red{cuando}{valen}.\nTe quedan {texto_cantidad(ahora.cantidad)}"
+    )
+    if ahora.invertido is not None:
+        texto += f", que te costaron lo mismo: {simbolo}{_num(ahora.invertido)}"
+    texto += "."
+    if nota:
+        texto += f"\n📝 {escape(nota)}"
+    return (
+        f"{texto}\n\n<i>En /impuestos no cuenta como venta. Hacienda no lo deja "
+        "claro: si es mucho, pregúntale a tu gestor.</i>"
+    )
 
 
 def formatear_recompensa(
@@ -2032,7 +2068,8 @@ def formatear_permuta(p: Permuta, currency: str) -> str:
 def formatear_deshecho(m: Movimiento, currency: str) -> str:
     """Lo que se contesta a un /deshacer: lo quitado y como vuelve a quedar."""
     nombre = escape(m.coin_id.replace("-", " ").title())
-    texto = f"↩️ Quito la {m.tipo} de <b>{texto_cantidad(m.cantidad)}</b> de {nombre}.\n"
+    cuanto = f"<b>{texto_cantidad(m.cantidad)}</b> de {nombre}"
+    texto = f"↩️ Quito {_el_movimiento(m)} de {cuanto}.\n"
     if m.antes is None:
         return texto + f"No te queda nada de {nombre}."
 

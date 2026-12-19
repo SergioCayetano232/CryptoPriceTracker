@@ -1,10 +1,22 @@
 """Tests de apuntar compras y ventas de la cartera desde Telegram."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
 from crypto_tracker.avisos.alerts import formatear_compra, formatear_movimientos
+from crypto_tracker.hacienda import fifo
+from crypto_tracker.inversion import (
+    comisiones,
+    corregir,
+    emocion,
+    gratis,
+    hodl,
+    rentabilidad,
+    sesgo,
+    vsbolsa,
+    vsbtc,
+)
 from crypto_tracker.inversion.movimientos import (
     Filtro,
     Movimiento,
@@ -18,11 +30,13 @@ from crypto_tracker.inversion.movimientos import (
     interpretar_compra,
     interpretar_deshacer,
     interpretar_filtro,
+    interpretar_traspaso,
     interpretar_venta,
     marcas,
     precio_medio,
     texto_cantidad,
     totales,
+    traspasar,
     vender,
 )
 from crypto_tracker.nucleo.config import Posicion
@@ -399,3 +413,126 @@ def test_filtrar():
     texto = formatear_movimientos(lista, "eur")
     assert "01/06/26 · #4" in texto
     assert "01/06/25 · #3" in texto
+
+
+# --- /traspaso ---
+
+INICIO_T = datetime(2025, 1, 1, tzinfo=timezone.utc)
+
+
+def _con_traspasos():
+    """Dos compras, lo que cobra la red dos veces y una venta."""
+    pasos = [
+        ("compra", 1.0, 100.0),
+        ("traspaso", 0.1, None),
+        ("compra", 1.0, 300.0),
+        ("traspaso", 0.1, None),
+        ("venta", 0.8, 400.0),
+    ]
+    lista, tienes = [], None
+    for i, (tipo, cantidad, coste) in enumerate(pasos):
+        m = Movimiento(
+            i + 1,
+            "bitcoin",
+            tipo,
+            cantidad,
+            coste,
+            tienes,
+            INICIO_T + timedelta(days=100 * i),
+        )
+        lista.append(m)
+        tienes = corregir._aplicar(tienes, m)
+    return lista, tienes
+
+
+def test_interpretar_traspaso():
+    assert interpretar_traspaso("btc 0.0002") == ("bitcoin", 0.0002)
+    for mal in ("", "btc", "btc 0", "btc -1", "btc 0.1 600"):
+        with pytest.raises(MovimientoError):
+            interpretar_traspaso(mal)
+
+
+def test_traspasar_quita_cantidad_y_no_lo_que_costo():
+    tenias = Posicion("bitcoin", 1.0, 600.0)
+
+    assert traspasar(tenias, "bitcoin", 0.1) == Posicion("bitcoin", 0.9, 600.0)
+    assert traspasar(Posicion("bitcoin", 1.0, None), "bitcoin", 0.1).invertido is None
+
+
+def test_traspasar_mas_de_lo_que_hay_o_todo():
+    tenias = Posicion("bitcoin", 1.0, 600.0)
+    for cantidad in (1.0, 2.0):
+        with pytest.raises(MovimientoError):
+            traspasar(tenias, "bitcoin", cantidad)
+    with pytest.raises(MovimientoError, match="No tienes"):
+        traspasar(None, "bitcoin", 0.1)
+
+
+def test_un_traspaso_no_junta_ni_borra_los_lotes():
+    lista, _ = _con_traspasos()
+
+    # Quedaban 0,8 del primero, con sus 100 enteros, y se venden justo esos.
+    [(_, coste)] = fifo.ventas(lista)
+    assert coste == pytest.approx(100)
+    lotes = fifo.lotes(lista, (Posicion("bitcoin", 1.0, 300.0),))["bitcoin"]
+    assert [(round(x.cantidad, 6), x.coste) for x in lotes] == [(1.0, 300.0)]
+    assert lotes[0].cuando == lista[2].cuando
+
+
+def test_si_la_red_se_come_un_lote_entero_lo_que_costo_pasa_al_siguiente():
+    una = Movimiento(1, "bitcoin", "compra", 0.1, 10.0, None, INICIO_T)
+    dia = timedelta(days=1)
+    dos = Movimiento(
+        2, "bitcoin", "compra", 1, 300.0, Posicion("bitcoin", 0.1, 10.0), INICIO_T + dia
+    )
+    red = Movimiento(
+        3,
+        "bitcoin",
+        "traspaso",
+        0.2,
+        None,
+        Posicion("bitcoin", 1.1, 310.0),
+        INICIO_T + 2 * dia,
+    )
+
+    [lote] = fifo.lotes([una, dos, red], (Posicion("bitcoin", 0.9, 310.0),))["bitcoin"]
+
+    assert lote.cantidad == pytest.approx(0.9)
+    assert lote.coste == pytest.approx(310)
+    assert lote.cuando == dos.cuando
+
+
+def test_el_traspaso_no_cuenta_como_venta_en_ninguna_cuenta():
+    lista, _ = _con_traspasos()
+    ahora = INICIO_T + timedelta(days=600)
+    precios = {"bitcoin": 500.0}
+    btc = [(m.cuando, 100.0) for m in lista]
+
+    r = rentabilidad.calcular(lista, precios, ahora)
+    assert (r.metido, r.sacado, r.fuera) == (400, 400, 0)
+    assert r.vale == pytest.approx(500)  # 1 bitcoin, no 1,2
+
+    contra = vsbtc.calcular(lista, btc, precios)
+    assert contra.real == pytest.approx(500)
+    assert (contra.contados, contra.fuera) == (3, 0)
+
+    bolsa = vsbolsa.calcular(
+        lista, [(m.cuando.date(), 10.0) for m in lista], 10.0, precios, ("X", "X")
+    )
+    assert bolsa.real == pytest.approx(500)
+    assert (bolsa.contados, bolsa.fuera) == (3, 0)
+
+    c = comisiones.calcular(lista)
+    assert (c.con, c.sin) == (0, 3)
+    assert emocion.calcular(lista, precios).sin == 3
+    assert gratis.metido(Posicion("bitcoin", 1.0, 300.0), lista) == 0
+    s = sesgo.calcular(lista, [], precios)
+    assert s.sin_indice == 3
+
+
+def test_el_traspaso_no_reinicia_los_dias_sin_vender():
+    lista, _ = _con_traspasos()
+    [h], _ = hodl.calcular(
+        [Posicion("bitcoin", 1.8, 400.0)], lista[:4], INICIO_T.date()
+    )
+    assert (h.desde, h.venta) == (lista[0].cuando, False)

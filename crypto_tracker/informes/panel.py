@@ -237,7 +237,7 @@ class Apunte:
 
     id: int  # el de /corregir
     coin_id: str
-    tipo: str  # "compra", "venta" o "recompensa"
+    tipo: str  # "compra", "venta", "recompensa" o "traspaso"
     cantidad: float
     coste: float | None
     cuando: datetime

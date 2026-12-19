@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta, timezone
 import requests
 
 from .movimientos import Movimiento, en_orden
-from .vsbtc import cantidades
+from .vsbtc import CON_DINERO, cantidades, contados
 
 URL = "https://query1.finance.yahoo.com/v8/finance/chart/{}"
 # Sin un User-Agent de navegador, Yahoo contesta 429 a todo.
@@ -137,15 +137,15 @@ def calcular(
     contables = []
     for m in en_orden(lista):
         precio = precio_en(serie, m.cuando)
-        if m.coste is not None and precio:
+        if (m.coste is not None or m.tipo == "traspaso") and precio:
             contables.append((m, precio))
-    if not any(m.tipo != "recompensa" for m, _ in contables):
+    if not any(m.tipo in CON_DINERO for m, _ in contables):
         return None
 
     participaciones = 0.0
     for m, precio in contables:
         # Un staking o un airdrop no los da la bolsa: suman en lo real y aquí no.
-        if m.tipo == "recompensa":
+        if m.tipo not in CON_DINERO:
             continue
         signo = 1 if m.tipo == "compra" else -1
         participaciones += signo * m.coste / precio
@@ -160,7 +160,7 @@ def calcular(
         ticker=indice[1],
         real=sum(q * precios[c] for c, q in tienes.items()),
         bolsa=participaciones * ahora,
-        contados=len(contables),
-        fuera=len(lista) - len(contables),
-        desde=contables[0][0].cuando,
+        contados=len(contados(contables)),
+        fuera=sum(m.tipo != "traspaso" for m in lista) - len(contados(contables)),
+        desde=contados(contables)[0].cuando,
     )

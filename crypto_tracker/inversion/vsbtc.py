@@ -33,6 +33,10 @@ class Contra:
         return (self.real / self.btc - 1) * 100
 
 
+# Los que mueven dinero tuyo; las recompensas y los traspasos, no.
+CON_DINERO = ("compra", "venta")
+
+
 def precio_en(serie: list[tuple[datetime, float]], cuando: datetime) -> float | None:
     """El precio guardado más cercano a cuando, si está a menos de MARGEN."""
     if not serie:
@@ -50,16 +54,24 @@ def a_contar(
     contables = []
     for m in en_orden(lista):
         precio = precio_en(serie_btc, m.cuando)
-        if m.coste is not None and precio:
+        if (m.coste is not None or m.tipo == "traspaso") and precio:
             contables.append((m, precio))
     # Solo con recompensas no has metido nada que comparar.
-    return contables if any(m.tipo != "recompensa" for m, _ in contables) else []
+    return contables if any(m.tipo in CON_DINERO for m, _ in contables) else []
+
+
+def contados(contables: list[tuple[Movimiento, float]]) -> list[Movimiento]:
+    """Los que se enseñan: un traspaso cambia lo que tienes, pero no es una compra."""
+    return [m for m, _ in contables if m.tipo != "traspaso"]
 
 
 def cantidades(contables: list[tuple[Movimiento, float]]) -> dict[str, float]:
     """Lo que te queda de cada una, contando solo esos movimientos."""
     tienes: dict[str, float] = {}
     for m, _ in contables:
+        if m.tipo == "traspaso":
+            tienes[m.coin_id] = max(tienes.get(m.coin_id, 0.0) - m.cantidad, 0.0)
+            continue
         signo = -1 if m.tipo == "venta" else 1
         tienes[m.coin_id] = tienes.get(m.coin_id, 0.0) + signo * m.cantidad
     # Una venta de algo que venía del .env dejaría la cuenta en negativo.
@@ -79,7 +91,7 @@ def calcular(
     sats = 0.0
     for m, precio in contables:
         # Con bitcoin no la habrías cobrado: suma en lo real y aquí no.
-        if m.tipo == "recompensa":
+        if m.tipo not in CON_DINERO:
             continue
         # Al vender sacas el mismo dinero de los dos lados: la comparación es justa.
         signo = 1 if m.tipo == "compra" else -1
@@ -95,7 +107,7 @@ def calcular(
         real=real,
         btc=sats * precios[BITCOIN],
         sats=sats,
-        contados=len(contables),
-        fuera=len(lista) - len(contables),
-        desde=contables[0][0].cuando,
+        contados=len(contados(contables)),
+        fuera=sum(m.tipo != "traspaso" for m in lista) - len(contados(contables)),
+        desde=contados(contables)[0].cuando,
     )

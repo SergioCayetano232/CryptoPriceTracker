@@ -2731,6 +2731,7 @@ DE_TIPO = {
     "compra": ("▲", "Compra", "desde la compra"),
     "venta": ("▼", "Venta", "desde que vendiste"),
     "recompensa": ("✦", "Recompensa", "desde que llegó"),
+    "traspaso": ("⇢", "Traspaso", ""),
 }
 
 
@@ -2739,7 +2740,7 @@ def _apunte(a: Apunte, moneda: str) -> str:
     # En una venta, que luego baje es acertar, como en _reciente.
     tono = _tono(a.cambio if a.tipo != "venta" else -(a.cambio or 0))
     if a.cambio is None:
-        tono, lado = "neutro", "sin precio"
+        tono, lado = "neutro", "" if a.tipo == "traspaso" else "sin precio"
     cuando = a.cuando.astimezone()
     por = f" por {_dinero(a.coste, moneda)}" if a.coste else ""
     cada = ""
@@ -5571,6 +5572,7 @@ kbd {
 /* Cientos de filas rebotando a la vez marean. */
 .todos .fila { animation: none; }
 .tipo--recompensa { color: var(--acento); }
+.tipo--traspaso { color: var(--suave); }
 
 /* En el móvil no hay teclado: el enlace no llevaría a nada útil. */
 @media (hover: none) {

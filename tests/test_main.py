@@ -3593,6 +3593,84 @@ def test_movimientos_enseña_el_numero(config, enviados, monkeypatch):
     assert "· #3</i>" in enviados[-1]
 
 
+def test_traspaso_apunta_corrige_y_deshace(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 60000.0})
+    main.atender(config, _mensaje("/compra btc 0.5 20000"))
+
+    main.atender(config, _mensaje("/traspaso btc 0.001 a la Ledger"))
+    main.atender(config, _mensaje("/movimientos traspasos"))
+
+    (tienes,) = main._con_cambios(config).cartera
+    assert tienes.cantidad == pytest.approx(0.499)
+    assert tienes.invertido == 20000
+    assert "Quito <b>0,001</b> de Bitcoin" in enviados[1]
+    assert "Te quedan 0,499, que te costaron lo mismo: €20.000,00" in enviados[1]
+    assert "📝 a la Ledger" in enviados[1]
+    assert "Tus últimos traspasos" in enviados[2]
+    assert "📤 Traspaso: 0,001 de Bitcoin para la red" in enviados[2]
+
+    main.atender(config, _mensaje("/corregir 2 cantidad 0.002"))
+    main.atender(config, _mensaje("/corregir 2 importe 5"))
+
+    assert "Corrijo el traspaso" in enviados[3]
+    assert main._con_cambios(config).cartera[0].cantidad == pytest.approx(0.498)
+    assert "no lleva importe" in enviados[4]
+
+    main.atender(config, _mensaje("/deshacer"))
+
+    assert "Quito el traspaso" in enviados[5]
+    assert main._con_cambios(config).cartera[0].cantidad == 0.5
+
+
+def test_traspaso_con_fecha_rehace_los_de_detras(config, enviados, monkeypatch):
+    from datetime import timedelta
+
+    _precio(monkeypatch, {"bitcoin": 60000.0})
+    hace = datetime.now().astimezone() - timedelta(days=20)
+    main.atender(config, _mensaje(f"/compra btc 1 100 el {hace:%d/%m/%Y}"))
+    main.atender(config, _mensaje("/venta btc 0.5 300"))
+    en_medio = hace + timedelta(days=10)
+
+    main.atender(config, _mensaje(f"/traspaso btc 0.2 el {en_medio:%d/%m/%Y}"))
+
+    (tienes,) = main._con_cambios(config).cartera
+    assert tienes.cantidad == pytest.approx(0.3)
+    # De 0,8 que costaron 100 se vendieron 0,5: quedan 37,5.
+    assert tienes.invertido == pytest.approx(37.5)
+
+
+def test_traspaso_que_no_se_puede(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 60000.0})
+    main.atender(config, _mensaje("/compra btc 0.5 20000"))
+
+    for texto in ("", " eth 0.1", " btc 0.5", " btc 3"):
+        main.atender(config, _mensaje(f"/traspaso{texto}"))
+
+    assert "/traspaso btc 0.0002" in enviados[1]
+    assert "No tienes ethereum" in enviados[2]
+    assert "te quedarías sin nada" in enviados[3]
+    assert "Solo tienes 0,5" in enviados[4]
+    assert len(database.get_movimientos(config.database_path)) == 1
+
+
+def test_un_traspaso_sale_en_el_panel_y_en_el_csv(config, enviados, monkeypatch):
+    from crypto_tracker.informes import exportar
+
+    _precio(monkeypatch, {"bitcoin": 60000.0})
+    main.atender(config, _mensaje("/compra btc 0.5 20000"))
+    main.atender(config, _mensaje("/traspaso btc 0.001"))
+
+    lista = main.movimientos_panel(config)
+    csv = exportar.movimientos_a_csv(
+        database.get_movimientos(config.database_path, None), "eur"
+    ).decode("utf-8-sig")
+
+    assert "Traspaso de Bitcoin" in lista
+    assert '<option value="traspaso">Traspasos</option>' in lista
+    assert ";traspaso;bitcoin;0,001;;;;;2" in csv
+    assert "Bitcoin" in main.pagina_panel(config)
+
+
 def test_recompensa_al_precio_de_ahora(config, enviados, monkeypatch):
     config = _con_cartera(config, Posicion("ethereum", 1, 2000))
     _precio(monkeypatch, {"ethereum": 2500.0})

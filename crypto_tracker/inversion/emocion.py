@@ -90,6 +90,8 @@ def interpretar(argumento: str) -> tuple[int, str]:
 def calcular(movimientos: list[Movimiento], precios: dict[str, float]) -> Emociones:
     compras, ventas, sin = {}, {}, 0
     for m in movimientos:
+        if m.tipo == "traspaso":
+            continue
         if not m.emocion:
             sin += 1
             continue

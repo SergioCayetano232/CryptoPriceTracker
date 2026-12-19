@@ -41,8 +41,8 @@ def calcular(lista: list[Movimiento], año: int | None = None) -> Comisiones:
     por_año: dict[int, float] = {}
     por_cripto: dict[str, float] = {}
     for m in lista:
-        # Las recompensas no pasan por el exchange.
-        if m.tipo == "recompensa":
+        # Las recompensas no pasan por el exchange, y un traspaso lo cobra la red.
+        if m.tipo in ("recompensa", "traspaso"):
             continue
         cuando = m.cuando.astimezone().year
         if año is not None and cuando != año:

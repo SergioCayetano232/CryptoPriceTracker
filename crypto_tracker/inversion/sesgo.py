@@ -63,6 +63,8 @@ def calcular(
     por_dia = {i.dia: i for i in indices}
     compras, ventas, sin_indice = [], [], 0
     for m in movimientos:
+        if m.tipo == "traspaso":
+            continue
         indice = por_dia.get(m.cuando.date())
         if indice is None:
             sin_indice += 1

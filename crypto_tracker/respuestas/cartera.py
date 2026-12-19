@@ -232,6 +232,8 @@ def _encajar(
     if not any(m.cuando > cuando for m in historia):
         if tipo == "venta":
             return actual, movimientos.vender(actual, coin_id, cantidad), []
+        if tipo == "traspaso":
+            return actual, movimientos.traspasar(actual, coin_id, cantidad), []
         return actual, movimientos.comprar(actual, coin_id, cantidad, coste), []
     tenias = corregir.en_fecha(historia, cuando, actual)
     nuevo = movimientos.Movimiento(0, coin_id, tipo, cantidad, coste, tenias, cuando)
@@ -371,6 +373,47 @@ def _recompensa(config: Config, argumento: str) -> str | comandos.ConBotones:
     return comandos.ConBotones(
         alerts.formatear_recompensa(cantidad, valor, ahora, config.vs_currency, apunte)
         + _aviso_repetida(config, coin_id, numero, False),
+        botones.deshacer_movimiento(numero),
+    )
+
+
+def _traspaso(config: Config, argumento: str) -> str | comandos.ConBotones:
+    """/traspaso btc 0.0002: lo que cobra la red al pasarla a tu monedero."""
+    try:
+        argumento, fecha = confecha.separar(argumento, date.today())
+        argumento, apunte = nota.separar(argumento)
+        coin_id, cantidad = movimientos.interpretar_traspaso(argumento)
+        cuando = confecha.momento(fecha, date.today())
+        actual = movimientos.buscar(_con_cambios(config).cartera, coin_id)
+        antes, queda, detras = _encajar(
+            config, coin_id, "traspaso", cantidad, None, actual, cuando
+        )
+    except movimientos.MovimientoError as e:
+        return telegram.escape(str(e))
+    numero = database.apuntar_movimiento(
+        config.database_path,
+        coin_id,
+        "traspaso",
+        cantidad,
+        None,
+        antes,
+        queda,
+        apunte,
+        None,
+        cuando,
+        detras,
+    )
+    logger.info("Cartera: traspaso de %s, %s para la red", coin_id, cantidad)
+    return comandos.ConBotones(
+        alerts.formatear_traspaso(
+            cantidad,
+            queda,
+            config.vs_currency,
+            database.get_last_price(config.database_path, coin_id),
+            apunte,
+            fecha if cuando else None,
+        )
+        + _aviso_repetida(config, coin_id, numero, cuando is not None),
         botones.deshacer_movimiento(numero),
     )
 

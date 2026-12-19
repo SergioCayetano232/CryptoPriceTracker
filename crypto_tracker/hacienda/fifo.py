@@ -53,6 +53,8 @@ def _repasar(
         _cuadrar(cola, m.antes)
         if m.tipo == "venta":
             vendidas.append((m, _sacar(cola, m.cantidad)))
+        elif m.tipo == "traspaso":
+            _gastar(cola, m.cantidad)
         else:
             cola.append(Lote(m.cantidad, m.coste, m.cuando))
     return vendidas, lotes
@@ -68,6 +70,22 @@ def _cuadrar(cola: deque[Lote], posicion: Posicion | None) -> None:
     cola.clear()
     if posicion:
         cola.append(Lote(posicion.cantidad, posicion.invertido))
+
+
+def _gastar(cola: deque[Lote], cantidad: float) -> None:
+    """Lo que se queda la red: sale del más viejo, pero lo que costó se queda."""
+    arrastre: float | None = 0.0
+    while cola:
+        lote = cola.popleft()
+        coste = None
+        if lote.coste is not None and arrastre is not None:
+            coste = lote.coste + arrastre
+        if lote.cantidad - cantidad > RESTO:
+            cola.appendleft(Lote(lote.cantidad - cantidad, coste, lote.cuando))
+            return
+        # Un lote diminuto entero: lo que costó pasa al siguiente.
+        cantidad -= lote.cantidad
+        arrastre = coste
 
 
 def _sacar(cola: deque[Lote], cantidad: float) -> float | None:

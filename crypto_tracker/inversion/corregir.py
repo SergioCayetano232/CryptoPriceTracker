@@ -8,7 +8,14 @@ from ..avisos.puntuales import numero
 from ..indicadores.dia import DiaError, leer_fecha
 from ..nucleo.config import Posicion
 from .confecha import momento
-from .movimientos import Movimiento, MovimientoError, comprar, en_orden, vender
+from .movimientos import (
+    Movimiento,
+    MovimientoError,
+    comprar,
+    en_orden,
+    traspasar,
+    vender,
+)
 
 EJEMPLO = "/corregir 12 cantidad 0.02 o /corregir 12 importe 700"
 
@@ -123,6 +130,8 @@ def _comprobar(orden: list[Movimiento], actual: Posicion | None) -> None:
 def _con_cambio(m: Movimiento, campo: str, texto: str) -> Movimiento:
     if campo == FECHA:
         return _con_fecha(m, texto, date.today())
+    if campo == IMPORTE and m.tipo == "traspaso":
+        raise MovimientoError("Un traspaso no lleva importe, solo la cantidad.")
     por_unidad = texto.startswith("@")
     valor = numero(texto.removeprefix("@"))
     if valor is None or (campo == CANTIDAD and por_unidad):
@@ -162,6 +171,8 @@ def _aplicar(posicion: Posicion | None, m: Movimiento) -> Posicion | None:
                 f"Así no cuadra: la venta del {m.cuando.astimezone():%d/%m/%Y} sería "
                 "de más de lo que tendrías entonces."
             ) from None
+    if m.tipo == "traspaso":
+        return traspasar(posicion, m.coin_id, m.cantidad)
     # Las más viejas pueden no decir lo que costaron.
     if m.coste is None:
         tenias = posicion.cantidad if posicion else 0.0

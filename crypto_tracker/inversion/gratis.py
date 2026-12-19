@@ -66,7 +66,7 @@ def metido(posicion: Posicion, historia: list[Movimiento] | tuple) -> float | No
             if m.antes.invertido is None:
                 return None
             neto = m.antes.invertido
-        if m.tipo == "recompensa":
+        if m.tipo in ("recompensa", "traspaso"):
             continue
         if m.coste is None:
             return None

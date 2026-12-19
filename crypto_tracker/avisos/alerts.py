@@ -205,6 +205,7 @@ from ..mensajes.cartera import (
     formatear_riesgo,
     formatear_sivendo,
     formatear_timing,
+    formatear_traspaso,
     formatear_venta,
     formatear_volumen,
     formatear_vsbolsa,

@@ -6,6 +6,9 @@ from datetime import date, datetime
 from ..nucleo.config import Posicion
 from .movimientos import RESTO, Movimiento, en_orden
 
+# Con estos no te entra nada, así que no son el principio de nada.
+NO_SUMAN = ("venta", "traspaso")
+
 
 @dataclass(frozen=True)
 class Hodl:
@@ -35,7 +38,7 @@ def _desde(movs: list[Movimiento]) -> Hodl | None:
 
     if venta is not None:
         return Hodl(venta.coin_id, venta.cuando, True)
-    compra = next((m for m in movs[inicio:] if m.tipo != "venta"), None)
+    compra = next((m for m in movs[inicio:] if m.tipo not in NO_SUMAN), None)
     if compra is None:
         return None
     return Hodl(

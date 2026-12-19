@@ -12,6 +12,7 @@ from ..nucleo.simbolos import IDS, a_id
 EJEMPLO_COMPRA = "/compra bitcoin 0.01 600"
 EJEMPLO_VENTA = "/venta bitcoin 0.005 350 o /venta bitcoin todo"
 EJEMPLO_RECOMPENSA = "/recompensa eth 0.02 o /recompensa eth 0.02 50"
+EJEMPLO_TRASPASO = "/traspaso btc 0.0002"
 
 # Lo que queda por debajo de esto son restos de los decimales, no algo que tengas.
 RESTO = 1e-9
@@ -75,6 +76,8 @@ TIPOS = {
     "ventas": "venta",
     "recompensa": "recompensa",
     "recompensas": "recompensa",
+    "traspaso": "traspaso",
+    "traspasos": "traspaso",
 }
 
 
@@ -232,6 +235,28 @@ def vender(
         else posicion.invertido * queda / posicion.cantidad
     )
     return Posicion(coin_id, queda, invertido)
+
+
+def interpretar_traspaso(argumento: str) -> tuple[str, float]:
+    """'btc 0.0002' -> ('bitcoin', 0.0002), lo que se ha quedado la red."""
+    partes = argumento.split()
+    if len(partes) != 2:
+        raise MovimientoError(
+            f"Escríbelo así: {EJEMPLO_TRASPASO} (cripto y lo que se ha quedado la "
+            "red, no lo que has movido)."
+        )
+    return a_id(partes[0]), _cantidad(partes[1], EJEMPLO_TRASPASO)
+
+
+def traspasar(posicion: Posicion | None, coin_id: str, cantidad: float) -> Posicion:
+    """Quita lo que se queda la red. Lo que te costó no cambia: lo pagaste igual."""
+    queda = vender(posicion, coin_id, cantidad)
+    if queda is None:
+        raise MovimientoError(
+            "Con eso te quedarías sin nada. Pon solo lo que se ha quedado la red, "
+            "no lo que has movido."
+        )
+    return Posicion(coin_id, queda.cantidad, posicion.invertido)
 
 
 def combinar(
