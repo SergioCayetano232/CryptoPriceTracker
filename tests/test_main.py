@@ -15747,6 +15747,18 @@ def test_inline_vacia_son_las_vigiladas_y_salta_las_que_no_tengo(config, monkeyp
     assert contestadas[1][1] == []
 
 
+def test_inline_cambia_dinero_sin_gastar_consultas(config, monkeypatch):
+    contestadas = _inline(monkeypatch)
+    database.save_prices(config.database_path, {"bitcoin": 50000.0}, "eur")
+
+    for texto in ("50€ btc", "50€ sol", "50€"):
+        main.atender_inline(config, {"id": "q", "from": {"id": 123}, "query": texto})
+
+    [t] = contestadas[0][1]
+    assert t.titulo == "💱 €50,00 = 0,001 Bitcoin"
+    assert [c[1] for c in contestadas[1:]] == [[], []]
+
+
 def test_inline_de_otro_no_contesta(config, monkeypatch):
     contestadas = _inline(monkeypatch)
     database.save_prices(config.database_path, {"bitcoin": 63000.0}, "eur")

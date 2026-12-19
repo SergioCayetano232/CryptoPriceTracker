@@ -1547,13 +1547,24 @@ def atender_inline(config: Config, consulta: dict) -> None:
         return
 
     config = _con_cambios(quien)
-    ids = inline.criptos(
-        consulta.get("query") or "", [w.coin_id for w in config.watchlist]
-    )
+    texto = consulta.get("query") or ""
+    cambio = inline.conversion(texto, config.vs_currency)
+    # Con "50€ btc" lo de las criptos sueltas no pinta nada.
+    ids = [] if cambio else inline.criptos(texto, [w.coin_id for w in config.watchlist])
     ahora = datetime.now(timezone.utc)
     tarjetas = []
     try:
         guardado = database.ultimo_guardado(config.database_path)
+        if cambio:
+            precios = {
+                c: database.get_last_price(config.database_path, c)
+                for c in (cambio.coin_id, cambio.hacia)
+                if c
+            }
+            t = inline.tarjeta_conversion(
+                cambio, precios, config.vs_currency, guardado, ahora
+            )
+            tarjetas = [t] if t else []
         for coin_id in ids:
             precio = database.get_last_price(config.database_path, coin_id)
             if not precio:

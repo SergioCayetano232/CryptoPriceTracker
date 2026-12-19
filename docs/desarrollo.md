@@ -25,7 +25,7 @@ crypto_tracker/
     copia.py            lo de ahora escrito como va en el .env, para /copia
     cuota.py            cuenta las consultas a CoinGecko
     database.py         guarda el histórico
-    inline.py           modo inline: escribes @tubot btc en cualquier chat y mandas el precio
+    inline.py           modo inline: @tubot btc o @tubot 50€ btc en cualquier chat, y lo mandas
     latido.py           el toque a un servicio de fuera, por si se cae el servidor
     lenguaje.py         frases sin barra, como "avísame si btc baja de 60000"
     moneda.py           la moneda que pides al final de /precio
