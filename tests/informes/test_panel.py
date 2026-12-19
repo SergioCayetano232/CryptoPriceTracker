@@ -2210,3 +2210,34 @@ def test_sin_el_tramo_anterior_entero_no_sale():
     assert panel.tramo_anterior(historia, serie, 24) == []
     assert panel.tramo_anterior([], serie, 24) == []
     assert panel.tramo_anterior(historia, [], 24) == []
+
+
+def _para_ahorrar():
+    def mov(id, coin, tipo, cantidad, coste, antes):
+        return Movimiento(id, coin, tipo, cantidad, coste, antes, AHORRO)
+
+    return [
+        mov(1, "bitcoin", "compra", 1.0, 1000.0, None),
+        mov(2, "ethereum", "compra", 1.0, 900.0, None),
+        mov(3, "bitcoin", "venta", 0.5, 1000.0, Posicion("bitcoin", 1.0, 1000.0)),
+    ]
+
+
+AHORRO = datetime(2026, 5, 1, tzinfo=timezone.utc)
+
+
+def test_ahorrar_solo_con_ganancia_y_algo_en_perdidas():
+    movs = _para_ahorrar()
+    tienes = [Posicion("bitcoin", 0.5, 500.0), Posicion("ethereum", 1.0, 900.0)]
+    precios = {"bitcoin": 2000.0, "ethereum": 600.0, "solana": 5.0}
+
+    c = panel.ahorrar(movs, tienes, precios, 2026, "eur")
+
+    assert [(v.coin_id, v.perdida, v.todo) for v in c.ventas] == [
+        ("ethereum", 300.0, True)
+    ]
+    assert c.ahorro == pytest.approx(57)
+    # Nada en pérdidas, sin ventas ese año o en dólares: no hay tarjeta.
+    assert panel.ahorrar(movs, tienes, {"ethereum": 950.0}, 2026, "eur") is None
+    assert panel.ahorrar(movs, tienes, precios, 2025, "eur") is None
+    assert panel.ahorrar(movs, tienes, precios, 2026, "usd") is None

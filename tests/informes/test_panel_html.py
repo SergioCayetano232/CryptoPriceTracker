@@ -854,8 +854,29 @@ def test_muchas_compras_van_juntas_al_final():
     assert 'title="y 4 compras más"' in html
 
 
+def test_ahorrar_dice_lo_mismo_que_compensar():
+    from crypto_tracker.hacienda.compensar import Compensacion, Venta
+
+    c = Compensacion(
+        2026, 1000.0, [Venta("ethereum", 0.3, 400.0, 2000.0, False)], ["solana"], 1
+    )
+    plano = " ".join(pagina(_panel(ahorrar=c), AHORA, parado=False).split())
+
+    assert 'id="t-ahorrar"' in plano
+    assert '<b><span class="dinero">€76,00</span></b> menos a Hacienda' in plano
+    assert 'vende <span class="dinero">0,3</span> a €2.000,00' in plano
+    assert '<span class="dinero">-€400,00</span><small>de pérdida' in plano
+    assert 'Seguirías tributando por <span class="dinero">€600,00</span>' in plano
+    assert "De Solana me falta el precio" in plano
+    assert "No cuento 1 venta de este año" in plano
+
+
+def test_sin_nada_que_ahorrar_no_sale_la_tarjeta():
+    assert 'id="t-ahorrar"' not in pagina(_panel(), AHORA, parado=False)
+
+
 @pytest.mark.parametrize(
-    "clave", ["abanico", "equilibrio", "lotes", "plan", "compras", "dominio"]
+    "clave", ["abanico", "equilibrio", "lotes", "ahorrar", "plan", "compras", "dominio"]
 )
 def test_las_tarjetas_nuevas_se_pliegan(clave):
     from crypto_tracker.informes.panel_html import CSS

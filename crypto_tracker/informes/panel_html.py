@@ -1436,6 +1436,53 @@ def _lotes(p: Panel) -> str:
     return _tarjeta("Si vendieras hoy", cuerpo, 2, clave="lotes")
 
 
+def _ahorrar(p: Panel, hoy: date) -> str:
+    c = p.ahorrar
+    if c is None:
+        return ""
+    filas = "".join(
+        f"""
+<li class="fila fila--alerta">
+  <div class="fila__nombre">
+    <strong>{_nombre(v.coin_id)}</strong>
+    <small>vende {"todo, " if v.todo else ""}<span class="dinero">\
+{_cantidad(round(v.cantidad, 8))}</span> a {_importe(v.precio, p.moneda)}</small>
+  </div>
+  <span class="num num--baja">{_dinero(-v.perdida, p.moneda)}\
+<small>de pérdida</small></span>
+</li>"""
+        for v in c.ventas
+    )
+    dias = (date(c.año + 1, 1, 1) - hoy).days
+    plazo = "Queda 1 día" if dias == 1 else f"Quedan {dias} días"
+    menos = ""
+    if c.restado:
+        menos = f", menos {_dinero(c.restado, p.moneda)} que perdiste otros años"
+    queda = ""
+    if c.queda >= 0.01:
+        queda = f" Seguirías tributando por {_dinero(c.queda, p.moneda)}."
+    avisos = []
+    if c.sin_mirar:
+        nombres = ", ".join(_nombre(coin_id) for coin_id in c.sin_mirar)
+        avisos.append(f"De {nombres} me falta el precio o lo que te costó.")
+    if c.sin_datos:
+        ventas = "1 venta" if c.sin_datos == 1 else f"{c.sin_datos} ventas"
+        avisos.append(f"No cuento {ventas} de este año: les falta el precio.")
+    cuerpo = f"""
+<p class="ahorrar__total"><b>{_dinero(c.ahorro, p.moneda)}</b> menos a Hacienda</p>
+<p class="nota comisiones">Este año llevas ganado vendiendo
+  <b>{_dinero(c.ganancia, p.moneda)}</b>{menos}: le tocarían unos
+  <b>{_dinero(c.antes, p.moneda)}</b>. Si vendes esto en pérdidas, se restan.{queda}</p>
+<ul class="lista">{filas}</ul>
+<p class="nota">{plazo}: tiene que ser antes del 1 de enero. Como
+  <code>/compensar</code>: orientativo, con FIFO, al precio de ahora y sin comisiones.
+  Si vas a recomprar enseguida, pregúntale antes a tu gestor: Hacienda puede no
+  admitir esa pérdida. {" ".join(avisos)}</p>"""
+    return _tarjeta(
+        "Lo que puedes ahorrar en Hacienda", cuerpo, 2, "ancha", clave="ahorrar"
+    )
+
+
 HUMORES = {
     "miedo": "😟 Con miedo",
     "codicia": "😏 Con codicia",
@@ -3592,6 +3639,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _banco(p),
             _equilibrio(p),
             _lotes(p),
+            _ahorrar(p, ahora.astimezone().date()),
             _metido(p),
             _compras(p),
             _emociones(p),
@@ -3924,6 +3972,7 @@ p, li, dd, small { text-wrap: pretty; }
 }
 .arrastrando, .arrastrando .asa { cursor: grabbing; }
 .plegar {
+  text-align: left;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -6119,6 +6168,9 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 .lotes__dice { margin: 0; }
 .recargado .lotes__barra { animation: none; }
 
+.ahorrar__total { margin: 0; font-size: 15px; }
+.ahorrar__total b { font-size: 26px; font-variant-numeric: tabular-nums; }
+
 .plan__mandos {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -7178,6 +7230,7 @@ PLEGABLES = (
     "anual",
     "equilibrio",
     "lotes",
+    "ahorrar",
     "plan",
     "compras",
     "emociones",

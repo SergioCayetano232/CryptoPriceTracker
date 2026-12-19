@@ -2755,6 +2755,9 @@ def datos_panel(
         lotes=panel.lotes(
             filas, posiciones, todos, date.today().year, config.vs_currency
         ),
+        ahorrar=panel.ahorrar(
+            todos, posiciones, precios, date.today().year, config.vs_currency
+        ),
         compras=compras_panel(config, todos, precios, time.time()),
         emociones=emociones_panel(config, todos, precios),
         **mapa_panel(config),

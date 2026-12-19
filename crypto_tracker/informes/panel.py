@@ -18,6 +18,7 @@ from ..avisos import stop as stop_
 from ..avisos.avisados import Aviso, Ultimo, juntar
 from ..avisos.puntuales import CARTERA, Puntual
 from ..curiosidades import prediccion as prediccion_
+from ..hacienda import compensar as compensar_
 from ..hacienda import fifo as fifo_
 from ..hacienda import impuestos as impuestos_
 from ..hacienda import lotes as lotes_
@@ -492,6 +493,8 @@ class Panel:
     banco: Banco | None = None
     # Tu año, como /anual tarjeta: en diciembre el de ahora y en enero el pasado.
     anual: TarjetaAnual | None = None
+    # Qué vender en pérdidas para pagar menos, como /compensar; None si no hay nada.
+    ahorrar: compensar_.Compensacion | None = None
 
     @property
     def total(self) -> float | None:
@@ -692,6 +695,24 @@ def hacienda(
     i = impuestos_.calcular(movimientos, año)
     # Si ninguna venta se puede contar, un 0 € parecería que no ganaste nada.
     return i if i.ventas > i.sin_datos else None
+
+
+def ahorrar(
+    movimientos: list[Movimiento],
+    posiciones: list[Posicion],
+    precios: dict[str, float],
+    año: int,
+    moneda: str,
+) -> compensar_.Compensacion | None:
+    """Lo de /compensar. Solo si hay algo que vender: para decir que no, ya está él."""
+    if moneda != "eur":
+        return None
+    c = compensar_.calcular(
+        impuestos_.calcular(movimientos, año),
+        fifo_.lotes(movimientos, tuple(posiciones)),
+        precios,
+    )
+    return c if c.ventas else None
 
 
 # Se apunta una foto al día: con más de un día y medio, el bot no la está guardando.
