@@ -437,7 +437,8 @@ def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
         <span class="estado__anillo"><span class="estado__punto"></span></span>{aviso}
       </button>
       <span class="botones">
-        <button class="lupa" type="button" title="Buscar una cripto (/)">🔍</button>
+        <button class="lupa" type="button"
+          title="Buscar una cripto o una tarjeta (/)">🔍</button>
         <button class="campana" type="button" aria-pressed="false" hidden>🔕</button>
         {_copiar(p, ahora)}
         <button class="tema" type="button" title="Claro u oscuro (T)">🌗</button>
@@ -3572,7 +3573,7 @@ ATAJOS = """
     <dt><kbd>C</kbd></dt><dd>Más junto, para verlo de un vistazo</dd>
     <dt><kbd>E</kbd></dt><dd>Elegir qué tarjetas salen</dd>
     <dt><kbd>P</kbd></dt><dd>Modo tele: el total y la gráfica en grande</dd>
-    <dt><kbd>/</kbd></dt><dd>Buscar una cripto</dd>
+    <dt><kbd>/</kbd></dt><dd>Buscar una cripto o una tarjeta</dd>
     <dt><kbd>?</kbd></dt><dd>Esta ayuda</dd>
     <dt>↔</dt><dd>Arrastrar por la gráfica: lo que cambió entre dos puntos</dd>
     <dt><kbd>Esc</kbd></dt><dd>Cerrarla, dejar de buscar o salir del modo tele</dd>
@@ -3603,9 +3604,12 @@ TODOS = """
 # También fuera de <main>, para que el refresco no borre lo que estás escribiendo.
 BUSCADOR = """
 <div class="buscador" role="search" hidden>
-  <input type="search" placeholder="Buscar una cripto" aria-label="Buscar una cripto"
+  <input type="search" placeholder="Una cripto o una tarjeta"
+         aria-label="Buscar una cripto o una tarjeta"
          autocomplete="off" spellcheck="false" enterkeyhint="search">
   <span class="buscador__cuenta" aria-live="polite"></span>
+  <div class="buscador__tarjetas" role="group" aria-label="Ir a la tarjeta"
+       hidden></div>
 </div>"""
 
 
@@ -6856,6 +6860,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   left: 50%;
   width: min(420px, calc(100% - 24px));
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   padding: 8px 18px;
@@ -6879,6 +6884,23 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   font: inherit;
   font-size: 16px;
   outline: none;
+}
+.buscador__tarjetas { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+.buscador__tarjetas[hidden] { display: none; }
+.buscador__tarjetas button {
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--acento-fondo);
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.buscador__tarjetas button:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
 }
 .buscador__cuenta {
   color: var(--suave);
@@ -8015,9 +8037,57 @@ JS = f"""
     return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .toLowerCase().trim();
   }}
+  // Las tarjetas que se llaman así. Vale también como el comando: «/lotes».
+  function tarjetasCon(q) {{
+    q = q.replace(/^[/]/, '');
+    if (q.length < 2) return [];
+    return tarjetas().filter(function (t) {{
+      var como = sinAcentos(nombreTarjeta(t)) + ' ' + t.dataset.tarjeta;
+      return como.indexOf(q) !== -1;
+    }}).slice(0, 4);
+  }}
+  var van = buscador.querySelector('.buscador__tarjetas');
+  function pintarTarjetas(lista) {{
+    var nombres = lista.map(function (t) {{ return t.dataset.tarjeta; }}).join(' ');
+    // Si son las mismas no las toco: el refresco te quitaría el foco.
+    if (van.dataset.son === nombres) return;
+    van.dataset.son = nombres;
+    van.hidden = !lista.length;
+    van.textContent = '';
+    lista.forEach(function (t) {{
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.value = t.dataset.tarjeta;
+      b.textContent = '→ ' + nombreTarjeta(t);
+      van.append(b);
+    }});
+  }}
+  function irDesdeBuscador(clave) {{
+    var tarjeta = document.getElementById('t-' + clave);
+    if (!tarjeta) return;
+    dejarDeBuscar();
+    if (enTele()) quitarTele();
+    // Si la habías quitado con 🧩, vuelve: vas a verla.
+    if (fuera().indexOf(clave) >= 0) {{
+      guardarFuera(fuera().filter(function (k) {{ return k !== clave; }}));
+    }}
+    irA(tarjeta, true);
+    tarjeta.querySelector('.plegar').focus({{ preventScroll: true }});
+  }}
+  van.addEventListener('click', function (e) {{
+    var b = e.target.closest('button');
+    if (b) irDesdeBuscador(b.value);
+  }});
   function filtrar() {{
     var q = sinAcentos(caja.value);
     var hay = 0;
+    var suyas = tarjetasCon(q);
+    pintarTarjetas(suyas);
+    // Si solo buscas una tarjeta, las filas se quedan: no las buscabas a ellas.
+    if (suyas.length && ![].some.call(
+      document.querySelectorAll('[data-busca]'),
+      function (el) {{ return el.dataset.busca.indexOf(q) !== -1; }}
+    )) q = '';
     // Buscando, las plegadas se abren: si no, lo que encuentras no se ve.
     document.documentElement.classList.toggle('buscando', q !== '');
     document.querySelectorAll('[data-busca]').forEach(function (el) {{
@@ -8055,6 +8125,11 @@ JS = f"""
   caja.addEventListener('input', filtrar);
   caja.addEventListener('keydown', function (e) {{
     if (e.key === 'Escape') dejarDeBuscar();
+    else if (e.key === 'Enter' && !van.hidden) {{
+      // Si no, el mismo Intro plegaría la tarjeta al llegar a ella.
+      e.preventDefault();
+      irDesdeBuscador(van.firstChild.value);
+    }}
   }});
   document.addEventListener('keydown', function (e) {{
     // Con Cmd o Ctrl es del navegador: Cmd+R tiene que seguir recargando.

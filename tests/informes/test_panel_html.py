@@ -2093,7 +2093,8 @@ def test_el_buscador_y_su_atajo():
 
     assert 'class="buscador" role="search" hidden' in html
     assert 'class="lupa"' in html
-    assert "<kbd>/</kbd></dt><dd>Buscar una cripto" in html
+    assert "<kbd>/</kbd></dt><dd>Buscar una cripto o una tarjeta" in html
+    assert 'class="buscador__tarjetas" role="group"' in html
 
 
 def test_las_comisiones_del_año_debajo_de_los_movimientos():
