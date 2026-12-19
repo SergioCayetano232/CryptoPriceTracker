@@ -2557,6 +2557,110 @@ def test_callado_no_caduca_hasta_que_vuelves(config, enviados, monkeypatch):
     assert database.get_puntuales(config.database_path, "eur") == []
 
 
+def _que_caduca(config, horas, dias_puesta=6, coin_id="bitcoin"):
+    from datetime import timedelta
+
+    ahora = datetime.now(timezone.utc)
+    a = database.crear_puntual(
+        config.database_path,
+        coin_id,
+        70000,
+        True,
+        "eur",
+        ahora + timedelta(hours=horas),
+    )
+    with database._connect(config.database_path) as conn:
+        conn.execute(
+            "UPDATE alertas_puntuales SET created_at = ? WHERE id = ?",
+            ((ahora - timedelta(days=dias_puesta)).isoformat(), a.id),
+        )
+    return database.get_puntuales(config.database_path, "eur")[-1]
+
+
+def test_avisa_un_dia_antes_de_caducar_y_se_alarga_con_el_boton(config, monkeypatch):
+    from datetime import timedelta
+
+    mandados = []
+    monkeypatch.setattr(
+        telegram,
+        "send_message",
+        lambda token, chat, texto, **kw: mandados.append((texto, kw)) or True,
+    )
+    _precio(monkeypatch, {"bitcoin": 69000.0})
+    a = _que_caduca(config, 20)
+
+    main.ejecutar_ciclo(config, {"bitcoin": "%69000.0"})
+    main.ejecutar_ciclo(config, {"bitcoin": "%69000.0"})
+
+    assert len(mandados) == 1
+    texto, kw = mandados[0]
+    assert "a punto de caducar" in texto
+    assert "<b>Bitcoin</b> 🔺 €70.000,00" in texto
+    assert kw["sin_sonido"] is True
+    comando = kw["botones"][0][0][1]
+    assert comando == f"/alargar {a.id} 7d"
+
+    main.atender(config, _mensaje(comando))
+
+    (despues,) = database.get_puntuales(config.database_path, "eur")
+    assert despues.caduca == a.caduca + timedelta(days=7)
+    assert f"{despues.caduca.astimezone():%d/%m/%Y a las %H:%M}" in mandados[1][0]
+
+
+def test_si_no_llega_el_aviso_de_que_caduca_lo_repite(config, monkeypatch):
+    llamadas = []
+    monkeypatch.setattr(
+        telegram, "send_message", lambda *a, **kw: llamadas.append(a) and False
+    )
+    _precio(monkeypatch, {"bitcoin": 69000.0})
+    _que_caduca(config, 20)
+
+    main.ejecutar_ciclo(config, {"bitcoin": "%69000.0"})
+    main.ejecutar_ciclo(config, {"bitcoin": "%69000.0"})
+
+    assert len(llamadas) == 2
+
+
+def test_callado_no_avisa_de_que_caduca(config, enviados, monkeypatch):
+    from datetime import timedelta
+
+    _precio(monkeypatch, {"bitcoin": 69000.0})
+    _que_caduca(config, 20)
+    database.silenciar_hasta(
+        config.database_path, datetime.now(timezone.utc) + timedelta(hours=1)
+    )
+
+    main.ejecutar_ciclo(config, {"bitcoin": "%69000.0"})
+
+    assert enviados == []
+
+
+def test_alargar_lo_que_no_se_puede(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 60000.0})
+    main.atender(config, _mensaje("/alerta btc 70000"))
+    main.atender(config, _mensaje("/alerta btc 80000 300d"))
+
+    main.atender(config, _mensaje("/alargar 1 9 7d"))
+    main.atender(config, _mensaje("/alargar 2 200d"))
+    main.atender(config, _mensaje("/alargar"))
+
+    assert "La 1 no caduca" in enviados[2]
+    assert "No tengo la 9" in enviados[2]
+    assert "más de un año" in enviados[3]
+    assert "/alargar 3 7d" in enviados[4]
+
+
+def test_alargar_una_de_una_pareja_alarga_las_dos(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 60000.0})
+    main.atender(config, _mensaje("/alerta btc 50000 o 70000 3d"))
+
+    main.atender(config, _mensaje("/alargar 1 2d"))
+
+    una, otra = database.get_puntuales(config.database_path, "eur")
+    assert una.caduca == otra.caduca
+    assert "La 1 caduca" in enviados[1] and "La 2 caduca" in enviados[1]
+
+
 # --- /mute de una sola cripto ---
 
 

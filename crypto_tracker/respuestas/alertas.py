@@ -2,7 +2,7 @@
 
 import logging
 from dataclasses import replace
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from ..avisos import (
     alerta_media,
@@ -23,6 +23,7 @@ from ..nucleo import (
     coingecko,
     comandos,
     database,
+    periodo,
     simbolos,
     telegram,
     vigiladas,
@@ -137,6 +138,38 @@ def _pausar(config: Config, argumento: str, pausada: bool) -> Respuesta:
     llegadas = puntuales.cumplidas(vuelven, _precios_alertas(config, vuelven))
     return alerts.formatear_pausadas(
         cambian, ya_estaban, no_estan, pausada, [a.id for a in llegadas]
+    )
+
+
+def _alargar(config: Config, argumento: str) -> str:
+    """/alargar 3 7d: que caduque más tarde, contando desde cuando iba a hacerlo."""
+    try:
+        numeros, horas = puntuales.separar_alargar(argumento)
+    except puntuales.PuntualError as e:
+        return telegram.escape(str(e))
+
+    pendientes = database.get_puntuales(config.database_path, config.vs_currency)
+    puestas = {a.id: a for a in pendientes}
+    # La pareja va detrás: si no, una se borraría antes que la otra.
+    parejas = database.parejas(config.database_path)
+    con_pareja = [x for n in numeros for x in (n, parejas.get(n)) if x is not None]
+    estan = [puestas[n] for n in dict.fromkeys(con_pareja) if n in puestas]
+    alargadas = [
+        replace(a, caduca=puntuales.caducidad(a.caduca, horas))
+        for a in estan
+        if a.caduca
+    ]
+    tope = datetime.now(timezone.utc) + timedelta(hours=periodo.MAXIMO)
+    if any(a.caduca > tope for a in alargadas):
+        return "Se iría a más de un año. Si no quieres que caduque, ponla sin tiempo."
+    for a in alargadas:
+        database.mover_puntual(config.database_path, a)
+    if alargadas:
+        logger.info("Alertas alargadas: %s", [a.id for a in alargadas])
+    return alerts.formatear_alargadas(
+        alargadas,
+        [a.id for a in estan if not a.caduca],
+        [n for n in numeros if n not in puestas],
     )
 
 

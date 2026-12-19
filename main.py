@@ -121,6 +121,7 @@ from crypto_tracker.nucleo import (
 from crypto_tracker.nucleo.config import Config, ConfigError, load_config, minutos_mute
 from crypto_tracker.respuestas import comparaciones
 from crypto_tracker.respuestas.alertas import (
+    _alargar,
     _alertas,
     _comando_quitar,
     _comando_vigilar,
@@ -477,6 +478,7 @@ def ejecutar_ciclo(
     config = _con_cambios(config)
     coin_ids = [w.coin_id for w in config.watchlist]
     pendientes = _caducar(config, _puntuales(config))
+    _por_caducar(config, pendientes)
     todas = _todas(config, pendientes)
 
     if pedidos is None:
@@ -799,6 +801,36 @@ def _caducar(
         _borrar_puntuales(config, viejas)
     # Si no ha llegado el mensaje, el siguiente ciclo lo vuelve a intentar.
     return [p for p in pendientes if p not in viejas]
+
+
+def _por_caducar(config: Config, pendientes: list[puntuales.Puntual]) -> None:
+    """Un día antes de que caduque una /alerta, por si la quieres alargar."""
+    if _silenciado(config):
+        return
+    try:
+        avisadas = database.avisadas_por_caducar(config.database_path)
+    except database.DatabaseError as e:
+        logger.error("No se pudo mirar qué alertas van a caducar: %s", e)
+        return
+    calladas = _calladas(config)
+    proximas = [
+        p
+        for p in puntuales.por_caducar(pendientes, datetime.now(timezone.utc), avisadas)
+        if p.coin_id not in calladas
+    ]
+    if not proximas or not telegram.send_message(
+        config.telegram_token,
+        config.telegram_chat_id,
+        alerts.formatear_por_caducar(proximas, config.vs_currency),
+        sin_sonido=True,
+        botones=botones.para_caducar(proximas),
+    ):
+        return
+    logger.info("A punto de caducar: %s", ", ".join(str(p.id) for p in proximas))
+    try:
+        database.guardar_por_caducar(config.database_path, proximas)
+    except database.DatabaseError as e:
+        logger.error("No se pudo apuntar el aviso de caducidad: %s", e)
 
 
 def _de_pareja(
@@ -1848,6 +1880,7 @@ COMANDOS: dict[str, Callable[[Config, str], Respuesta]] = {
     "alertas": lambda c, a: _alertas(c, a),
     "quitar": _comando_quitar,
     "mover": lambda c, a: _mover(c, a),
+    "alargar": lambda c, a: _alargar(c, a),
     "pausar": lambda c, a: _pausar(c, a, True),
     "reanudar": lambda c, a: _pausar(c, a, False),
     "consultas": _comando_consultas,

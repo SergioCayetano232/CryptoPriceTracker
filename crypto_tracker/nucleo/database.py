@@ -2170,6 +2170,16 @@ def parejas(db_path: str) -> dict[int, int]:
     return {i: int(otra) for i, otra in _leer_pct(db_path, "pareja").items()}
 
 
+def guardar_por_caducar(db_path: str, alertas: list[Puntual]) -> None:
+    """Las que ya te he dicho que caducan, con la fecha que tenían."""
+    for a in alertas:
+        _guardar_pct(db_path, "porcaducar", a.id, a.caduca.timestamp())
+
+
+def avisadas_por_caducar(db_path: str) -> dict[int, float]:
+    return _leer_pct(db_path, "porcaducar")
+
+
 def _guardar_pct(db_path: str, tipo: str, alerta_id: int, porcentaje: float) -> None:
     with _connect(db_path) as conn:
         conn.execute(

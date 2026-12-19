@@ -17,6 +17,7 @@ EJEMPLO_RELATIVA = "/alerta bitcoin +10%"
 EJEMPLO_PAREJA = "/alerta bitcoin 60000 o 80000"
 EJEMPLO_SIEMPRE = "/alerta bitcoin 70000 siempre"
 EJEMPLO_MOVER = "/mover 3 72000"
+EJEMPLO_ALARGAR = "/alargar 3 7d"
 
 # Lo que tiene que alejarse una de "siempre", en %, para volver a vigilar. Sin
 # esto, con el precio bailando en 70.000 llegaría un aviso en cada ciclo.
@@ -31,6 +32,11 @@ CERCA = 3.0
 # Con este nombre la alerta es del valor de toda la cartera, no de una cripto.
 # Va en la misma tabla, asi no hace falta otra.
 CARTERA = "cartera"
+
+
+# Con cuánto tiempo avisar de que una va a caducar. A las de menos del doble no:
+# si la pusiste para esta tarde, ya sabes que se acaba.
+ANTES_DE_CADUCAR = timedelta(hours=24)
 
 
 class PuntualError(Exception):
@@ -143,6 +149,35 @@ def caducidad(ahora: datetime, horas: float | None) -> datetime | None:
 
 def caducadas(alertas: list[Puntual], ahora: datetime) -> list[Puntual]:
     return [a for a in alertas if a.caduca and a.caduca <= ahora]
+
+
+def por_caducar(
+    alertas: list[Puntual], ahora: datetime, avisadas: dict[int, float]
+) -> list[Puntual]:
+    """Las que caducan en un día. avisadas es {número: la caducidad que ya dije}."""
+    return [
+        a
+        for a in alertas
+        if a.caduca
+        and a.creada
+        and ahora < a.caduca <= ahora + ANTES_DE_CADUCAR
+        and a.caduca - a.creada >= ANTES_DE_CADUCAR * 2
+        # Con la fecha y no solo el número: si la alargas, vuelve a tocar.
+        and avisadas.get(a.id) != a.caduca.timestamp()
+    ]
+
+
+def separar_alargar(argumento: str) -> tuple[list[int], float]:
+    """'3 7d' -> ([3], 168). Vale con varias: '2 5 7d'."""
+    partes = argumento.split()
+    # Con letra por fuerza: en "/alargar 2 5" el 5 es otra alerta.
+    if len(partes) < 2 or partes[-1].isdigit() or not es_tramo(partes[-1]):
+        raise PuntualError(f"Dime cuál y cuánto más. Así: {EJEMPLO_ALARGAR}")
+    try:
+        horas = leer(partes[-1])
+    except PeriodoError as e:
+        raise PuntualError(str(e)) from None
+    return numeros(" ".join(partes[:-1])), horas
 
 
 def interpretar(argumento: str) -> tuple[str, float]:

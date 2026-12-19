@@ -1375,20 +1375,51 @@ def formatear_olvidadas(
     return "\n".join(lineas)
 
 
+def _linea_caduca(a: Puntual, currency: str) -> str:
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    nombre = (
+        "Tu cartera"
+        if a.coin_id == CARTERA
+        else escape(a.coin_id.replace("-", " ").title())
+    )
+    flecha = "🔺" if a.sube else "🔻"
+    linea = f"<b>{nombre}</b> {flecha} {simbolo}{_num(a.objetivo)}"
+    return f"{linea}  📝 {escape(a.nota)}" if a.nota else linea
+
+
+def formatear_por_caducar(alertas: list[Puntual], currency: str) -> str:
+    """El día de antes, para que puedas alargarlas."""
+    titulo = "Está a punto" if len(alertas) == 1 else "Están a punto"
+    lineas = [f"⏳ <b>{titulo} de caducar</b>", ""]
+    for a in alertas:
+        hasta = f"{a.caduca.astimezone():%d/%m a las %H:%M}"
+        lineas.append(f"{_linea_caduca(a, currency)}\nSe borra el {hasta}")
+    lineas.append(f"\n<i>Si quieres otro rato, /alargar {alertas[0].id} 2d</i>")
+    return "\n".join(lineas)
+
+
+def formatear_alargadas(
+    alargadas: list[Puntual], sin_fecha: list[int], no_estan: list[int]
+) -> str:
+    """Respuesta de /alargar, cada una con su fecha nueva."""
+    lineas = [
+        f"⌛ La {a.id} caduca ahora el {a.caduca.astimezone():%d/%m/%Y a las %H:%M}."
+        for a in alargadas
+    ]
+    if sin_fecha:
+        cuales = _numeros(sin_fecha)
+        caduca = "caducan" if len(sin_fecha) > 1 else "caduca"
+        lineas.append(f"{cuales[0].upper()}{cuales[1:]} no {caduca}, no hace falta.")
+    if no_estan:
+        lineas.append(f"No tengo {_numeros(no_estan)}. Mira /alertas")
+    return "\n".join(lineas)
+
+
 def formatear_caducadas(alertas: list[Puntual], currency: str) -> str:
     """Las de /alerta que se han borrado por tiempo sin llegar a su precio."""
-    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
     titulo = "Ha caducado" if len(alertas) == 1 else "Han caducado"
     lineas = [f"⌛ <b>{titulo} sin llegar</b>", ""]
-    for a in alertas:
-        nombre = (
-            "Tu cartera"
-            if a.coin_id == CARTERA
-            else escape(a.coin_id.replace("-", " ").title())
-        )
-        flecha = "🔺" if a.sube else "🔻"
-        linea = f"<b>{nombre}</b> {flecha} {simbolo}{_num(a.objetivo)}"
-        lineas.append(f"{linea}  📝 {escape(a.nota)}" if a.nota else linea)
+    lineas += [_linea_caduca(a, currency) for a in alertas]
     lineas.append("\n<i>Si te sigue interesando, vuelve a ponerla con /alerta</i>")
     return "\n".join(lineas)
 

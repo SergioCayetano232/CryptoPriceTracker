@@ -204,6 +204,17 @@ def para_alertas(alertas: list[Puntual]) -> list[list[tuple[str, str]]]:
     return filas
 
 
+def para_caducar(alertas: list[Puntual]) -> list[list[tuple[str, str]]]:
+    """Una semana más a la que va a caducar, sin buscar su número."""
+    if len(alertas) == 1:
+        return [[("⌛ 7 días más", f"/alargar {alertas[0].id} 7d")]]
+    botones = []
+    for a in alertas[:MAX_ALERTAS]:
+        nombre = "Cartera" if a.coin_id == CARTERA else a.coin_id.replace("-", " ")
+        botones.append((f"⌛ {a.id} {nombre.title()} +7 días", f"/alargar {a.id} 7d"))
+    return [botones[i : i + POR_FILA] for i in range(0, len(botones), POR_FILA)]
+
+
 def para_mute(ya_callado: bool = False) -> list[list[tuple[str, str]]]:
     """Cuanto tiempo callar; si ya lo estaba, primero el boton para deshacerlo."""
     filas = [TIEMPOS[i : i + POR_FILA] for i in range(0, len(TIEMPOS), POR_FILA)]

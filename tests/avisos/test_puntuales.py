@@ -32,9 +32,11 @@ from crypto_tracker.avisos.puntuales import (
     olvidadas,
     otras_de_pareja,
     otro_de_pareja,
+    por_caducar,
     por_cercania,
     progreso,
     repetida,
+    separar_alargar,
     separar_caducidad,
     separar_mover,
     separar_nota,
@@ -670,3 +672,46 @@ def test_las_alertas_de_una_en_una():
 
     with pytest.raises(PuntualError):
         cripto_pedida("btc sol")
+
+
+def _con_caducidad(id_, dias_puesta, horas_quedan):
+    ahora = datetime(2026, 12, 19, 12, tzinfo=timezone.utc)
+    return Puntual(
+        id_,
+        "bitcoin",
+        70000,
+        True,
+        caduca=ahora + timedelta(hours=horas_quedan),
+        creada=ahora - timedelta(days=dias_puesta),
+    )
+
+
+def test_por_caducar_solo_el_ultimo_dia_y_las_largas():
+    ahora = datetime(2026, 12, 19, 12, tzinfo=timezone.utc)
+    toca = _con_caducidad(1, 6, 23)
+    alertas = [
+        toca,
+        _con_caducidad(2, 6, 25),  # aún le queda más de un día
+        _con_caducidad(3, 0, 12),  # se puso para esta noche
+        _con_caducidad(4, 6, -1),  # ya ha caducado
+        Puntual(5, "bitcoin", 70000, True, creada=ahora),
+    ]
+
+    assert por_caducar(alertas, ahora, {}) == [toca]
+
+
+def test_por_caducar_no_repite_hasta_que_la_alargas():
+    ahora = datetime(2026, 12, 19, 12, tzinfo=timezone.utc)
+    a = _con_caducidad(1, 6, 23)
+    dicha = {1: a.caduca.timestamp()}
+
+    assert por_caducar([a], ahora, dicha) == []
+    assert por_caducar([_con_caducidad(1, 6, 20)], ahora, dicha) != []
+
+
+def test_separar_alargar():
+    assert separar_alargar("3 7d") == ([3], 168)
+    assert separar_alargar("2 #5 12h") == ([2, 5], 12)
+    for mal in ("", "3", "2 5", "btc 7d", "3 500d"):
+        with pytest.raises(PuntualError):
+            separar_alargar(mal)
