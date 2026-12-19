@@ -1439,3 +1439,27 @@ def test_cierres_diarios_se_queda_con_el_ultimo_de_cada_dia(db):
         (hoy - timedelta(days=1), "bitcoin", 90.0),
         (hoy, "bitcoin", 105.0),
     ]
+
+
+def test_series_cada_seis_horas_se_queda_con_el_ultimo_de_cada_trozo(db):
+    ahora = datetime.now(timezone.utc).replace(microsecond=0)
+    ayer = (ahora - timedelta(days=1)).replace(hour=0, minute=0, second=0)
+    with database._connect(db) as conn:
+        conn.executemany(
+            "INSERT INTO prices (coin_id, price, currency, created_at, volume) "
+            "VALUES (?, ?, 'eur', ?, ?)",
+            [
+                (c, h, (ayer + timedelta(hours=h)).isoformat(), h + 1)
+                for h in range(24)
+                for c in ("bitcoin", "ethereum")
+            ],
+        )
+
+    salen = database.get_series(db, ["bitcoin", "ethereum"], 72, "eur", 6)
+
+    assert [p for _, c, p in salen if c == "bitcoin"] == [5, 11, 17, 23]
+    assert [p for _, c, p in salen if c == "ethereum"] == [5, 11, 17, 23]
+    assert salen[0][0] == ayer + timedelta(hours=5)
+    volumen = database.get_volumenes(db, "bitcoin", 72, "eur", 6)
+    assert [v for _, v in volumen] == [6, 12, 18, 24]
+    assert len(database.get_series(db, ["bitcoin"], 72, "eur")) == 24

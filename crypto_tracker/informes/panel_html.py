@@ -33,6 +33,7 @@ from ..mensajes.mercado import HUMOR_COMPRAS
 from ..nucleo.simbolos import de_id
 from .mes import MESES
 from .panel import (
+    LARGO,
     LEJOS_ALERTA,
     ORDENES,
     ORDENES_VIGILO,
@@ -686,6 +687,15 @@ def _picos(
     return f'<div class="grafica__picos">{puntos}{extra}{CURSOR}</div>'
 
 
+def _es_largo(desde: datetime, hasta: datetime) -> bool:
+    return hasta - desde > timedelta(days=100)
+
+
+def _dia_del_punto(t: datetime, largo: bool) -> str:
+    """En un año, el día con su año: la hora da igual y 19/12 saldría dos veces."""
+    return f"{t.astimezone():{'%d/%m/%y' if largo else '%d/%m %H:%M'}}"
+
+
 def puntos_cursor(
     puntos: list[tuple[datetime, float]],
     moneda: str,
@@ -696,11 +706,12 @@ def puntos_cursor(
     """Para el JS de la gráfica: [hora, cifra, altura en %, en bitcoin, compra o
     venta] de cada punto. Los dos últimos van a None si no hay."""
     valores = [v for _, v in puntos]
+    largo = _es_largo(puntos[0][0], puntos[-1][0])
     escala = escala or (min(valores), max(valores))
     etiquetas = etiquetas or {}
     return [
         [
-            f"{t.astimezone():%d/%m %H:%M}",
+            _dia_del_punto(t, largo),
             _importe(v, moneda),
             _altura(v, escala),
             _importe(btc[i], moneda) if btc else None,
@@ -771,7 +782,7 @@ def _leyenda(
             cuanto = f"{_dinero(abs(diferencia), moneda)} {lado} de lo que tienes"
         partes.append(
             '<span class="leyenda leyenda--btc">'
-            f"Todo en bitcoin desde el {desde:%d/%m}: {_dinero(btc[-1], moneda)}, "
+            f"Todo en bitcoin desde el {desde:%d/%m/%y}: {_dinero(btc[-1], moneda)}, "
             f"{cuanto}</span>"
         )
     if metido:
@@ -806,15 +817,22 @@ TITULOS_TRAMO = {
     "7d": "Los últimos 7 días",
     "30d": "Los últimos 30 días",
     "90d": "Los últimos 90 días",
+    LARGO: "Los últimos 12 meses",
 }
 
 
-def _tramos(elegido: str) -> str:
+def _tramo_corto(tramo: str) -> str:
+    return "1 año" if tramo == LARGO else f"{tramo[:-1]} {tramo[-1]}"
+
+
+def _tramos(elegido: str, hay_largo: bool = False) -> str:
     botones = "".join(
         f'<button class="tramo" type="button" data-tramo="{t}" '
         f'aria-pressed="{"true" if t == elegido else "false"}">'
-        f"{t[:-1]} {t[-1]}</button>"
+        f"{_tramo_corto(t)}</button>"
         for t in TRAMOS
+        # Elegido sale siempre: si no, no habría botón del que estás viendo.
+        if t != LARGO or hay_largo or elegido == LARGO
     )
     return f'<div class="tramos" role="group" aria-label="Tramo">{botones}</div>'
 
@@ -825,7 +843,7 @@ SILUETA = "M0,120 C60,100 90,135 150,110 S240,60 300,85 S390,130 450,90 S540,40 
 
 def _grafica(p: Panel) -> str:
     titulo = TITULOS_TRAMO[p.tramo]
-    tramos = _tramos(p.tramo)
+    tramos = _tramos(p.tramo, p.hay_largo)
     if len(p.serie) < 2:
         # La silueta ocupa lo mismo que la gráfica: cuando llegan datos, no salta.
         cuerpo = (
@@ -910,11 +928,11 @@ def _grafica(p: Panel) -> str:
   </svg>
   </div>
   <div class="grafica__fechas">
-    <span>{desde:%d/%m %H:%M}</span>
+    <span>{_dia_del_punto(desde, _es_largo(desde, hasta))}</span>
     <span class="grafica__botones">
       <button class="repetir" type="button">▶ Ver cómo fue</button>{png}
     </span>
-    <span>{hasta:%d/%m %H:%M}</span>
+    <span>{_dia_del_punto(hasta, _es_largo(desde, hasta))}</span>
   </div>
   {leyenda}{_leyenda_movs(p.marcas_cartera)}
 </div>"""
@@ -963,13 +981,14 @@ def _apilada(p: Panel) -> str:
        aria-label="Qué parte de la cartera ha sido cada una en el tramo">
     {"".join(reversed(bandas))}
   </svg>
-  <div class="grafica__fechas"><span>{desde:%d/%m %H:%M}</span>
-    <span>{hasta:%d/%m %H:%M}</span></div>
+  <div class="grafica__fechas">
+    <span>{_dia_del_punto(desde, _es_largo(desde, hasta))}</span>
+    <span>{_dia_del_punto(hasta, _es_largo(desde, hasta))}</span></div>
   <ul class="apilada__leyenda">{"".join(leyenda)}</ul>
   <p class="nota">Con lo que tienes hoy, así que solo cambia por lo que se mueve el
     precio de cada una. Es lo que va descolocando el reparto que querías.</p>
 </div>"""
-    titulo = f"Cómo se ha movido el reparto · {p.tramo[:-1]} {p.tramo[-1]}"
+    titulo = f"Cómo se ha movido el reparto · {_tramo_corto(p.tramo)}"
     return _tarjeta(titulo, cuerpo, 2, "ancha", clave="apilada")
 
 
@@ -986,7 +1005,7 @@ def _cascada(p: Panel) -> str:
     c = cascada(p.apilada)
     if c is None:
         return ""
-    tramo = f"{p.tramo[:-1]} {p.tramo[-1]}"
+    tramo = _tramo_corto(p.tramo)
     pasos = [
         _paso(
             "total",
@@ -1872,13 +1891,14 @@ def _comparadas(p: Panel) -> str:
        aria-label="Cómo le ha ido a cada una desde el principio del tramo">
     {cien}{"".join(reversed(lineas))}
   </svg>
-  <div class="grafica__fechas"><span>{desde.astimezone():%d/%m %H:%M}</span>
-    <span>{hasta.astimezone():%d/%m %H:%M}</span></div>
+  <div class="grafica__fechas">
+    <span>{_dia_del_punto(desde, _es_largo(desde, hasta))}</span>
+    <span>{_dia_del_punto(hasta, _es_largo(desde, hasta))}</span></div>
   <ol class="comparar__leyenda">{"".join(leyenda)}</ol>
   <p class="nota">Todas empiezan en el mismo punto, así un bitcoin y una de
     céntimos se pueden comparar. De la que mejor va a la que peor.</p>
 </div>"""
-    titulo = f"Cómo les ha ido · {p.tramo[:-1]} {p.tramo[-1]}"
+    titulo = f"Cómo les ha ido · {_tramo_corto(p.tramo)}"
     return _tarjeta(titulo, cuerpo, 2, "ancha", clave="comparar")
 
 
@@ -9382,7 +9402,8 @@ def _grafica_compartida(p: Panel) -> str:
   </svg>
   </div>
   <div class="grafica__fechas">
-    <span>{desde:%d/%m %H:%M}</span><span>{hasta:%d/%m %H:%M}</span>
+    <span>{_dia_del_punto(desde, _es_largo(desde, hasta))}</span>
+    <span>{_dia_del_punto(hasta, _es_largo(desde, hasta))}</span>
   </div>
 </div>"""
     titulo = (

@@ -3245,3 +3245,18 @@ def test_los_textos_no_dejan_una_palabra_sola():
     assert "white-space: nowrap;" in pastilla[: pastilla.index("}")]
     leyenda = CSS[CSS.index(".anillo__leyenda b {") :]
     assert "white-space: nowrap;" in leyenda[: leyenda.index("}")]
+
+
+def test_el_tramo_de_un_año():
+    assert ">1 año</button>" not in pagina(_panel(), AHORA, parado=False)
+    assert ">1 año</button>" in pagina(_panel(hay_largo=True), AHORA, parado=False)
+
+    serie = [(AHORA - timedelta(days=d), 1000.0 + d) for d in range(364, -1, -1)]
+    html = pagina(_panel(tramo="365d", serie=serie), AHORA, parado=False)
+
+    assert 'data-tramo="365d" aria-pressed="true">1 año</button>' in html
+    assert "Los últimos 12 meses" in html
+    # Con el año: si no, las dos puntas dirían el mismo día.
+    desde, hasta = serie[0][0].astimezone(), serie[-1][0].astimezone()
+    assert f"<span>{desde:%d/%m/%y}</span>" in html
+    assert f"<span>{hasta:%d/%m/%y}</span>" in html

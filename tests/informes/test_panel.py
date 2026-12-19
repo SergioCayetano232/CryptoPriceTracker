@@ -2241,3 +2241,18 @@ def test_ahorrar_solo_con_ganancia_y_algo_en_perdidas():
     assert panel.ahorrar(movs, tienes, {"ethereum": 950.0}, 2026, "eur") is None
     assert panel.ahorrar(movs, tienes, precios, 2025, "eur") is None
     assert panel.ahorrar(movs, tienes, precios, 2026, "usd") is None
+
+
+def test_el_boton_del_año_solo_con_mas_de_90_dias():
+    dia = timedelta(days=1)
+
+    assert not panel.hay_largo([], AHORRO)
+    assert not panel.hay_largo([(AHORRO - 90 * dia, 1.0)], AHORRO)
+    assert panel.hay_largo([(AHORRO - 120 * dia, 1.0)], AHORRO)
+
+
+def test_en_el_año_no_hay_velas():
+    serie = [(AHORRO + timedelta(hours=6 * i), 100.0 + i) for i in range(200)]
+
+    assert panel.velas_detalle(serie, 90 * 24)
+    assert panel.velas_detalle(serie, 365 * 24) == []

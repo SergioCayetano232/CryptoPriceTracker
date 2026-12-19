@@ -510,18 +510,24 @@ def get_serie(
 
 
 def get_volumenes(
-    db_path: str, coin_id: str, horas: float, currency: str
+    db_path: str,
+    coin_id: str,
+    horas: float,
+    currency: str,
+    cada: int | None = None,
 ) -> list[tuple[datetime, float]]:
-    """Como get_serie, con lo negociado en 24 h. Lo de antes de guardarlo no sale."""
+    """Como get_serie, con lo negociado en 24 h. Lo de antes de guardarlo no sale.
+    cada, como en get_series."""
     desde = (datetime.now(timezone.utc) - timedelta(hours=horas)).isoformat(
         timespec="seconds"
     )
 
     with _connect(db_path) as conn:
         filas = conn.execute(
-            "SELECT created_at, volume FROM prices WHERE coin_id = ? "
-            "AND currency = ? AND created_at >= ? AND volume IS NOT NULL "
-            "ORDER BY created_at, id",
+            f"SELECT {'MAX(created_at) AS ' if cada else ''}created_at, volume "
+            "FROM prices WHERE coin_id = ? "
+            "AND currency = ? AND prices.created_at >= ? AND volume IS NOT NULL "
+            f"{_por_trozos(cada)}ORDER BY prices.created_at, id",
             (coin_id, currency, desde),
         ).fetchall()
 
@@ -568,10 +574,27 @@ def ultima_dominancia(db_path: str) -> datetime | None:
     return datetime.fromisoformat(fila["c"]) if fila["c"] else None
 
 
+def _por_trozos(cada: int | None) -> str:
+    """El GROUP BY para quedarse con una fila cada tantas horas."""
+    if not cada:
+        return ""
+    return (
+        "GROUP BY coin_id, substr(prices.created_at, 1, 10), "
+        f"substr(prices.created_at, 12, 2) / {int(cada)} "
+    )
+
+
 def get_series(
-    db_path: str, coin_ids: list[str], horas: float, currency: str
+    db_path: str,
+    coin_ids: list[str],
+    horas: float,
+    currency: str,
+    cada: int | None = None,
 ) -> list[tuple[datetime, str, float]]:
-    """(cuando, cripto, precio) de varias criptos a la vez, por orden de fecha."""
+    """(cuando, cripto, precio) de varias criptos a la vez, por orden de fecha.
+
+    Con cada, solo el último de cada tantas horas: los elige SQLite, que traerse un
+    año entero para dibujar una línea es mucho."""
     if not coin_ids:
         return []
 
@@ -581,9 +604,10 @@ def get_series(
     huecos = ", ".join("?" * len(coin_ids))
     with _connect(db_path) as conn:
         filas = conn.execute(
-            f"SELECT created_at, coin_id, price FROM prices "
-            f"WHERE coin_id IN ({huecos}) AND currency = ? AND created_at >= ? "
-            "ORDER BY created_at, id",
+            f"SELECT {'MAX(created_at) AS ' if cada else ''}created_at, coin_id, price "
+            "FROM prices "
+            f"WHERE coin_id IN ({huecos}) AND currency = ? AND prices.created_at >= ? "
+            f"{_por_trozos(cada)}ORDER BY prices.created_at, id",
             (*coin_ids, currency, desde),
         ).fetchall()
 

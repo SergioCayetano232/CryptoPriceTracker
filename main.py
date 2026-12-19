@@ -2582,7 +2582,7 @@ def datos_panel(
 ) -> panel.Panel:
     """Lo que sale en el panel, todo de la base de datos: no gasta consultas."""
     config = _con_cambios(config)
-    horas = panel.TRAMOS[tramo]
+    horas, cada = panel.TRAMOS[tramo], panel.CADA.get(tramo)
     posiciones = list(config.cartera)
     pendientes = database.get_puntuales(config.database_path, config.vs_currency)
     ids = [p.coin_id for p in posiciones] + [w.coin_id for w in config.watchlist]
@@ -2609,6 +2609,7 @@ def datos_panel(
         [p.coin_id for p in posiciones],
         horas,
         config.vs_currency,
+        cada,
     )
     largas: dict[str, list[float]] = {}
     tramos: dict[str, tuple[datetime, datetime]] = {}
@@ -2622,7 +2623,7 @@ def datos_panel(
     tuyas = [p.coin_id for p in posiciones]
     otras = [w.coin_id for w in config.watchlist if w.coin_id not in tuyas]
     for cuando, coin_id, precio in database.get_series(
-        config.database_path, otras, horas, config.vs_currency
+        config.database_path, otras, horas, config.vs_currency, cada
     ):
         series.setdefault(coin_id, []).append((cuando, precio))
         tramos[coin_id] = (tramos.get(coin_id, (cuando,))[0], cuando)
@@ -2708,7 +2709,7 @@ def datos_panel(
         [
             (cuando, precio)
             for cuando, _, precio in database.get_series(
-                config.database_path, ["bitcoin"], horas, config.vs_currency
+                config.database_path, ["bitcoin"], horas, config.vs_currency, cada
             )
         ],
         calendario,
@@ -2764,7 +2765,7 @@ def datos_panel(
         comparadas=comparar_panel(config, horas, series),
         stops_atr=stops_atr_panel(config, posiciones),
         niveles=niveles_panel(config, con_detalle),
-        volumenes=volumenes_panel(config, horas, tramos),
+        volumenes=volumenes_panel(config, horas, tramos, cada),
         rsi_cartera=panel.rsis_detalle(
             database.cierres_diarios(
                 config.database_path,
@@ -2779,6 +2780,7 @@ def datos_panel(
         sin_tener=panel.filas_vigiladas(otras, precios, antes, series, horas),
         correlacion=correlacion_panel(config, posiciones),
         movimientos=len(todos),
+        hay_largo=panel.hay_largo(historia, datetime.now(timezone.utc)),
     )
 
 
@@ -2823,13 +2825,16 @@ def stops_atr_panel(config: Config, posiciones: list) -> dict[str, float]:
 
 
 def volumenes_panel(
-    config: Config, horas: float, tramos: dict[str, tuple[datetime, datetime]]
+    config: Config,
+    horas: float,
+    tramos: dict[str, tuple[datetime, datetime]],
+    cada: int | None = None,
 ) -> dict[str, panel.Volumenes]:
     """Lo negociado en el tramo de cada una, para su detalle."""
     lista = {}
     for coin_id, (desde, hasta) in tramos.items():
         serie = database.get_volumenes(
-            config.database_path, coin_id, horas, config.vs_currency
+            config.database_path, coin_id, horas, config.vs_currency, cada
         )
         v = panel.volumenes(serie, desde, hasta)
         if v is not None:

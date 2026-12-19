@@ -75,8 +75,12 @@ PUNTOS_MINI = 40
 RECIENTES = 5
 
 # Lo que se puede ver en la gráfica, en horas. Sin decir nada, la semana.
-TRAMOS = {"24h": 24, "7d": 24 * 7, "30d": 24 * 30, "90d": 24 * 90}
+TRAMOS = {"24h": 24, "7d": 24 * 7, "30d": 24 * 30, "90d": 24 * 90, "365d": 24 * 365}
 TRAMO = "7d"
+# El año, con un precio cada 6 horas: con todos tardaría el doble en cada refresco,
+# y en la pantalla no se notaría.
+LARGO = "365d"
+CADA = {LARGO: 6}
 
 # Las fechas que salen como mucho, y hasta dónde se miran los cumpleaños.
 FECHAS = 5
@@ -495,6 +499,8 @@ class Panel:
     anual: TarjetaAnual | None = None
     # Qué vender en pérdidas para pagar menos, como /compensar; None si no hay nada.
     ahorrar: compensar_.Compensacion | None = None
+    # Si hay guardado más de lo que enseña el tramo de 90 días, para ofrecer el año.
+    hay_largo: bool = False
 
     @property
     def total(self) -> float | None:
@@ -1170,7 +1176,10 @@ def volumenes(
 
 
 def velas_detalle(serie: list[tuple[datetime, float]], horas: float) -> list[Vela]:
-    """Las velas del tramo, del tamaño de /historico. Con muy pocas, ninguna."""
+    """Las velas del tramo, del tamaño de /historico. Con muy pocas, ninguna, y en
+    el año tampoco: 365 en el ancho de un detalle no se distinguen."""
+    if horas >= TRAMOS[LARGO]:
+        return []
     lista = velas_.agrupar(serie, velas_.tamaño(horas))
     return lista if len(lista) >= velas_.MINIMO else []
 
@@ -2056,6 +2065,11 @@ def tramo_anterior(
         return []
     factor = serie[0][1] / antes[0][1]
     return [(c, v * factor) for c, v in muestrear(antes, PUNTOS_GRAFICA)]
+
+
+def hay_largo(historia: list[tuple[datetime, float]], ahora: datetime) -> bool:
+    """Con menos, el botón del año enseñaría lo mismo que el de 90 días."""
+    return bool(historia) and ahora - historia[0][0] > timedelta(days=91)
 
 
 def dias_cartera(
