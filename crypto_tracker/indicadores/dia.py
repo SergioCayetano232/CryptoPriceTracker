@@ -4,10 +4,11 @@ import re
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 
-from ..nucleo.periodo import MAXIMO
+from ..nucleo.periodo import MAXIMO, es_tramo
 from ..nucleo.simbolos import a_id
 
 EJEMPLO = "/dia bitcoin 01/09"
+EJEMPLO_TRAMO = "/historico bitcoin 01/11 15/11"
 
 HORAS = MAXIMO
 
@@ -56,6 +57,48 @@ def leer_fecha(texto: str, hoy: date) -> date | None:
         raise DiaError(f"El {texto} no existe en el calendario") from None
     # Sin año, si aún no ha llegado este año es que hablas del pasado.
     return fecha if fecha <= hoy else fecha.replace(year=hoy.year - 1)
+
+
+# Para poder escribirlo como se dice: "btc del 01/11 al 15/11".
+_ENTRE_FECHAS = {"de", "del", "desde", "el", "al", "a", "hasta", "entre", "y"}
+
+
+def separar_tramo(argumento: str, hoy: date) -> tuple[str, tuple[date, date] | None]:
+    """'btc 01/11 15/11' -> ('btc', (1 nov, 15 nov)). Con una sola, hasta hoy."""
+    fechas, resto = [], []
+    for parte in argumento.split():
+        # "1.5" ya valía como hora y media; que no pase a ser el 1 de mayo.
+        fecha = None if es_tramo(parte) else leer_fecha(parte, hoy)
+        (resto if fecha is None else fechas).append((parte, fecha))
+    if not fechas:
+        return argumento, None
+    nombres = [p for p, _ in resto if p.lower() not in _ENTRE_FECHAS]
+    if len(fechas) > 2 or len(nombres) > 1:
+        raise DiaError(f"Escríbelo así: {EJEMPLO_TRAMO}")
+
+    texto, desde = fechas[0]
+    hasta = fechas[1][1] if len(fechas) == 2 else hoy
+    if max(desde, hasta) > hoy:
+        raise DiaError("Ese día todavía no ha llegado")
+    # "15/12 05/01" en pleno diciembre: el primero es el del año pasado.
+    if desde > hasta and len(re.split(r"[/.-]", texto)) == 2:
+        desde = leer_fecha(f"{texto}/{desde.year - 1}", hoy)
+    if desde > hasta:
+        raise DiaError("La primera fecha tiene que ser la de antes")
+    if (hoy - desde).days > HORAS // 24:
+        raise DiaError("Como mucho hasta hace un año")
+    return " ".join(nombres), (desde, hasta)
+
+
+def nombre_tramo(desde: date, hasta: date, hoy: date) -> str:
+    def dia(d: date) -> str:
+        return f"{d:%d/%m}" if desde.year == hoy.year else f"{d:%d/%m/%Y}"
+
+    if desde == hasta:
+        return f"el {dia(desde)}"
+    if hasta == hoy:
+        return f"desde el {dia(desde)}"
+    return f"del {dia(desde)} al {dia(hasta)}"
 
 
 def interpretar(argumento: str, hoy: date) -> tuple[str, date]:

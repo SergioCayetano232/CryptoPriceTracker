@@ -940,6 +940,7 @@ EJEMPLOS = {
     "historico": [
         ("/historico bitcoin", "gráfica de las últimas 24 h"),
         ("/historico bitcoin 7d", "del tramo que digas (12h, 7d, 30d...)"),
+        ("/historico bitcoin 01/11 15/11", "de un día a otro; con uno, hasta hoy"),
         ("/historico bitcoin 7d velas", "en velas: verde si cerró más alto"),
         ("/historico bitcoin 30d medias", "con sus medias de 7 y 30 días encima"),
         ("/historico bitcoin 30d volumen", "con lo negociado en barras debajo"),

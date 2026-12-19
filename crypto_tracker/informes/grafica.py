@@ -418,6 +418,7 @@ def dibujar_velas(
     medias: dict[int, list[float | None]] | None = None,
     alertas: list[tuple[float, bool]] = (),
     volumen: dict[datetime, float] | None = None,
+    subtitulo: str | None = None,
     tinta: Tinta = CLARA,
 ) -> bytes:
     """Como dibujar(), pero en velas: verde si cerró por encima de donde abrió."""
@@ -495,7 +496,7 @@ def dibujar_velas(
     _cabecera(
         fig,
         coin_id.replace("-", " ").title(),
-        f"{nombre_periodo(horas)} · cada vela, {tramo}",
+        f"{subtitulo or nombre_periodo(horas)} · cada vela, {tramo}",
         f"{simbolo}{_num(ahora)}",
         f"{variacion:+.2f}%",
         color,

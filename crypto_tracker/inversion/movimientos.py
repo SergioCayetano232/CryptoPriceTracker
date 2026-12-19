@@ -269,9 +269,9 @@ def interpretar_recompensa(argumento: str) -> tuple[str, float, float | None]:
 
 
 def marcas(
-    lista: list[Movimiento], desde: datetime
+    lista: list[Movimiento], desde: datetime, hasta: datetime | None = None
 ) -> list[tuple[datetime, float, str]]:
-    """Las compras y ventas desde esa fecha y a cuánto salió cada una."""
+    """Las compras y ventas de esas fechas y a cuánto salió cada una."""
     # Las que no dicen lo que costaron no tienen dónde ir en la gráfica.
     return sorted(
         (m.cuando, m.coste / m.cantidad, m.tipo)
@@ -280,6 +280,7 @@ def marcas(
         and m.coste
         and m.cantidad > 0
         and m.cuando >= desde
+        and (hasta is None or m.cuando < hasta)
     )
 
 

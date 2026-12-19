@@ -160,11 +160,14 @@ def formatear_historico(
     con_linea: bool = True,
     desde: datetime | None = None,
     medias: dict[int, float | None] | None = None,
+    tramo: str | None = None,
+    acabado: bool = False,
 ) -> str:
     """Mensaje de /historico. Los precios van del mas viejo al mas nuevo.
 
     desde va solo si faltan datos del principio, para no vender un tramo entero.
     medias solo si las pediste; vacío es que no hay días para calcularlas.
+    tramo es el nombre si lo pediste con fechas, y acabado, si no llega hasta hoy.
     """
     simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
     nombre = escape(coin_id.replace("-", " ").title())
@@ -177,9 +180,10 @@ def formatear_historico(
         linea = f"<code>{sparkline(muestrear(precios, BARRAS_MOVIL))}</code>\n"
 
     texto = (
-        f"📈 <b>{nombre}</b>, {nombre_periodo(horas)}\n"
+        f"📈 <b>{nombre}</b>, {tramo or nombre_periodo(horas)}\n"
         f"{linea}\n"
-        f"Ahora <b>{simbolo}{_num(ahora)}</b>  {_flecha(variacion)} {variacion:+.2f}%\n"
+        f"{'Acabó en' if acabado else 'Ahora'} <b>{simbolo}{_num(ahora)}</b>  "
+        f"{_flecha(variacion)} {variacion:+.2f}%\n"
         f"Máximo {simbolo}{_num(max(precios))}\n"
         f"Mínimo {simbolo}{_num(min(precios))}"
     )

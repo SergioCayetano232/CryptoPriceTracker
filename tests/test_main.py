@@ -6650,6 +6650,97 @@ def test_historico_sin_datos_dice_el_tramo(config, enviados):
     assert "/buscar bitcion" in enviados[0]
 
 
+def _cuatro_al_dia(config, dias):
+    """Cuatro al día a las 1, 7, 13 y 19 de aquí, con 100 más cada día."""
+    from datetime import timedelta
+
+    hoy = datetime.now().astimezone().replace(minute=0, second=0, microsecond=0)
+    for atras in range(dias, 0, -1):
+        for hora in (1, 7, 13, 19):
+            cuando = (hoy - timedelta(days=atras)).replace(hour=hora)
+            _guardar_en(config, "bitcoin", 60000.0 + (dias - atras) * 100, cuando)
+    return hoy
+
+
+@pytest.mark.parametrize("forma", ["", " velas", " velas medias volumen"])
+def test_historico_de_un_dia_a_otro(config, fotos_con_botones, monkeypatch, forma):
+    from datetime import timedelta
+
+    hoy = _cuatro_al_dia(config, 40)
+    desde, hasta = hoy - timedelta(days=30), hoy - timedelta(days=10)
+    fechas = f"{desde:%d/%m/%Y} {hasta:%d/%m/%Y}"
+    database.crear_puntual(config.database_path, "bitcoin", 90000, True, "eur")
+    usadas = []
+    funcion = "dibujar_velas" if forma else "dibujar"
+    original = getattr(grafica, funcion)
+    monkeypatch.setattr(
+        grafica, funcion, lambda *a, **kw: usadas.append((a, kw)) or original(*a, **kw)
+    )
+
+    main.atender(config, _mensaje(f"/historico btc {fechas}{forma}"))
+
+    [(png, pie, botones)] = fotos_con_botones
+    assert png.startswith(b"\x89PNG")
+    # Los dos días enteros: del que iba por 61.000 al que iba por 63.000.
+    assert "Acabó en <b>€63.000,00</b>" in pie
+    assert "Mínimo €61.000,00" in pie
+    assert "Solo tengo" not in pie
+    assert all(fechas in b[1] for fila in botones for b in fila)
+    args, kw = usadas[0]
+    assert len(args[1]) == (21 if forma else 21 * 4)
+    assert kw["alertas"] == []  # son de hoy, ahí no pintan nada
+    assert f"{desde:%d/%m}" in kw["subtitulo"]
+
+
+def test_historico_desde_un_dia_llega_hasta_ahora(config, sin_fotos_de_verdad):
+    from datetime import timedelta
+
+    hoy = _cuatro_al_dia(config, 10)
+
+    main.atender(
+        config, _mensaje(f"/historico btc desde el {hoy - timedelta(days=3):%d/%m/%Y}")
+    )
+
+    _, pie = sin_fotos_de_verdad[0]
+    assert "desde el" in pie
+    assert "Ahora <b>€60.900,00</b>" in pie
+    assert "Mínimo €60.700,00" in pie
+
+
+def test_historico_de_unas_fechas_sin_precios(config, enviados):
+    from datetime import timedelta
+
+    hoy = _cuatro_al_dia(config, 3)
+    antes = hoy - timedelta(days=60)
+
+    main.atender(config, _mensaje(f"/historico btc {antes:%d/%m/%Y} {antes:%d/%m/%Y}"))
+    main.atender(config, _mensaje("/historico btc 31/02"))
+
+    assert "No tengo precios guardados" in enviados[0]
+    assert "/rellenar bitcoin 61d" in enviados[0]
+    assert "no existe en el calendario" in enviados[1]
+
+
+def test_historico_entre_fechas_solo_tus_compras_de_entonces():
+    from datetime import timedelta
+
+    from crypto_tracker.inversion import movimientos
+
+    ahora = datetime.now(timezone.utc)
+    lista = [
+        movimientos.Movimiento(
+            i, "bitcoin", "compra", 1, 100.0, None, ahora - timedelta(days=d)
+        )
+        for i, d in enumerate((50, 20, 2))
+    ]
+
+    salen = movimientos.marcas(
+        lista, ahora - timedelta(days=30), ahora - timedelta(days=10)
+    )
+
+    assert [c for c, _, _ in salen] == [ahora - timedelta(days=20)]
+
+
 # --- siguiente aviso en /status ---
 
 

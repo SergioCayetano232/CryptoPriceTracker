@@ -15,6 +15,7 @@ Uso:
 import argparse
 import json
 import logging
+import math
 import secrets
 import socket
 import sys
@@ -22,6 +23,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta, timezone
+from datetime import time as dtime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
@@ -73,6 +75,7 @@ from crypto_tracker.indicadores import (
     soporte,
     velas,
 )
+from crypto_tracker.indicadores import dia as dia_
 from crypto_tracker.indicadores import horas as horas_
 from crypto_tracker.informes import (
     anual,
@@ -2166,10 +2169,24 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
     en_velas, argumento = velas.pedidas(argumento)
     con_volumen, argumento = velas.volumen_pedido(argumento)
     con_medias, argumento = media.pedidas(argumento)
+    ahora = datetime.now(timezone.utc)
+    hoy = ahora.astimezone().date()
     try:
-        coin_id, horas = periodo.interpretar(argumento)
-    except periodo.PeriodoError as e:
+        sin_fechas, fechas = dia_.separar_tramo(argumento, hoy)
+        coin_id, horas = periodo.interpretar(sin_fechas)
+    except (periodo.PeriodoError, dia_.DiaError) as e:
         return telegram.escape(str(e))
+    # atras es hasta dónde leer y horas, lo que dura: con fechas no es lo mismo.
+    atras, tramo, hasta = horas, periodo.nombre(horas), None
+    if fechas:
+        inicio = datetime.combine(fechas[0], dtime()).astimezone()
+        if fechas[1] < hoy:
+            hasta = datetime.combine(
+                fechas[1] + timedelta(days=1), dtime()
+            ).astimezone()
+        atras = (ahora - inicio).total_seconds() / 3600
+        horas = ((hasta or ahora) - inicio).total_seconds() / 3600
+        tramo = dia_.nombre_tramo(*fechas, hoy)
 
     if not coin_id:
         # A secas, la primera que vigilas: suele ser la que mas te importa.
@@ -2178,8 +2195,16 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
             return "¿De cuál? Por ejemplo: /historico bitcoin o /historico bitcoin 7d"
         coin_id = vigiladas[0].coin_id
 
-    serie = database.get_serie(config.database_path, coin_id, horas, config.vs_currency)
+    serie = database.get_serie(config.database_path, coin_id, atras, config.vs_currency)
+    if hasta:
+        serie = [(c, p) for c, p in serie if c < hasta]
     precios = [precio for _, precio in serie]
+    if len(precios) < 2 and fechas:
+        return (
+            f"No tengo precios guardados de <b>{telegram.escape(coin_id)}</b> "
+            f"{tramo}. Puedo bajarlos con /rellenar {telegram.escape(coin_id)} "
+            f"{math.ceil(atras / 24)}d"
+        )
     mias = {w.coin_id for w in _con_cambios(config).watchlist}
     if len(precios) < 2 and coin_id in mias:
         # Recien instalado: el id esta bien, lo que falta es tiempo.
@@ -2190,19 +2215,15 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
     if len(precios) < 2:
         return (
             f"No tengo precios de <b>{telegram.escape(coin_id)}</b> "
-            f"({periodo.nombre(horas)}). Si no das con el nombre, prueba con "
+            f"({tramo}). Si no das con el nombre, prueba con "
             f"/buscar {telegram.escape(coin_id)}"
         )
 
     primero = serie[0][0]
-    desde = (
-        primero
-        if periodo.falta_principio(primero, datetime.now(timezone.utc), horas)
-        else None
-    )
+    desde = primero if periodo.falta_principio(primero, hasta or ahora, horas) else None
 
     cada = velas.tamaño(horas)
-    negociado = _volumen_de(config, coin_id, horas, cada) if con_volumen else {}
+    negociado = _volumen_de(config, coin_id, atras, cada, hasta) if con_volumen else {}
     pie = ""
     if con_volumen:
         pie = "\n" + alerts.linea_negociado(
@@ -2219,6 +2240,8 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
                 con_linea,
                 desde,
                 {d: v[-1] for d, v in medias.items()} if con_medias else None,
+                tramo,
+                hasta is not None,
             )
             + pie
         )
@@ -2252,7 +2275,7 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
         if len(lista) < velas.MINIMO:
             salen = "sale 1 vela" if len(lista) == 1 else f"salen {len(lista)} velas"
             return (
-                f"Con los precios que tengo ({periodo.nombre(horas)}) solo {salen}, "
+                f"Con los precios que tengo ({tramo}) solo {salen}, "
                 "y así no se ve nada. Míralo en línea, "
                 f"{telegram.escape(comando)}, o vuelve cuando lleve más días "
                 "guardando precios."
@@ -2260,11 +2283,14 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
         # La media de cada vela, la de cuando cierra; la última aún no ha cerrado.
         cierres = [v.inicio + timedelta(hours=cada) for v in lista]
         momentos = [min(c, momentos[-1]) for c in cierres]
-    medias = _medias_de(config, coin_id, horas, momentos) if con_medias else {}
+    medias = _medias_de(config, coin_id, atras, momentos) if con_medias else {}
 
     try:
-        marcas, medio = _lo_tuyo(config, coin_id, serie[0][0])
+        marcas, medio = _lo_tuyo(config, coin_id, serie[0][0], hasta)
         rayas = _rayas_de(config, coin_id)
+        if hasta:
+            # Son de hoy: en una gráfica de hace meses solo la estirarían.
+            medio, rayas = None, []
         if en_velas:
             png = grafica.dibujar_velas(
                 coin_id,
@@ -2277,6 +2303,7 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
                 medias=medias,
                 alertas=rayas,
                 volumen=negociado,
+                subtitulo=tramo,
                 tinta=_tinta(config),
             )
         else:
@@ -2291,6 +2318,7 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
                 alertas=rayas,
                 volumen=negociado,
                 cada=cada,
+                subtitulo=tramo,
                 tinta=_tinta(config),
             )
     except Exception as e:
@@ -2312,7 +2340,11 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
 
 
 def _volumen_de(
-    config: Config, coin_id: str, horas: float, cada: int
+    config: Config,
+    coin_id: str,
+    horas: float,
+    cada: int,
+    hasta: datetime | None = None,
 ) -> dict[datetime, float]:
     """Lo negociado en cada rato del tramo. Vacío si no da ni para dos barras."""
     try:
@@ -2322,6 +2354,8 @@ def _volumen_de(
     except database.DatabaseError as e:
         logger.error("No se pudo leer el volumen para /historico: %s", e)
         return {}
+    if hasta:
+        serie = [(c, v) for c, v in serie if c < hasta]
     lista = velas.volumenes(serie, cada)
     return lista if len(lista) >= 2 else {}
 
@@ -2352,7 +2386,7 @@ def _rayas_de(config: Config, coin_id: str) -> list[tuple[float, bool]]:
 
 
 def _lo_tuyo(
-    config: Config, coin_id: str, desde: datetime
+    config: Config, coin_id: str, desde: datetime, hasta: datetime | None = None
 ) -> tuple[list[tuple[datetime, float, str]], float | None]:
     """Tus compras y ventas del tramo y tu precio medio, para la gráfica."""
     try:
@@ -2361,7 +2395,7 @@ def _lo_tuyo(
         logger.error("No se pudieron leer las compras para /historico: %s", e)
         lista = []
     posicion = movimientos.buscar(_con_cambios(config).cartera, coin_id)
-    return movimientos.marcas(lista, desde), movimientos.precio_medio(posicion)
+    return movimientos.marcas(lista, desde, hasta), movimientos.precio_medio(posicion)
 
 
 def _avisar_salud(config: Config, texto: str) -> bool:
