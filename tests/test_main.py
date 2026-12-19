@@ -7294,10 +7294,25 @@ def test_alertas_lleva_botones_para_quitarlas(config, monkeypatch):
     assert kw["botones"] == [
         [
             (f"🗑 {a.id} Bitcoin", f"/quitar {a.id}"),
+            (f"⏸ Pausar {a.id}", f"/pausar {a.id}"),
+        ],
+        [
             (f"🗑 {b.id} Solana", f"/quitar {b.id}"),
+            (f"⏸ Pausar {b.id}", f"/pausar {b.id}"),
         ],
         [("🔄 Actualizar", "/alertas"), ("🗑 Quitar todas", "/quitar todas")],
     ]
+
+    # Pulsar el ⏸ la calla, y en la siguiente lista sale el ▶️ en su sitio.
+    main.atender(config, _mensaje(f"/pausar {a.id}"))
+    main.atender(config, _mensaje("/alertas"))
+    de_a = next(f for f in mandados[-1][1]["botones"] if f[0][1] == f"/quitar {a.id}")
+    assert de_a[1] == (f"▶️ Reanudar {a.id}", f"/reanudar {a.id}")
+
+    main.atender(config, _mensaje(de_a[1][1]))
+    assert not any(
+        x.pausada for x in database.get_puntuales(config.database_path, "eur")
+    )
 
 
 def test_alertas_sin_ninguna_no_lleva_botones(config, monkeypatch):

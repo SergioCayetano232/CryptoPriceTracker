@@ -107,23 +107,24 @@ def test_una_alerta():
     filas = para_alertas([puntuales.Puntual(3, "bitcoin", 70000.0, True)])
 
     assert filas == [
-        [("🗑 3 Bitcoin", "/quitar 3")],
+        [("🗑 3 Bitcoin", "/quitar 3"), ("⏸ Pausar 3", "/pausar 3")],
         [("🔄 Actualizar", "/alertas")],  # sin "todas" para una sola
     ]
 
 
-def test_varias_alertas_de_dos_en_dos():
+def test_cada_alerta_en_su_fila_y_las_pausadas_se_reanudan():
     alertas = [
         puntuales.Puntual(1, "bitcoin", 70000.0, True),
-        puntuales.Puntual(2, "shiba-inu", 0.00002, False),
+        puntuales.Puntual(2, "shiba-inu", 0.00002, False, pausada=True),
         puntuales.Puntual(5, "cartera", 6000.0, True),
     ]
 
     filas = para_alertas(alertas)
 
     assert filas == [
-        [("🗑 1 Bitcoin", "/quitar 1"), ("🗑 2 Shiba Inu", "/quitar 2")],
-        [("🗑 5 Cartera", "/quitar 5")],
+        [("🗑 1 Bitcoin", "/quitar 1"), ("⏸ Pausar 1", "/pausar 1")],
+        [("🗑 2 Shiba Inu", "/quitar 2"), ("▶️ Reanudar 2", "/reanudar 2")],
+        [("🗑 5 Cartera", "/quitar 5"), ("⏸ Pausar 5", "/pausar 5")],
         [("🔄 Actualizar", "/alertas"), ("🗑 Quitar todas", "/quitar todas")],
     ]
 
@@ -134,7 +135,7 @@ def test_muchas_alertas_no_llenan_el_mensaje():
     filas = para_alertas(alertas)
     sueltos = [b for fila in filas[:-1] for b in fila]
 
-    assert len(sueltos) == MAX_ALERTAS
+    assert len(sueltos) == 2 * MAX_ALERTAS
     assert filas[-1] == [
         ("🔄 Actualizar", "/alertas"),
         ("🗑 Quitar todas", "/quitar todas"),
@@ -146,7 +147,7 @@ def test_cada_boton_de_alerta_es_un_comando_que_se_entiende():
 
     for fila in para_alertas(alertas):
         for _, datos in fila:
-            assert comandos.interpretar(datos)[0] in ("quitar", "alertas")
+            assert comandos.interpretar(datos)[0] in ("quitar", "pausar", "alertas")
 
 
 def test_tendencias_de_dos_en_dos():

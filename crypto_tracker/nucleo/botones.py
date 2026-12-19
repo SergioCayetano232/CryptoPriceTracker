@@ -190,13 +190,17 @@ def para_precio(coin_id: str, grafica: bool = False) -> list[list[tuple[str, str
 
 
 def para_alertas(alertas: list[Puntual]) -> list[list[tuple[str, str]]]:
-    """Un 🗑 por alerta para /alertas, y al final actualizar y quitarlas todas."""
-    botones = []
+    """Cada alerta con su 🗑 y su ⏸, y al final actualizar y quitarlas todas."""
+    filas = []
     for a in alertas[:MAX_ALERTAS]:
         nombre = "Cartera" if a.coin_id == CARTERA else a.coin_id.replace("-", " ")
-        botones.append((f"🗑 {a.id} {nombre.title()}", f"/quitar {a.id}"))
+        pausa = (
+            (f"▶️ Reanudar {a.id}", f"/reanudar {a.id}")
+            if a.pausada
+            else (f"⏸ Pausar {a.id}", f"/pausar {a.id}")
+        )
+        filas.append([(f"🗑 {a.id} {nombre.title()}", f"/quitar {a.id}"), pausa])
 
-    filas = [botones[i : i + POR_FILA] for i in range(0, len(botones), POR_FILA)]
     ultima = actualizar("/alertas")[0]
     if len(alertas) > 1:
         ultima.append(("🗑 Quitar todas", "/quitar todas"))
