@@ -1013,6 +1013,7 @@ EJEMPLOS = {
     "calendario": [
         ("/calendario bitcoin", "este mes, cada día en verde o en rojo"),
         ("/calendario bitcoin octubre", "un mes que ya ha pasado"),
+        ("/calendario cartera", "todo lo que tienes junto"),
         ("/calendario", "a secas, la primera que vigilo"),
     ],
     "verdes": [

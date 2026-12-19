@@ -7,6 +7,7 @@ from ..avisos.concentracion import Concentracion
 from ..avisos.cruce import ARRIBA, CORTA, LARGA, Cruce
 from ..avisos.estables import Desvio
 from ..avisos.hito import siguiente as siguiente_hito
+from ..avisos.puntuales import CARTERA
 from ..avisos.recordar import DIAS as DIAS_SEMANA
 from ..avisos.volumen import Volumen
 from ..hacienda.compensar import Compensacion
@@ -998,8 +999,15 @@ def formatear_escenario(e: Escenario, currency: str, dias: int) -> str:
 
 def formatear_calendario(coin_id: str, m: Mes) -> str:
     """El pie de /calendario, y lo que va si la imagen no sale."""
-    nombre = escape(coin_id.replace("-", " ").title())
+    toda = coin_id == CARTERA
+    nombre = "Tu cartera" if toda else escape(coin_id.replace("-", " ").title())
     texto = [f"🗓 <b>{nombre} en {MESES[m.mes - 1]} de {m.año}</b>", ""]
+    if not m.con_dato and toda:
+        texto.append(
+            "No tengo dos días seguidos con el precio de todas tus criptos en este "
+            "mes. Con /rellenar bajo los que falten."
+        )
+        return "\n".join(texto)
     if not m.con_dato:
         texto.append(
             "No tengo dos días seguidos con precio en este mes. Solo sé de las que "
@@ -1020,6 +1028,8 @@ def formatear_calendario(coin_id: str, m: Mes) -> str:
     if sin:
         cuantos = "1 día sin precio" if sin == 1 else f"{sin} días sin precio"
         texto.append(f"<i>{cuantos}, o sin el del día anterior: van en gris</i>")
+    if toda:
+        texto.append("<i>Con lo que tienes hoy: lo que metiste o sacaste no cuenta</i>")
     return "\n".join(texto)
 
 

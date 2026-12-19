@@ -11207,6 +11207,36 @@ def test_calendario_a_secas_la_primera(config, enviados, sin_fotos_de_verdad):
     assert "Bitcoin en" in sin_fotos_de_verdad[0][1]
 
 
+def test_calendario_de_la_cartera(config, enviados, sin_fotos_de_verdad, monkeypatch):
+    main.atender(config, _mensaje("/calendario cartera"))
+    assert "No tienes cartera puesta" in enviados[0]
+
+    _precio(monkeypatch, {"bitcoin": 60000.0, "ethereum": 2000.0})
+    main.atender(config, _mensaje("/compra btc 0.1 5000"))
+    main.atender(config, _mensaje("/compra eth 2 5000"))
+    main.atender(config, _mensaje("/calendario cartera"))
+    assert "el precio de todas tus criptos" in enviados[-1]
+
+    # Ayer 6.000 + 4.000 y hoy 6.600 + 3.900: un 5% más entre las dos.
+    ahora = datetime.now().astimezone().replace(microsecond=0)
+    ayer = ahora - timedelta(days=1)
+    for coin_id, antes, hoy in (
+        ("bitcoin", 60000.0, 66000.0),
+        ("ethereum", 2000.0, 1950.0),
+    ):
+        database.guardar_serie(
+            config.database_path, coin_id, [(ayer, antes), (ahora, hoy)], "eur"
+        )
+    main.atender(config, _mensaje("/calendario cartera"))
+
+    [(png, pie)] = sin_fotos_de_verdad
+    assert png
+    assert "Tu cartera en" in pie
+    assert "+5,0%" in pie
+    assert "Con lo que tienes hoy" in pie
+    assert "€" not in pie
+
+
 def test_calendario_sin_precios(config, enviados, sin_fotos_de_verdad):
     main.atender(config, _mensaje("/calendario solana"))
 

@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from statistics import median
 
 from ..avisos.alerts import SIMBOLOS, _num
+from ..avisos.puntuales import CARTERA
 from ..indicadores.arcoiris import FRANJAS, Arcoiris
 from ..indicadores.calendario import Mes, semanas
 from ..indicadores.correlacion import Matriz
@@ -724,6 +725,8 @@ def dibujar_calendario(coin_id: str, m: Mes, tinta: Tinta = CLARA) -> bytes:
         return 1 - pulgadas / alto
 
     nombre = coin_id.replace("-", " ").title()
+    if coin_id == CARTERA:
+        nombre = "Mi cartera"
     fig.text(0.06, y(0.5), nombre, fontsize=16, weight="bold", color=tinta.texto)
     fig.text(
         0.06, y(0.82), f"{MESES[m.mes - 1]} de {m.año}", fontsize=10, color=tinta.suave

@@ -1433,7 +1433,21 @@ def _calendario(config: Config, argumento: str) -> str | comandos.Foto:
     # Desde el día antes del 1, que hace falta para saber cómo fue el 1.
     desde = datetime(año, numero, 1).astimezone() - timedelta(days=1)
     horas = (datetime.now(timezone.utc) - desde).total_seconds() / 3600
-    serie = database.get_serie(config.database_path, coin_id, horas, config.vs_currency)
+    if coin_id == puntuales.CARTERA:
+        posiciones = list(_con_cambios(config).cartera)
+        if not posiciones:
+            return SIN_CARTERA
+        filas = database.get_series(
+            config.database_path,
+            [p.coin_id for p in posiciones],
+            horas,
+            config.vs_currency,
+        )
+        serie = cartera.serie_valor(posiciones, filas)
+    else:
+        serie = database.get_serie(
+            config.database_path, coin_id, horas, config.vs_currency
+        )
     resultado = calendario.calcular(volatilidad.por_dias(serie), año, numero, hoy)
     texto = alerts.formatear_calendario(coin_id, resultado)
     if not resultado.con_dato:
