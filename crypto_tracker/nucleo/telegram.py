@@ -3,7 +3,9 @@
 import html
 import json
 import logging
+import threading
 import time
+from contextlib import contextmanager
 
 import requests
 
@@ -41,6 +43,12 @@ ESPERA_INICIAL = 2
 # Si con un 429 nos piden esperar más que esto, lo dejo: el bucle no puede
 # quedarse parado minutos por un mensaje.
 ESPERA_MAXIMA = 30
+
+
+# Lo que contesta al momento no necesita el "escribiendo…", y así no gasta nada.
+ESPERA_ESCRIBIENDO = 0.5
+# Telegram lo quita solo a los 5 s: con algo más lento hay que repetirlo.
+REPITE_ESCRIBIENDO = 4
 
 
 class TelegramError(Exception):
@@ -316,6 +324,25 @@ def _llamar(token: str, metodo: str, payload: dict) -> tuple[dict | None, str]:
     if not isinstance(data, dict) or not data.get("ok"):
         return None, _explain(response.status_code, data or {})
     return data, ""
+
+
+@contextmanager
+def escribiendo(token: str, chat_id: str):
+    """Enseña "escribiendo…" arriba del chat mientras dura lo de dentro."""
+    listo = threading.Event()
+
+    def avisar() -> None:
+        espera = ESPERA_ESCRIBIENDO
+        while not listo.wait(espera):
+            # Si falla da igual: es un adorno y la respuesta llega igual.
+            _llamar(token, "sendChatAction", {"chat_id": chat_id, "action": "typing"})
+            espera = REPITE_ESCRIBIENDO
+
+    threading.Thread(target=avisar, daemon=True).start()
+    try:
+        yield
+    finally:
+        listo.set()
 
 
 def enviar_con_id(token: str, chat_id: str, text: str) -> int | None:

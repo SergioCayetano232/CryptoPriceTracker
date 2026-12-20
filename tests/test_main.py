@@ -18334,3 +18334,32 @@ def test_resumen_mal_escrito(config, enviados):
     main.atender(config, _mensaje("/resumen sin precios"))
     assert "/resumen sin miedo" in enviados[0]
     assert database.resumen_sin(config.database_path) == frozenset()
+
+
+# --- escribiendo... ---
+
+
+@pytest.mark.parametrize("como", ["mensaje", "boton"])
+def test_escribiendo_mientras_contesta(config, enviados, monkeypatch, como):
+    pasos = []
+
+    @contextlib.contextmanager
+    def escribiendo(token, chat):
+        pasos.append(chat)
+        yield
+        pasos.append(len(enviados))
+
+    monkeypatch.setattr(telegram, "escribiendo", escribiendo)
+    monkeypatch.setattr(telegram, "answer_callback", lambda *a: True)
+    if como == "mensaje":
+        main.atender(config, _mensaje("/ayuda"))
+    else:
+        mensaje = {"chat": {"id": 123}}
+        main.atender_boton(config, {"id": "1", "data": "/ayuda", "message": mensaje})
+
+    assert pasos == ["123", 1]
+
+
+def test_a_un_desconocido_no_le_sale_escribiendo(config, monkeypatch):
+    monkeypatch.setattr(telegram, "escribiendo", lambda *a: pytest.fail("no es nadie"))
+    main.atender(config, _mensaje("/status", chat=999))

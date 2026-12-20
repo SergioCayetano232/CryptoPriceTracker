@@ -1301,7 +1301,8 @@ def atender(config: Config, mensaje: dict) -> None:
     config = quien
 
     if mensaje.get("document"):
-        recibir_archivo(config, mensaje["document"])
+        with telegram.escribiendo(config.telegram_token, config.telegram_chat_id):
+            recibir_archivo(config, mensaje["document"])
         return
 
     logger.info("Comando recibido: %s", texto)
@@ -1314,7 +1315,8 @@ def atender(config: Config, mensaje: dict) -> None:
             return
         if ordenes:
             texto = ordenes[0][1]
-    contestar(config, texto)
+    with telegram.escribiendo(config.telegram_token, config.telegram_chat_id):
+        contestar(config, texto)
 
 
 def preguntar_cual(config: Config, ordenes: list[tuple[str, str]]) -> None:
@@ -1543,7 +1545,8 @@ def atender_boton(config: Config, boton: dict) -> None:
     # Sin mirar la antigüedad: un aviso de ayer sigue teniendo sus botones.
     texto = boton.get("data") or ""
     logger.info("Boton pulsado: %s", texto)
-    contestar(config, texto)
+    with telegram.escribiendo(config.telegram_token, config.telegram_chat_id):
+        contestar(config, texto)
 
 
 def atender_voto(config: Config, voto: dict) -> None:

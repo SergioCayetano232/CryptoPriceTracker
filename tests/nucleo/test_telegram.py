@@ -739,3 +739,58 @@ def test_enviar_encuesta_sin_el_id_en_la_respuesta(monkeypatch):
     _apuntando(monkeypatch, RespuestaFalsa(data={"ok": True, "result": {}}))
 
     assert telegram.enviar_encuesta("T", "123", "¿Sube?", ["Sí", "No"], 1) is None
+
+
+def _acciones(monkeypatch, espera, repite):
+    """Apunta cada "escribiendo…" y avisa con un evento cuando van dos."""
+    import threading
+
+    hechas, dos = [], threading.Event()
+
+    def llamar(token, metodo, payload):
+        hechas.append((metodo, payload))
+        if len(hechas) == 2:
+            dos.set()
+        return None, "da igual que falle"
+
+    monkeypatch.setattr(telegram, "_llamar", llamar)
+    monkeypatch.setattr(telegram, "ESPERA_ESCRIBIENDO", espera)
+    monkeypatch.setattr(telegram, "REPITE_ESCRIBIENDO", repite)
+    return hechas, dos
+
+
+def test_escribiendo_se_repite_mientras_dura(monkeypatch):
+    hechas, dos = _acciones(monkeypatch, 0, 0.01)
+
+    with telegram.escribiendo("token", "123"):
+        assert dos.wait(5)
+
+    assert hechas[0] == ("sendChatAction", {"chat_id": "123", "action": "typing"})
+
+
+def test_escribiendo_no_sale_si_contesta_al_momento(monkeypatch):
+    import threading
+
+    hechas, _ = _acciones(monkeypatch, 60, 60)
+    antes = set(threading.enumerate())
+
+    with telegram.escribiendo("token", "123"):
+        [hilo] = set(threading.enumerate()) - antes
+
+    hilo.join(5)
+    assert not hilo.is_alive()
+    assert hechas == []
+
+
+def test_escribiendo_para_aunque_reviente_lo_de_dentro(monkeypatch):
+    import threading
+
+    _acciones(monkeypatch, 60, 60)
+    antes = set(threading.enumerate())
+
+    with pytest.raises(ValueError), telegram.escribiendo("token", "123"):
+        [hilo] = set(threading.enumerate()) - antes
+        raise ValueError
+
+    hilo.join(5)
+    assert not hilo.is_alive()

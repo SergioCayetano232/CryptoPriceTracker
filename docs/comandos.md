@@ -380,6 +380,9 @@ En los comandos vale el símbolo de las más conocidas en vez del id: `/precio b
 Al escribir `/` en el chat te salen solos. Solo contesta a tu chat id, y si
 estaba apagado, al volver ignora lo que le escribiste hace más de 10 minutos.
 
+Si algo tarda más de medio segundo, como una gráfica, arriba del chat sale
+*escribiendo…* hasta que te contesta.
+
 **Botones en los avisos:**
 
 Cada aviso lleva debajo unos botones para reaccionar de un toque:
