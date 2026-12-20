@@ -8,7 +8,7 @@ import pytest
 
 import main
 from crypto_tracker.avisos.diario import leer_dormir
-from crypto_tracker.nucleo import coingecko, database, telegram
+from crypto_tracker.nucleo import binance, coingecko, database, telegram
 from crypto_tracker.nucleo.config import Config, ConfigError, Watch
 
 
@@ -154,6 +154,9 @@ def test_los_avisos_llegan_sin_sonar(config, monkeypatch):
         lambda t, c, texto, sin_sonido=False, **kw: sonidos.append(sin_sonido) or True,
     )
     monkeypatch.setattr(coingecko, "get_prices", lambda ids, cur: {"bitcoin": 90000.0})
+    # El ciclo también mira el máximo y Binance: sin esto, saldría a internet.
+    monkeypatch.setattr(coingecko, "maximos", lambda ids, cur: {})
+    monkeypatch.setattr(binance, "precios", lambda ids, cur: {})
     ahora = datetime.now()
     database.guardar_dormir(
         config.database_path,

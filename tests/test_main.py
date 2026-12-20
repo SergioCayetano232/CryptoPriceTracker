@@ -2253,7 +2253,8 @@ def test_pausar_un_rato_y_vuelve_sola(config, enviados, monkeypatch):
     assert "70.000" in enviados[2]
 
 
-def test_pausar_otra_vez_cambia_la_hora(config, enviados):
+def test_pausar_otra_vez_cambia_la_hora(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 65000.0, "solana": 65000.0})
     for coin_id in ("bitcoin", "solana"):
         database.crear_puntual(config.database_path, coin_id, 70000, True, "eur")
 
@@ -13871,7 +13872,9 @@ def _dias_de(config, coin_id, precios):
         _precio_de(config, coin_id, precio, (ahora - cuando).total_seconds() / 60)
 
 
-def test_beta_de_una_que_se_mueve_el_doble(config):
+def test_beta_de_una_que_se_mueve_el_doble(config, monkeypatch):
+    # /vigilar mira el precio de ahora: sin esto, sin red no la apunta.
+    _precio(monkeypatch, {"solana": 10.0})
     btc, sol = [100.0], [10.0]
     for c in [0.01, -0.02, 0.03, 0.005, -0.01, 0.02, -0.03, 0.015] * 2:
         btc.append(btc[-1] * (1 + c))
@@ -14766,7 +14769,8 @@ def test_emocion_de_un_movimiento_que_no_existe(config, enviados):
     assert "No tengo ningún movimiento con el número 99" in enviados[0]
 
 
-def test_el_panel_lleva_las_emociones(config):
+def test_el_panel_lleva_las_emociones(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"solana": 150.0})
     database.save_prices(config.database_path, {"solana": 150.0}, "eur")
     assert main.datos_panel(config).emociones is None
 
