@@ -607,8 +607,10 @@ def formatear_correlaciones(m: Matriz, horas: float) -> str:
     return "\n".join(lineas)
 
 
-def formatear_ratio(una: str, otra: str, r: Ratio, horas: float) -> str:
-    """Respuesta de /ratio."""
+def formatear_ratio(
+    una: str, otra: str, r: Ratio, horas: float, barritas: bool = True
+) -> str:
+    """Respuesta de /ratio. Con la gráfica al lado, las barritas sobran."""
     n1, n2 = (escape(x.replace("-", " ").title()) for x in (una, otra))
     valores = [v for _, v in r.dias]
     texto = (
@@ -617,7 +619,7 @@ def formatear_ratio(una: str, otra: str, r: Ratio, horas: float) -> str:
         f"{_flecha(r.cambio)} {r.cambio:+.2f}% desde el {r.desde:%d/%m} "
         f"({_num(r.antes)})\n"
     )
-    if len(valores) >= MINIMO_BARRAS:
+    if barritas and len(valores) >= MINIMO_BARRAS:
         texto += f"<code>{sparkline(muestrear(valores, BARRAS_MOVIL))}</code>\n"
     texto += f"Máximo {_num(r.maximo)} · Mínimo {_num(r.minimo)}\n"
     if r.posicion is not None:

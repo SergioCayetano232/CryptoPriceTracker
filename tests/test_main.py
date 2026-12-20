@@ -8983,7 +8983,7 @@ def test_horas_de_varias(config, enviados):
 # --- /ratio ---
 
 
-def test_ratio(config, enviados, monkeypatch):
+def test_ratio(config, enviados, sin_fotos_de_verdad, monkeypatch):
     monkeypatch.setattr(coingecko, "get_prices", lambda *a, **k: pytest.fail())
     for dias, eth, btc in [(2, 3000.0, 100000.0), (0, 3300.0, 100000.0)]:
         _precio_de(config, "ethereum", eth, dias * 24 * 60 + 5)
@@ -8991,8 +8991,22 @@ def test_ratio(config, enviados, monkeypatch):
 
     main.atender(config, _mensaje("/ratio eth btc 7d"))
 
+    [(png, pie)] = sin_fotos_de_verdad
+    assert png.startswith(b"\x89PNG")
+    assert "1 Ethereum = <b>0,0330</b> Bitcoin" in pie
+    assert "🔺 +10.00%" in pie
+    assert enviados == []
+
+
+def test_ratio_si_no_va_la_foto_manda_el_texto(config, enviados, monkeypatch):
+    monkeypatch.setattr(telegram, "send_photo", lambda *a, **k: False)
+    for dias, eth in [(2, 3000.0), (1, 3100.0), (0, 3300.0)]:
+        _precio_de(config, "ethereum", eth, dias * 24 * 60 + 5)
+        _precio_de(config, "bitcoin", 100000.0, dias * 24 * 60 + 5)
+
+    main.atender(config, _mensaje("/ratio eth btc 7d"))
+
     assert "1 Ethereum = <b>0,0330</b> Bitcoin" in enviados[0]
-    assert "🔺 +10.00%" in enviados[0]
 
 
 def test_ratio_sin_precios(config, enviados):

@@ -359,3 +359,20 @@ def test_en_el_mapa_lo_que_se_mueve_poco_sale_flojo():
 
     assert _color_mapa(0.5) not in {"#334155", "#15803d"}
     assert _color_mapa(0.5) != _color_mapa(4)
+
+
+def test_ratio_y_miedo_salen_en_png():
+    from datetime import date, timedelta
+
+    from crypto_tracker.indicadores.miedo import Indice, tramo
+    from crypto_tracker.indicadores.ratio import Ratio
+    from crypto_tracker.informes.grafica import OSCURA, dibujar_miedo, dibujar_ratio
+
+    hoy = date(2026, 12, 20)
+    dias = [(hoy - timedelta(days=9 - i), 0.03 + i * 0.001) for i in range(10)]
+    r = Ratio(dias)
+    assert dibujar_ratio("ethereum", "bitcoin", r, 240).startswith(b"\x89PNG")
+    assert dibujar_ratio("ethereum", "bitcoin", r, 240, OSCURA).startswith(b"\x89PNG")
+
+    t = tramo([Indice(10 * i, "Neutral", d) for i, (d, _) in enumerate(dias)])
+    assert dibujar_miedo(t).startswith(b"\x89PNG")

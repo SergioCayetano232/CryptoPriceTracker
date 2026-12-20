@@ -15,6 +15,7 @@ from ..indicadores.mercado import grande
 from ..indicadores.miedo import ZONAS
 from ..indicadores.miedo import Tramo as TramoMiedo
 from ..indicadores.miedo import nombre as nombre_miedo
+from ..indicadores.ratio import Ratio
 from ..indicadores.velas import Vela
 from ..indicadores.velas import donde as donde_vela
 from ..inversion.reparto import OTRAS, Trozo
@@ -1028,6 +1029,59 @@ def dibujar_miedo(t: TramoMiedo, tinta: Tinta = CLARA) -> bytes:
         str(t.hoy.valor),
         nombre_miedo(t.hoy)[1],
         actual,
+        tinta,
+    )
+    salida = io.BytesIO()
+    fig.savefig(salida, format="png", facecolor=tinta.fondo)
+    return salida.getvalue()
+
+
+def dibujar_ratio(
+    una: str, otra: str, r: Ratio, horas: float, tinta: Tinta = CLARA
+) -> bytes:
+    """/ratio: lo que vale una en la otra cada día, con el principio de raya."""
+    try:
+        from matplotlib import dates as mdates
+        from matplotlib.figure import Figure
+        from matplotlib.ticker import FuncFormatter
+    except ImportError as e:
+        raise GraficaError(
+            "Falta matplotlib. Ejecuta: pip install -r requirements.txt"
+        ) from e
+
+    fechas = [d for d, _ in r.dias]
+    valores = [v for _, v in r.dias]
+    color = tinta.verde if r.cambio >= 0 else tinta.rojo
+    fig = Figure(figsize=(8, 4.5), dpi=150, facecolor=tinta.fondo)
+    ax = fig.add_axes((_margen_eje(r.maximo), 0.1, 0.86, 0.67))
+    ax.set_facecolor(tinta.fondo)
+    # Desde dónde empezó: por encima, a la primera le ha ido mejor.
+    ax.axhline(r.antes, color=tinta.suave, linewidth=1, linestyle=(0, (4, 3)))
+    ax.plot(fechas, valores, color=color, linewidth=2, solid_capstyle="round")
+    ax.fill_between(fechas, valores, r.antes, color=color, alpha=0.1, lw=0)
+    ax.scatter(
+        [fechas[-1]], [r.ahora], s=36, color=color, edgecolors=tinta.fondo, zorder=4
+    )
+
+    for lado in ("top", "right", "left"):
+        ax.spines[lado].set_visible(False)
+    ax.spines["bottom"].set_color(tinta.rejilla)
+    ax.grid(axis="y", color=tinta.rejilla, linewidth=0.8)
+    ax.set_axisbelow(True)
+    ax.tick_params(colors=tinta.suave, labelsize=8, length=0, pad=6)
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: _eje(v)))
+    ax.xaxis.set_major_locator(mdates.AutoDateLocator(minticks=4, maxticks=7))
+    ax.xaxis.set_major_formatter(mdates.DateFormatter(_formato_eje(horas)))
+    ax.margins(x=0.01)
+
+    nombres = (_corto(c) for c in (una, otra))
+    _cabecera(
+        fig,
+        "{} en {}".format(*nombres),
+        nombre_periodo(horas),
+        _num(r.ahora),
+        f"{r.cambio:+.2f}%".replace(".", ","),
+        color,
         tinta,
     )
     salida = io.BytesIO()

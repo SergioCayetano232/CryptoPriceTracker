@@ -1381,7 +1381,7 @@ def _correlaciones(config: Config, horas: float) -> str | comandos.Foto:
     return comandos.Foto(png, texto, texto)
 
 
-def _ratio(config: Config, argumento: str) -> str:
+def _ratio(config: Config, argumento: str) -> str | comandos.Foto:
     try:
         ids, horas = ratio.interpretar(argumento)
     except periodo.PeriodoError as e:
@@ -1405,7 +1405,14 @@ def _ratio(config: Config, argumento: str) -> str:
             f"({periodo.nombre(horas)}) y no los tengo. Solo sé de las que vigilo: "
             "míralas con /vigilar"
         )
-    return alerts.formatear_ratio(*ids, resultado, horas)
+    texto = alerts.formatear_ratio(*ids, resultado, horas)
+    try:
+        png = grafica.dibujar_ratio(*ids, resultado, horas, tinta=_tinta(config))
+    except grafica.GraficaError as e:
+        logger.error("No se pudo dibujar el ratio: %s", e)
+        return texto
+    pie = alerts.formatear_ratio(*ids, resultado, horas, barritas=False)
+    return comandos.Foto(png, pie, texto)
 
 
 def _calma(config: Config, argumento: str) -> str:
