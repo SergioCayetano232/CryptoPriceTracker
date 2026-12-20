@@ -89,6 +89,7 @@ COMANDOS = {
     "pausar": "Callar una alerta sin quitarla (ej: /pausar 3)",
     "reanudar": "Que una alerta en pausa vuelva a avisar (ej: /reanudar 3)",
     "mover": "Cambiar el precio de una alerta sin quitarla (ej: /mover 3 72000)",
+    "nota": "Cambiar la nota de una alerta sin tocar su precio (ej: /nota 3 vender)",
     "alargar": "Que una alerta tarde más en caducar (ej: /alargar 3 7d)",
     "historico": "Cómo ha ido una cripto (ej: /historico bitcoin 7d)",
     "media": "Las medias de 7, 30 y 90 días y si está por encima (ej: /media btc)",
@@ -872,6 +873,10 @@ EJEMPLOS = {
         ("/mover 3 +5%", "un 5 % por encima de lo que vale ahora"),
         ("/mover 3 72000 7d", "y que caduque en 7 días"),
         ("/mover 3 72000 vender la mitad", "con otra nota"),
+    ],
+    "nota": [
+        ("/nota 3 vender la mitad", "la número 3 de /alertas, con esa nota"),
+        ("/nota 3 quitar", "sin nota"),
     ],
     "alargar": [
         ("/alargar 3 7d", "la número 3 de /alertas caduca 7 días más tarde"),

@@ -237,6 +237,22 @@ def _mover(config: Config, argumento: str) -> str:
     )
 
 
+def _nota(config: Config, argumento: str) -> str:
+    """/nota 3 vender la mitad: otra nota para una alerta, con su precio igual."""
+    try:
+        numero, nota = puntuales.leer_nota(argumento)
+    except puntuales.PuntualError as e:
+        return telegram.escape(str(e))
+    pendientes = database.get_puntuales(config.database_path, config.vs_currency)
+    alerta = next((a for a in pendientes if a.id == numero), None)
+    if alerta is None:
+        return f"No tienes ninguna alerta con el número {numero}. Mira /alertas"
+    # Sin pedir precio: no cambia hacia dónde va, solo lo que pone.
+    database.mover_puntual(config.database_path, replace(alerta, nota=nota))
+    logger.info("Alerta %d con otra nota", numero)
+    return alerts.formatear_nota_alerta(alerta, nota)
+
+
 def _alertas(config: Config, argumento: str = "") -> str | comandos.ConBotones:
     try:
         de = puntuales.cripto_pedida(argumento)

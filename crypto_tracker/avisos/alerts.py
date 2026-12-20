@@ -416,6 +416,7 @@ from ..mensajes.seguimiento import (
     formatear_luegos,
     formatear_maximo_puesto,
     formatear_movida,
+    formatear_nota_alerta,
     formatear_olvidadas,
     formatear_operacion_fantasma,
     formatear_pareja,

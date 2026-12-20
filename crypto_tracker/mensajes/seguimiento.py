@@ -784,6 +784,18 @@ def formatear_movida(
     return texto
 
 
+def formatear_nota_alerta(alerta: Puntual, nota: str | None) -> str:
+    """Respuesta a /nota."""
+    if nota is None:
+        if not alerta.nota:
+            return f"La {alerta.id} ya no tenía nota."
+        return f"🗒 Quitada la nota de la {alerta.id}. El precio sigue igual."
+    texto = f"🗒 La {alerta.id} ahora dice: <i>{escape(nota)}</i>"
+    if alerta.nota:
+        texto += f"\nAntes: <s>{escape(alerta.nota)}</s>"
+    return texto + "\nEl precio sigue igual."
+
+
 def formatear_pareja(
     arriba: Puntual, abajo: Puntual, precio: float, currency: str
 ) -> str:

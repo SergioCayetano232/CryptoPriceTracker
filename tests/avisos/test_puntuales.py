@@ -25,6 +25,7 @@ from crypto_tracker.avisos.puntuales import (
     despiertan,
     interpretar,
     interpretar_relativa,
+    leer_nota,
     mover,
     numero,
     numeros,
@@ -715,3 +716,21 @@ def test_separar_alargar():
     for mal in ("", "3", "2 5", "btc 7d", "3 500d"):
         with pytest.raises(PuntualError):
             separar_alargar(mal)
+
+
+@pytest.mark.parametrize(
+    "texto,esperado",
+    [
+        ("3 vender la mitad", (3, "vender la mitad")),
+        ("#3   vender  ya ", (3, "vender ya")),
+        ("3 Quitar", (3, None)),
+    ],
+)
+def test_leer_nota(texto, esperado):
+    assert leer_nota(texto) == esperado
+
+
+@pytest.mark.parametrize("texto", ["3", "", "tres vender", "3 " + "a" * 101])
+def test_leer_nota_mal(texto):
+    with pytest.raises(PuntualError):
+        leer_nota(texto)

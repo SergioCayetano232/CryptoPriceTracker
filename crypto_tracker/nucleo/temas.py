@@ -112,6 +112,7 @@ TEMAS = [
             "alerta",
             "alertas",
             "mover",
+            "nota",
             "alargar",
             "pausar",
             "reanudar",

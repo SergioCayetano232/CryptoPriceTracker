@@ -17,6 +17,9 @@ EJEMPLO_RELATIVA = "/alerta bitcoin +10%"
 EJEMPLO_PAREJA = "/alerta bitcoin 60000 o 80000"
 EJEMPLO_SIEMPRE = "/alerta bitcoin 70000 siempre"
 EJEMPLO_MOVER = "/mover 3 72000"
+EJEMPLO_NOTA = "/nota 3 vender la mitad"
+# Con esto en vez de nota, se borra la que tenga.
+QUITAR_NOTA = ("quitar", "borrar", "no")
 EJEMPLO_ALARGAR = "/alargar 3 7d"
 
 # Lo que tiene que alejarse una de "siempre", en %, para volver a vigilar. Sin
@@ -254,6 +257,25 @@ def separar_mover(argumento: str) -> tuple[int, str]:
         raise PuntualError(
             f"Primero el número de /alertas y luego el precio. Así: {EJEMPLO_MOVER}"
         ) from None
+
+
+def leer_nota(argumento: str) -> tuple[int, str | None]:
+    """'3 vender la mitad' -> (3, 'vender la mitad'); '3 quitar' -> (3, None)."""
+    partes = argumento.split(maxsplit=1)
+    if len(partes) < 2:
+        raise PuntualError(f"Dime cuál y qué nota. Así: {EJEMPLO_NOTA}")
+    try:
+        numero = int(partes[0].lstrip("#"))
+    except ValueError:
+        raise PuntualError(
+            f"Primero el número de /alertas y luego la nota. Así: {EJEMPLO_NOTA}"
+        ) from None
+    nota = " ".join(partes[1].split())
+    if nota.lower() in QUITAR_NOTA:
+        return numero, None
+    if len(nota) > MAX_NOTA:
+        raise PuntualError(f"La nota es muy larga, como mucho {MAX_NOTA} letras.")
+    return numero, nota
 
 
 def mover(

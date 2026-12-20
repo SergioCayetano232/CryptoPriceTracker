@@ -2324,6 +2324,37 @@ def test_mover_al_otro_lado_con_porcentaje_y_nota(config, enviados, monkeypatch)
     assert "baje a" in enviados[0]
 
 
+def test_nota_cambia_solo_la_nota(config, enviados, monkeypatch):
+    monkeypatch.setattr(coingecko, "get_prices", lambda *a, **k: pytest.fail())
+    a = database.crear_puntual(
+        config.database_path, "bitcoin", 70000, True, "eur", nota="vender <todo>"
+    )
+
+    main.atender(config, _mensaje(f"/nota {a.id} vender   la mitad"))
+
+    [leida] = database.get_puntuales(config.database_path, "eur")
+    assert (leida.objetivo, leida.sube, leida.nota) == (70000, True, "vender la mitad")
+    assert f"🗒 La {a.id} ahora dice: <i>vender la mitad</i>" in enviados[0]
+    assert "Antes: <s>vender &lt;todo&gt;</s>" in enviados[0]
+
+
+def test_nota_quitar_y_errores(config, enviados):
+    a = database.crear_puntual(
+        config.database_path, "bitcoin", 70000, True, "eur", nota="vender"
+    )
+
+    main.atender(config, _mensaje(f"/nota {a.id} quitar"))
+    main.atender(config, _mensaje(f"/nota {a.id} quitar"))
+    main.atender(config, _mensaje("/nota 99 hola"))
+    main.atender(config, _mensaje("/nota hola"))
+
+    assert database.get_puntuales(config.database_path, "eur")[0].nota is None
+    assert f"Quitada la nota de la {a.id}" in enviados[0]
+    assert f"La {a.id} ya no tenía nota." in enviados[1]
+    assert "No tienes ninguna alerta con el número 99" in enviados[2]
+    assert "Así: /nota 3 vender la mitad" in enviados[3]
+
+
 def test_mover_la_cartera(config, enviados, monkeypatch):
     from dataclasses import replace
 
