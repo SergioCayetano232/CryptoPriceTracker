@@ -8,6 +8,7 @@ from ..avisos.puntuales import CARTERA, Puntual
 from ..indicadores.tendencias import Tendencia
 from ..inversion.emocion import EMOCIONES
 from ..inversion.gratis import Gratis
+from .atajos import Atajo
 
 # Telegram no deja meter mas de 64 bytes en cada boton.
 MAX_DATOS = 64
@@ -105,6 +106,11 @@ def elegir(ordenes: list[tuple[str, str]]) -> list[list[tuple[str, str]]]:
     """Un botón por cripto con lo que hace, para cuando no sé de cuál hablas."""
     suyos = [(c.replace("-", " ").title(), orden) for c, orden in ordenes]
     suyos = [b for b in suyos if _cabe(b)][:MAX_ALERTAS]
+    return [suyos[i : i + POR_FILA] for i in range(0, len(suyos), POR_FILA)]
+
+
+def para_atajos(lista: list[Atajo]) -> list[list[tuple[str, str]]]:
+    suyos = [(f"⚡ {a.nombre}", f"/{a.nombre}") for a in lista]
     return [suyos[i : i + POR_FILA] for i in range(0, len(suyos), POR_FILA)]
 
 

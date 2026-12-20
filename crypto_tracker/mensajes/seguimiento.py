@@ -43,6 +43,8 @@ from ..inversion.pienso import IGUAL as IGUAL_PIENSO
 from ..inversion.pienso import SUBIDON, Pienso
 from ..inversion.tesis import EJEMPLO as EJEMPLO_TESIS
 from ..inversion.tesis import Tesis, marcador, pendientes
+from ..nucleo.atajos import EJEMPLO as EJEMPLO_ATAJO
+from ..nucleo.atajos import Atajo
 from ..nucleo.config import Watch
 from ..nucleo.telegram import escape
 from .base import (
@@ -823,6 +825,17 @@ def formatear_programados(lista: list[Programado]) -> str:
     for p in lista:
         lineas.append(f"<code>{p.numero}</code>  {p.cuando}: {escape(p.comando)}")
     lineas.append(f"\nPara quitar uno: /cada quitar {lista[0].numero}")
+    return "\n".join(lineas)
+
+
+def formatear_atajos(lista: list[Atajo]) -> str:
+    """Respuesta de /atajo a secas."""
+    if not lista:
+        return f"No tienes ningún atajo. Por ejemplo: {EJEMPLO_ATAJO}"
+    lineas = ["⚡ <b>Tus atajos</b>", ""]
+    for a in lista:
+        lineas.append(f"/{a.nombre}: {escape(' + '.join(a.comandos))}")
+    lineas.append(f"\nPara quitar uno: /atajo quitar {lista[0].nombre}")
     return "\n".join(lineas)
 
 

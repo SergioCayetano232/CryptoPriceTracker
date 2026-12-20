@@ -16,6 +16,7 @@ crypto_tracker/
 
   nucleo/               lo que lo mueve todo: configuración, base de datos, Telegram y precios
     ajustes.py          lo que tienes puesto en el .env, para /ajustes
+    atajos.py           /atajo: varios comandos con un nombre tuyo, como /repaso
     backup.py           el zip con la base de datos, para /backup y /restaurar
     binance.py          precios de respaldo por si CoinGecko no contesta
     botones.py          los botones de debajo de los avisos

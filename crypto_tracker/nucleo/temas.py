@@ -121,6 +121,7 @@ TEMAS = [
             "stop",
             "recordar",
             "cada",
+            "atajo",
             "luego",
             "rezagada",
             "juntas",

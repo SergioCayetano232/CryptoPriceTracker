@@ -65,6 +65,7 @@ COMANDOS = {
     "recordar": "Avísame cada semana de mi compra (ej: /recordar lunes 50 btc)",
     "imagenes": "Las gráficas en claro o en oscuro (ej: /imagenes oscuro)",
     "cada": "Mándame un comando solo (ej: /cada viernes 20:00 /cartera)",
+    "atajo": "Varios comandos con un nombre tuyo (ej: /atajo repaso = /cartera)",
     "rezagada": "Avísame si una va peor que otra en 7 días (ej: /rezagada eth btc 10)",
     "juntas": "Avísame si dos que van a la vez se separan (ej: /juntas btc eth)",
     "luego": "Repíteme cómo va en un rato (ej: /luego btc 1h)",
@@ -305,6 +306,7 @@ MENU = {
 
 # /start lo manda Telegram solo la primera vez que abres el chat.
 ALIAS = {
+    "atajos": "atajo",
     "legado": "herencia",
     "escalon": "escalera",
     "escalones": "escalera",
@@ -842,6 +844,11 @@ EJEMPLOS = {
         ("/cada dia 9:00 /precio btc", "todos los días"),
         ("/cada", "lo que tienes programado"),
         ("/cada quitar 1", "quitar el número 1"),
+    ],
+    "atajo": [
+        ("/atajo repaso = /cartera + /alertas", "con /repaso te mando los dos"),
+        ("/atajo", "los que tienes, con un botón para cada uno"),
+        ("/atajo quitar repaso", "quitarlo"),
     ],
     "luego": [
         ("/luego btc 1h", "en una hora te digo cómo va"),

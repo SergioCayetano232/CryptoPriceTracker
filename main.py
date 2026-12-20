@@ -105,6 +105,7 @@ from crypto_tracker.inversion import (
 )
 from crypto_tracker.nucleo import (
     ajustes,
+    atajos,
     backup,
     binance,
     botones,
@@ -1610,6 +1611,13 @@ def contestar(config: Config, texto: str) -> None:
     orden = comandos.interpretar(texto)
 
     try:
+        suyo = None
+        if orden and orden[0] not in COMANDOS:
+            suyo = _atajo_de(config, orden[0])
+        if suyo:
+            for comando in suyo.comandos:
+                contestar(config, comando)
+            return
         if orden and config.invitado and orden[0] in usuarios.SOLO_DUEÑO:
             respuesta = usuarios.SOLO_TUYO
         else:
@@ -1895,6 +1903,7 @@ COMANDOS: dict[str, Callable[[Config, str], Respuesta]] = {
     "alerta": lambda c, a: _crear_alerta(c, a),
     "recordar": lambda c, a: _recordar(c, a),
     "cada": lambda c, a: _cada(c, a),
+    "atajo": lambda c, a: _atajo(c, a),
     "imagenes": lambda c, a: _imagenes(c, a),
     "rezagada": lambda c, a: _rezagada(c, a),
     "juntas": lambda c, a: _juntas(c, a),
@@ -2156,7 +2165,7 @@ def _cada(config: Config, argumento: str) -> str:
         return "No tienes ninguno con ese número. Mira /cada"
 
     nombre, _ = comandos.interpretar(comando)
-    if nombre not in COMANDOS:
+    if nombre not in COMANDOS and _atajo_de(config, nombre) is None:
         return f"No conozco {telegram.escape(comando.split()[0])}. Mira /ayuda"
     if len(lista) >= cada.MAXIMO:
         return f"Ya tienes {cada.MAXIMO}, quita alguno antes: /cada"
@@ -2169,6 +2178,49 @@ def _cada(config: Config, argumento: str) -> str:
         f"⏰ Hecho: {p.cuando} te mando {telegram.escape(comando)}.\n"
         f"Para quitarlo: /cada quitar {numero}"
     )
+
+
+def _atajo(config: Config, argumento: str) -> Respuesta:
+    lista = atajos.de_texto(database.atajos(config.database_path))
+    if not argumento:
+        texto = alerts.formatear_atajos(lista)
+        return (
+            comandos.ConBotones(texto, botones.para_atajos(lista)) if lista else texto
+        )
+
+    quitar = atajos.para_quitar(argumento)
+    if quitar is not None:
+        quedan = [a for a in lista if a.nombre != quitar]
+        if len(quedan) == len(lista):
+            return f"No tienes ningún atajo /{telegram.escape(quitar)}. Mira /atajo"
+        database.guardar_atajos(config.database_path, atajos.a_texto(quedan))
+        return f"Hecho, quitado /{telegram.escape(quitar)}."
+
+    try:
+        nuevo = atajos.interpretar(argumento)
+    except atajos.AtajoError as e:
+        return telegram.escape(str(e))
+    if nuevo.nombre in COMANDOS or nuevo.nombre in comandos.ALIAS:
+        return f"/{nuevo.nombre} ya es un comando mío. Ponle otro nombre."
+    for comando in nuevo.comandos:
+        # Un atajo dentro de otro tampoco: podrían llamarse entre ellos sin parar.
+        nombre, _ = comandos.interpretar(comando)
+        if nombre not in COMANDOS:
+            return f"No conozco {telegram.escape(comando.split()[0])}. Mira /ayuda"
+    todos = atajos.con(lista, nuevo)
+    if len(todos) > atajos.MAXIMO:
+        return f"Ya tienes {atajos.MAXIMO}, quita alguno antes: /atajo"
+    database.guardar_atajos(config.database_path, atajos.a_texto(todos))
+    return (
+        f"⚡ Hecho: con /{nuevo.nombre} te mando "
+        f"{telegram.escape(' y '.join(nuevo.comandos))}.\n"
+        f"Para quitarlo: /atajo quitar {nuevo.nombre}"
+    )
+
+
+def _atajo_de(config: Config, nombre: str) -> atajos.Atajo | None:
+    lista = atajos.de_texto(database.atajos(config.database_path))
+    return next((a for a in lista if a.nombre == nombre), None)
 
 
 def programados(config: Config, ahora: datetime | None = None) -> None:

@@ -18127,3 +18127,77 @@ def test_contestar_con_otra_cosa_va_como_siempre(config, enviados):
 def test_contestar_a_un_mensaje_tuyo_no_cuenta(config, enviados):
     main.atender(config, _contestando("120", "/historico solana", es_bot=False))
     assert enviados == [comandos.NO_ENTIENDO]
+
+
+# --- /atajo ---
+
+
+def test_atajo_se_guarda_y_manda_los_suyos(config, enviados):
+    main.atender(config, _mensaje("/atajo repaso = /mute 2h + /ayuda alerta"))
+    main.atender(config, _mensaje("/repaso"))
+
+    assert "con /repaso te mando /mute 2h y /ayuda alerta" in enviados[0]
+    assert "Callado hasta" in enviados[1]
+    assert "/alerta" in enviados[2]
+    assert len(enviados) == 3
+
+
+def test_atajo_a_secas_los_lista_con_botones(config, con_botones):
+    main.atender(config, _mensaje("/atajo"))
+    main.atender(config, _mensaje("/atajo repaso = /ayuda"))
+    main.atender(config, _mensaje("/atajo"))
+
+    assert "No tienes ningún atajo" in con_botones[0][0]
+    texto, botones = con_botones[2]
+    assert "/repaso: /ayuda" in texto
+    assert botones == [[("⚡ repaso", "/repaso")]]
+
+
+def test_atajo_quitar(config, enviados):
+    main.atender(config, _mensaje("/atajo repaso = /ayuda"))
+    main.atender(config, _mensaje("/atajo quitar repaso"))
+    main.atender(config, _mensaje("/atajo quitar repaso"))
+    main.atender(config, _mensaje("/repaso"))
+
+    assert enviados[1] == "Hecho, quitado /repaso."
+    assert "No tienes ningún atajo /repaso" in enviados[2]
+    assert "No te entiendo" in enviados[3]
+
+
+@pytest.mark.parametrize(
+    "texto,esperado",
+    [
+        ("/atajo cartera = /status", "ya es un comando mío"),
+        ("/atajo repaso = /inventado", "No conozco /inventado"),
+        ("/atajo repaso = /dia2", "No conozco /dia2"),
+        ("/atajo repaso", "Escríbelo así"),
+    ],
+)
+def test_atajo_que_no_vale(config, enviados, texto, esperado):
+    main.atender(config, _mensaje(texto))
+    assert esperado in enviados[0]
+    assert database.atajos(config.database_path) is None
+
+
+def test_un_atajo_no_puede_llevar_otro(config, enviados):
+    main.atender(config, _mensaje("/atajo repaso = /ayuda"))
+    main.atender(config, _mensaje("/atajo repaso = /repaso"))
+    assert "No conozco /repaso" in enviados[1]
+
+
+def test_atajo_en_cada(config, enviados):
+    main.atender(config, _mensaje("/atajo repaso = /ayuda"))
+    main.atender(config, _mensaje("/cada dia 9:00 /repaso"))
+    main.programados(config, datetime(2026, 11, 20, 9, 10).astimezone())
+
+    assert "cada día a las 09:00 te mando /repaso" in enviados[1]
+    assert "/status" in enviados[2]
+
+
+def test_atajo_de_un_invitado_no_se_salta_lo_del_dueño(config, enviados):
+    from dataclasses import replace
+
+    config = replace(config, invitado=True)
+    main.contestar(config, "/atajo mio = /consultas")
+    main.contestar(config, "/mio")
+    assert enviados[1] == "Eso solo lo puede usar quien lleva el bot."

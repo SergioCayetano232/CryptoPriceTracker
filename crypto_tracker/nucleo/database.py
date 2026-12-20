@@ -265,6 +265,8 @@ AVISOS_SUPERTREND = "avisos_supertrend"
 AVISOS_PATRON = "avisos_patron"
 # La última encuesta de /encuesta, en JSON. Sin fila, no la tienes puesta.
 ENCUESTA = "encuesta"
+# Los de /atajo, en JSON. Sin fila, ninguno.
+ATAJOS = "atajos"
 # El id del mensaje fijado de /envivo. Sin fila, no hay ninguno.
 ENVIVO = "envivo"
 # Las del último /quitar, en JSON, para el botón de deshacer.
@@ -1092,6 +1094,23 @@ def guardar_meta(db_path: str, texto: str | None) -> None:
         conn.execute(
             "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
             (META, texto),
+        )
+
+
+def atajos(db_path: str) -> str | None:
+    """Lo guardado con /atajo, tal cual. None si no hay."""
+    with _connect(db_path) as conn:
+        fila = conn.execute(
+            "SELECT valor FROM ajustes WHERE clave = ?", (ATAJOS,)
+        ).fetchone()
+    return fila["valor"] if fila else None
+
+
+def guardar_atajos(db_path: str, texto: str) -> None:
+    with _connect(db_path) as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
+            (ATAJOS, texto),
         )
 
 

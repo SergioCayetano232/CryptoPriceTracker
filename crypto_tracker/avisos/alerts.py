@@ -387,6 +387,7 @@ from ..mensajes.seguimiento import (
     formatear_alerta_ratio,
     formatear_alertas_media,
     formatear_alertas_ratio,
+    formatear_atajos,
     formatear_aviso_calma,
     formatear_aviso_juntas,
     formatear_aviso_maximo,
