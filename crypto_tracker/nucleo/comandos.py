@@ -1060,6 +1060,7 @@ EJEMPLOS = {
     ],
     "dominancia": [
         ("/dominancia", "qué parte del mercado es bitcoin y hacia dónde va"),
+        ("/dominancia 90d", "la gráfica de esos días"),
         ("/dominancia avisa 60", "te aviso cuando bitcoin llegue al 60 %"),
         ("/dominancia avisa no", "quitar el aviso"),
     ],

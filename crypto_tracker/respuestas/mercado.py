@@ -914,7 +914,9 @@ def _mercado(config: Config) -> str | comandos.ConBotones:
     return comandos.ConBotones(alerts.con_fuente(texto), botones.actualizar("/mercado"))
 
 
-def _dominancia(config: Config, argumento: str = "") -> str:
+def _dominancia(config: Config, argumento: str = "") -> Respuesta:
+    if periodo.es_tramo(argumento.strip()):
+        return _dominancia_tramo(config, argumento.strip())
     try:
         pedido = aviso_dominancia.interpretar(argumento)
     except aviso_dominancia.AvisoDominanciaError as e:
@@ -945,6 +947,32 @@ def _dominancia(config: Config, argumento: str = "") -> str:
     # Ya que se ha consultado, que sirva de foto de hoy si no la había.
     _guardar_foto(config, datos, ahora)
     return alerts.con_fuente(alerts.formatear_dominancia(resultado))
+
+
+def _dominancia_tramo(config: Config, texto: str) -> Respuesta:
+    # Como en /miedo: hay una foto al día, así que un número suelto son días.
+    texto = f"{texto}d" if texto.isdigit() else texto
+    try:
+        horas = periodo.leer(texto)
+    except periodo.PeriodoError as e:
+        return telegram.escape(str(e))
+    if horas < dominancia.MINIMO * 24:
+        return f"Guardo una foto al día: como poco, /dominancia {dominancia.MINIMO}d"
+    # Sin consultas: solo las fotos guardadas, como la tarjeta del panel.
+    fotos = database.get_dominancia(_del_mercado(config), horas + 12)
+    t = dominancia.tramo(fotos)
+    if t is None:
+        return (
+            f"Aún tengo {len(fotos)} de {dominancia.MINIMO} fotos para la gráfica. "
+            "Guardo una al día mientras está en marcha con --loop"
+        )
+    pie = alerts.formatear_dominancia_tramo(t)
+    try:
+        png = grafica.dibujar_dominancia(t, tinta=_tinta(config))
+    except grafica.GraficaError as e:
+        logger.error("No se pudo dibujar la dominancia: %s", e)
+        return pie
+    return comandos.Foto(png, pie, pie)
 
 
 def foto_dominancia(config: Config) -> None:

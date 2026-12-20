@@ -291,6 +291,7 @@ from ..mensajes.mercado import (
     formatear_comparar,
     formatear_dificultad,
     formatear_dominancia_puesta,
+    formatear_dominancia_tramo,
     formatear_enlace,
     formatear_gwei,
     formatear_hashribbons,

@@ -10,6 +10,7 @@ from ..avisos.puntuales import CARTERA
 from ..indicadores.arcoiris import FRANJAS, Arcoiris
 from ..indicadores.calendario import Mes, semanas
 from ..indicadores.correlacion import Matriz
+from ..indicadores.dominancia import Tramo as TramoDominancia
 from ..indicadores.mapa import Mapa, repartir
 from ..indicadores.mercado import grande
 from ..indicadores.miedo import ZONAS
@@ -1029,6 +1030,60 @@ def dibujar_miedo(t: TramoMiedo, tinta: Tinta = CLARA) -> bytes:
         str(t.hoy.valor),
         nombre_miedo(t.hoy)[1],
         actual,
+        tinta,
+    )
+    salida = io.BytesIO()
+    fig.savefig(salida, format="png", facecolor=tinta.fondo)
+    return salida.getvalue()
+
+
+def dibujar_dominancia(t: TramoDominancia, tinta: Tinta = CLARA) -> bytes:
+    """/dominancia 90d: qué parte del mercado es bitcoin, foto a foto."""
+    try:
+        from matplotlib import dates as mdates
+        from matplotlib.figure import Figure
+        from matplotlib.ticker import FuncFormatter
+    except ImportError as e:
+        raise GraficaError(
+            "Falta matplotlib. Ejecuta: pip install -r requirements.txt"
+        ) from e
+
+    fechas = [f.cuando for f in t.fotos]
+    valores = [f.bitcoin for f in t.fotos]
+    # Naranja como bitcoin; si se va a las altcoins, el color de las que bajan.
+    color = tinta.rojo if t.hacia == "altcoins" else tinta.paleta[1]
+    fig = Figure(figsize=(8, 4.5), dpi=150, facecolor=tinta.fondo)
+    ax = fig.add_axes((0.08, 0.1, 0.86, 0.67))
+    ax.set_facecolor(tinta.fondo)
+    ax.plot(fechas, valores, color=color, linewidth=2, solid_capstyle="round")
+    suelo = min(valores) - 0.5
+    ax.fill_between(fechas, valores, suelo, color=color, alpha=0.12, lw=0)
+    ax.set_ylim(suelo, max(valores) + 0.5)
+    ax.scatter(
+        [fechas[-1]], [valores[-1]], s=36, color=color, edgecolors=tinta.fondo, zorder=4
+    )
+
+    for lado in ("top", "right", "left"):
+        ax.spines[lado].set_visible(False)
+    ax.spines["bottom"].set_color(tinta.rejilla)
+    ax.grid(axis="y", color=tinta.rejilla, linewidth=0.8)
+    ax.set_axisbelow(True)
+    ax.tick_params(colors=tinta.suave, labelsize=8, length=0, pad=6)
+    ax.yaxis.set_major_formatter(
+        FuncFormatter(lambda v, _: f"{v:g} %".replace(".", ","))
+    )
+    ax.xaxis.set_major_locator(mdates.AutoDateLocator(minticks=4, maxticks=7))
+    largo = (fechas[-1] - fechas[0]).days > 180
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%m/%y" if largo else "%d/%m"))
+    ax.margins(x=0.01)
+
+    _cabecera(
+        fig,
+        "Bitcoin en el mercado",
+        f"últimos {len(t.fotos)} días",
+        f"{t.hoy.bitcoin:.1f} %".replace(".", ","),
+        f"{t.cambio:+.1f} puntos".replace(".", ","),
+        color,
         tinta,
     )
     salida = io.BytesIO()

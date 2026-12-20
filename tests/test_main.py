@@ -18503,3 +18503,31 @@ def test_el_panel_lleva_el_miedo_de_90_dias(config, monkeypatch):
     assert indices[0].dia < indices[-1].dia == hoy
     # Una vez por hora, no en cada vuelta del panel.
     assert pedidos.count(90) == 1
+
+
+def test_dominancia_90d_con_las_fotos_guardadas(
+    config, enviados, sin_fotos_de_verdad, monkeypatch
+):
+    from crypto_tracker.indicadores.dominancia import Foto
+
+    monkeypatch.setattr(coingecko, "mercado_global", lambda *a: pytest.fail())
+    ahora = datetime.now(timezone.utc)
+    for d in range(20, -1, -1):
+        foto = Foto(ahora - timedelta(days=d), 60.0 - d * 0.1, 12.0, 7.0)
+        database.guardar_dominancia(config.database_path, foto)
+
+    main.atender(config, _mensaje("/dominancia 90"))
+
+    [(png, pie)] = sin_fotos_de_verdad
+    assert png.startswith(b"\x89PNG")
+    assert "Bitcoin es el 60,0 % del mercado" in pie
+    assert "+2,0 puntos en 21 días" in pie
+    assert "El dinero vuelve a bitcoin" in pie
+
+
+def test_dominancia_90d_sin_fotos(config, enviados):
+    main.atender(config, _mensaje("/dominancia 90d"))
+    main.atender(config, _mensaje("/dominancia 3d"))
+
+    assert "Aún tengo 0 de 7 fotos" in enviados[0]
+    assert "como poco, /dominancia 7d" in enviados[1]

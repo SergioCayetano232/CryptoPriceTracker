@@ -376,3 +376,15 @@ def test_ratio_y_miedo_salen_en_png():
 
     t = tramo([Indice(10 * i, "Neutral", d) for i, (d, _) in enumerate(dias)])
     assert dibujar_miedo(t).startswith(b"\x89PNG")
+
+
+def test_dominancia_sale_en_png():
+    from datetime import datetime, timedelta, timezone
+
+    from crypto_tracker.indicadores.dominancia import Foto, tramo
+    from crypto_tracker.informes.grafica import OSCURA, dibujar_dominancia
+
+    ahora = datetime(2026, 12, 20, tzinfo=timezone.utc)
+    t = tramo([Foto(ahora - timedelta(days=d), 60 - d, None, None) for d in range(9)])
+    assert dibujar_dominancia(t).startswith(b"\x89PNG")
+    assert dibujar_dominancia(t, OSCURA).startswith(b"\x89PNG")

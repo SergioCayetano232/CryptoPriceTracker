@@ -18,6 +18,7 @@ from ..indicadores.comisionred import ComisionRed, en_dinero, media_hora
 from ..indicadores.comparar import Resultado
 from ..indicadores.comparar import media as media_comparar
 from ..indicadores.dificultad import BLOQUES, MINUTOS, Dificultad, falta
+from ..indicadores.dominancia import Tramo as TramoDominancia
 from ..indicadores.gwei import OPERACIONES, Gas
 from ..indicadores.hashribbons import Ribbons
 from ..indicadores.lightning import Lightning
@@ -909,6 +910,29 @@ def formatear_miedo(lista: list[Indice]) -> str:
         "alternative.me</a></i>",
     ]
     return "\n".join(texto)
+
+
+def formatear_dominancia_tramo(t: TramoDominancia) -> str:
+    """El pie de la gráfica de /dominancia 90d."""
+
+    def pct(v: float) -> str:
+        return f"{v:.1f} %".replace(".", ",")
+
+    hacia = {
+        "bitcoin": "🟠 El dinero vuelve a bitcoin: las altcoins pierden peso",
+        "altcoins": "🌈 El dinero se va a las altcoins: bitcoin pierde peso",
+        "": "⚖️ Ni a un lado ni a otro: se reparte más o menos igual",
+    }
+    return "\n".join(
+        [
+            f"👑 <b>Bitcoin es el {pct(t.hoy.bitcoin)} del mercado</b>",
+            f"{t.cambio:+.1f} puntos en {len(t.fotos)} días".replace(".", ","),
+            f"Lo más bajo, {pct(t.bajo.bitcoin)} el {t.bajo.cuando:%d/%m} · "
+            f"lo más alto, {pct(t.alto.bitcoin)} el {t.alto.cuando:%d/%m}",
+            hacia[t.hacia],
+            "<i>Con la foto que guardo una vez al día</i>",
+        ]
+    )
 
 
 def formatear_miedo_tramo(t: TramoMiedo) -> str:

@@ -93,3 +93,19 @@ def test_formatear_hacia():
 def test_formatear_sin_fotos():
     texto = formatear_dominancia(Dominancia(_mercado(), []))
     assert "Aún no tengo de días anteriores" in texto
+
+
+def test_tramo_de_la_dominancia():
+    from crypto_tracker.indicadores.dominancia import MINIMO, tramo
+
+    ahora = datetime(2026, 12, 20, tzinfo=timezone.utc)
+    fotos = [
+        Foto(ahora - timedelta(days=d), 58.0 + (9 - d) * 0.2, None, None)
+        for d in range(10)
+    ]
+
+    t = tramo(fotos)
+    assert t.hoy.bitcoin == pytest.approx(59.8)
+    assert t.cambio == pytest.approx(1.8)
+    assert (t.bajo.bitcoin, t.hacia) == (58.0, "bitcoin")
+    assert tramo(fotos[: MINIMO - 1]) is None

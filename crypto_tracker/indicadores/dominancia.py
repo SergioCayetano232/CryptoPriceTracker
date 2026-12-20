@@ -58,3 +58,45 @@ def calcular(ahora: Mercado, fotos: list[Foto], cuando: datetime) -> Dominancia:
         if antes is not None:
             cambios.append((dias, ahora.bitcoin - antes.bitcoin))
     return Dominancia(ahora, cambios)
+
+
+# Con menos fotos no se ve hacia dónde va: sería una raya.
+MINIMO = 7
+
+
+@dataclass(frozen=True)
+class Tramo:
+    """/dominancia 90d: las fotos de esos días, de la más vieja a la última."""
+
+    fotos: list[Foto]
+
+    @property
+    def hoy(self) -> Foto:
+        return self.fotos[-1]
+
+    @property
+    def cambio(self) -> float:
+        """En puntos, desde la primera foto."""
+        return self.hoy.bitcoin - self.fotos[0].bitcoin
+
+    @property
+    def bajo(self) -> Foto:
+        return min(self.fotos, key=lambda f: f.bitcoin)
+
+    @property
+    def alto(self) -> Foto:
+        return max(self.fotos, key=lambda f: f.bitcoin)
+
+    @property
+    def hacia(self) -> str:
+        """Como Dominancia.hacia, pero con todo el tramo."""
+        if self.cambio >= PUNTOS:
+            return "bitcoin"
+        return "altcoins" if self.cambio <= -PUNTOS else ""
+
+
+def tramo(fotos: list[Foto]) -> Tramo | None:
+    """None si no hay una semana de fotos."""
+    if len(fotos) < MINIMO:
+        return None
+    return Tramo(sorted(fotos, key=lambda f: f.cuando))
