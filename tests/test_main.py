@@ -18201,3 +18201,71 @@ def test_atajo_de_un_invitado_no_se_salta_lo_del_dueño(config, enviados):
     main.contestar(config, "/atajo mio = /consultas")
     main.contestar(config, "/mio")
     assert enviados[1] == "Eso solo lo puede usar quien lleva el bot."
+
+
+# --- /meta btc 0.1 ---
+
+
+def test_meta_en_cripto_el_ciclo_entero(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 80000.0})
+    _precio_de(config, "bitcoin", 80000.0, 5)
+
+    main.atender(config, _mensaje("/meta btc 0.1"))
+    assert "Te faltan <b>0,1</b>, unos €8.000,00" in enviados[0]
+    assert "Para quitarla: /meta bitcoin no" in enviados[0]
+
+    main.atender(config, _mensaje("/compra btc 0.04 3200"))
+    main.atender(config, _mensaje("/meta"))
+    assert "40% del camino" in enviados[-1]
+    assert "Dime a cuánto" not in enviados[-1]
+
+    enviados.clear()
+    main.ejecutar_ciclo(config, {"bitcoin": "%80000.0"})
+    assert enviados == []
+    main.atender(config, _mensaje("/compra btc 0.06 4800"))
+    enviados.clear()
+    main.ejecutar_ciclo(config, {"bitcoin": "%80000.0"})
+    main.ejecutar_ciclo(config, {"bitcoin": "%80000.0"})
+    [aviso] = [t for t in enviados if "Meta cumplida" in t]
+    assert "Ya tienes 0,1 de Bitcoin" in aviso
+
+
+def test_meta_en_cripto_callada_espera(config, enviados):
+    from dataclasses import replace
+
+    config = replace(config, cartera=(Posicion("bitcoin", 0.2),))
+    database.guardar_metas_cripto(config.database_path, '{"bitcoin": [0.1, false]}')
+    main.revisar_metas_cripto(config, {"bitcoin"})
+    assert enviados == []
+    main.revisar_metas_cripto(config, set())
+    assert len(enviados) == 1
+
+
+def test_meta_en_cripto_quitar(config, enviados):
+    database.guardar_metas_cripto(config.database_path, '{"bitcoin": [0.1, false]}')
+    main.atender(config, _mensaje("/meta btc no"))
+    main.atender(config, _mensaje("/meta btc no"))
+
+    assert enviados[0] == "Hecho, quitada tu meta de Bitcoin."
+    assert "No tenías ninguna meta de Bitcoin" in enviados[1]
+
+
+def test_meta_en_cripto_de_una_que_no_existe(config, enviados, monkeypatch):
+    _precio(monkeypatch, {})
+    main.atender(config, _mensaje("/meta bitcion 1"))
+
+    assert database.metas_cripto(config.database_path) is None
+    assert "bitcion" in enviados[0].lower()
+
+
+def test_meta_en_dinero_y_en_cripto_salen_juntas(config, enviados):
+    from dataclasses import replace
+
+    config = replace(config, cartera=(Posicion("bitcoin", 0.02),))
+    _precio_de(config, "bitcoin", 100000.0, 5)
+    main.atender(config, _mensaje("/meta 10k"))
+    main.atender(config, _mensaje("/meta btc 0.1"))
+    main.atender(config, _mensaje("/meta"))
+
+    assert "Tu cartera hacia €10.000,00" in enviados[2]
+    assert "0,1 de Bitcoin" in enviados[2]

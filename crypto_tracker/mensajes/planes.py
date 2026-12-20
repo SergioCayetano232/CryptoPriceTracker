@@ -7,7 +7,7 @@ from ..informes.mes import MESES
 from ..inversion.apy import Tramo
 from ..inversion.limite import Limite
 from ..inversion.liquidacion import MANTENIMIENTO, Liquidacion
-from ..inversion.meta import Meta
+from ..inversion.meta import Meta, MetaCripto
 from ..inversion.movimientos import texto_cantidad
 from ..inversion.objetivo import Escenario
 from ..inversion.plan import MAX_AÑOS as MAX_AÑOS_PLAN
@@ -17,7 +17,16 @@ from ..inversion.plan import cuanto as cuanto_plan
 from ..inversion.posicion import Entrada
 from ..inversion.promediar import Promedio
 from ..nucleo.telegram import escape
-from .base import SIMBOLOS, _barra_progreso, _es, _flecha, _ganancia, _hace, _num
+from .base import (
+    SIMBOLOS,
+    _barra_progreso,
+    _es,
+    _flecha,
+    _ganancia,
+    _hace,
+    _nombre,
+    _num,
+)
 
 
 def formatear_objetivo(e: Escenario, currency: str) -> str:
@@ -320,6 +329,33 @@ def formatear_aviso_meta(cifra: float, valor: float, currency: str) -> str:
         f"🏁 <b>¡Meta cumplida! Tu cartera llega a {simbolo}{_num(cifra)}</b>\n"
         f"Ahora vale <b>{simbolo}{_num(valor)}</b>\n"
         "<i>¿La siguiente? /meta y la cifra</i>"
+    )
+
+
+def formatear_meta_cripto(
+    m: MetaCripto, tengo: float, precio: float | None, currency: str
+) -> str:
+    """Una de /meta btc 0.1. Sin precio sale igual, pero sin lo que cuesta."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    texto = [f"🏁 <b>{texto_cantidad(m.cantidad)} de {_nombre(m.coin_id)}</b>"]
+    if m.llega(tengo):
+        return "\n".join([*texto, f"🎉 Ya está: tienes {texto_cantidad(tengo)}"])
+    falta = m.cantidad - tengo
+    cuesta = (
+        f", unos {simbolo}{_num(falta * precio)} a lo que vale hoy" if precio else ""
+    )
+    texto.append(f"Tienes {texto_cantidad(tengo)}")
+    texto.append(f"{barra(m.hecho(tengo))}  {m.hecho(tengo):.0f}% del camino")
+    texto.append(f"Te faltan <b>{texto_cantidad(falta)}</b>{cuesta}")
+    return "\n".join(texto)
+
+
+def formatear_aviso_meta_cripto(m: MetaCripto, tengo: float) -> str:
+    return (
+        f"🏁 <b>¡Meta cumplida! Ya tienes {texto_cantidad(m.cantidad)} de "
+        f"{_nombre(m.coin_id)}</b>\n"
+        f"En total, {texto_cantidad(tengo)}\n"
+        f"<i>¿La siguiente? /meta {m.coin_id} y la cantidad</i>"
     )
 
 

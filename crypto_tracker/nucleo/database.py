@@ -237,6 +237,8 @@ IDEAL = "reparto_ideal"
 IDEAL_AVISADO = "reparto_ideal_avisado"
 # La cifra de /meta y si ya se avisó de que llegaste, como 'cifra|avisada'.
 META = "meta"
+# Las de /meta btc 0.1, en JSON: la cantidad y si ya se avisó.
+METAS_CRIPTO = "metas_cripto"
 # A cuántos sat/vB avisar de que mover bitcoin está barato. Sin fila, sin aviso.
 AVISO_COMISIONRED = "aviso_comisionred"
 # Lo mismo con el gas de Ethereum, en gwei: lleva decimales.
@@ -1094,6 +1096,23 @@ def guardar_meta(db_path: str, texto: str | None) -> None:
         conn.execute(
             "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
             (META, texto),
+        )
+
+
+def metas_cripto(db_path: str) -> str | None:
+    """Lo guardado con /meta btc 0.1, tal cual. None si no hay."""
+    with _connect(db_path) as conn:
+        fila = conn.execute(
+            "SELECT valor FROM ajustes WHERE clave = ?", (METAS_CRIPTO,)
+        ).fetchone()
+    return fila["valor"] if fila else None
+
+
+def guardar_metas_cripto(db_path: str, texto: str) -> None:
+    with _connect(db_path) as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
+            (METAS_CRIPTO, texto),
         )
 
 

@@ -1,10 +1,16 @@
-"""/meta: cuánto le falta a tu cartera para una cifra, y el aviso al llegar."""
+"""/meta: cuánto te falta para una cifra o para tener tanto de una cripto."""
 
+import json
 from dataclasses import dataclass
 
 from ..avisos.puntuales import numero
+from ..nucleo import simbolos
 
 EJEMPLO = "/meta 10000"
+EJEMPLO_CRIPTO = "/meta btc 0.1"
+
+# Sumando compras, 0,1 puede quedarse en 0,09999999999999999.
+MARGEN = 1e-9
 
 QUITAR = frozenset({"no", "quitar", "off", "nunca"})
 
@@ -79,3 +85,47 @@ def de_texto(texto: str | None) -> Guardada | None:
         return Guardada(float(cifra), avisada == "1")
     except ValueError:
         return None
+
+
+@dataclass(frozen=True)
+class MetaCripto:
+    """Lo mismo, pero en cantidad: llegar a 0,1 bitcoin valga lo que valga."""
+
+    coin_id: str
+    cantidad: float
+    avisada: bool = False
+
+    def llega(self, tengo: float) -> bool:
+        return tengo >= self.cantidad - MARGEN
+
+    def hecho(self, tengo: float) -> float:
+        return min(100.0, tengo / self.cantidad * 100)
+
+
+def de_cripto(argumento: str) -> tuple[str, float | None] | None:
+    """'btc 0.1' -> ('bitcoin', 0.1) y 'btc no' -> ('bitcoin', None).
+
+    None si es la de siempre, en dinero.
+    """
+    partes = argumento.split()
+    if len(partes) != 2 or numero(partes[0]) is not None or partes[0] in "€$£":
+        return None
+    coin_id = simbolos.a_id(partes[0])
+    if para_quitar(partes[1]):
+        return coin_id, None
+    cantidad = numero(partes[1])
+    if cantidad is None or cantidad <= 0:
+        raise MetaError(f"'{partes[1]}' no es una cantidad. Ej: {EJEMPLO_CRIPTO}")
+    return coin_id, cantidad
+
+
+def criptos_a_texto(metas: list[MetaCripto]) -> str:
+    return json.dumps({m.coin_id: [m.cantidad, m.avisada] for m in metas})
+
+
+def criptos_de_texto(texto: str | None) -> list[MetaCripto]:
+    try:
+        datos = json.loads(texto or "{}")
+        return [MetaCripto(c, float(q), bool(a)) for c, (q, a) in datos.items()]
+    except (ValueError, TypeError, AttributeError):
+        return []

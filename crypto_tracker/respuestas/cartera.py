@@ -1163,6 +1163,62 @@ def _mitad(config: Config) -> str | comandos.ConBotones:
 
 
 def _meta(config: Config, argumento: str) -> str:
+    try:
+        de_cripto = meta.de_cripto(argumento)
+    except meta.MetaError as e:
+        return telegram.escape(str(e))
+    if de_cripto is not None:
+        return _meta_cripto(config, *de_cripto)
+    if argumento.strip():
+        return _meta_dinero(config, argumento)
+
+    metas = meta.criptos_de_texto(database.metas_cripto(config.database_path))
+    partes = []
+    # Sin ninguna de las dos, que salga el ejemplo de siempre.
+    if not metas or database.meta(config.database_path) is not None:
+        partes.append(_meta_dinero(config, ""))
+    partes += [_una_meta_cripto(config, m) for m in metas]
+    return "\n\n".join(partes)
+
+
+def _una_meta_cripto(config: Config, m: meta.MetaCripto) -> str:
+    precio = database.get_last_price(config.database_path, m.coin_id)
+    tengo = _cuanto_tengo(config, m.coin_id)
+    return alerts.formatear_meta_cripto(m, tengo, precio, config.vs_currency)
+
+
+def _cuanto_tengo(config: Config, coin_id: str) -> float:
+    posiciones = _con_cambios(config).cartera
+    return next((p.cantidad for p in posiciones if p.coin_id == coin_id), 0.0)
+
+
+def _meta_cripto(config: Config, coin_id: str, cantidad: float | None) -> str:
+    metas = meta.criptos_de_texto(database.metas_cripto(config.database_path))
+    otras = [m for m in metas if m.coin_id != coin_id]
+    nombre = telegram.escape(coin_id.replace("-", " ").title())
+    if cantidad is None:
+        if len(otras) == len(metas):
+            return f"No tenías ninguna meta de {nombre}. Mira /meta"
+        database.guardar_metas_cripto(config.database_path, meta.criptos_a_texto(otras))
+        return f"Hecho, quitada tu meta de {nombre}."
+
+    # Si no hay precio es que está mal escrita, y no se cumpliría nunca.
+    precio = _precio_o_pedirlo(config, coin_id)
+    if isinstance(precio, str):
+        return precio
+    tengo = _cuanto_tengo(config, coin_id)
+    nueva = meta.MetaCripto(coin_id, cantidad)
+    nueva = replace(nueva, avisada=nueva.llega(tengo))
+    database.guardar_metas_cripto(
+        config.database_path, meta.criptos_a_texto([*otras, nueva])
+    )
+    texto = alerts.formatear_meta_cripto(nueva, tengo, precio, config.vs_currency)
+    if nueva.avisada:
+        return texto + alerts.pie_meta(False)
+    return texto + f"\n\n🔔 Te aviso cuando llegues. Para quitarla: /meta {coin_id} no"
+
+
+def _meta_dinero(config: Config, argumento: str) -> str:
     if meta.para_quitar(argumento):
         if database.meta(config.database_path) is None:
             return f"No tenías ninguna meta puesta. Para ponerla: {meta.EJEMPLO}"

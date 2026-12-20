@@ -212,6 +212,47 @@ def revisar_meta(
         logger.error("No se pudo avisar de la meta")
 
 
+def revisar_metas_cripto(
+    config: Config, calladas: set[str], sueltos: buzon.Buzon | None = None
+) -> None:
+    """Avisa una vez cuando ya tienes lo que pusiste con /meta btc 0.1."""
+    try:
+        metas = meta.criptos_de_texto(database.metas_cripto(config.database_path))
+    except database.DatabaseError as e:
+        logger.error("No se pudieron leer las metas en cripto: %s", e)
+        return
+    tengo = {p.coin_id: p.cantidad for p in config.cartera}
+    cumplidas = [
+        m
+        for m in metas
+        if not m.avisada
+        and m.llega(tengo.get(m.coin_id, 0.0))
+        and m.coin_id not in calladas
+    ]
+    if not cumplidas or _silenciado(config):
+        return
+
+    def apuntar(coin_id: str) -> None:
+        try:
+            # Leídas otra vez: si se cumplen dos a la vez, que no se pisen.
+            guardadas = database.metas_cripto(config.database_path)
+            todas = [
+                replace(m, avisada=True) if m.coin_id == coin_id else m
+                for m in meta.criptos_de_texto(guardadas)
+            ]
+            database.guardar_metas_cripto(
+                config.database_path, meta.criptos_a_texto(todas)
+            )
+        except database.DatabaseError as e:
+            logger.error("No se pudo apuntar la meta de %s: %s", coin_id, e)
+
+    for m in cumplidas:
+        texto = alerts.formatear_aviso_meta_cripto(m, tengo[m.coin_id])
+        logger.info("Meta cumplida: %s de %s", m.cantidad, m.coin_id)
+        if not _avisar(config, texto, sueltos, partial(apuntar, m.coin_id)):
+            logger.error("No se pudo avisar de la meta de %s", m.coin_id)
+
+
 def revisar_concentracion(
     config: Config,
     precios: dict[str, float],

@@ -2,8 +2,16 @@
 
 import pytest
 
-from crypto_tracker.avisos.alerts import formatear_meta
-from crypto_tracker.inversion.meta import Meta, MetaError, interpretar
+from crypto_tracker.avisos.alerts import formatear_meta, formatear_meta_cripto
+from crypto_tracker.inversion.meta import (
+    Meta,
+    MetaCripto,
+    MetaError,
+    criptos_a_texto,
+    criptos_de_texto,
+    de_cripto,
+    interpretar,
+)
 
 
 @pytest.mark.parametrize(
@@ -105,3 +113,45 @@ def test_una_cifra_no_es_para_quitar():
 
     assert not para_quitar("10000")
     assert not para_quitar("")
+
+
+def test_de_cripto():
+    assert de_cripto("btc 0.1") == ("bitcoin", 0.1)
+    assert de_cripto("ETH 1,5") == ("ethereum", 1.5)
+    assert de_cripto("btc no") == ("bitcoin", None)
+
+
+@pytest.mark.parametrize("argumento", ["", "10000", "10.000 €", "no", "10 20", "€ 100"])
+def test_de_cripto_las_de_dinero_no_son_suyas(argumento):
+    assert de_cripto(argumento) is None
+
+
+@pytest.mark.parametrize("argumento", ["btc mucho", "btc 0", "btc -1"])
+def test_de_cripto_mal(argumento):
+    with pytest.raises(MetaError, match="/meta btc 0.1"):
+        de_cripto(argumento)
+
+
+def test_de_cripto_llega_aunque_bailen_los_decimales():
+    assert MetaCripto("bitcoin", 0.3).llega(0.1 + 0.2)
+    assert MetaCripto("bitcoin", 0.8).llega(sum([0.1] * 8))
+    assert not MetaCripto("bitcoin", 0.1).llega(0.0999)
+
+
+def test_de_cripto_se_guarda_y_se_lee():
+    metas = [MetaCripto("bitcoin", 0.1), MetaCripto("solana", 10.0, True)]
+    assert criptos_de_texto(criptos_a_texto(metas)) == metas
+    assert criptos_de_texto(None) == criptos_de_texto("[roto") == []
+
+
+def test_formatear_de_cripto():
+    texto = formatear_meta_cripto(MetaCripto("bitcoin", 0.1), 0.025, 80000.0, "eur")
+
+    assert "🏁 <b>0,1 de Bitcoin</b>" in texto
+    assert "25% del camino" in texto
+    assert "Te faltan <b>0,075</b>, unos €6.000,00" in texto
+
+
+def test_formatear_de_cripto_ya_llegaste():
+    texto = formatear_meta_cripto(MetaCripto("bitcoin", 0.1), 0.12, None, "eur")
+    assert "Ya está: tienes 0,12" in texto

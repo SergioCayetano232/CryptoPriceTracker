@@ -161,7 +161,7 @@ COMANDOS = {
     "limite": "Lo que te permites comprar al mes (ej: /limite 300)",
     "apy": "Cuánta cripto tendrías en staking a un % al año (ej: /apy eth 4%)",
     "plan": "Cuánto tardas en llegar a una cifra (ej: /plan 10000 50 semanal)",
-    "meta": "Cuánto le falta a tu cartera para una cifra (ej: /meta 10000)",
+    "meta": "Cuánto te falta para una cifra (ej: /meta 10000 o /meta btc 0.1)",
     "equilibrio": "A qué precio dejas de perder con cada una de tu cartera",
     "doble": "A qué precio doblas lo que metiste en cada una de tu cartera",
     "gratis": "Cuánto vender para recuperar lo que metiste (ej: /gratis btc)",
@@ -1377,6 +1377,8 @@ EJEMPLOS = {
     "meta": [
         ("/meta 10000", "cuánto le falta a tu cartera para llegar a 10.000"),
         ("/meta 10k", "también vale con k o con el €"),
+        ("/meta btc 0.1", "para llegar a tener 0,1 bitcoin"),
+        ("/meta btc no", "quitar esa"),
     ],
     "mute": [
         ("/mute", "te pregunto cuánto, con botones"),
