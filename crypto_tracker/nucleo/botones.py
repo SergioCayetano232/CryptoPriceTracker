@@ -122,6 +122,14 @@ def partes_resumen(
     return [suyos[i : i + POR_FILA] for i in range(0, len(suyos), POR_FILA)]
 
 
+def para_top(tramo: str) -> list[list[tuple[str, str]]]:
+    """Los otros tramos, y el de ahora para actualizar."""
+    nombres = {"1h": "1 h", "24h": "Hoy", "7d": "7 días", "30d": "30 días"}
+    otros = [(n, f"/top {t}") for t, n in nombres.items() if t != tramo]
+    orden = "/top" if tramo == "24h" else f"/top {tramo}"
+    return [otros, *actualizar(orden)]
+
+
 def para_atajos(lista: list[Atajo]) -> list[list[tuple[str, str]]]:
     suyos = [(f"⚡ {a.nombre}", f"/{a.nombre}") for a in lista]
     return [suyos[i : i + POR_FILA] for i in range(0, len(suyos), POR_FILA)]

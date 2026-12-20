@@ -109,15 +109,17 @@ def tendencias_hoy(vs_currency: str = "eur") -> list[tendencias.Tendencia]:
     )
 
 
-def top_hoy(vs_currency: str = "eur") -> list[top.Movida]:
-    """Las mas grandes con su variacion de 24 h, en una sola peticion."""
+def top_hoy(vs_currency: str = "eur", tramo: str = "24h") -> list[top.Movida]:
+    """Las mas grandes con su variacion del tramo, en una sola peticion."""
     params = {
         "vs_currency": vs_currency,
         "order": "market_cap_desc",
         "per_page": top.ENTRE,
         "page": 1,
     }
-    return top.leer(_con_reintentos(lambda: _pedir(MARKETS_URL, params)))
+    if tramo != "24h":
+        params["price_change_percentage"] = tramo
+    return top.leer(_con_reintentos(lambda: _pedir(MARKETS_URL, params)), tramo)
 
 
 def altseason_hoy() -> altseason.Temporada | None:

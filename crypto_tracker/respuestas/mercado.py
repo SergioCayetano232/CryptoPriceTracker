@@ -246,17 +246,23 @@ def _tendencias(config: Config, argumento: str = "") -> str | comandos.ConBotone
     return comandos.ConBotones(alerts.con_fuente(texto), botones.para_tendencias(lista))
 
 
-def _top(config: Config) -> str | comandos.ConBotones:
+def _top(config: Config, argumento: str = "") -> str | comandos.ConBotones:
     try:
-        lista = coingecko.top_hoy(config.vs_currency)
+        tramo = top.interpretar(argumento)
+        if tramo == "24h":
+            lista = coingecko.top_hoy(config.vs_currency)
+        else:
+            lista = coingecko.top_hoy(config.vs_currency, tramo)
+    except top.TopError as e:
+        return str(e)
     except coingecko.CoinGeckoError as e:
         return f"No he podido mirarlo ahora mismo: {telegram.escape(str(e))}"
 
     suben, bajan = top.separar(lista)
-    texto = alerts.formatear_top(suben, bajan, config.vs_currency)
+    texto = alerts.formatear_top(suben, bajan, config.vs_currency, tramo)
     if not suben and not bajan:
         return texto
-    return comandos.ConBotones(alerts.con_fuente(texto), botones.actualizar("/top"))
+    return comandos.ConBotones(alerts.con_fuente(texto), botones.para_top(tramo))
 
 
 def _altseason(config: Config, argumento: str = "") -> str:

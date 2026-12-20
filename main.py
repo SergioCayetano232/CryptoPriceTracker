@@ -1968,7 +1968,7 @@ COMANDOS: dict[str, Callable[[Config, str], Respuesta]] = {
     "dominancia": lambda c, a: _dominancia(c, a),
     "puesto": lambda c, a: _puesto(c, a),
     "mercado": lambda c, a: _mercado(c),
-    "top": lambda c, a: _top(c),
+    "top": lambda c, a: _top(c, a),
     "altseason": lambda c, a: _altseason(c, a),
     "mapa": lambda c, a: _mapa(c),
     "sectores": lambda c, a: _sectores(c),

@@ -5807,7 +5807,10 @@ def test_top(config, monkeypatch):
     assert "<b>SOL</b>  +12.50%" in texto
     assert "Pepe &lt;3" in texto  # sin simbolo, el nombre, escapado
     assert "USDT" not in texto
-    assert teclado == [[("🔄 Actualizar", "/top")]]
+    assert teclado == [
+        [("1 h", "/top 1h"), ("7 días", "/top 7d"), ("30 días", "/top 30d")],
+        [("🔄 Actualizar", "/top")],
+    ]
 
 
 def test_top_todo_en_verde(config, enviados, monkeypatch):
@@ -5821,7 +5824,30 @@ def test_top_todo_en_verde(config, enviados, monkeypatch):
 
     main.atender(config, _mensaje("/top"))
 
-    assert "Hoy no baja ninguna" in enviados[0]
+    assert "No baja ninguna hoy" in enviados[0]
+
+
+def test_top_de_la_semana(config, monkeypatch):
+    from crypto_tracker.indicadores.top import Movida
+
+    mandados = _con_botones(monkeypatch)
+    pedidos = []
+
+    def top_hoy(currency, tramo="24h"):
+        pedidos.append(tramo)
+        return [Movida("solana", "Solana", "SOL", 150.0, 30.0)]
+
+    monkeypatch.setattr(coingecko, "top_hoy", top_hoy)
+    main.atender(config, _mensaje("/top semana"))
+    main.atender(config, _mensaje("/top 2d"))
+
+    assert pedidos == ["7d"]
+    texto, teclado = mandados[0]
+    assert "Lo que más se mueve en 7 días" in texto
+    assert "No baja ninguna en 7 días." in texto
+    assert teclado[-1] == [("🔄 Actualizar", "/top 7d")]
+    assert ("Hoy", "/top 24h") in teclado[0]
+    assert "Puedo mirar 1h, 24h, 7d o 30d" in mandados[1][0]
 
 
 def test_top_sin_datos(config, enviados, monkeypatch):

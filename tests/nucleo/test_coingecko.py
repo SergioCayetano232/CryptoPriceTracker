@@ -584,6 +584,25 @@ def test_top_hoy(monkeypatch):
     assert pedido["params"]["per_page"] == 100
     assert pedido["params"]["order"] == "market_cap_desc"
     assert [(m.coin_id, m.variacion) for m in lista] == [("solana", 12.5)]
+    assert "price_change_percentage" not in pedido["params"]
+
+
+def test_top_de_la_semana_lo_pide(monkeypatch):
+    pedido = {}
+
+    def get(url, params=None, headers=None, timeout=None):
+        pedido.update(params=params)
+        fila = {
+            "id": "sol",
+            "current_price": 1,
+            "price_change_percentage_7d_in_currency": 3,
+        }
+        return RespuestaFalsa([fila])
+
+    monkeypatch.setattr(requests, "get", get)
+
+    assert coingecko.top_hoy("eur", "7d")[0].variacion == 3
+    assert pedido["params"]["price_change_percentage"] == "7d"
 
 
 def test_altseason_hoy_en_dolares_y_con_el_mes(monkeypatch):

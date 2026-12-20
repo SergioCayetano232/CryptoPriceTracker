@@ -1,6 +1,15 @@
 """Tests de /top."""
 
-from crypto_tracker.indicadores.top import CUANTAS, Movida, leer, separar
+import pytest
+
+from crypto_tracker.indicadores.top import (
+    CUANTAS,
+    Movida,
+    TopError,
+    interpretar,
+    leer,
+    separar,
+)
 
 
 def _moneda(coin_id="solana", variacion=12.5, **cambios):
@@ -64,3 +73,23 @@ def test_un_dia_todo_en_verde():
     # La que no se mueve no va en ninguna
     assert [m.coin_id for m in suben] == ["a"]
     assert bajan == []
+
+
+def test_leer_de_otro_tramo():
+    datos = [_moneda(price_change_percentage_7d_in_currency=-20.0)]
+    assert leer(datos, "7d")[0].variacion == -20.0
+    # Sin el del tramo, aunque traiga el de 24 h, no vale.
+    assert leer([_moneda()], "7d") == []
+
+
+@pytest.mark.parametrize(
+    "texto,tramo",
+    [("", "24h"), ("hoy", "24h"), ("7D", "7d"), ("semana", "7d"), ("mes", "30d")],
+)
+def test_interpretar(texto, tramo):
+    assert interpretar(texto) == tramo
+
+
+def test_interpretar_mal():
+    with pytest.raises(TopError, match="/top 7d"):
+        interpretar("2d")

@@ -34,6 +34,7 @@ from ..indicadores.quieta import Quieta
 from ..indicadores.sectores import Sector
 from ..indicadores.tendencias import Tendencia
 from ..indicadores.top import ENTRE, Movida
+from ..indicadores.top import TRAMOS as TRAMOS_TOP
 from ..informes.mes import MESES as NOMBRES_MESES
 from ..informes.semanal import Semana
 from ..inversion.cartera import Valor
@@ -266,16 +267,21 @@ def formatear_aviso_tendencias(lista: list[Nueva]) -> str:
     )
 
 
-def formatear_top(suben: list[Movida], bajan: list[Movida], currency: str) -> str:
+def formatear_top(
+    suben: list[Movida], bajan: list[Movida], currency: str, tramo: str = "24h"
+) -> str:
     """/top: las que mas suben y las que mas bajan, cada una con su precio."""
     if not suben and not bajan:
         return "CoinGecko no me ha dado los precios ahora mismo. Prueba en un rato."
 
     simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
-    texto = [f"🏆 <b>Lo que más se mueve hoy</b> · <i>de las {ENTRE} más grandes</i>"]
+    cuando = TRAMOS_TOP[tramo]
+    texto = [
+        f"🏆 <b>Lo que más se mueve {cuando}</b> · <i>de las {ENTRE} más grandes</i>"
+    ]
     for titulo, lista, vacia in (
-        ("🔺 <b>Suben</b>", suben, "Hoy no sube ninguna."),
-        ("🔻 <b>Bajan</b>", bajan, "Hoy no baja ninguna."),
+        ("🔺 <b>Suben</b>", suben, f"No sube ninguna {cuando}."),
+        ("🔻 <b>Bajan</b>", bajan, f"No baja ninguna {cuando}."),
     ):
         texto += ["", titulo]
         if not lista:

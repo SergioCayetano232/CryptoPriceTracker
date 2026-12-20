@@ -239,7 +239,7 @@ COMANDOS = {
     "navidad": "Los días que faltan para Navidad y tu cartera en cestas",
     "nochevieja": "Lo que queda de año y tu cartera en botellas de cava",
     "tendencias": "Las que más se buscan hoy, y aviso si sale una tuya",
-    "top": "Las 5 que más suben y las 5 que más bajan hoy",
+    "top": "Las 5 que más suben y las 5 que más bajan hoy (ej: /top 7d)",
     "altseason": "Si es temporada de altcoins: cuántas le ganan a bitcoin en 30 días",
     "mapa": "Las 30 más grandes en recuadros, en verde o en rojo según su día",
     "sectores": "Qué tipo de cripto sube hoy: memes, IA, DeFi...",
