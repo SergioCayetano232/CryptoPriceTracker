@@ -424,6 +424,8 @@ class Panel:
     # Desde cuándo no vendes cada una, para su detalle.
     hodl: dict[str, hodl_.Hodl] = field(default_factory=dict)
     dominio: Dominio | None = None
+    # El miedo y codicia de los últimos días, del más viejo al de hoy.
+    indices: list[Indice] = field(default_factory=list)
     # El día de tu primera compra; None si no has apuntado ninguna.
     desde: date | None = None
     # Lo de /ideal junto al anillo; vacío si no tienes.

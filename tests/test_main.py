@@ -18409,3 +18409,26 @@ def test_escribiendo_mientras_contesta(config, enviados, monkeypatch, como):
 def test_a_un_desconocido_no_le_sale_escribiendo(config, monkeypatch):
     monkeypatch.setattr(telegram, "escribiendo", lambda *a: pytest.fail("no es nadie"))
     main.atender(config, _mensaje("/status", chat=999))
+
+
+def test_el_panel_lleva_el_miedo_de_90_dias(config, monkeypatch):
+    from datetime import date
+
+    from crypto_tracker.indicadores.miedo import Indice
+
+    pedidos = []
+    hoy = date(2026, 10, 10)
+    lista = [Indice(50, "Neutral", hoy - timedelta(days=i)) for i in range(200)]
+
+    def historico(dias):
+        pedidos.append(dias)
+        return lista[:dias]
+
+    monkeypatch.setattr(miedo, "historico", historico)
+    indices = main.datos_panel(config).indices
+    main.datos_panel(config)
+
+    assert len(indices) == 90
+    assert indices[0].dia < indices[-1].dia == hoy
+    # Una vez por hora, no en cada vuelta del panel.
+    assert pedidos.count(90) == 1

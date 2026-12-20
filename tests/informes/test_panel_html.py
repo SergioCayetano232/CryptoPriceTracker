@@ -3294,3 +3294,30 @@ def test_los_dias_con_movimientos_llevan_un_punto_y_lo_que_hiciste():
     assert 'data-valor="" data-cambio="sin dato"' in html
     assert ": +2,00 % · 2 movimientos" in html
     assert "Los del punto son los que apuntaste algo" in html
+
+
+def _indices(*valores):
+    from crypto_tracker.indicadores.miedo import Indice
+
+    hoy = AHORA.date()
+    clases = {12: "Extreme Fear", 30: "Fear", 50: "Neutral"}
+    return [
+        Indice(v, clases.get(v, "Greed"), hoy - timedelta(days=len(valores) - 1 - i))
+        for i, v in enumerate(valores)
+    ]
+
+
+def test_la_tarjeta_del_miedo():
+    p = _panel(indices=_indices(50, 70, 50, 30, 12, 12, 30))
+    plano = " ".join(pagina(p, AHORA, parado=False).split())
+
+    assert "Miedo y codicia · 30" in plano
+    assert 'id="t-miedo"' in plano
+    assert plano.count('class="miedo__zona ') == 5
+    assert 'class="miedo__hoy miedo__hoy--1"' in plano
+    assert 'De media, <b class="num">36</b> en 7 días · 2 en miedo extremo.' in plano
+
+
+def test_sin_una_semana_del_miedo_no_hay_tarjeta():
+    html = pagina(_panel(indices=_indices(50, 30, 12)), AHORA, parado=False)
+    assert 'id="t-miedo"' not in html

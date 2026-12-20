@@ -2817,6 +2817,9 @@ def datos_panel(
         marcas=panel.marcas(todos, tramos),
         marcas_cartera=panel.marcas_cartera(todos, serie),
         dominio=dominio_panel(config),
+        indices=sorted(
+            indices_panel(DIAS_MIEDO, time.time())[:DIAS_MIEDO], key=lambda i: i.dia
+        ),
         desde=panel.desde(todos),
         objetivos=objetivos,
         rebalanceo=panel.rebalanceo(filas, suyo, objetivos, precios),
@@ -2993,6 +2996,8 @@ def tesis_panel(config: Config, precios: dict[str, float]) -> list[tesis.EnCurso
 
 
 DIAS_DOMINIO = 91
+# Los de la tarjeta del miedo: los mismos tres meses que la de la dominancia.
+DIAS_MIEDO = 90
 
 
 def dominio_panel(config: Config) -> panel.Dominio | None:

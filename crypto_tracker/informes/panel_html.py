@@ -1,7 +1,7 @@
 """La página del panel. Los datos vienen hechos de panel.py."""
 
 import json
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from html import escape
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
@@ -1739,6 +1739,50 @@ def _grafica_dominio(p: Panel) -> str:
   el mercado cripto es bitcoin, la que guarda el bot en <code>--loop</code>.</p>"""
     titulo = f"Bitcoin en el mercado · {_pct(d.bitcoin, signo=False)}"
     return _tarjeta(titulo, cuerpo, 2, clave="dominio")
+
+
+def _miedo(p: Panel) -> str:
+    t = miedo.tramo(p.indices)
+    if t is None or len(t.dias) < miedo.MINIMO:
+        return ""
+    escala = (0.0, 100.0)
+    zonas, desde = [], 0
+    for i, (hasta, nombre) in enumerate(miedo.ZONAS):
+        arriba, abajo = _altura(hasta, escala), _altura(desde, escala)
+        zonas.append(
+            f'<rect class="miedo__zona miedo__zona--{i}" x="0" '
+            f'y="{arriba * ALTO / 100:.1f}" width="{ANCHO}" '
+            f'height="{(abajo - arriba) * ALTO / 100:.1f}">'
+            f"<title>{nombre}</title></rect>"
+        )
+        desde = hasta
+    # A mediodía: el índice es del día entero y así el último no se sale del borde.
+    puntos = [
+        (datetime.combine(i.dia, time(12), tzinfo=timezone.utc), float(i.valor))
+        for i in t.dias
+    ]
+    inicio, fin = puntos[0][0], puntos[-1][0]
+    linea = trazo_en_tiempo(puntos, inicio, fin, ANCHO, ALTO, escala)
+    emoji, nombre = miedo.nombre(t.hoy)
+    zona = next(n for n, (hasta, _) in enumerate(miedo.ZONAS) if t.hoy.valor <= hasta)
+    extremos = t.en("extreme fear")
+    cuantos = f" · {extremos} en miedo extremo" if extremos else ""
+    cuerpo = f"""
+<div class="miedo">
+  <svg viewBox="0 0 {ANCHO} {ALTO}" preserveAspectRatio="none" role="img"
+       aria-label="El índice de miedo y codicia de cada día">
+    {"".join(zonas)}
+    <path class="miedo__linea" d="{linea}" vector-effect="non-scaling-stroke"/>
+  </svg>
+  <span class="miedo__hoy miedo__hoy--{zona}"
+        style="top:{_altura(t.hoy.valor, escala)}%"></span>
+</div>
+<div class="grafica__fechas"><span>{inicio:%d/%m}</span><span>{fin:%d/%m}</span></div>
+<p class="miedo__dice">{emoji} <b class="miedo__nombre--{zona}">{escape(nombre)}</b>.
+  De media, <b class="num">{t.media:.0f}</b> en {len(t.dias)} días{cuantos}.</p>
+<p class="nota">Como <code>/miedo 90d</code>: de 0, pánico, a 100, euforia. Lo da
+  alternative.me una vez al día.</p>"""
+    return _tarjeta(f"Miedo y codicia · {t.hoy.valor}", cuerpo, 2, clave="miedo")
 
 
 DIAS_MAPA = ("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
@@ -3701,6 +3745,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _correlacion(p),
             _mapa_horas(p, ahora),
             _grafica_dominio(p),
+            _miedo(p),
             _vigiladas(p, ahora.astimezone().date()),
             _alertas(p, ahora),
             _recientes(p, ahora.astimezone().year),
@@ -6480,6 +6525,37 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 .dominio__cota--techo { transform: translateY(-100%); }
 .dominio__dice { margin: 12px 0 0; font-size: 14px; }
 
+/* Con los colores de bajar y subir: así cambian solos con los de daltónicos. */
+.miedo { position: relative; }
+.miedo svg { display: block; width: 100%; height: 150px; }
+.miedo__zona--0 { fill: var(--baja); fill-opacity: 0.2; }
+.miedo__zona--1 { fill: var(--baja); fill-opacity: 0.08; }
+.miedo__zona--2 { fill: var(--suave); fill-opacity: 0.1; }
+.miedo__zona--3 { fill: var(--sube); fill-opacity: 0.08; }
+.miedo__zona--4 { fill: var(--sube); fill-opacity: 0.2; }
+.miedo__linea {
+  fill: none;
+  stroke: var(--texto);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.miedo__hoy {
+  position: absolute;
+  right: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--cristal);
+  transform: translateY(-50%);
+  background: var(--suave);
+}
+.miedo__hoy--0, .miedo__hoy--1 { background: var(--baja); }
+.miedo__hoy--3, .miedo__hoy--4 { background: var(--sube); }
+.miedo__nombre--0, .miedo__nombre--1 { color: var(--baja); }
+.miedo__nombre--3, .miedo__nombre--4 { color: var(--sube); }
+.miedo__dice { margin: 12px 0 0; font-size: 14px; }
+
 .mapa__dice { margin: 0; font-size: 15px; }
 .mapa__barata { color: var(--acento); }
 .mapa__cara { color: var(--aviso); }
@@ -7322,6 +7398,7 @@ PLEGABLES = (
     "emociones",
     "metido",
     "dominio",
+    "miedo",
     "riesgo",
     "bajo",
     "apilada",
