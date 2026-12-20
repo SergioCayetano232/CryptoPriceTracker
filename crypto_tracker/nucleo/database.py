@@ -212,6 +212,8 @@ ULTIMA_COPIA = "ultima_copia"
 
 # La hora del resumen puesta con /horario, encima de la del .env. Vacio es sin resumen.
 HORA_RESUMEN = "hora_resumen"
+# Lo quitado con /resumen sin miedo, separado por comas. Sin fila, sale todo.
+RESUMEN_SIN = "resumen_sin"
 # Las horas sin sonido puestas con /dormir, encima de HORAS_TRANQUILAS. Vacío es nunca.
 HORAS_DORMIR = "horas_dormir"
 IMAGENES = "imagenes"
@@ -1097,6 +1099,25 @@ def guardar_meta(db_path: str, texto: str | None) -> None:
             "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
             (META, texto),
         )
+
+
+def resumen_sin(db_path: str) -> frozenset[str]:
+    """Las partes que no quieres en el resumen del día."""
+    with _connect(db_path) as conn:
+        fila = conn.execute(
+            "SELECT valor FROM ajustes WHERE clave = ?", (RESUMEN_SIN,)
+        ).fetchone()
+    return frozenset(fila["valor"].split(",")) if fila else frozenset()
+
+
+def guardar_resumen_sin(db_path: str, partes: frozenset[str]) -> None:
+    with _connect(db_path) as conn:
+        conn.execute("DELETE FROM ajustes WHERE clave = ?", (RESUMEN_SIN,))
+        if partes:
+            conn.execute(
+                "INSERT INTO ajustes (clave, valor) VALUES (?, ?)",
+                (RESUMEN_SIN, ",".join(sorted(partes))),
+            )
 
 
 def metas_cripto(db_path: str) -> str | None:

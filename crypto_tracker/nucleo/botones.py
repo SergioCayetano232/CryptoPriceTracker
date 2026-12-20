@@ -109,6 +109,19 @@ def elegir(ordenes: list[tuple[str, str]]) -> list[list[tuple[str, str]]]:
     return [suyos[i : i + POR_FILA] for i in range(0, len(suyos), POR_FILA)]
 
 
+def partes_resumen(
+    partes: dict[str, str], quitadas: frozenset[str]
+) -> list[list[tuple[str, str]]]:
+    """Un interruptor por parte: al pulsarlo hace lo contrario de como está."""
+    suyos = [
+        (f"⬜ {nombre}", f"/resumen con {clave}")
+        if clave in quitadas
+        else (f"✅ {nombre}", f"/resumen sin {clave}")
+        for clave, nombre in partes.items()
+    ]
+    return [suyos[i : i + POR_FILA] for i in range(0, len(suyos), POR_FILA)]
+
+
 def para_atajos(lista: list[Atajo]) -> list[list[tuple[str, str]]]:
     suyos = [(f"⚡ {a.nombre}", f"/{a.nombre}") for a in lista]
     return [suyos[i : i + POR_FILA] for i in range(0, len(suyos), POR_FILA)]

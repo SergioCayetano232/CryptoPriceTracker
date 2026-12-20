@@ -11,7 +11,7 @@ from . import lenguaje, simbolos, temas
 COMANDOS = {
     "status": "Cómo van tus criptos ahora",
     "hoy": "Cómo van desde las 00:00, no en 24 h (ej: /hoy o /hoy btc eth)",
-    "resumen": "El resumen del día sin esperar, con el índice de miedo",
+    "resumen": "El resumen del día sin esperar, o qué trae (ej: /resumen sin miedo)",
     "horario": "A qué hora te mando el resumen (ej: /horario 8:30 o /horario no)",
     "dormir": "Horas en que los avisos no suenan (ej: /dormir 23-8 o /dormir no)",
     "envivo": "Un mensaje fijado arriba que se actualiza solo (/envivo no lo quita)",
@@ -844,6 +844,12 @@ EJEMPLOS = {
         ("/cada dia 9:00 /precio btc", "todos los días"),
         ("/cada", "lo que tienes programado"),
         ("/cada quitar 1", "quitar el número 1"),
+    ],
+    "resumen": [
+        ("/resumen", "el del día, sin esperar a su hora"),
+        ("/resumen sin miedo", "quitarle una parte"),
+        ("/resumen con miedo", "que vuelva a salir"),
+        ("/resumen partes", "elegirlas con botones"),
     ],
     "atajo": [
         ("/atajo repaso = /cartera + /alertas", "con /repaso te mando los dos"),

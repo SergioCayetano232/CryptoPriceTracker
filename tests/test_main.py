@@ -18269,3 +18269,68 @@ def test_meta_en_dinero_y_en_cripto_salen_juntas(config, enviados):
 
     assert "Tu cartera hacia €10.000,00" in enviados[2]
     assert "0,1 de Bitcoin" in enviados[2]
+
+
+# --- /resumen sin ... ---
+
+
+@pytest.fixture
+def resumen_completo(con_resumen, monkeypatch):
+    """Con cartera, una alerta cerca, el miedo y una compra que cumple años."""
+    from dataclasses import replace
+
+    from crypto_tracker.indicadores.miedo import Indice
+
+    monkeypatch.setattr(
+        miedo, "pedir", lambda: [Indice(20, "Extreme Fear", _dia(9).date())]
+    )
+    _compra_de(con_resumen, _dia(12).replace(year=2025))
+    main.responder(con_resumen, "alerta", "bitcoin 64000")
+    return replace(con_resumen, cartera=(Posicion("bitcoin", 0.5),))
+
+
+SENALES = {
+    "cartera": "Tu cartera",
+    "alertas": "64.000,00",
+    "miedo": "Miedo y codicia",
+    "cumpleaños": "🎂",
+}
+
+
+@pytest.mark.parametrize("parte", [None, *SENALES])
+def test_resumen_diario_sin_una_parte(resumen_completo, enviados, parte):
+    if parte:
+        main.responder(resumen_completo, "resumen", f"sin {parte}")
+    main.resumen_diario(resumen_completo, _dia(9, 0))
+
+    [texto] = enviados
+    assert "63.000,00" in texto
+    for clave, senal in SENALES.items():
+        assert (senal in texto) == (clave != parte), clave
+
+
+def test_resumen_sin_miedo_ni_lo_pide(con_resumen, enviados, monkeypatch):
+    main.responder(con_resumen, "resumen", "sin miedo")
+    monkeypatch.setattr(miedo, "pedir", lambda: pytest.fail("no hacía falta"))
+    main.atender(con_resumen, _mensaje("/resumen"))
+    assert "63.000,00" in enviados[0]
+
+
+def test_resumen_partes_con_botones(config, con_botones):
+    main.atender(config, _mensaje("/resumen sin miedo"))
+    main.atender(config, _mensaje("/resumen partes"))
+    main.atender(config, _mensaje("/resumen con todo"))
+
+    texto, botones = con_botones[0]
+    assert "los precios y: Tu cartera, Alertas cerca, Cumpleaños." in texto
+    planos = [b for fila in botones for b in fila]
+    assert ("⬜ Miedo y codicia", "/resumen con miedo") in planos
+    assert ("✅ Tu cartera", "/resumen sin cartera") in planos
+    assert con_botones[1][1] == botones
+    assert "⬜" not in str(con_botones[2][1])
+
+
+def test_resumen_mal_escrito(config, enviados):
+    main.atender(config, _mensaje("/resumen sin precios"))
+    assert "/resumen sin miedo" in enviados[0]
+    assert database.resumen_sin(config.database_path) == frozenset()

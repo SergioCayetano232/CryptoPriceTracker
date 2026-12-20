@@ -37,6 +37,7 @@ Mientras está en modo `--loop` puedes escribirle al bot desde el móvil:
 | `/status` | Cómo van tus criptos ahora |
 | `/hoy` | Cómo van desde las 00:00 en vez de en las últimas 24 h, con el máximo y el mínimo de hoy (`/hoy btc eth`, solo esas). Sale de lo guardado y no gasta consultas |
 | `/resumen` | El resumen del día cuando lo pidas, con el índice de miedo y codicia y las compras que cumplen años hoy. No quita el de la hora de siempre |
+| `/resumen sin miedo` | Quita esa parte del resumen, del que pides y del de cada mañana: `cartera`, `alertas`, `miedo` o `cumpleaños` (varias a la vez, `sin miedo y alertas`). `/resumen con miedo` la devuelve, `/resumen con todo` las devuelve todas y `/resumen partes` te deja elegirlas con botones |
 | `/horario 8:30` | Cambia la hora del resumen del día (y del de los domingos). `/horario no` lo quita; a secas, te dice cuál tienes |
 | `/dormir 23-8` | Las horas en que los avisos llegan sin sonar, lo mismo que `HORAS_TRANQUILAS` pero desde Telegram, y manda sobre el `.env`. Vale `/dormir 23:30 7:00` o `/dormir de 0 a 7`. `/dormir no` hace que suenen siempre; a secas, te dice cuáles tienes. También `/tranquilas` |
 | `/imagenes oscuro` | Las gráficas que te manda el bot (`/historico`, `/cartera`, `/reparto`, `/comparar`, `/calendario`…) con el fondo oscuro, que de noche las blancas deslumbran. `/imagenes claro`, como siempre; a secas, te deja elegir con botones |

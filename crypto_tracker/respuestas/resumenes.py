@@ -51,17 +51,46 @@ def _comando_status(config: Config, argumento: str) -> Respuesta:
 
 
 def _comando_resumen(config: Config, argumento: str) -> Respuesta:
+    if argumento:
+        return _partes_resumen(config, argumento)
+    sin = _sin_partes(config)
     # No lo apunto como enviado: el de las 9 tiene que llegar igual.
     texto = montar_resumen(
         config,
         titulo=TITULO_DIARIO,
-        pie=_linea_miedo(),
-        con_cerca=True,
-        aniversarios=date.today(),
+        pie=None if "miedo" in sin else _linea_miedo(),
+        con_cerca="alertas" not in sin,
+        aniversarios=None if "cumpleaños" in sin else date.today(),
+        con_cartera="cartera" not in sin,
     )
     if texto is None:
         return "No he podido consultar los precios. Prueba en un rato."
     return comandos.ConBotones(texto, botones.actualizar("/resumen"))
+
+
+def _partes_resumen(config: Config, argumento: str) -> Respuesta:
+    quitadas = database.resumen_sin(config.database_path)
+    try:
+        nuevas = diario.leer_partes(argumento, quitadas)
+    except diario.ParteError as e:
+        return str(e)
+    texto = "☀️ <b>Qué trae tu resumen</b>\nLos precios salen siempre."
+    if nuevas is not None:
+        database.guardar_resumen_sin(config.database_path, nuevas)
+        quitadas = nuevas
+        salen = [n for clave, n in diario.PARTES.items() if clave not in quitadas]
+        texto = "☀️ Hecho. Tu resumen trae los precios"
+        texto += f" y: {', '.join(salen)}." if salen else " y nada más."
+    return comandos.ConBotones(texto, botones.partes_resumen(diario.PARTES, quitadas))
+
+
+def _sin_partes(config: Config) -> frozenset[str]:
+    try:
+        return database.resumen_sin(config.database_path)
+    except database.DatabaseError as e:
+        # Mejor que sobre algo a quedarse sin resumen.
+        logger.warning("No se pudo leer qué quitar del resumen: %s", e)
+        return frozenset()
 
 
 def _texto_envivo(config: Config, ahora: datetime) -> str | None:
@@ -178,12 +207,14 @@ def resumen_diario(config: Config, ahora: datetime | None = None) -> None:
         logger.info("Toca el resumen diario, pero esta silenciado")
         return
 
+    sin = _sin_partes(config)
     texto = montar_resumen(
         config,
         titulo=TITULO_DIARIO,
-        pie=_linea_miedo(),
-        con_cerca=True,
-        aniversarios=ahora.date(),
+        pie=None if "miedo" in sin else _linea_miedo(),
+        con_cerca="alertas" not in sin,
+        aniversarios=None if "cumpleaños" in sin else ahora.date(),
+        con_cartera="cartera" not in sin,
         olvidadas=ahora if ahora.weekday() == semanal.DOMINGO else None,
     )
     if texto is None:
@@ -718,6 +749,7 @@ def montar_resumen(
     con_cerca: bool = False,
     aniversarios: date | None = None,
     olvidadas: datetime | None = None,
+    con_cartera: bool = True,
 ) -> str | None:
     """El texto del resumen con los precios de ahora. None si no hay precios.
 
@@ -753,7 +785,7 @@ def montar_resumen(
     else:
         texto = alerts.formatear_resumen(lineas, config.vs_currency, proximos=proximos)
 
-    if config.cartera:
+    if config.cartera and con_cartera:
         texto += "\n\n" + _bloque_cartera(config, precios)
     if pendientes:
         con_valor = dict(precios)

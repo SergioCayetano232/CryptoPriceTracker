@@ -4,7 +4,13 @@ from datetime import date, datetime, time
 
 import pytest
 
-from crypto_tracker.avisos.diario import es_hora_tranquila, leer_hora, toca_resumen
+from crypto_tracker.avisos.diario import (
+    ParteError,
+    es_hora_tranquila,
+    leer_hora,
+    leer_partes,
+    toca_resumen,
+)
 from crypto_tracker.nucleo.config import ConfigError
 
 NUEVE = time(9, 0)
@@ -92,3 +98,26 @@ def test_leer_hora(texto, esperado):
 def test_leer_hora_mal(texto):
     with pytest.raises(ConfigError, match="/horario 8:30"):
         leer_hora(texto)
+
+
+@pytest.mark.parametrize(
+    "texto,antes,esperado",
+    [
+        ("sin miedo", set(), {"miedo"}),
+        ("sin miedo y alertas", {"cartera"}, {"cartera", "miedo", "alertas"}),
+        ("SIN Cumpleanos", set(), {"cumpleaños"}),
+        ("con miedo", {"miedo", "cartera"}, {"cartera"}),
+        ("con todo", {"miedo", "cartera"}, set()),
+        ("partes", {"miedo"}, None),
+    ],
+)
+def test_leer_partes(texto, antes, esperado):
+    assert leer_partes(texto, frozenset(antes)) == esperado
+
+
+@pytest.mark.parametrize(
+    "texto", ["sin", "sin precios", "miedo", "con nada", "sin todo"]
+)
+def test_leer_partes_mal(texto):
+    with pytest.raises(ParteError, match="/resumen sin miedo"):
+        leer_partes(texto, frozenset())

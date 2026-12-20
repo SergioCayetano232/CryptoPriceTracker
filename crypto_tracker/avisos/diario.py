@@ -18,6 +18,36 @@ def toca_resumen(ahora: datetime, hora: time, ultimo: date | None) -> bool:
     return programado <= ahora <= programado + RETRASO_MAXIMO
 
 
+# Lo que se puede quitar del resumen. Los precios no: sin ellos no queda resumen.
+PARTES = {
+    "cartera": "Tu cartera",
+    "alertas": "Alertas cerca",
+    "miedo": "Miedo y codicia",
+    "cumpleaños": "Cumpleaños",
+}
+_OTRAS = {"cumpleanos": "cumpleaños", "alerta": "alertas", "codicia": "miedo"}
+
+
+class ParteError(Exception):
+    """Lo que escribiste en /resumen no se entiende."""
+
+
+def leer_partes(texto: str, quitadas: frozenset[str]) -> frozenset[str] | None:
+    """'sin miedo' -> las que quedan quitadas. 'partes' -> None, solo verlas."""
+    orden, *nombres = texto.lower().replace(",", " ").split()
+    if orden in ("partes", "elegir") and not nombres:
+        return None
+    if orden == "con" and nombres == ["todo"]:
+        return frozenset()
+    nombres = [_OTRAS.get(n, n) for n in nombres if n != "y"]
+    if orden not in ("sin", "con") or not nombres or set(nombres) - set(PARTES):
+        raise ParteError(
+            "Escríbelo así: /resumen sin miedo o /resumen con miedo. "
+            f"Puedes quitar {', '.join(PARTES)}."
+        )
+    return quitadas | set(nombres) if orden == "sin" else quitadas - set(nombres)
+
+
 # Lo que vale en /horario para quedarse sin resumen.
 SIN_RESUMEN = {"no", "nunca", "off", "quitar"}
 
