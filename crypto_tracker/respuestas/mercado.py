@@ -47,14 +47,17 @@ from ..nucleo import (
     comandos,
     database,
     moneda,
+    periodo,
     simbolos,
     telegram,
 )
 from ..nucleo.config import Config
 from .base import (
+    Respuesta,
     _con_cambios,
     _consultar,
     _direcciones_guardadas,
+    _tinta,
     _variacion,
 )
 
@@ -828,7 +831,9 @@ def _spread(config: Config, argumento: str) -> str | comandos.ConBotones:
     return comandos.ConBotones(texto, botones.actualizar(orden))
 
 
-def _miedo(config: Config, argumento: str = "") -> str | comandos.ConBotones:
+def _miedo(config: Config, argumento: str = "") -> Respuesta:
+    if periodo.es_tramo(argumento.strip()):
+        return _miedo_tramo(config, argumento.strip())
     try:
         pedido = aviso_miedo.interpretar(argumento)
     except aviso_miedo.AvisoMiedoError as e:
@@ -848,7 +853,33 @@ def _miedo(config: Config, argumento: str = "") -> str | comandos.ConBotones:
     texto = alerts.formatear_miedo(lista)
     if not lista:
         return texto
-    return comandos.ConBotones(texto, botones.actualizar("/miedo"))
+    return comandos.ConBotones(
+        texto, [[("📈 90 días", "/miedo 90d"), *botones.actualizar("/miedo")[0]]]
+    )
+
+
+def _miedo_tramo(config: Config, texto: str) -> Respuesta:
+    # Un número suelto aquí son días, que el índice no va por horas.
+    texto = f"{texto}d" if texto.isdigit() else texto
+    try:
+        dias = round(periodo.leer(texto) / 24)
+    except periodo.PeriodoError as e:
+        return telegram.escape(str(e))
+    if dias < miedo.MINIMO:
+        return f"El índice sale una vez al día: como poco, /miedo {miedo.MINIMO}d"
+    try:
+        t = miedo.tramo(miedo.historico(dias))
+    except miedo.MiedoError as e:
+        return f"No he podido mirarlo ahora mismo: {telegram.escape(str(e))}"
+    if t is None:
+        return alerts.formatear_miedo([])
+    pie = alerts.formatear_miedo_tramo(t)
+    try:
+        png = grafica.dibujar_miedo(t, tinta=_tinta(config))
+    except grafica.GraficaError as e:
+        logger.error("No se pudo dibujar el miedo: %s", e)
+        return pie
+    return comandos.Foto(png, pie, pie)
 
 
 def _avisar_miedo(config: Config, e: aviso_miedo.Estado) -> str:

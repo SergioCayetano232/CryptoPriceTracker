@@ -12,6 +12,9 @@ from ..indicadores.calendario import Mes, semanas
 from ..indicadores.correlacion import Matriz
 from ..indicadores.mapa import Mapa, repartir
 from ..indicadores.mercado import grande
+from ..indicadores.miedo import ZONAS
+from ..indicadores.miedo import Tramo as TramoMiedo
+from ..indicadores.miedo import nombre as nombre_miedo
 from ..indicadores.velas import Vela
 from ..indicadores.velas import donde as donde_vela
 from ..inversion.reparto import OTRAS, Trozo
@@ -953,6 +956,83 @@ COLORES_ARCOIRIS = (
 )
 # Un año más allá de hoy, para ver hacia dónde van las franjas.
 ADELANTE = 365
+
+
+def dibujar_miedo(t: TramoMiedo, tinta: Tinta = CLARA) -> bytes:
+    """/miedo 90d: el índice día a día, con sus cinco zonas de fondo."""
+    try:
+        from matplotlib import dates as mdates
+        from matplotlib.figure import Figure
+    except ImportError as e:
+        raise GraficaError(
+            "Falta matplotlib. Ejecuta: pip install -r requirements.txt"
+        ) from e
+
+    # De pánico a euforia: rojo, naranja, gris y dos verdes.
+    colores = (tinta.rojo, tinta.paleta[1], tinta.suave, tinta.paleta[2], tinta.verde)
+    fig = Figure(figsize=(8, 4.5), dpi=150, facecolor=tinta.fondo)
+    ax = fig.add_axes((0.08, 0.1, 0.72, 0.67))
+    ax.set_facecolor(tinta.fondo)
+    ax.set_ylim(0, 100)
+
+    # En oscuro, con tan poco color las zonas se confunden entre ellas.
+    fuerza = 0.13 if tinta is CLARA else 0.22
+    actual, desde = tinta.texto, 0
+    for (hasta, nombre), color in zip(ZONAS, colores, strict=True):
+        ax.axhspan(desde, hasta, color=color, alpha=fuerza, lw=0)
+        ax.text(
+            1.015,
+            (desde + hasta) / 2,
+            nombre,
+            transform=ax.get_yaxis_transform(),
+            va="center",
+            fontsize=8.5,
+            color=color,
+        )
+        if desde < t.hoy.valor <= hasta or t.hoy.valor == desde == 0:
+            actual = color
+        desde = hasta
+
+    fechas = [i.dia for i in t.dias]
+    ax.plot(
+        fechas,
+        [i.valor for i in t.dias],
+        color=tinta.texto,
+        linewidth=1.6,
+        solid_capstyle="round",
+    )
+    ax.scatter(
+        [fechas[-1]],
+        [t.hoy.valor],
+        s=42,
+        color=actual,
+        edgecolors=tinta.fondo,
+        lw=1.5,
+        zorder=4,
+        clip_on=False,
+    )
+
+    for lado in ax.spines.values():
+        lado.set_visible(False)
+    ax.set_yticks([0, *(hasta for hasta, _ in ZONAS)])
+    ax.tick_params(colors=tinta.suave, labelsize=8, length=0, pad=6)
+    ax.xaxis.set_major_locator(mdates.AutoDateLocator(minticks=4, maxticks=7))
+    largo = (fechas[-1] - fechas[0]).days > 180
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%m/%y" if largo else "%d/%m"))
+    ax.set_xlim(fechas[0], fechas[-1])
+
+    _cabecera(
+        fig,
+        "Miedo y codicia",
+        f"últimos {len(t.dias)} días",
+        str(t.hoy.valor),
+        nombre_miedo(t.hoy)[1],
+        actual,
+        tinta,
+    )
+    salida = io.BytesIO()
+    fig.savefig(salida, format="png", facecolor=tinta.fondo)
+    return salida.getvalue()
 
 
 def dibujar_arcoiris(a: Arcoiris) -> bytes:

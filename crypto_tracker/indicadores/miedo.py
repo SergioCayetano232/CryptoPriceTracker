@@ -20,6 +20,19 @@ NOMBRES = {
 }
 
 
+# Dónde acaba cada zona, como las corta alternative.me.
+ZONAS = (
+    (25, "Miedo extremo"),
+    (46, "Miedo"),
+    (54, "Neutral"),
+    (75, "Codicia"),
+    (100, "Codicia extrema"),
+)
+
+# Con menos días la gráfica no cuenta nada que no diga ya /miedo.
+MINIMO = 7
+
+
 class MiedoError(Exception):
     """No se pudo leer el indice."""
 
@@ -77,3 +90,37 @@ def hace(lista: list[Indice], dias: int) -> Indice | None:
         return None
     buscado = lista[0].dia.toordinal() - dias
     return next((i for i in lista if i.dia.toordinal() == buscado), None)
+
+
+@dataclass(frozen=True)
+class Tramo:
+    """Un trozo de historia del índice, del día más viejo al de hoy."""
+
+    dias: list[Indice]
+
+    @property
+    def hoy(self) -> Indice:
+        return self.dias[-1]
+
+    @property
+    def media(self) -> float:
+        return sum(i.valor for i in self.dias) / len(self.dias)
+
+    @property
+    def bajo(self) -> Indice:
+        # Si se repite, el último: "hace dos días" dice más que "hace tres meses".
+        return min(reversed(self.dias), key=lambda i: i.valor)
+
+    @property
+    def alto(self) -> Indice:
+        return max(reversed(self.dias), key=lambda i: i.valor)
+
+    def en(self, clase: str) -> int:
+        """Cuántos días estuvo en esa zona, con el nombre de la API."""
+        return sum(i.clase.lower() == clase for i in self.dias)
+
+
+def tramo(lista: list[Indice]) -> Tramo | None:
+    """Del más viejo al de hoy. None si no hay con qué dibujar."""
+    ordenados = sorted(lista, key=lambda i: i.dia)
+    return Tramo(ordenados) if len(ordenados) >= 2 else None

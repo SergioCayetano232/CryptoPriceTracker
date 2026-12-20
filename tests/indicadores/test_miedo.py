@@ -6,7 +6,14 @@ import pytest
 import requests
 
 from crypto_tracker.indicadores import miedo
-from crypto_tracker.indicadores.miedo import Indice, MiedoError, hace, leer, nombre
+from crypto_tracker.indicadores.miedo import (
+    Indice,
+    MiedoError,
+    hace,
+    leer,
+    nombre,
+    tramo,
+)
 
 # 10/10/2026 a las 00:00 UTC
 HOY = 1791590400
@@ -88,3 +95,25 @@ def test_pedir_falla(monkeypatch):
 
     with pytest.raises(MiedoError, match="no contesta"):
         miedo.pedir()
+
+
+def test_tramo():
+    dias = [
+        Indice(v, clase, date(2026, 10, 10 - i))
+        for i, (v, clase) in enumerate(
+            [(50, "Neutral"), (10, "Extreme Fear"), (90, "Extreme Greed"), (10, "x")]
+        )
+    ]
+    t = tramo(dias)
+
+    assert t.hoy.valor == 50
+    assert t.media == 40
+    # Dos días a 10: se queda con el más reciente.
+    assert t.bajo.dia == date(2026, 10, 9)
+    assert t.alto.valor == 90
+    assert t.en("extreme fear") == 1
+
+
+def test_tramo_con_un_dia_no_da_para_nada():
+    assert tramo([Indice(50, "Neutral", date(2026, 10, 10))]) is None
+    assert tramo([]) is None

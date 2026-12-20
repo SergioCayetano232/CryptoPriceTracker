@@ -301,6 +301,7 @@ from ..mensajes.mercado import (
     formatear_mercado,
     formatear_miedo,
     formatear_miedo_puesto,
+    formatear_miedo_tramo,
     formatear_mvrv,
     formatear_no_encuentro,
     formatear_precio,

@@ -1066,6 +1066,7 @@ EJEMPLOS = {
     ],
     "miedo": [
         ("/miedo", "cómo está hoy, ayer y hace una semana"),
+        ("/miedo 90d", "la gráfica de ese tramo, hasta un año"),
         ("/miedo avisa", "te aviso al bajar a 20 (pánico) o subir a 80 (euforia)"),
         ("/miedo avisa 25 75", "con los números que digas"),
         ("/miedo avisa no", "quitar el aviso"),

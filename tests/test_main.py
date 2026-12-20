@@ -6097,7 +6097,53 @@ def test_miedo(config, monkeypatch):
     assert "▰▰▰▰▰▰▱▱▱▱" in texto
     assert "Ayer 59 😏 · Hace una semana 20 😱 · Hace un mes 48 😐" in texto
     assert "alternative.me" in texto
-    assert teclado == [[("🔄 Actualizar", "/miedo")]]
+    assert teclado == [[("📈 90 días", "/miedo 90d"), ("🔄 Actualizar", "/miedo")]]
+
+
+def _indices(*valores):
+    """Uno por día, el de hoy el último que pongas."""
+    from datetime import date
+
+    from crypto_tracker.indicadores.miedo import Indice
+
+    def clase(v):
+        return "Extreme Fear" if v < 25 else "Extreme Greed" if v > 75 else "Neutral"
+
+    hoy = date(2026, 10, 10)
+    return [
+        Indice(v, clase(v), hoy - timedelta(days=i))
+        for i, v in enumerate(reversed(valores))
+    ]
+
+
+def test_miedo_con_tramo_manda_la_grafica(config, sin_fotos_de_verdad, monkeypatch):
+    pedidos = []
+    lista = _indices(12, 50, 80, 12, 50, 60, 50)
+    monkeypatch.setattr(miedo, "historico", lambda dias: pedidos.append(dias) or lista)
+
+    main.atender(config, _mensaje("/miedo 90d"))
+    main.atender(config, _mensaje("/miedo 30"))
+
+    assert pedidos == [90, 30]
+    png, pie = sin_fotos_de_verdad[0]
+    assert png.startswith(b"\x89PNG")
+    assert "De media en 7 días, 45" in pie
+    assert "Lo más bajo, 12 el 07/10 · lo más alto, 80 el 06/10" in pie
+    assert "Días: 2 en miedo extremo y 1 en codicia extrema" in pie
+
+
+@pytest.mark.parametrize(
+    "texto,esperado",
+    [("/miedo 3d", "como poco, /miedo 7d"), ("/miedo 2000d", "Como mucho un año")],
+)
+def test_miedo_con_un_tramo_que_no_vale(config, enviados, texto, esperado):
+    main.atender(config, _mensaje(texto))
+    assert esperado in enviados[0]
+
+
+def test_miedo_con_tramo_sin_datos(config, enviados, monkeypatch):
+    main.atender(config, _mensaje("/miedo 30d"))
+    assert "Prueba en un rato" in enviados[0]
 
 
 def test_miedo_sin_ayer(config, enviados, monkeypatch):

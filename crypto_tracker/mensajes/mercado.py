@@ -26,6 +26,7 @@ from ..indicadores.maximo import Maximo, hace
 from ..indicadores.mercado import Mercado, grande
 from ..indicadores.miedo import NOMBRES as NOMBRES_MIEDO
 from ..indicadores.miedo import Indice
+from ..indicadores.miedo import Tramo as TramoMiedo
 from ..indicadores.miedo import hace as dia_miedo
 from ..indicadores.miedo import nombre as nombre_miedo
 from ..indicadores.mvrv import Mvrv
@@ -901,6 +902,35 @@ def formatear_miedo(lista: list[Indice]) -> str:
         '<a href="https://alternative.me/crypto/fear-and-greed-index/">'
         "alternative.me</a></i>",
     ]
+    return "\n".join(texto)
+
+
+def formatear_miedo_tramo(t: TramoMiedo) -> str:
+    """El pie de la gráfica de /miedo 90d."""
+    emoji, nombre = nombre_miedo(t.hoy)
+    texto = [
+        f"{emoji} <b>Miedo y codicia: {t.hoy.valor}</b> · {escape(nombre)}",
+        f"De media en {len(t.dias)} días, {t.media:.0f}",
+        f"Lo más bajo, {t.bajo.valor} el {t.bajo.dia:%d/%m} · "
+        f"lo más alto, {t.alto.valor} el {t.alto.dia:%d/%m}",
+    ]
+    extremos = [
+        f"{n} en {zona}"
+        for n, zona in (
+            (t.en("extreme fear"), "miedo extremo"),
+            (t.en("extreme greed"), "codicia extrema"),
+        )
+        if n
+    ]
+    if extremos:
+        plural = (
+            "Días" if len(extremos) > 1 or not extremos[0].startswith("1 ") else "Día"
+        )
+        texto.append(f"{plural}: {' y '.join(extremos)}")
+    texto.append(
+        '<i>Datos de <a href="https://alternative.me/crypto/fear-and-greed-index/">'
+        "alternative.me</a></i>"
+    )
     return "\n".join(texto)
 
 
