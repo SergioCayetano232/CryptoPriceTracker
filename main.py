@@ -115,6 +115,7 @@ from crypto_tracker.nucleo import (
     database,
     inline,
     latido,
+    lenguaje,
     periodo,
     salud,
     simbolos,
@@ -1301,7 +1302,26 @@ def atender(config: Config, mensaje: dict) -> None:
         return
 
     logger.info("Comando recibido: %s", texto)
+    citado = mensaje.get("reply_to_message") or {}
+    if (citado.get("from") or {}).get("is_bot"):
+        ids = lenguaje.criptos_del_aviso(citado)
+        ordenes = lenguaje.respuesta_a(texto, ids)
+        if len(ordenes) > 1:
+            preguntar_cual(config, ordenes)
+            return
+        if ordenes:
+            texto = ordenes[0][1]
     contestar(config, texto)
+
+
+def preguntar_cual(config: Config, ordenes: list[tuple[str, str]]) -> None:
+    """Has contestado a un mensaje donde salen varias."""
+    telegram.send_message(
+        config.telegram_token,
+        config.telegram_chat_id,
+        "Ahí salen varias. ¿De cuál?",
+        botones=botones.elegir(ordenes),
+    )
 
 
 def recibir_archivo(config: Config, documento: dict) -> None:

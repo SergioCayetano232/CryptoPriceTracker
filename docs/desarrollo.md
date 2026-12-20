@@ -27,7 +27,7 @@ crypto_tracker/
     database.py         guarda el histórico
     inline.py           modo inline: @tubot btc o @tubot 50€ btc en cualquier chat, y lo mandas
     latido.py           el toque a un servicio de fuera, por si se cae el servidor
-    lenguaje.py         frases sin barra, como "avísame si btc baja de 60000"
+    lenguaje.py         frases sin barra, como "avísame si btc baja de 60000", y lo que contestas a un aviso
     moneda.py           la moneda que pides al final de /precio
     periodo.py          lee tramos como 7d
     rellenar.py         qué precios pasados faltan, para /rellenar

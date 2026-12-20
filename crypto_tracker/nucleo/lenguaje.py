@@ -8,6 +8,8 @@ import re
 import unicodedata
 
 from ..avisos.condicion import CondicionError, separar
+from ..avisos.puntuales import CARTERA
+from . import simbolos
 
 _CRIPTO = r"(?:(?:el|la|mi) )?(?P<cripto>[a-z0-9][a-z0-9-]*)"
 _NUMERO = r"(?P<numero>\d[\d.,]*(?: ?(?:k|mil))?)(?: ?(?:€|eur|euros|\$|dolares))?"
@@ -37,6 +39,21 @@ _CALLAR = re.compile(
 # "... y el miedo por debajo de 20": la segunda condición de la alerta.
 _CONDICION = re.compile(r" (?:y|si|con) (?:el )?(?:miedo|rsi)\b.*$")
 _AYUDA = re.compile(r"^(?:ayuda|que sabes hacer|que puedes hacer|que haces)$")
+
+_TRAMO = r"(?P<tramo>\d+ ?(?:horas?|minutos?|min|dias?|[mhdw]))"
+# Lo que contestas a un aviso, con el comando que es.
+_RESPUESTAS = (
+    ("historico", re.compile(rf"^(?:la )?grafica(?: (?:de )?{_TRAMO})?$")),
+    ("luego", re.compile(rf"^(?:luego|mas tarde|despues)(?: (?:en )?{_TRAMO})?$")),
+    ("mute", re.compile(rf"^(?:callate|calla|callala|silencio)(?: {_TRAMO})?$")),
+    ("precio", re.compile(r"^(?:precio|cuanto(?: vale| esta)?|como (?:va|esta))$")),
+)
+_OTRA_ALERTA = re.compile(
+    r"^(?:(?:avisame|alerta) (?:a |en |si llega a )?)?"
+    rf"(?:(?P<signo>[+-]) ?{_PCT}|{_NUMERO})$"
+)
+# Con barra y sin decir cuál, también va de la del aviso.
+_SUYOS = ("historico", "precio", "luego", "alertas", "rsi", "media", "ath", "semaforo")
 
 # "baja" y "baje": con "cuando" sale el subjuntivo, que es como se dice.
 BAJA = ("baja", "baje", "cae", "caiga")
@@ -113,3 +130,77 @@ def _duracion(cuanto: str, unidad: str) -> str:
         return "30m"
     numero = "1" if cuanto == "una" else cuanto
     return f"{numero}{'h' if unidad.startswith('h') else 'm'}"
+
+
+def criptos_del_aviso(mensaje: dict) -> list[str]:
+    """De qué va el mensaje al que contestas."""
+    # Los botones llevan el id tal cual; el texto solo lo miro si no los hay.
+    ids = []
+    filas = (mensaje.get("reply_markup") or {}).get("inline_keyboard") or []
+    for boton in (b for fila in filas for b in fila):
+        nombre, *resto = (boton.get("callback_data") or "/").split()
+        if nombre == "/cartera":
+            ids.append(CARTERA)
+        elif nombre in ("/historico", "/alerta") and resto:
+            ids.append(resto[0])
+        elif nombre == "/luego":
+            ids += resto[:-1]
+    if not ids:
+        texto = mensaje.get("text") or mensaje.get("caption") or ""
+        ids = [c for c in simbolos.IDS.values() if _sale(c, texto)]
+    return list(dict.fromkeys(ids))
+
+
+def _sale(coin_id: str, texto: str) -> bool:
+    nombre = re.escape(coin_id.replace("-", " ").title())
+    # Para que "Ethereum Classic" no cuente también como Ethereum.
+    return re.search(rf"\b{nombre}\b(?! Classic| Cash)", texto) is not None
+
+
+def respuesta_a(texto: str, ids: list[str]) -> list[tuple[str, str]]:
+    """Contestas «gráfica 7d» a un aviso -> [('bitcoin', '/historico bitcoin 7d')].
+
+    Una por cripto, o una sola con todas si el comando las admite juntas. Vacía
+    si lo que pones no va del aviso.
+    """
+    if not ids:
+        return []
+    orden = _orden_respuesta(texto)
+    if orden is None:
+        return []
+    nombre, detras = orden
+    if nombre in ("precio", "luego"):
+        # La cartera no tiene precio ni se puede dejar para luego.
+        ids = [c for c in ids if c != CARTERA]
+        juntas = " ".join(ids)
+        return [(juntas, f"/{nombre} {juntas} {detras}".strip())] if ids else []
+    return [
+        (c, "/cartera" + f" {detras}".rstrip())
+        if (nombre, c) == ("historico", CARTERA)
+        else (c, f"/{nombre} {c} {detras}".strip())
+        for c in ids
+    ]
+
+
+def _orden_respuesta(texto: str) -> tuple[str, str] | None:
+    """('historico', '7d'), ('alerta', '70000')... lo que va delante y detrás."""
+    if texto.startswith("/"):
+        nombre = texto.strip()[1:].split("@")[0].lower()
+        return (nombre, "") if nombre in _SUYOS else None
+
+    frase = normalizar(texto)
+    for nombre, patron in _RESPUESTAS:
+        if m := patron.match(frase):
+            tramo = _tramo(m.groupdict().get("tramo") or "")
+            return nombre, tramo or ("1h" if nombre in ("luego", "mute") else "")
+    if m := _OTRA_ALERTA.match(frase):
+        if m["pct"]:
+            return "alerta", f"{m['signo']}{m['pct']}%"
+        return "alerta", _numero(m["numero"])
+    return None
+
+
+def _tramo(texto: str) -> str:
+    """'2 horas' -> '2h', '7 dias' -> '7d'."""
+    m = re.match(r"(\d+) ?([a-z])", texto)
+    return f"{m[1]}{m[2]}" if m else ""

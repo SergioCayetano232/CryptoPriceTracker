@@ -18081,3 +18081,49 @@ def test_el_panel_trae_la_grafica_de_las_que_solo_vigilas(config):
     html = main.pagina_panel(config)
     assert 'id="dv-solana"' in html
     assert 'id="dv-bitcoin"' in html
+
+
+# --- contestar a un aviso ---
+
+
+def _contestando(texto, *datos, es_bot=True):
+    botones = [[{"text": "x", "callback_data": d} for d in datos]]
+    return {
+        **_mensaje(texto),
+        "reply_to_message": {
+            "from": {"is_bot": es_bot},
+            "reply_markup": {"inline_keyboard": botones},
+        },
+    }
+
+
+def test_contestar_a_un_aviso_sabe_de_cual_hablas(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"solana": 100.0})
+    main.atender(config, _contestando("120", "/historico solana", "/mute 1h"))
+
+    [alerta] = database.get_puntuales(config.database_path, "eur")
+    assert (alerta.coin_id, alerta.objetivo) == ("solana", 120)
+
+
+def test_contestar_a_un_aviso_con_varias_pregunta_de_cual(config, con_botones):
+    main.atender(
+        config, _contestando("gráfica", "/historico bitcoin", "/historico solana")
+    )
+
+    [(texto, botones)] = con_botones
+    assert "¿De cuál?" in texto
+    assert botones == [
+        [("Bitcoin", "/historico bitcoin"), ("Solana", "/historico solana")]
+    ]
+
+
+def test_contestar_con_otra_cosa_va_como_siempre(config, enviados):
+    main.atender(config, _contestando("/mute 2h", "/historico solana"))
+    # Todo callado, no solo solana.
+    assert "Callado hasta" in enviados[0]
+    assert "Solana" not in enviados[0]
+
+
+def test_contestar_a_un_mensaje_tuyo_no_cuenta(config, enviados):
+    main.atender(config, _contestando("120", "/historico solana", es_bot=False))
+    assert enviados == [comandos.NO_ENTIENDO]

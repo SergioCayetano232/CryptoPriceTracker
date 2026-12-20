@@ -3,7 +3,12 @@
 import pytest
 
 from crypto_tracker.nucleo.comandos import interpretar
-from crypto_tracker.nucleo.lenguaje import entender, normalizar
+from crypto_tracker.nucleo.lenguaje import (
+    criptos_del_aviso,
+    entender,
+    normalizar,
+    respuesta_a,
+)
 
 
 def test_normalizar():
@@ -90,3 +95,63 @@ def test_alerta_con_condicion(frase, esperado):
 )
 def test_condicion_que_no_cuadra(frase):
     assert entender(frase) is None
+
+
+def _aviso(*datos, texto=""):
+    botones = [[{"text": "x", "callback_data": d} for d in datos]]
+    return {"text": texto, "reply_markup": {"inline_keyboard": botones}}
+
+
+def test_criptos_del_aviso_por_los_botones():
+    aviso = _aviso("/historico kaspa", "/alerta kaspa 0,1", "/luego kaspa 1h")
+    assert criptos_del_aviso(aviso) == ["kaspa"]
+    varias = _aviso("/historico bitcoin", "/historico solana", "/mute 1h")
+    assert criptos_del_aviso(varias) == ["bitcoin", "solana"]
+    assert criptos_del_aviso(_aviso("/cartera", "/mute 1h")) == ["cartera"]
+
+
+def test_criptos_del_aviso_sin_botones_mira_el_texto():
+    assert criptos_del_aviso({"text": "Bitcoin ha subido"}) == ["bitcoin"]
+    assert criptos_del_aviso({"caption": "Ethereum Classic · 7 días"}) == [
+        "ethereum-classic"
+    ]
+    assert criptos_del_aviso({"text": "Hecho, quitada."}) == []
+
+
+@pytest.mark.parametrize(
+    "texto,esperado",
+    [
+        ("gráfica", "/historico bitcoin"),
+        ("Gráfica de 7 días", "/historico bitcoin 7d"),
+        ("luego", "/luego bitcoin 1h"),
+        ("luego 2h", "/luego bitcoin 2h"),
+        ("más tarde en 30 minutos", "/luego bitcoin 30m"),
+        ("cállate 4 horas", "/mute bitcoin 4h"),
+        ("¿cómo va?", "/precio bitcoin"),
+        ("70.000", "/alerta bitcoin 70.000"),
+        ("avísame a 70k", "/alerta bitcoin 70k"),
+        ("+5%", "/alerta bitcoin +5%"),
+        ("/rsi", "/rsi bitcoin"),
+    ],
+)
+def test_respuesta_a(texto, esperado):
+    assert respuesta_a(texto, ["bitcoin"]) == [("bitcoin", esperado)]
+
+
+@pytest.mark.parametrize("texto", ["gracias", "5%", "/cartera", "/rsi eth", ""])
+def test_respuesta_que_no_va_del_aviso(texto):
+    assert respuesta_a(texto, ["bitcoin"]) == []
+
+
+def test_respuesta_a_varias():
+    dos = ["bitcoin", "solana"]
+    assert respuesta_a("luego", dos) == [("bitcoin solana", "/luego bitcoin solana 1h")]
+    assert respuesta_a("gráfica", dos) == [
+        ("bitcoin", "/historico bitcoin"),
+        ("solana", "/historico solana"),
+    ]
+
+
+def test_respuesta_a_uno_de_la_cartera():
+    assert respuesta_a("gráfica 30d", ["cartera"]) == [("cartera", "/cartera 30d")]
+    assert respuesta_a("luego", ["cartera"]) == []

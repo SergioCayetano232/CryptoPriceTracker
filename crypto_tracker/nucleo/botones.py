@@ -101,6 +101,13 @@ def otra_vez_luego(ids: list[str]) -> list[list[tuple[str, str]]]:
     return [f for f in filas if f]
 
 
+def elegir(ordenes: list[tuple[str, str]]) -> list[list[tuple[str, str]]]:
+    """Un botón por cripto con lo que hace, para cuando no sé de cuál hablas."""
+    suyos = [(c.replace("-", " ").title(), orden) for c, orden in ordenes]
+    suyos = [b for b in suyos if _cabe(b)][:MAX_ALERTAS]
+    return [suyos[i : i + POR_FILA] for i in range(0, len(suyos), POR_FILA)]
+
+
 def _se_vota(a: Alert) -> bool:
     # Solo los de /vigilar, que son los que /ruido sabe afinar. Una /alerta la
     # pediste tú tal cual, y con varias criptos no se sabría a cuál va el voto.

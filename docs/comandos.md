@@ -390,6 +390,10 @@ Cada aviso lleva debajo unos botones para reaccionar de un toque:
 
 Si en un mensaje vienen varias criptos, salen los botones de las tres primeras.
 
+También puedes **contestar al aviso** (deslizándolo) sin decir de qué cripto
+hablas: `gráfica 7d`, `luego 2h`, `cállate 4h`, `cómo va`, o un `70000` o `+5%`
+para ponerle otra alerta. Si en el mensaje salían varias, te pregunta de cuál.
+
 `/mute` a secas te deja elegir cuánto con un toque, y al callarlo sale un
 **🔔 Volver a avisar** por si te arrepientes.
 
