@@ -65,6 +65,9 @@ class Config:
     brusco_minutos: int = 60
     # (inicio, fin), o None si no hay horas tranquilas
     horas_tranquilas: tuple[time, time] | None = None
+    # Las de sábados y domingos, si con /dormir findes van aparte. No sale del .env.
+    finde_aparte: bool = False
+    horas_finde: tuple[time, time] | None = None
     cartera: tuple[Posicion, ...] = ()
     # None = sin aviso de maximos y minimos
     extremos_dias: int | None = None

@@ -63,7 +63,20 @@ def _con_cambios(config: Config) -> Config:
         logger.error("No se pudo leer lo de /avisos: %s", e)
         texto = ""
     config = interruptores.aplicar(config, interruptores.de_texto(texto))
-    return replace(config, horas_tranquilas=_horas_tranquilas(config))
+    return _con_horas(config)
+
+
+def _con_horas(config: Config) -> Config:
+    """Con lo de /dormir puesto: las de siempre y, si van aparte, las del finde."""
+    config = replace(config, horas_tranquilas=_horas_tranquilas(config))
+    try:
+        aparte, finde = database.horas_dormir(
+            config.database_path, database.HORAS_FINDE
+        )
+    except database.DatabaseError as e:
+        logger.error("No se pudieron leer las horas de los findes: %s", e)
+        return config
+    return replace(config, finde_aparte=aparte, horas_finde=finde)
 
 
 def _horas_tranquilas(config: Config) -> tuple[time, time] | None:
@@ -213,12 +226,10 @@ def _silenciado(config: Config) -> datetime | None:
 
 def _sin_sonido(config: Config, ahora: datetime | None = None) -> bool:
     """True si estamos en las horas tranquilas: los avisos llegan, pero sin sonar."""
-    tramo = _horas_tranquilas(config)
-    if tramo is None:
-        return False
-
-    ahora = ahora or datetime.now().astimezone()
-    return diario.es_hora_tranquila(ahora.time(), *tramo)
+    config = _con_horas(config)
+    normal = config.horas_tranquilas
+    finde = config.horas_finde if config.finde_aparte else normal
+    return diario.duerme(ahora or datetime.now().astimezone(), normal, finde)
 
 
 def _alertas_ratio(config: Config) -> list[alertaratio.AlertaRatio]:

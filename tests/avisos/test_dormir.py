@@ -7,7 +7,7 @@ from datetime import datetime, time, timedelta
 import pytest
 
 import main
-from crypto_tracker.avisos.diario import leer_dormir
+from crypto_tracker.avisos.diario import duerme, leer_dormir, separar_finde
 from crypto_tracker.nucleo import binance, coingecko, database, telegram
 from crypto_tracker.nucleo.config import Config, ConfigError, Watch
 
@@ -169,3 +169,94 @@ def test_los_avisos_llegan_sin_sonar(config, monkeypatch):
     main.ejecutar_ciclo(config, {"bitcoin": "%60000.0"})
 
     assert sonidos == [True]
+
+
+# --- los findes ---
+
+# El 25 de septiembre de 2026 es viernes.
+NOCHE = (time(23), time(8))
+
+
+@pytest.mark.parametrize(
+    "dia, hora, sin_sonar",
+    [
+        (24, 23, True),  # jueves por la noche, la de siempre
+        (25, 7, True),
+        (25, 23, False),  # el viernes a las 23 aún estás despierto
+        (26, 0, False),
+        (26, 1, True),
+        (26, 10, True),
+        (26, 11, False),
+        (27, 10, True),
+        (27, 23, True),  # el domingo ya es la noche del lunes
+        (28, 7, True),
+        (28, 8, False),
+    ],
+)
+def test_duerme_con_otro_horario_los_findes(dia, hora, sin_sonar):
+    ahora = datetime(2026, 9, dia, hora)
+
+    assert duerme(ahora, NOCHE, (time(1), time(11))) is sin_sonar
+
+
+def test_un_finde_que_empieza_antes_de_las_doce():
+    finde = (time(22), time(11))
+
+    assert duerme(datetime(2026, 9, 25, 22, 30), NOCHE, finde) is True
+    assert duerme(datetime(2026, 9, 27, 22, 30), NOCHE, finde) is False
+
+
+def test_duerme_solo_unos_dias():
+    sabado, lunes = datetime(2026, 9, 26, 3), datetime(2026, 9, 28, 3)
+
+    assert (duerme(sabado, NOCHE, None), duerme(lunes, NOCHE, None)) == (False, True)
+    assert (duerme(sabado, None, NOCHE), duerme(lunes, None, NOCHE)) == (True, False)
+
+
+def test_con_el_mismo_horario_da_igual_el_dia():
+    for tramo in (NOCHE, (time(1), time(7)), (time(14), time(16))):
+        for h in range(24):
+            una = {
+                duerme(datetime(2026, 9, dia, h), tramo, tramo) for dia in range(21, 28)
+            }
+            assert len(una) == 1
+
+
+def test_separar_finde():
+    assert separar_finde("findes 0-11") == (True, "0-11")
+    assert separar_finde("Finde") == (True, "")
+    assert separar_finde("23-8") == (False, "23-8")
+
+
+def test_dormir_findes(config, enviados):
+    diez_sabado = datetime(2026, 9, 26, 10)
+    main.atender(config, _mensaje("/dormir 23-8"))
+    assert main._sin_sonido(config, diez_sabado) is False
+
+    main.atender(config, _mensaje("/dormir findes 0-11"))
+    main.atender(config, _mensaje("/dormir"))
+    main.atender(config, _mensaje("/ajustes"))
+
+    assert main._sin_sonido(config, diez_sabado) is True
+    assert "de 00:00 a 11:00" in enviados[1]
+    assert "De 23:00 a 08:00" in enviados[2]
+    assert "🛌 Los findes, de 00:00 a 11:00" in enviados[2]
+    assert "🛌 Los findes, sin sonar de 00:00 a 11:00" in enviados[3]
+
+    main.atender(config, _mensaje("/dormir findes igual"))
+    assert main._sin_sonido(config, diez_sabado) is False
+    assert main._sin_sonido(config, datetime(2026, 9, 26, 7)) is True
+
+
+def test_dormir_findes_mal_escrito_no_toca_nada(config, enviados):
+    main.atender(config, _mensaje("/dormir findes pronto"))
+
+    assert "No entiendo" in enviados[0]
+    assert database.horas_dormir(config.database_path, database.HORAS_FINDE)[0] is False
+
+
+def test_cambiar_las_de_diario_recuerda_las_del_finde(config, enviados):
+    main.atender(config, _mensaje("/dormir findes no"))
+    main.atender(config, _mensaje("/dormir 0-7"))
+
+    assert "Los findes suenan siempre" in enviados[1]

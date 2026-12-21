@@ -6,7 +6,7 @@ import pytest
 
 from crypto_tracker.avisos.diario import (
     ParteError,
-    es_hora_tranquila,
+    duerme,
     leer_hora,
     leer_partes,
     toca_resumen,
@@ -50,6 +50,10 @@ def test_al_dia_siguiente_vuelve():
 # --- horas tranquilas ---
 
 
+def _tranquila(ahora, *tramo):
+    return duerme(datetime.combine(HOY, ahora), tramo, tramo)
+
+
 @pytest.mark.parametrize(
     "ahora,tranquila",
     [
@@ -62,7 +66,7 @@ def test_al_dia_siguiente_vuelve():
     ],
 )
 def test_tramo_de_noche(ahora, tranquila):
-    assert es_hora_tranquila(ahora, time(23, 0), time(8, 0)) is tranquila
+    assert _tranquila(ahora, time(23, 0), time(8, 0)) is tranquila
 
 
 @pytest.mark.parametrize(
@@ -76,7 +80,7 @@ def test_tramo_de_noche(ahora, tranquila):
 )
 def test_tramo_de_dia(ahora, tranquila):
     # la siesta: sin cruzar la medianoche
-    assert es_hora_tranquila(ahora, time(14, 0), time(16, 0)) is tranquila
+    assert _tranquila(ahora, time(14, 0), time(16, 0)) is tranquila
 
 
 @pytest.mark.parametrize(

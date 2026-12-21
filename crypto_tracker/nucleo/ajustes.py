@@ -86,6 +86,11 @@ def lineas(config: Config) -> list[str]:
         texto.append(f"🌙 Sin sonar de {inicio:%H:%M} a {fin:%H:%M}")
     else:
         texto.append("🌙 Los avisos suenan siempre")
+    if config.finde_aparte and config.horas_finde:
+        inicio, fin = config.horas_finde
+        texto.append(f"🛌 Los findes, sin sonar de {inicio:%H:%M} a {fin:%H:%M}")
+    elif config.finde_aparte:
+        texto.append("🛌 Los findes suenan siempre")
 
     if config.latido_url and not config.invitado:
         texto.append(f"💓 Latido a {servicio(config.latido_url)} en cada consulta")

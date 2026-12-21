@@ -90,9 +90,36 @@ def leer_dormir(texto: str) -> tuple[time, time] | None:
     return inicio, fin
 
 
-def es_hora_tranquila(ahora: time, inicio: time, fin: time) -> bool:
-    """True si `ahora` cae dentro del tramo, aunque cruce la medianoche."""
-    if inicio < fin:
-        return inicio <= ahora < fin
-    # De 23 a 8: o ya es tarde, o todavia es temprano.
-    return ahora >= inicio or ahora < fin
+# Lo que va delante para cambiar solo sábados y domingos.
+FINDES = ("findes", "finde", "fines")
+# Y detrás, para volver a tener el mismo horario todos los días.
+IGUAL = ("igual", "quitar")
+
+
+def separar_finde(texto: str) -> tuple[bool, str]:
+    """'findes 0-11' -> (True, '0-11')."""
+    partes = texto.split(maxsplit=1)
+    if partes and partes[0].lower() in FINDES:
+        return True, partes[1] if len(partes) > 1 else ""
+    return False, texto
+
+
+def duerme(
+    ahora: datetime,
+    normal: tuple[time, time] | None,
+    finde: tuple[time, time] | None,
+) -> bool:
+    """Si a esa hora los avisos van sin sonar, con otro horario para los findes.
+
+    Cuenta el día en que te levantas: la noche del viernes ya es de finde y la del
+    domingo no, que el lunes toca madrugar."""
+
+    def del_dia(dia: date) -> tuple[time, time] | None:
+        return finde if dia.weekday() >= 5 else normal
+
+    hoy, manana = del_dia(ahora.date()), del_dia(ahora.date() + timedelta(days=1))
+    hora = ahora.time()
+    if hoy and hora < hoy[1] and (hoy[0] > hoy[1] or hora >= hoy[0]):
+        return True
+    # De 23 a 8: lo que va antes de las doce es ya de la noche de mañana.
+    return bool(manana and manana[0] > manana[1] and hora >= manana[0])

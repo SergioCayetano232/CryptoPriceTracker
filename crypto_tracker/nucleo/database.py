@@ -229,6 +229,8 @@ HORA_RESUMEN = "hora_resumen"
 RESUMEN_SIN = "resumen_sin"
 # Las horas sin sonido puestas con /dormir, encima de HORAS_TRANQUILAS. Vacío es nunca.
 HORAS_DORMIR = "horas_dormir"
+# Las de /dormir findes. Sin fila, las mismas que los demás días.
+HORAS_FINDE = "horas_dormir_finde"
 MAX_SALTADAS = 200
 # Los encendidos y apagados con /avisos, encima de los del .env: "rsi=1,calma=0".
 AVISOS_CAMBIADOS = "avisos_cambiados"
@@ -913,21 +915,31 @@ def hora_resumen(db_path: str) -> tuple[bool, time | None]:
         return False, None
 
 
-def guardar_dormir(db_path: str, tramo: tuple[time, time] | None) -> None:
+def guardar_dormir(
+    db_path: str, tramo: tuple[time, time] | None, clave: str = HORAS_DORMIR
+) -> None:
     """Lo de /dormir. None es que suenen siempre."""
     valor = f"{tramo[0]:%H:%M}-{tramo[1]:%H:%M}" if tramo else ""
     with _connect(db_path) as conn:
         conn.execute(
             "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
-            (HORAS_DORMIR, valor),
+            (clave, valor),
         )
 
 
-def horas_dormir(db_path: str) -> tuple[bool, tuple[time, time] | None]:
+def finde_igual(db_path: str) -> None:
+    """Quita lo de /dormir findes: los sábados y domingos, como los demás días."""
+    with _connect(db_path) as conn:
+        conn.execute("DELETE FROM ajustes WHERE clave = ?", (HORAS_FINDE,))
+
+
+def horas_dormir(
+    db_path: str, clave: str = HORAS_DORMIR
+) -> tuple[bool, tuple[time, time] | None]:
     """(si la cambiaste con /dormir, el tramo). Sin cambiar, manda el del .env."""
     with _connect(db_path) as conn:
         fila = conn.execute(
-            "SELECT valor FROM ajustes WHERE clave = ?", (HORAS_DORMIR,)
+            "SELECT valor FROM ajustes WHERE clave = ?", (clave,)
         ).fetchone()
 
     if not fila:

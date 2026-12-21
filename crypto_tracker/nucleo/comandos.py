@@ -1425,6 +1425,8 @@ EJEMPLOS = {
         ("/dormir", "las horas en que no suenan"),
         ("/dormir 23-8", "cambiarlas"),
         ("/dormir no", "que suenen siempre"),
+        ("/dormir findes 0-11", "otro horario para sábados y domingos"),
+        ("/dormir findes igual", "el mismo que los demás días"),
     ],
     "envivo": [
         ("/envivo", "lo pongo y lo fijo arriba; si ya estaba, lo bajo al final"),

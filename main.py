@@ -2220,14 +2220,12 @@ def _horario(config: Config, argumento: str) -> str:
 
 
 def _dormir(config: Config, argumento: str) -> str:
+    es_finde, argumento = diario.separar_finde(argumento)
+    if es_finde:
+        return _dormir_finde(config, argumento)
+    actual = _con_cambios(config)
     if not argumento:
-        tramo = _con_cambios(config).horas_tranquilas
-        if tramo is None:
-            return "🔔 Ahora los avisos suenan siempre. Para que no: /dormir 23-8"
-        return (
-            f"🌙 De {tramo[0]:%H:%M} a {tramo[1]:%H:%M} los avisos llegan sin sonar.\n"
-            "Para cambiarlo: /dormir 0-7. Para que suenen siempre: /dormir no"
-        )
+        return "\n".join([_horas_de_dormir(actual), "", _horas_de_finde(actual)])
 
     try:
         tramo = diario.leer_dormir(argumento)
@@ -2235,10 +2233,56 @@ def _dormir(config: Config, argumento: str) -> str:
         return telegram.escape(str(e))
     database.guardar_dormir(config.database_path, tramo)
     if tramo is None:
-        return "🔔 Hecho, los avisos suenan siempre. Para volver: /dormir 23-8"
+        texto = "🔔 Hecho, los avisos suenan siempre. Para volver: /dormir 23-8"
+    else:
+        texto = (
+            f"🌙 Hecho: de {tramo[0]:%H:%M} a {tramo[1]:%H:%M} te llegan sin sonar. "
+            "No te pierdes ninguno, solo no te despiertan."
+        )
+    # Si no, parecería que esto cambia también los sábados.
+    if actual.finde_aparte:
+        texto += "\n" + _horas_de_finde(actual)
+    return texto
+
+
+def _horas_de_dormir(config: Config) -> str:
+    if config.horas_tranquilas is None:
+        return "🔔 Ahora los avisos suenan siempre. Para que no: /dormir 23-8"
+    inicio, fin = config.horas_tranquilas
     return (
-        f"🌙 Hecho: de {tramo[0]:%H:%M} a {tramo[1]:%H:%M} te llegan sin sonar. "
-        "No te pierdes ninguno, solo no te despiertan."
+        f"🌙 De {inicio:%H:%M} a {fin:%H:%M} los avisos llegan sin sonar.\n"
+        "Para cambiarlo: /dormir 0-7. Para que suenen siempre: /dormir no"
+    )
+
+
+def _horas_de_finde(config: Config) -> str:
+    if not config.finde_aparte:
+        return "🛌 Los findes, igual. Para otro horario: /dormir findes 0-11"
+    if config.horas_finde is None:
+        return "🛌 Los findes suenan siempre. Para quitarlo: /dormir findes igual"
+    inicio, fin = config.horas_finde
+    return (
+        f"🛌 Los findes, de {inicio:%H:%M} a {fin:%H:%M}. "
+        "Para quitarlo: /dormir findes igual"
+    )
+
+
+def _dormir_finde(config: Config, argumento: str) -> str:
+    if not argumento:
+        return _horas_de_finde(_con_cambios(config))
+    if argumento.lower() in diario.IGUAL:
+        database.finde_igual(config.database_path)
+        return "Hecho, los findes van como los demás días. Míralo en /dormir"
+    try:
+        tramo = diario.leer_dormir(argumento)
+    except ConfigError as e:
+        return telegram.escape(str(e))
+    database.guardar_dormir(config.database_path, tramo, database.HORAS_FINDE)
+    if tramo is None:
+        return "🔔 Hecho, los findes suenan siempre. Los demás días no cambian."
+    return (
+        f"🛌 Hecho: los sábados y domingos, de {tramo[0]:%H:%M} a {tramo[1]:%H:%M} "
+        "sin sonar. La noche del viernes ya cuenta como finde y la del domingo no."
     )
 
 
