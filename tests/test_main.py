@@ -18925,3 +18925,20 @@ def test_movimientos_que_caben_no_llevan_paginas(config, monkeypatch):
 
     assert "Página" not in mandados[0][0]
     assert len(mandados[0][1]) == 1
+
+
+# --- /calendario de un año ---
+
+
+def test_calendario_de_un_año(config, enviados, sin_fotos_de_verdad):
+    año = datetime.now().astimezone().year
+    _precio_de(config, "bitcoin", 60000.0, 24 * 60)
+    _precio_de(config, "bitcoin", 63000.0, 1)
+
+    main.atender(config, _mensaje(f"/calendario btc {año}"))
+    main.atender(config, _mensaje(f"/calendario btc {año - 1}"))
+
+    [(png, pie)] = sin_fotos_de_verdad
+    assert png.startswith(b"\x89PNG")
+    assert f"Bitcoin en {año}" in pie
+    assert "Con /rellenar" in enviados[0]

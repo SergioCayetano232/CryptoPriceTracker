@@ -18,6 +18,7 @@ from ..hacienda.modelo721 import SUBIDA as SUBIDA_721
 from ..hacienda.modelo721 import Modelo721
 from ..hacienda.permuta import Permuta
 from ..hacienda.sivendo import Simulacion
+from ..indicadores.calendario import Año as AñoCalendario
 from ..indicadores.calendario import Mes
 from ..indicadores.hoy import Hoy
 from ..indicadores.hoy import mejor_y_peor as extremos_hoy
@@ -1028,6 +1029,46 @@ def formatear_calendario(coin_id: str, m: Mes) -> str:
     if sin:
         cuantos = "1 día sin precio" if sin == 1 else f"{sin} días sin precio"
         texto.append(f"<i>{cuantos}, o sin el del día anterior: van en gris</i>")
+    if toda:
+        texto.append("<i>Con lo que tienes hoy: lo que metiste o sacaste no cuenta</i>")
+    return "\n".join(texto)
+
+
+def formatear_calendario_año(
+    coin_id: str, a: AñoCalendario, pista: str | None = None
+) -> str:
+    """El pie de /calendario btc 2026."""
+    toda = coin_id == CARTERA
+    nombre = "Tu cartera" if toda else escape(coin_id.replace("-", " ").title())
+    texto = [f"🗓 <b>{nombre} en {a.año}</b>", ""]
+    if not a.con_dato:
+        texto.append(
+            "No tengo dos días seguidos con precio en ese año. Con /rellenar bajo "
+            "los que falten."
+        )
+        return "\n".join(texto)
+
+    dias = "1 día" if a.verdes == 1 else f"{a.verdes} días"
+    texto.append(f"🟩 {dias} en verde · 🟥 {a.rojos} en rojo")
+    for titulo, c in (("Mejor día", a.mejor), ("Peor día", a.peor)):
+        pct = f"{c.cambio:+.1f}".replace(".", ",")
+        texto.append(f"{titulo}, el {c.dia:%d/%m}: {_flecha(c.cambio)} {pct}%")
+    meses = sorted(a.con_cambio, key=lambda m: m.cambio)
+    # Con un mes solo, el mejor y el peor serían el mismo.
+    if len(meses) > 1:
+        for titulo, m in (("Mejor mes", meses[-1]), ("Peor mes", meses[0])):
+            pct = f"{m.cambio:+.1f}".replace(".", ",")
+            texto.append(f"{titulo}, {MESES[m.mes - 1]}: {_flecha(m.cambio)} {pct}%")
+    if a.cambio is not None:
+        pct = f"{a.cambio:+.1f}".replace(".", ",")
+        texto.append(f"En el año: {_flecha(a.cambio)} {pct}%")
+
+    sin = sum(1 for c in a.casillas if not c.futuro and c.cambio is None)
+    if sin:
+        cuantos = "1 día sin precio, va" if sin == 1 else f"{sin} días sin precio, van"
+        texto.append(f"<i>{cuantos} en gris</i>")
+        if pista:
+            texto.append(f"<i>{pista}</i>")
     if toda:
         texto.append("<i>Con lo que tienes hoy: lo que metiste o sacaste no cuenta</i>")
     return "\n".join(texto)

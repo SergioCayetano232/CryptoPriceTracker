@@ -164,6 +164,7 @@ from ..mensajes.cartera import (
     formatear_bajon,
     formatear_binance,
     formatear_calendario,
+    formatear_calendario_año,
     formatear_cartera,
     formatear_cartera_entonces,
     formatear_comisiones,

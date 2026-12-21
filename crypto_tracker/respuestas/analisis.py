@@ -73,7 +73,7 @@ from ..indicadores import (
     volatilidad,
     williams,
 )
-from ..informes import grafica
+from ..informes import grafica, mes
 from ..inversion import cartera, dca, futuro, hubiera, sharpe
 from ..nucleo import botones, comandos, database, periodo, simbolos, telegram
 from ..nucleo.config import Config
@@ -1438,7 +1438,7 @@ def _calendario(config: Config, argumento: str) -> str | comandos.Foto:
         coin_id = vigiladas[0].coin_id
 
     # Desde el día antes del 1, que hace falta para saber cómo fue el 1.
-    desde = datetime(año, numero, 1).astimezone() - timedelta(days=1)
+    desde = datetime(año, numero or 1, 1).astimezone() - timedelta(days=1)
     horas = (datetime.now(timezone.utc) - desde).total_seconds() / 3600
     if coin_id == puntuales.CARTERA:
         posiciones = list(_con_cambios(config).cartera)
@@ -1455,12 +1455,21 @@ def _calendario(config: Config, argumento: str) -> str | comandos.Foto:
         serie = database.get_serie(
             config.database_path, coin_id, horas, config.vs_currency
         )
-    resultado = calendario.calcular(volatilidad.por_dias(serie), año, numero, hoy)
-    texto = alerts.formatear_calendario(coin_id, resultado)
+    dias = volatilidad.por_dias(serie)
+    if numero is None:
+        resultado = calendario.calcular_año(dias, año, hoy)
+        # De otros años ya no hay nada que tocar: lo borrado, borrado está.
+        pista = mes.pista(config.history_days, horas) if año == hoy.year else None
+        texto = alerts.formatear_calendario_año(coin_id, resultado, pista)
+        dibujar = grafica.dibujar_calendario_año
+    else:
+        resultado = calendario.calcular(dias, año, numero, hoy)
+        texto = alerts.formatear_calendario(coin_id, resultado)
+        dibujar = grafica.dibujar_calendario
     if not resultado.con_dato:
         return texto
     try:
-        png = grafica.dibujar_calendario(coin_id, resultado, tinta=_tinta(config))
+        png = dibujar(coin_id, resultado, tinta=_tinta(config))
     except Exception as e:
         logger.warning("Mando /calendario sin imagen: %s", e)
         return texto

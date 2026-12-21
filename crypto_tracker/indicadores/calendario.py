@@ -1,6 +1,7 @@
 """/calendario: el mes de una cripto, cada día en verde o en rojo."""
 
 import calendar
+import re
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -53,20 +54,25 @@ class Mes:
         return min(self.con_dato, key=lambda c: c.cambio, default=None)
 
 
-def interpretar(argumento: str, hoy: date) -> tuple[str, int, int]:
+def interpretar(argumento: str, hoy: date) -> tuple[str, int, int | None]:
     """'btc octubre' -> ('bitcoin', año, 10). Sin mes, el de hoy; sin cripto, ''.
 
-    Un mes que aún no ha llegado este año es el del año pasado.
+    'btc 2025' es el año entero, con None en el mes. Un mes que aún no ha llegado
+    este año es el del año pasado, si no dices cuál.
     """
     partes = argumento.lower().split()
-    mes = hoy.month
-    año = hoy.year
+    año = mes = None
+    if partes and re.fullmatch(r"20\d\d", partes[-1]):
+        año = int(partes.pop())
     if partes and partes[-1] in MESES:
         mes = MESES.index(partes.pop()) + 1
-        if mes > hoy.month:
-            año -= 1
     if len(partes) > 1:
         raise CalendarioError(f"Escríbelo así: {EJEMPLO}")
+    if año is None:
+        mes = mes or hoy.month
+        año = hoy.year if mes <= hoy.month else hoy.year - 1
+    elif (año, mes or 1) > (hoy.year, hoy.month):
+        raise CalendarioError("Eso aún no ha llegado.")
     return (a_id(partes[0]) if partes else ""), año, mes
 
 
@@ -110,3 +116,49 @@ def semanas(m: Mes) -> list[list[Casilla | None]]:
     if fila:
         filas.append(fila + [None] * (7 - len(fila)))
     return filas
+
+
+@dataclass(frozen=True)
+class Año:
+    año: int
+    meses: list[Mes]  # los doce, también los que faltan por llegar
+    # Desde el cierre del año anterior; sin él, desde el primer día que tenga.
+    cambio: float | None
+
+    @property
+    def casillas(self) -> list[Casilla]:
+        return [c for m in self.meses for c in m.casillas]
+
+    @property
+    def con_dato(self) -> list[Casilla]:
+        return [c for c in self.casillas if c.cambio is not None]
+
+    @property
+    def verdes(self) -> int:
+        return sum(m.verdes for m in self.meses)
+
+    @property
+    def rojos(self) -> int:
+        return sum(m.rojos for m in self.meses)
+
+    @property
+    def mejor(self) -> Casilla | None:
+        return max(self.con_dato, key=lambda c: c.cambio, default=None)
+
+    @property
+    def peor(self) -> Casilla | None:
+        return min(self.con_dato, key=lambda c: c.cambio, default=None)
+
+    @property
+    def con_cambio(self) -> list[Mes]:
+        return [m for m in self.meses if m.cambio is not None]
+
+
+def calcular_año(dias: list[tuple[date, float]], año: int, hoy: date) -> Año:
+    """Como calcular, con los doce meses. dias trae también el 31 de diciembre."""
+    inicio, fin = date(año - 1, 12, 31), min(date(año, 12, 31), hoy)
+    del_año = sorted((d, p) for d, p in dias if inicio <= d <= fin)
+    cambio = None
+    if len(del_año) >= 2 and del_año[0][1]:
+        cambio = (del_año[-1][1] / del_año[0][1] - 1) * 100
+    return Año(año, [calcular(dias, año, mes, hoy) for mes in range(1, 13)], cambio)

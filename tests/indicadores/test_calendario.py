@@ -4,10 +4,14 @@ from datetime import date
 
 import pytest
 
-from crypto_tracker.avisos.alerts import formatear_calendario
+from crypto_tracker.avisos.alerts import (
+    formatear_calendario,
+    formatear_calendario_año,
+)
 from crypto_tracker.indicadores.calendario import (
     CalendarioError,
     calcular,
+    calcular_año,
     interpretar,
     semanas,
 )
@@ -130,3 +134,48 @@ def test_formatear_sin_datos_del_mes():
     texto = formatear_calendario("bitcoin", calcular([], 2026, 11, HOY))
 
     assert "No tengo dos días seguidos con precio" in texto
+
+
+def test_interpretar_con_año():
+    assert interpretar("btc 2025", HOY) == ("bitcoin", 2025, None)
+    assert interpretar("2026", HOY) == ("", 2026, None)
+    assert interpretar("cartera octubre 2024", HOY) == ("cartera", 2024, 10)
+
+
+@pytest.mark.parametrize("texto", ["btc 2027", "btc diciembre 2026"])
+def test_interpretar_lo_que_no_ha_llegado(texto):
+    with pytest.raises(CalendarioError, match="no ha llegado"):
+        interpretar(texto, HOY)
+
+
+def test_calcular_año():
+    dias = [
+        (date(2025, 12, 31), 100.0),
+        (date(2026, 1, 1), 110.0),
+        (date(2026, 1, 31), 120.0),
+        (date(2026, 2, 1), 90.0),
+        (date(2026, 11, 6), 150.0),
+    ]
+
+    a = calcular_año(dias, 2026, HOY)
+
+    assert len(a.meses) == 12
+    assert len(a.casillas) == 365
+    assert a.cambio == pytest.approx(50)
+    assert (a.verdes, a.rojos) == (1, 1)
+    assert a.mejor.dia == date(2026, 1, 1)
+    assert a.peor.dia == date(2026, 2, 1)
+    assert a.meses[0].cambio == pytest.approx(20)
+    assert a.meses[1].cambio == pytest.approx(-25)
+    assert a.meses[11].casillas[0].futuro
+    texto = formatear_calendario_año("bitcoin", a)
+    assert "Bitcoin en 2026" in texto
+    assert "Mejor mes, enero: 🔺 +20,0%" in texto
+    assert "Peor mes, febrero: 🔻 -25,0%" in texto
+
+
+def test_un_año_sin_nada():
+    a = calcular_año([], 2025, HOY)
+
+    assert a.cambio is None
+    assert "No tengo dos días seguidos" in formatear_calendario_año("bitcoin", a)

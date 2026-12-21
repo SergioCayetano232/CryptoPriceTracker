@@ -8,7 +8,7 @@ from statistics import median
 from ..avisos.alerts import SIMBOLOS, _num
 from ..avisos.puntuales import CARTERA
 from ..indicadores.arcoiris import FRANJAS, Arcoiris
-from ..indicadores.calendario import Mes, semanas
+from ..indicadores.calendario import Año, Mes, semanas
 from ..indicadores.correlacion import Matriz
 from ..indicadores.dominancia import Tramo as TramoDominancia
 from ..indicadores.mapa import Mapa, repartir
@@ -777,6 +777,75 @@ def dibujar_calendario(coin_id: str, m: Mes, tinta: Tinta = CLARA) -> bytes:
                     weight="bold",
                     color=letra,
                 )
+
+    salida = io.BytesIO()
+    fig.savefig(salida, format="png", facecolor=tinta.fondo)
+    return salida.getvalue()
+
+
+def dibujar_calendario_año(coin_id: str, a: Año, tinta: Tinta = CLARA) -> bytes:
+    """El año entero: un mes por fila y un cuadradito por día."""
+    try:
+        from matplotlib.figure import Figure
+        from matplotlib.patches import FancyBboxPatch
+    except ImportError as e:
+        raise GraficaError(
+            "Falta matplotlib. Ejecuta: pip install -r requirements.txt"
+        ) from e
+
+    ancho, alto = 9.0, 5.0
+    fig = Figure(figsize=(ancho, alto), dpi=150, facecolor=tinta.fondo)
+    nombre = coin_id.replace("-", " ").title()
+    if coin_id == CARTERA:
+        nombre = "Mi cartera"
+    fig.text(0.05, 0.915, nombre, fontsize=16, weight="bold", color=tinta.texto)
+    fig.text(0.05, 0.86, str(a.año), fontsize=10, color=tinta.suave)
+    if a.cambio is not None:
+        color = tinta.verde if a.cambio >= 0 else tinta.rojo
+        pct = _pct_eje(a.cambio, 1)
+        fig.text(0.95, 0.915, pct, fontsize=16, weight="bold", color=color, ha="right")
+        fig.text(0.95, 0.86, "en el año", fontsize=10, color=tinta.suave, ha="right")
+
+    # A la izquierda el nombre del mes y a la derecha lo que hizo, fuera de los 31.
+    ax = fig.add_axes((0.05, 0.03, 0.9, 0.79))
+    ax.set_xlim(-2.2, 34)
+    ax.set_ylim(12, -0.6)
+    ax.axis("off")
+    for dia in (1, 5, 10, 15, 20, 25, 30):
+        ax.text(dia - 0.5, -0.2, str(dia), ha="center", fontsize=8, color=tinta.suave)
+    for fila, m in enumerate(a.meses):
+        ax.text(
+            -2.2,
+            fila + 0.5,
+            MESES[m.mes - 1][:3],
+            va="center",
+            fontsize=9,
+            color=tinta.suave,
+        )
+        for c in m.casillas:
+            fondo, borde, _ = _casilla(c.cambio, c.futuro, tinta)
+            ax.add_patch(
+                FancyBboxPatch(
+                    (c.dia.day - 1 + 0.07, fila + 0.09),
+                    0.86,
+                    0.82,
+                    boxstyle="round,pad=0,rounding_size=0.16",
+                    facecolor=fondo,
+                    edgecolor=borde,
+                    lw=0.6,
+                )
+            )
+        if m.cambio is not None:
+            ax.text(
+                34,
+                fila + 0.5,
+                _pct_eje(m.cambio, 1),
+                ha="right",
+                va="center",
+                fontsize=9,
+                weight="bold",
+                color=tinta.verde if m.cambio >= 0 else tinta.rojo,
+            )
 
     salida = io.BytesIO()
     fig.savefig(salida, format="png", facecolor=tinta.fondo)
