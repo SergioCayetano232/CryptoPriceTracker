@@ -289,6 +289,18 @@ def test_a_json_lleva_lo_del_widget():
     assert datos["parado"] is False
     assert datos["criptos"][0]["id"] == "bitcoin"
     assert datos["criptos"][0]["peso"] == 100.0
+    assert datos["serie"] == []
+
+
+def test_a_json_lleva_la_semana_en_pocos_puntos():
+    ahora = datetime(2026, 11, 20, 12, tzinfo=timezone.utc)
+    serie = [(ahora + timedelta(minutes=5 * i), 100.123 + i) for i in range(2000)]
+    p = panel.Panel("eur", [], [], [], serie, ahora)
+
+    puntos = panel.a_json(p, False)["serie"]
+
+    assert len(puntos) == panel.PUNTOS_WIDGET
+    assert (puntos[0], puntos[-1]) == (100.12, 2099.12)
 
 
 def firmado(token, auth_date, usuario=123, **extra):

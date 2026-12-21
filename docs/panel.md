@@ -102,7 +102,8 @@ clave al final, contesta que no y te dice cómo abrirlo. En `/api.json?clave=...
 JSON. Para el widget del iPhone, instala [Scriptable](https://scriptable.app),
 pega `widgets/scriptable.js`, cambia la `URL` del principio y añade un widget
 de Scriptable a la pantalla de inicio o a la de bloqueo. En el mediano sale además
-cómo van hoy las cuatro que más pesan. En la de bloqueo solo sale el %, que la ve
+cómo van hoy las cuatro que más pesan, y en el grande, la línea de los últimos 7 días
+y las cinco que más pesan con lo que valen. En la de bloqueo solo sale el %, que la ve
 cualquiera que coja el móvil; para ver también lo que vale, pon
 `TOTAL_EN_BLOQUEO` en `true`. Solo llega con el móvil en la misma wifi.
 

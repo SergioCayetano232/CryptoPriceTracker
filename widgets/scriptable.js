@@ -3,7 +3,7 @@
 // 1. Arranca el panel abierto a tu red: python main.py --panel --red
 // 2. Copia aquí la dirección que te dice al arrancar, con tu PANEL_CLAVE.
 // 3. En Scriptable, pega este script; luego añade un widget de Scriptable a la
-//    pantalla de inicio (pequeño o mediano) o a la de bloqueo y elige este script.
+//    pantalla de inicio (pequeño, mediano o grande) o a la de bloqueo y elige este script.
 //
 // Solo funciona con el móvil en la misma wifi que el ordenador del panel.
 
@@ -15,6 +15,8 @@ const TOTAL_EN_BLOQUEO = false
 
 // Las que caben a la derecha en el mediano.
 const FILAS = 4
+// Y en el grande, debajo de la línea de la semana.
+const FILAS_GRANDE = 5
 
 const SIMBOLOS = { eur: "€", usd: "$", gbp: "£" }
 const VERDE = new Color("#3fd6a0")
@@ -72,6 +74,91 @@ function lista(columna, d) {
     const color = !hay ? SUAVE : c.cambio_24h >= 0 ? VERDE : ROJO
     texto(fila, hay ? pct(c.cambio_24h) : "—", 13, color, true)
   })
+}
+
+function linea(valores, color) {
+  const ancho = 620
+  const alto = 170
+  const margen = 6
+  const dibujo = new DrawContext()
+  dibujo.size = new Size(ancho, alto)
+  dibujo.opaque = false
+  const abajo = Math.min(...valores)
+  // Si no se ha movido nada, una raya recta en vez de dividir por cero.
+  const alcance = Math.max(...valores) - abajo || 1
+  const puntos = valores.map((v, i) => new Point(
+    margen + (i / (valores.length - 1)) * (ancho - margen * 2),
+    alto - margen - ((v - abajo) / alcance) * (alto - margen * 2),
+  ))
+
+  const relleno = new Path()
+  relleno.move(new Point(puntos[0].x, alto))
+  puntos.forEach((p) => relleno.addLine(p))
+  relleno.addLine(new Point(puntos[puntos.length - 1].x, alto))
+  relleno.closeSubpath()
+  dibujo.addPath(relleno)
+  dibujo.setFillColor(new Color(color.hex, 0.16))
+  dibujo.fillPath()
+
+  const trazo = new Path()
+  trazo.move(puntos[0])
+  puntos.slice(1).forEach((p) => trazo.addLine(p))
+  dibujo.addPath(trazo)
+  dibujo.setStrokeColor(color)
+  dibujo.setLineWidth(5)
+  dibujo.strokePath()
+  return dibujo.getImage()
+}
+
+function dosLados(w) {
+  const fila = w.addStack()
+  fila.centerAlignContent()
+  return fila
+}
+
+function grande(w, d) {
+  const colorDe = (n) => (n === null ? SUAVE : n >= 0 ? VERDE : ROJO)
+  const arriba = dosLados(w)
+  texto(arriba, "Tu cartera", 12, SUAVE, true)
+  arriba.addSpacer()
+  const estado = d.parado ? "⚠️ el bot está parado" : hace(d.actualizado)
+  texto(arriba, estado, 11, d.parado ? new Color("#ffb648") : SUAVE, false)
+  w.addSpacer(4)
+  const cifras = dosLados(w)
+  texto(cifras, dinero(d.total, d.moneda), 26, Color.white(), true)
+  cifras.addSpacer()
+  if (d.cambio_24h !== null) {
+    texto(cifras, pct(d.cambio_24h) + " en 24 h", 13, colorDe(d.cambio_24h), true)
+  }
+
+  // Un panel sin actualizar no manda la serie.
+  const serie = d.serie || []
+  if (serie.length > 1 && serie[0] > 0) {
+    const semana = (serie[serie.length - 1] / serie[0] - 1) * 100
+    w.addSpacer(8)
+    w.addImage(linea(serie, colorDe(semana)))
+    w.addSpacer(3)
+    const pie = dosLados(w)
+    texto(pie, "Últimos 7 días", 11, SUAVE, false)
+    pie.addSpacer()
+    texto(pie, pct(semana), 11, colorDe(semana), true)
+  }
+
+  w.addSpacer()
+  const criptos = [...d.criptos].sort((a, b) => b.valor - a.valor).slice(0, FILAS_GRANDE)
+  criptos.forEach((c, i) => {
+    if (i) w.addSpacer(6)
+    const fila = dosLados(w)
+    texto(fila, nombreDe(c), 13, Color.white(), false)
+    fila.addSpacer()
+    texto(fila, dinero(c.valor, d.moneda), 13, SUAVE, false)
+    // Ancho fijo, para que los importes queden en columna.
+    const hoy = fila.addStack()
+    hoy.size = new Size(76, 0)
+    hoy.addSpacer()
+    texto(hoy, c.cambio_24h === null ? "—" : pct(c.cambio_24h), 13, colorDe(c.cambio_24h), true)
+  })
+  return w
 }
 
 // En la de bloqueo iOS pinta de un solo color: sin fondo, ni verdes ni rojos.
@@ -151,6 +238,7 @@ async function montar() {
   }
 
   if (enBloqueo) return bloqueo(w, familia, d, null)
+  if (familia === "large") return grande(w, d)
 
   // En el pequeño todo va en el propio widget; en el mediano, en dos columnas.
   let donde = w

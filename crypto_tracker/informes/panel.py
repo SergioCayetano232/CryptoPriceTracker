@@ -1585,6 +1585,10 @@ def acceso(ruta: str, clave: str) -> bool:
     return hmac.compare_digest(dada.encode(), clave.encode())
 
 
+# De sobra para la línea del widget grande, que mide un palmo.
+PUNTOS_WIDGET = 60
+
+
 def a_json(p: "Panel", parado_: bool) -> dict:
     """Lo justo para un widget: el total, cómo va y cada cripto."""
     return {
@@ -1595,6 +1599,7 @@ def a_json(p: "Panel", parado_: bool) -> dict:
         "porcentaje": p.porcentaje,
         "actualizado": p.actualizado.isoformat() if p.actualizado else None,
         "parado": parado_,
+        "serie": [round(v, 2) for _, v in muestrear(p.serie, PUNTOS_WIDGET)],
         "criptos": [
             {
                 "id": f.coin_id,
