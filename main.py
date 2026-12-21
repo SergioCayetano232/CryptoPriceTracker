@@ -1533,21 +1533,37 @@ def entrar(config: Config, mensaje: dict) -> None:
 
 def atender_boton(config: Config, boton: dict) -> None:
     """Un boton de debajo de un aviso. Lleva dentro el comando que hace."""
+    mensaje = boton.get("message") or {}
+    texto = boton.get("data") or ""
+    chat = str(mensaje.get("chat", {}).get("id", ""))
+    quien = _quien(config, chat)
+    if quien is not None and botones.cambia_el_mensaje(mensaje, texto):
+        logger.info("Boton pulsado: %s", texto)
+        _refrescar(quien, boton["id"], mensaje, texto)
+        return
+
     # Hay que contestarlo aunque no sea tuyo, o se queda dando vueltas.
     telegram.answer_callback(config.telegram_token, boton.get("id", ""))
-
-    chat = str((boton.get("message") or {}).get("chat", {}).get("id", ""))
-    quien = _quien(config, chat)
     if quien is None:
         logger.warning("Boton de un chat que no es de nadie (%s), lo ignoro", chat)
         return
     config = quien
 
     # Sin mirar la antigüedad: un aviso de ayer sigue teniendo sus botones.
-    texto = boton.get("data") or ""
     logger.info("Boton pulsado: %s", texto)
     with telegram.escribiendo(config.telegram_token, config.telegram_chat_id):
         contestar(config, texto)
+
+
+def _refrescar(config: Config, boton_id: str, mensaje: dict, texto: str) -> None:
+    """El botón se queda cargando hasta el final: así se ve que está en ello."""
+    dicho = ""
+    try:
+        if contestar(config, texto, mensaje):
+            # Si no se ha movido nada el mensaje queda igual, y parecería roto.
+            dicho = f"Al día a las {datetime.now():%H:%M}"
+    finally:
+        telegram.answer_callback(config.telegram_token, boton_id, texto=dicho)
 
 
 def atender_voto(config: Config, voto: dict) -> None:
@@ -1612,8 +1628,31 @@ def atender_inline(config: Config, consulta: dict) -> None:
     )
 
 
-def contestar(config: Config, texto: str) -> None:
-    """Hace el comando y manda la respuesta, con imagen si la lleva."""
+def _cambiar(config: Config, mensaje: dict, respuesta: Respuesta) -> bool:
+    """Pone la respuesta en un mensaje que ya está en el chat. False si no puede."""
+    numero = mensaje.get("message_id")
+    # Sin botones suele ser un fallo de CoinGecko: que no tape lo que había.
+    if numero is None or not getattr(respuesta, "botones", None):
+        return False
+    token, chat = config.telegram_token, config.telegram_chat_id
+    if isinstance(respuesta, comandos.Foto):
+        # Telegram no deja convertir un mensaje de texto en una foto ni al revés.
+        return bool(mensaje.get("photo")) and telegram.editar_foto(
+            token, chat, numero, respuesta.png, respuesta.pie, respuesta.botones
+        )
+    if "text" not in mensaje or len(respuesta.texto) > telegram.MAX_LENGTH:
+        return False
+    error = telegram.editar_mensaje(
+        token, chat, numero, respuesta.texto, respuesta.botones
+    )
+    return error is None
+
+
+def contestar(config: Config, texto: str, mensaje: dict | None = None) -> bool:
+    """Hace el comando y manda la respuesta, con imagen si la lleva.
+
+    Con mensaje, la pone en ese en vez de mandar otro, y devuelve True si ha podido.
+    """
     orden = comandos.interpretar(texto)
 
     try:
@@ -1623,7 +1662,7 @@ def contestar(config: Config, texto: str) -> None:
         if suyo:
             for comando in suyo.comandos:
                 contestar(config, comando)
-            return
+            return False
         if orden and config.invitado and orden[0] in usuarios.SOLO_DUEÑO:
             respuesta = usuarios.SOLO_TUYO
         else:
@@ -1631,6 +1670,9 @@ def contestar(config: Config, texto: str) -> None:
     except database.DatabaseError as e:
         logger.error("Error de la base de datos contestando '%s': %s", texto, e)
         respuesta = "⚠️ Algo ha fallado con la base de datos. Mira el log."
+
+    if mensaje and _cambiar(config, mensaje, respuesta):
+        return True
 
     if isinstance(respuesta, comandos.Foto):
         if telegram.send_photo(
@@ -1640,7 +1682,7 @@ def contestar(config: Config, texto: str) -> None:
             respuesta.pie,
             botones=respuesta.botones,
         ):
-            return
+            return False
         if respuesta.botones:
             respuesta = comandos.ConBotones(respuesta.texto, respuesta.botones)
         else:
@@ -1654,7 +1696,7 @@ def contestar(config: Config, texto: str) -> None:
             respuesta.nombre,
             respuesta.pie,
         ):
-            return
+            return False
         respuesta = respuesta.texto
 
     teclado = None
@@ -1664,6 +1706,7 @@ def contestar(config: Config, texto: str) -> None:
     telegram.send_message(
         config.telegram_token, config.telegram_chat_id, respuesta, botones=teclado
     )
+    return False
 
 
 def responder(config: Config, nombre: str, argumento: str) -> Respuesta:

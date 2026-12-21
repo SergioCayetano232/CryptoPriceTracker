@@ -291,7 +291,12 @@ def _mandar_archivo(
     if botones:
         # Con archivo va como formulario, y ahi el teclado tiene que ir en texto.
         datos["reply_markup"] = json.dumps(_teclado(botones))
+    return _subir(url, datos, files, que, timeout)
 
+
+def _subir(
+    url: str, datos: dict, files: dict, que: str, timeout: int = TIMEOUT
+) -> bool:
     try:
         response = requests.post(url, data=datos, files=files, timeout=timeout)
         data = response.json()
@@ -363,7 +368,13 @@ def enviar_con_id(token: str, chat_id: str, text: str) -> int | None:
     return numero if isinstance(numero, int) else None
 
 
-def editar_mensaje(token: str, chat_id: str, message_id: int, text: str) -> str | None:
+def editar_mensaje(
+    token: str,
+    chat_id: str,
+    message_id: int,
+    text: str,
+    botones: list[list[tuple[str, str]]] | None = None,
+) -> str | None:
     """Cambia el texto de uno ya mandado. None si quedó; si no, el error.
 
     El error vacío es que Telegram ni contestó.
@@ -375,11 +386,44 @@ def editar_mensaje(token: str, chat_id: str, message_id: int, text: str) -> str 
         "parse_mode": "HTML",
         "disable_web_page_preview": True,
     }
+    # Al editar, los botones que no mandes desaparecen.
+    if botones:
+        payload["reply_markup"] = _teclado(botones)
     data, error = _llamar(token, "editMessageText", payload)
     # Si el texto no ha cambiado Telegram lo da por error, y no lo es.
     if data is not None or "message is not modified" in error:
         return None
     return error
+
+
+def editar_foto(
+    token: str,
+    chat_id: str,
+    message_id: int,
+    png: bytes,
+    caption: str = "",
+    botones: list[list[tuple[str, str]]] | None = None,
+) -> bool:
+    """Cambia la imagen y el pie de una ya mandada."""
+    media = {
+        "type": "photo",
+        "media": "attach://photo",
+        "caption": _recortar(caption, MAX_CAPTION),
+        "parse_mode": "HTML",
+    }
+    datos = {
+        "chat_id": chat_id,
+        "message_id": message_id,
+        "media": json.dumps(media),
+    }
+    if botones:
+        datos["reply_markup"] = json.dumps(_teclado(botones))
+    return _subir(
+        METODO_URL.format(token=token, metodo="editMessageMedia"),
+        datos,
+        {"photo": ("grafica.png", png, "image/png")},
+        "la imagen",
+    )
 
 
 def enviar_encuesta(
@@ -465,12 +509,17 @@ def get_updates(token: str, offset: int | None, espera: int) -> list[dict]:
     return data.get("result", [])
 
 
-def answer_callback(token: str, callback_id: str) -> bool:
-    """Le dice a Telegram que el boton ya se atendio, si no se queda cargando."""
+def answer_callback(token: str, callback_id: str, texto: str = "") -> bool:
+    """Le dice a Telegram que el boton ya se atendio, si no se queda cargando.
+
+    El texto sale un momento encima del chat."""
+    payload = {"callback_query_id": callback_id}
+    if texto:
+        payload["text"] = texto
     try:
         response = requests.post(
             ANSWER_URL.format(token=token),
-            json={"callback_query_id": callback_id},
+            json=payload,
             timeout=TIMEOUT,
         )
         return bool(response.json().get("ok"))

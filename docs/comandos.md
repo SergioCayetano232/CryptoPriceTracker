@@ -413,7 +413,9 @@ te ponen esa `/alerta` desde lo que vale ahora, y un **📈 Gráfica** con la de
 las últimas 24 h si tiene precios guardados.
 
 `/status`, `/resumen`, `/cartera`, `/alertas` y `/precio` de varias llevan un
-**🔄 Actualizar** para volver a pedirlos de un toque.
+**🔄 Actualizar** para volver a pedirlos de un toque. Cambia ese mismo mensaje en
+vez de mandarte otro, y arriba te dice a qué hora está al día. Los tramos de
+`/top` y las partes de `/resumen partes`, igual.
 
 **Alertas de una sola vez:**
 

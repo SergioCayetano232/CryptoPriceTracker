@@ -659,6 +659,32 @@ def test_editar_mensaje(monkeypatch):
     assert payload["text"] == "nuevo"
 
 
+def test_editar_mensaje_con_botones(monkeypatch):
+    pedidos = _apuntando(monkeypatch)
+
+    telegram.editar_mensaje("T", "123", 77, "nuevo", [[("🔄", "/status")]])
+
+    teclas = pedidos[0][1]["reply_markup"]["inline_keyboard"]
+    assert teclas == [[{"text": "🔄", "callback_data": "/status"}]]
+
+
+def test_editar_foto(monkeypatch):
+    pedidos = []
+
+    def post(url, data, files, timeout):
+        pedidos.append((url, data, files))
+        return RespuestaFalsa(200, {"ok": True})
+
+    monkeypatch.setattr(requests, "post", post)
+
+    assert telegram.editar_foto("T", "123", 77, b"png", "pie") is True
+    url, datos, archivos = pedidos[0]
+    assert url.endswith("/editMessageMedia")
+    assert datos["message_id"] == 77
+    assert '"caption": "pie"' in datos["media"]
+    assert archivos["photo"][1] == b"png"
+
+
 def test_editar_sin_cambios_no_es_un_fallo(monkeypatch):
     igual = {
         "ok": False,

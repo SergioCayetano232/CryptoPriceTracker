@@ -33,6 +33,10 @@ TIEMPOS = [
 # En el movil, con mas de dos por fila los nombres se cortan.
 POR_FILA = 2
 
+# Además de los 🔄, estos enseñan lo mismo de otra forma: con un mensaje por
+# toque el chat se llenaba de listas casi iguales.
+EN_SU_SITIO = ("/top", "/resumen con ", "/resumen sin ")
+
 # Con mas, el mensaje se convierte en un muro de botones. El resto, con /quitar.
 MAX_ALERTAS = 10
 
@@ -160,6 +164,18 @@ def _cabe(boton: tuple[str, str]) -> bool:
 def actualizar(comando: str) -> list[list[tuple[str, str]]]:
     """Un solo boton que repite el comando, para ver los precios de ahora."""
     return [[("🔄 Actualizar", comando)]]
+
+
+def cambia_el_mensaje(mensaje: dict, datos: str) -> bool:
+    """Si al pulsar ese botón se cambia el mensaje donde está, en vez de mandar otro."""
+    if datos.startswith(EN_SU_SITIO):
+        return True
+    filas = (mensaje.get("reply_markup") or {}).get("inline_keyboard") or []
+    return any(
+        b.get("callback_data") == datos and b.get("text", "").startswith("🔄")
+        for fila in filas
+        for b in fila
+    )
 
 
 def para_aleatoria(coin_id: str) -> list[list[tuple[str, str]]]:

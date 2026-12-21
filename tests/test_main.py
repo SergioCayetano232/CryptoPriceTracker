@@ -7882,6 +7882,108 @@ def test_pulsar_actualizar_vuelve_a_consultar(config, con_teclado, monkeypatch):
     assert "63.000,00" in con_teclado[0][0]
 
 
+@pytest.fixture
+def cambiados(monkeypatch):
+    """Los mensajes que se cambian en su sitio, y lo que se dice al acabar."""
+    lista = []
+    monkeypatch.setattr(
+        telegram,
+        "editar_mensaje",
+        lambda token, chat, numero, texto, filas=None: lista.append(
+            (numero, texto, filas)
+        ),
+    )
+    monkeypatch.setattr(
+        telegram,
+        "editar_foto",
+        lambda token, chat, numero, png, pie="", filas=None: (
+            lista.append((numero, pie, filas)) or True
+        ),
+    )
+    monkeypatch.setattr(
+        telegram,
+        "answer_callback",
+        lambda token, cid, texto="": lista.append(texto) or True,
+    )
+    return lista
+
+
+def _refresco(datos, texto="🔄 Actualizar", **mensaje):
+    boton = _boton(datos)
+    teclas = [[{"text": texto, "callback_data": datos}]]
+    boton["message"] |= {
+        "message_id": 77,
+        "reply_markup": {"inline_keyboard": teclas},
+        **(mensaje or {"text": "lo de antes"}),
+    }
+    return boton
+
+
+def test_actualizar_cambia_el_mismo_mensaje(config, enviados, cambiados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 63000.0})
+
+    main.atender_boton(config, _refresco("/status"))
+
+    (numero, texto, filas), dicho = cambiados
+    assert numero == 77
+    assert "63.000,00" in texto
+    assert filas == [[("🔄 Actualizar", "/status")]]
+    assert dicho.startswith("Al día a las")
+    assert enviados == []
+
+
+def test_los_tramos_de_resumen_partes_cambian_el_mensaje(config, enviados, cambiados):
+    main.atender_boton(config, _refresco("/resumen sin miedo", "✅ Miedo"))
+
+    assert "Hecho" in cambiados[0][1]
+    assert enviados == []
+
+
+def test_actualizar_sin_precios_no_tapa_lo_que_habia(
+    config, enviados, cambiados, monkeypatch
+):
+    def sin_red(*a, **k):
+        raise coingecko.CoinGeckoError("nada")
+
+    monkeypatch.setattr(coingecko, "get_prices", sin_red)
+    monkeypatch.setattr(coingecko, "get_status", sin_red, raising=False)
+
+    main.atender_boton(config, _refresco("/status"))
+
+    assert cambiados == [""]  # solo deja de cargar
+    assert "No he podido" in enviados[0]
+
+
+def test_si_no_se_puede_cambiar_manda_otro(config, enviados, cambiados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 63000.0})
+    monkeypatch.setattr(telegram, "editar_mensaje", lambda *a: "message not found")
+
+    main.atender_boton(config, _refresco("/status"))
+
+    assert "63.000,00" in enviados[0]
+    assert cambiados == [""]
+
+
+def test_actualizar_una_foto_cambia_la_foto(
+    config, enviados, cambiados, sin_fotos_de_verdad, monkeypatch
+):
+    foto = comandos.Foto(b"png", "pie", "texto", [[("🔄 Actualizar", "/cartera")]])
+    monkeypatch.setitem(main.COMANDOS, "cartera", lambda c, a: foto)
+
+    main.atender_boton(config, _refresco("/cartera", photo=[{}], caption="x"))
+    main.atender_boton(config, _refresco("/cartera"))  # el de antes era de texto
+
+    assert cambiados[0][:2] == (77, "pie")
+    assert sin_fotos_de_verdad == [(b"png", "pie")]
+
+
+def test_los_demas_botones_mandan_otro_mensaje(config, enviados, cambiados):
+    main.atender_boton(config, _refresco("/mute 1h", "🔕 Callar 1 h"))
+
+    assert "Callado" in enviados[0]
+    assert cambiados == [""]
+
+
 def test_pulsar_actualizar_en_alertas_mira_el_precio_de_ahora(
     config, con_teclado, monkeypatch
 ):
