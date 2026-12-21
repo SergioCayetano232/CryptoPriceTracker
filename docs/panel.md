@@ -111,6 +111,9 @@ cualquiera que coja el móvil; para ver también lo que vale, pon
 Compartir → «Añadir a pantalla de inicio»; en Chrome, menú → «Añadir a
 pantalla de inicio». Queda con su icono y se abre a pantalla completa, sin la
 barra del navegador. Para actualizarla, tira hacia abajo desde arriba del todo. En Android, dejando pulsado el icono salen atajos a la cartera, las alertas y las próximas fechas (si ya la tenías instalada, pueden tardar un día o dos en salir).
+El icono lleva un número con las alertas a las que les falta un 2 % o menos. Solo por
+`https`, y se pone al día con la app abierta: cerrada, se queda el de la última vez. En
+el iPhone hay que darle antes a 🔔 y dejar que avise.
 Si el panel está apagado, abre lo último que viste con un aviso de «Sin conexión»
 y la hora de esos precios. Para eso guarda en el móvil una copia de la página, y
 solo va por `https` (el túnel de abajo) o en el mismo ordenador: por la wifi de

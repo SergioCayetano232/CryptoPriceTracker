@@ -2283,3 +2283,22 @@ def test_en_el_año_no_hay_velas():
 )
 def test_nieva_de_navidad_a_reyes(dia, si):
     assert panel.nieva(dia) is si
+
+
+@pytest.mark.parametrize(
+    "objetivo, sube, extra, si",
+    [
+        (102.0, True, {}, True),
+        (98.0, False, {}, True),
+        (103.0, True, {}, False),
+        (90.0, True, {}, True),  # ya ha pasado de largo
+        (101.0, True, {"dormida": True}, False),
+        (101.0, True, {"pausada": True}, False),
+    ],
+)
+def test_alerta_a_punto(objetivo, sube, extra, si):
+    assert panel.Alerta(1, "bitcoin", objetivo, sube, 100.0, **extra).a_punto is si
+
+
+def test_alerta_sin_precio_no_esta_a_punto():
+    assert panel.Alerta(1, "bitcoin", 100.0, True, None).a_punto is False

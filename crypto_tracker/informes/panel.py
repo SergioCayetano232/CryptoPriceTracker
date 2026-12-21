@@ -200,6 +200,14 @@ class Alerta:
         )
 
     @property
+    def a_punto(self) -> bool:
+        """Para el número del icono: ya ha llegado o le falta muy poco."""
+        if self.falta is None or self.dormida or self.pausada:
+            return False
+        # Sin redondear, un 2 % justo sale 2,0000000000000018 y no contaría.
+        return self.alcanzada or round(abs(self.falta), 2) <= A_PUNTO
+
+    @property
     def cercania(self) -> float | None:
         """De 0, lejos, a 100, a punto de saltar. None si ahora no puede saltar."""
         if self.falta is None or self.dormida or self.pausada:
@@ -208,6 +216,9 @@ class Alerta:
             return 100.0
         return max(0.0, 100 - abs(self.falta) / LEJOS_ALERTA * 100)
 
+
+# Con esto o menos, en %, una alerta cuenta en el número del icono de la app.
+A_PUNTO = 2
 
 # A esta distancia, en %, la barra de una alerta sale vacía. La misma para todas:
 # así se comparan de un vistazo.

@@ -3337,3 +3337,15 @@ def test_el_resto_del_año_no_nieva():
 
     assert '<div class="nieve"' not in html
     assert 'class="quitar-nieve"' not in html
+
+
+def test_el_numero_del_icono_cuenta_las_que_estan_a_punto():
+    alertas = [
+        panel.Alerta(1, "bitcoin", 60500.0, True, 60000.0),
+        panel.Alerta(2, "bitcoin", 90000.0, True, 60000.0),
+    ]
+
+    html = pagina(_panel(alertas=alertas), AHORA, False)
+
+    assert 'data-a-punto="1"' in html
+    assert 'data-a-punto="0"' in pagina(_panel(), AHORA, False)

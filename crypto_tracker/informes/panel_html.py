@@ -432,7 +432,8 @@ def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
 
     return f"""
 <header class="cabecera seccion" style="--i:0" data-avisos="{avisos}"
-        data-fiesta="{escape(celebrar)}">
+        data-fiesta="{escape(celebrar)}"
+        data-a-punto="{sum(a.a_punto for a in p.alertas)}">
   <div class="cabecera__fila">
     <span class="marca">CryptoPriceTracker</span>
     <span class="cabecera__lado">
@@ -8026,6 +8027,16 @@ JS = f"""
     setTimeout(function () {{ caja.remove(); }}, 3500);
   }}
   celebrar();
+  // El número en el icono de la app, con las alertas a punto de saltar. Solo existe
+  // instalada y por https; donde no, el navegador ni trae la función.
+  function pintarNumero() {{
+    if (!navigator.setAppBadge || location.pathname !== '/') return;
+    var cabecera = document.querySelector('.cabecera');
+    var cuantas = Number(cabecera && cabecera.dataset.aPunto) || 0;
+    var hecho = cuantas ? navigator.setAppBadge(cuantas) : navigator.clearAppBadge();
+    hecho.catch(function () {{}});
+  }}
+  pintarNumero();
   // Del sistema, claro y oscuro, por ese orden. El del sistema no se guarda.
   var TEMAS = {{ '': ['🌗', 'el del sistema'], claro: ['☀️', 'claro'],
     oscuro: ['🌙', 'oscuro'] }};
@@ -9316,6 +9327,7 @@ JS = f"""
         pintarPlegadas();
         avisarNuevos();
         celebrar();
+        pintarNumero();
         pintarVisita();
         marcarAsoma();
         document.querySelector('link[rel=icon]').href =
