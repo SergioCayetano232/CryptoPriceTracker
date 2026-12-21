@@ -23,8 +23,8 @@ def test_ninguna_clave_pisa_un_comando():
 
 
 def test_buscar():
-    assert buscar("avisos").titulo == "🔔 Avisos"
-    assert buscar(" AVISOS ").clave == "avisos"
+    assert buscar("alarmas").titulo == "🔔 Avisos"
+    assert buscar(" ALARMAS ").clave == "alarmas"
     assert buscar("alerta") is None
 
 

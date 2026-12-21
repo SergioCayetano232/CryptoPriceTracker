@@ -7,23 +7,9 @@ from .latido import servicio
 from .salud import _cada, _duracion
 
 
-def lineas(config: Config) -> list[str]:
-    """config tiene que venir ya con lo cambiado por Telegram, o el resumen miente."""
-    texto = [
-        f"💱 Precios en {config.vs_currency.upper()}",
-        f"⏱️ Consulto cada {_cada(config.check_interval)}",
-    ]
-
-    if config.history_days:
-        texto.append(f"💾 Guardo {config.history_days} días de precios")
-    else:
-        texto.append("💾 Guardo todos los precios, no borro nada")
-
-    if config.resumen_diario:
-        texto.append(f"📰 Resumen cada día a las {config.resumen_diario:%H:%M}")
-    else:
-        texto.append("📰 Sin resumen diario")
-
+def lineas_avisos(config: Config) -> list[str]:
+    """Lo que se enciende y se apaga con /avisos."""
+    texto = []
     if config.brusco_porcentaje:
         tramo = _duracion(timedelta(minutes=config.brusco_minutos))
         pct = f"{config.brusco_porcentaje:g}".replace(".", ",")
@@ -68,6 +54,28 @@ def lineas(config: Config) -> list[str]:
     else:
         texto.append("🤫 Sin aviso de calma")
 
+    return texto
+
+
+def lineas(config: Config) -> list[str]:
+    """config tiene que venir ya con lo cambiado por Telegram, o el resumen miente."""
+    texto = [
+        f"💱 Precios en {config.vs_currency.upper()}",
+        f"⏱️ Consulto cada {_cada(config.check_interval)}",
+    ]
+
+    if config.history_days:
+        texto.append(f"💾 Guardo {config.history_days} días de precios")
+    else:
+        texto.append("💾 Guardo todos los precios, no borro nada")
+
+    if config.resumen_diario:
+        texto.append(f"📰 Resumen cada día a las {config.resumen_diario:%H:%M}")
+    else:
+        texto.append("📰 Sin resumen diario")
+
+    texto += lineas_avisos(config)
+
     if config.copia_semanal:
         texto.append("📦 Copia de seguridad cada semana")
     else:
@@ -94,6 +102,22 @@ def mensaje(config: Config) -> str:
             "",
             *lineas(config),
             "",
-            "<i>Se cambian en el .env. El resumen, también con /horario</i>",
+            "<i>Se cambian en el .env. Los avisos, también con /avisos, "
+            "y el resumen, con /horario</i>",
+        ]
+    )
+
+
+def mensaje_avisos(config: Config) -> str:
+    fiscal = "Aviso" if config.aviso_721 else "Sin aviso"
+    return "\n".join(
+        [
+            "🔔 <b>Qué avisos quieres</b>",
+            "",
+            *lineas_avisos(config),
+            f"🧾 {fiscal} si toca presentar el modelo 721",
+            "",
+            "<i>Tócalos para encenderlos o apagarlos. Los precios que vigilas "
+            "van aparte, en /vigilar</i>",
         ]
     )

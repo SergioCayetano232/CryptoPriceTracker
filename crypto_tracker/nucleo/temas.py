@@ -106,7 +106,8 @@ TEMAS = [
         ),
     ),
     Tema(
-        "avisos",
+        # No "avisos": ese es ya un comando.
+        "alarmas",
         "🔔 Avisos",
         (
             "alerta",
@@ -117,6 +118,7 @@ TEMAS = [
             "pausar",
             "reanudar",
             "quitar",
+            "avisos",
             "ultimo",
             "escalera",
             "stop",

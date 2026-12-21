@@ -63,6 +63,7 @@ COMANDOS = {
     "deposito": "Tu cartera contra un depósito (ej: /deposito 3%)",
     "inflacion": "Si tu cartera le gana a la subida de precios en España",
     "recordar": "Avísame cada semana de mi compra (ej: /recordar lunes 50 btc)",
+    "avisos": "Qué avisos quieres: RSI, volumen, caídas... (ej: /avisos rsi si)",
     "imagenes": "Las gráficas en claro o en oscuro (ej: /imagenes oscuro)",
     "cada": "Mándame un comando solo (ej: /cada viernes 20:00 /cartera)",
     "atajo": "Varios comandos con un nombre tuyo (ej: /atajo repaso = /cartera)",
@@ -835,6 +836,11 @@ EJEMPLOS = {
         ("/rezagada", "las que tienes puestas"),
         ("/rezagada eth btc no", "quitarla"),
     ],
+    "avisos": [
+        ("/avisos", "cuáles tienes, con botones. Las /alerta y demás: /ayuda alarmas"),
+        ("/avisos rsi si", "encender uno"),
+        ("/avisos rsi no", "apagarlo"),
+    ],
     "imagenes": [
         ("/imagenes oscuro", "gráficas con el fondo oscuro"),
         ("/imagenes claro", "como siempre"),
@@ -1445,7 +1451,7 @@ VOLVER = [[("⬅️ Otros temas", "/ayuda")]]
 def ayuda(
     argumento: str = "", ocultas: frozenset[str] = frozenset()
 ) -> "str | ConBotones":
-    """/ayuda a secas, los temas. /ayuda avisos, los de ese tema. /ayuda alerta,
+    """/ayuda a secas, los temas. /ayuda alarmas, los de ese tema. /ayuda alerta,
     ese con sus ejemplos. /ayuda todo, la lista entera como antes.
 
     ocultas son los que no puede usar quien pregunta: a un invitado no le

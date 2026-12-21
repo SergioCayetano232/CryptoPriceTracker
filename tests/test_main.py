@@ -18637,3 +18637,56 @@ def test_dominancia_90d_sin_fotos(config, enviados):
 
     assert "Aún tengo 0 de 7 fotos" in enviados[0]
     assert "como poco, /dominancia 7d" in enviados[1]
+
+
+# --- /avisos ---
+
+
+def test_avisos_con_botones(config, monkeypatch):
+    mandados = _con_botones(monkeypatch)
+
+    main.atender(config, _mensaje("/avisos"))
+
+    texto, filas = mandados[0]
+    assert "🔥 Sin aviso de RSI" in texto
+    assert ("⬜ 🔥 RSI", "/avisos rsi si") in filas[1]
+
+
+def test_encender_un_aviso_vale_en_el_siguiente_ciclo(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 60000.0})
+    vistos = []
+    monkeypatch.setattr(
+        main, "revisar_rsi", lambda c, *a: vistos.append(c.aviso_rsi), raising=True
+    )
+
+    main.ejecutar_ciclo(config, {})
+    main.atender(config, _mensaje("/avisos rsi si"))
+    main.ejecutar_ciclo(config, {})
+    main.atender(config, _mensaje("/avisos rsi no"))
+    main.ejecutar_ciclo(config, {})
+
+    assert vistos == [False, True, False]
+
+
+def test_avisos_apaga_uno_del_env(config, enviados):
+    from dataclasses import replace
+
+    config = replace(config, caida_cartera=15.0)
+
+    main.atender(config, _mensaje("/avisos caida no"))
+    main.atender(config, _mensaje("/ajustes"))
+    main.atender(config, _mensaje("/avisos caida si"))
+
+    assert "📉 Sin aviso de caída" in enviados[1]
+    assert "cae un 15%" in enviados[2]
+
+
+def test_avisos_que_no_puede_encender_no_se_guarda(config, enviados):
+    from dataclasses import replace
+
+    config = replace(config, history_days=90)
+
+    main.atender(config, _mensaje("/avisos cruce si"))
+
+    assert "HISTORY_DAYS" in enviados[0]
+    assert database.avisos_cambiados(config.database_path) == ""

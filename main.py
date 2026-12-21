@@ -40,6 +40,7 @@ from crypto_tracker.avisos import (
     diario,
     escalera,
     extremos,
+    interruptores,
     perdido,
     puntuales,
     salvo,
@@ -1954,6 +1955,7 @@ COMANDOS: dict[str, Callable[[Config, str], Respuesta]] = {
     "cada": lambda c, a: _cada(c, a),
     "atajo": lambda c, a: _atajo(c, a),
     "imagenes": lambda c, a: _imagenes(c, a),
+    "avisos": lambda c, a: _avisos(c, a),
     "rezagada": lambda c, a: _rezagada(c, a),
     "juntas": lambda c, a: _juntas(c, a),
     "luego": lambda c, a: _luego(c, a),
@@ -2196,6 +2198,32 @@ def _imagenes(config: Config, argumento: str) -> Respuesta:
     if oscuras:
         return "🌙 Hecho, las gráficas te llegan en oscuro. Pruébalo con /historico"
     return "☀️ Hecho, las gráficas te llegan en claro. Pruébalo con /historico"
+
+
+def _avisos(config: Config, argumento: str) -> Respuesta:
+    actual = _con_cambios(config)
+    try:
+        pedido = interruptores.interpretar(argumento)
+        if pedido and pedido[1]:
+            interruptores.comprobar(actual, pedido[0])
+    except interruptores.AvisoError as e:
+        return telegram.escape(str(e))
+    if pedido:
+        cambios = interruptores.de_texto(
+            database.avisos_cambiados(config.database_path)
+        )
+        cambios[pedido[0]] = pedido[1]
+        database.guardar_avisos_cambiados(
+            config.database_path, interruptores.a_texto(cambios)
+        )
+        actual = _con_cambios(config)
+    puestos = {
+        clave: (a.nombre, interruptores.encendido(actual, clave))
+        for clave, a in interruptores.AVISOS.items()
+    }
+    return comandos.ConBotones(
+        ajustes.mensaje_avisos(actual), botones.para_interruptores(puestos)
+    )
 
 
 def _cada(config: Config, argumento: str) -> str:

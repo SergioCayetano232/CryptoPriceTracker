@@ -122,7 +122,7 @@ def test_ayuda_todo_es_la_lista_entera():
 
 
 def test_ayuda_de_un_tema():
-    r = ayuda("avisos")
+    r = ayuda("alarmas")
 
     assert r.texto.startswith("<b>🔔 Avisos</b>\n\n/alerta — ")
     assert f"\n/escalera — {COMANDOS['escalera']}" in r.texto

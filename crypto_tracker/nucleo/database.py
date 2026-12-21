@@ -216,6 +216,8 @@ HORA_RESUMEN = "hora_resumen"
 RESUMEN_SIN = "resumen_sin"
 # Las horas sin sonido puestas con /dormir, encima de HORAS_TRANQUILAS. Vacío es nunca.
 HORAS_DORMIR = "horas_dormir"
+# Los encendidos y apagados con /avisos, encima de los del .env: "rsi=1,calma=0".
+AVISOS_CAMBIADOS = "avisos_cambiados"
 IMAGENES = "imagenes"
 BAJON = "bajon_cartera"
 # La cifra redonda más alta que ya pasó la cartera. Sin fila, aún no se ha mirado.
@@ -1118,6 +1120,22 @@ def guardar_resumen_sin(db_path: str, partes: frozenset[str]) -> None:
                 "INSERT INTO ajustes (clave, valor) VALUES (?, ?)",
                 (RESUMEN_SIN, ",".join(sorted(partes))),
             )
+
+
+def avisos_cambiados(db_path: str) -> str:
+    with _connect(db_path) as conn:
+        fila = conn.execute(
+            "SELECT valor FROM ajustes WHERE clave = ?", (AVISOS_CAMBIADOS,)
+        ).fetchone()
+    return fila["valor"] if fila else ""
+
+
+def guardar_avisos_cambiados(db_path: str, texto: str) -> None:
+    with _connect(db_path) as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO ajustes (clave, valor) VALUES (?, ?)",
+            (AVISOS_CAMBIADOS, texto),
+        )
 
 
 def metas_cripto(db_path: str) -> str | None:

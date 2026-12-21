@@ -40,6 +40,7 @@ Mientras está en modo `--loop` puedes escribirle al bot desde el móvil:
 | `/resumen sin miedo` | Quita esa parte del resumen, del que pides y del de cada mañana: `cartera`, `alertas`, `miedo` o `cumpleaños` (varias a la vez, `sin miedo y alertas`). `/resumen con miedo` la devuelve, `/resumen con todo` las devuelve todas y `/resumen partes` te deja elegirlas con botones |
 | `/horario 8:30` | Cambia la hora del resumen del día (y del de los domingos). `/horario no` lo quita; a secas, te dice cuál tienes |
 | `/dormir 23-8` | Las horas en que los avisos llegan sin sonar, lo mismo que `HORAS_TRANQUILAS` pero desde Telegram, y manda sobre el `.env`. Vale `/dormir 23:30 7:00` o `/dormir de 0 a 7`. `/dormir no` hace que suenen siempre; a secas, te dice cuáles tienes. También `/tranquilas` |
+| `/avisos` | Los avisos que se ponen en el `.env` (movimientos bruscos, máximos y mínimos, RSI, cruz dorada, volumen, calma, caída de la cartera, concentración y modelo 721), con un botón para encender o apagar cada uno al momento, sin reiniciar. También `/avisos rsi si` o `/avisos rsi no`. Si en el `.env` no hay cifra, va con un 8 % en una hora, 30 días, un 20 % y un 70 %. Lo que pongas aquí manda sobre el `.env` |
 | `/imagenes oscuro` | Las gráficas que te manda el bot (`/historico`, `/cartera`, `/reparto`, `/comparar`, `/calendario`…) con el fondo oscuro, que de noche las blancas deslumbran. `/imagenes claro`, como siempre; a secas, te deja elegir con botones |
 | `/envivo` | Un mensaje fijado arriba del chat con tus precios y tu cartera, que el bot va editando en cada consulta en vez de mandarte otro. No suena ni gasta consultas. `/envivo no` lo quita; si lo borras tú, deja de actualizarlo solo |
 | `/precio solana` | Lo que vale una cripto ahora y cómo va en la última hora, en 24 h, en 7 y en 30 días, aunque no la vigiles, entre qué precios se ha movido en 24 h, lo que vale en sats, cuánto se ha emitido ya de su máximo (si tiene), su máximo histórico con lo que le falta para volver, su puesto por capitalización y cuánto se ha negociado en 24 h (y qué parte es de lo que vale). Debajo, unas barritas `▁▃▅▇` con la forma de las últimas 24 h, si tiene precios guardados. Si la tienes en la cartera, también lo que vale lo tuyo |
@@ -376,7 +377,7 @@ Mientras está en modo `--loop` puedes escribirle al bot desde el móvil:
 | `/unmute` | Vuelve a avisar, también de las que callaste una a una, y te cuenta lo que te has perdido: cuánto se ha movido cada una que vigilas mientras callaba, entre qué precios, y tu cartera. Si el silencio se acaba solo, te llega lo mismo al acabarse |
 | `/unmute bitcoin` | Vuelve a avisar solo de esa |
 | `/ayuda` | Los comandos por temas (tu cartera, avisos, Hacienda…), con un botón para cada uno |
-| `/ayuda avisos` | Los de un tema. `/ayuda todo` saca la lista entera de golpe |
+| `/ayuda alarmas` | Los de un tema. `/ayuda todo` saca la lista entera de golpe |
 | `/ayuda alerta` | Ese comando con ejemplos de todo lo que admite |
 
 En los comandos vale el símbolo de las más conocidas en vez del id: `/precio btc`,

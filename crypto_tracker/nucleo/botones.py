@@ -35,7 +35,7 @@ POR_FILA = 2
 
 # Además de los 🔄, estos enseñan lo mismo de otra forma: con un mensaje por
 # toque el chat se llenaba de listas casi iguales.
-EN_SU_SITIO = ("/top", "/resumen con ", "/resumen sin ")
+EN_SU_SITIO = ("/top", "/avisos ", "/resumen con ", "/resumen sin ")
 
 # Con mas, el mensaje se convierte en un muro de botones. El resto, con /quitar.
 MAX_ALERTAS = 10
@@ -122,6 +122,20 @@ def partes_resumen(
         if clave in quitadas
         else (f"✅ {nombre}", f"/resumen sin {clave}")
         for clave, nombre in partes.items()
+    ]
+    return [suyos[i : i + POR_FILA] for i in range(0, len(suyos), POR_FILA)]
+
+
+def para_interruptores(
+    avisos: dict[str, tuple[str, bool]],
+) -> list[list[tuple[str, str]]]:
+    """avisos es {clave: (nombre, si está encendido)}. Pulsarlo lo cambia."""
+    suyos = [
+        (
+            f"{'✅' if puesto else '⬜'} {nombre}",
+            f"/avisos {clave} {'no' if puesto else 'si'}",
+        )
+        for clave, (nombre, puesto) in avisos.items()
     ]
     return [suyos[i : i + POR_FILA] for i in range(0, len(suyos), POR_FILA)]
 

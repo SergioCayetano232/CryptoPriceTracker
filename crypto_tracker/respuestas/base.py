@@ -4,7 +4,15 @@ import logging
 from dataclasses import replace
 from datetime import datetime, time
 
-from ..avisos import alertaratio, alerts, diario, direccion, juntas, puntuales
+from ..avisos import (
+    alertaratio,
+    alerts,
+    diario,
+    direccion,
+    interruptores,
+    juntas,
+    puntuales,
+)
 from ..indicadores import estocastico, miedo, rsi, supertrend, volatilidad
 from ..indicadores.miedo import Indice
 from ..informes import grafica, panel
@@ -48,6 +56,13 @@ def _con_cambios(config: Config) -> Config:
         cambiada = False
     if cambiada:
         config = replace(config, resumen_diario=hora)
+
+    try:
+        texto = database.avisos_cambiados(config.database_path)
+    except database.DatabaseError as e:
+        logger.error("No se pudo leer lo de /avisos: %s", e)
+        texto = ""
+    config = interruptores.aplicar(config, interruptores.de_texto(texto))
     return replace(config, horas_tranquilas=_horas_tranquilas(config))
 
 
