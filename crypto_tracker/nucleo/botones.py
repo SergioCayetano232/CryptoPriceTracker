@@ -9,9 +9,7 @@ from ..indicadores.tendencias import Tendencia
 from ..inversion.emocion import EMOCIONES
 from ..inversion.gratis import Gratis
 from .atajos import Atajo
-
-# Telegram no deja meter mas de 64 bytes en cada boton.
-MAX_DATOS = 64
+from .comandos import MAX_DATOS
 
 # Con mas filas el aviso se queda en segundo plano detras de tanto boton.
 MAX_CRIPTOS = 3

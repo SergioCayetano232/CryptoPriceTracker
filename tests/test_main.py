@@ -18866,3 +18866,14 @@ def test_solo_recuerda_los_ultimos_mensajes(config, enviados, monkeypatch):
         main.atender(config, _numerado("/ayuda", i))
 
     assert [numero for _, numero in main._contestados] == [2, 3]
+
+
+def test_el_boton_de_querias_decir_hace_el_comando(config, monkeypatch):
+    mandados = _con_botones(monkeypatch)
+    _precio(monkeypatch, {"bitcoin": 63000.0})
+
+    main.atender(config, _mensaje("/preico btc"))
+    main.atender_boton(config, _boton(mandados[0][1][0][0][1]))
+
+    assert mandados[0][0] == "No te entiendo. ¿Querías decir /precio btc?"
+    assert "63.000,00" in mandados[1][0]

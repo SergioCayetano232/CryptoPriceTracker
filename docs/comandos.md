@@ -390,6 +390,9 @@ estaba apagado, al volver ignora lo que le escribiste hace más de 10 minutos.
 Si algo tarda más de medio segundo, como una gráfica, arriba del chat sale
 *escribiendo…* hasta que te contesta.
 
+Si un comando no existe pero se parece a otro (`/preico btc`), te pregunta si
+querías decir ese, con un botón para hacerlo sin volver a escribirlo.
+
 Si te equivocas al escribir, edita el mensaje (mantenlo pulsado → Editar) y te
 contesto al nuevo. Si el de antes ya apuntó algo, como una `/compra` o una
 `/alerta`, no lo repito y te lo digo.

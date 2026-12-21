@@ -1774,7 +1774,7 @@ def responder(config: Config, nombre: str, argumento: str) -> Respuesta:
     """El texto con el que se contesta a cada comando."""
     hacer = COMANDOS.get(nombre)
     if hacer is None:
-        return comandos.no_entiendo(nombre, telegram.escape(argumento))
+        return comandos.no_entiendo(nombre, argumento)
     return hacer(config, argumento)
 
 

@@ -1431,17 +1431,24 @@ EJEMPLOS = {
     ],
 }
 
+# Telegram no deja meter mas de 64 bytes en cada boton.
+MAX_DATOS = 64
+
 NO_ENTIENDO = "No te entiendo. Escribe /ayuda para ver lo que sé hacer."
 
 
-def no_entiendo(nombre: str, argumento: str = "") -> str:
+def no_entiendo(nombre: str, argumento: str = "") -> "str | ConBotones":
     """Si se parece a un comando, lo sugiere con lo que escribiste detras."""
     # Con menos de 0.75 sugeria /vigilar para /bailar y /compra para /borrar.
     parecidos = difflib.get_close_matches(nombre, [*COMANDOS, *ALIAS], n=1, cutoff=0.75)
     if not parecidos:
         return NO_ENTIENDO
     sugerencia = f"/{ALIAS.get(parecidos[0], parecidos[0])} {argumento}".strip()
-    return f"No te entiendo. ¿Querías decir {sugerencia}?"
+    texto = f"No te entiendo. ¿Querías decir {html.escape(sugerencia)}?"
+    # Lo que no cabe en un botón se queda en texto, como mucho hay que copiarlo.
+    if len(sugerencia.encode()) > MAX_DATOS:
+        return texto
+    return ConBotones(texto, [[(f"✅ Sí, {sugerencia}", sugerencia)]])
 
 
 INICIO = (

@@ -98,7 +98,23 @@ def test_la_ayuda_junta_las_de_equivale():
     ],
 )
 def test_no_entiendo_sugiere_el_parecido(nombre, argumento, esperado):
-    assert no_entiendo(nombre, argumento).endswith(f"¿Querías decir {esperado}?")
+    r = no_entiendo(nombre, argumento)
+
+    assert r.texto.endswith(f"¿Querías decir {esperado}?")
+    assert r.botones == [[(f"✅ Sí, {esperado}", esperado)]]
+
+
+def test_no_entiendo_con_algo_que_no_cabe_en_un_boton():
+    r = no_entiendo("alertta", "bitcoin 70000 " + "a" * 60)
+
+    assert r.startswith("No te entiendo. ¿Querías decir /alerta bitcoin")
+
+
+def test_no_entiendo_escapa_el_texto_pero_no_el_boton():
+    r = no_entiendo("alertta", "btc 60000 si miedo<20")
+
+    assert "miedo&lt;20" in r.texto
+    assert r.botones[0][0][1] == "/alerta btc 60000 si miedo<20"
 
 
 @pytest.mark.parametrize("nombre", ["xyzzy", "bailar", "borrar", "saludo"])
