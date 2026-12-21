@@ -9,6 +9,7 @@ import pytest
 import main
 from crypto_tracker.avisos import aviso_supertrend, condicion, direccion
 from crypto_tracker.avisos.aviso_semaforo import AvisoSemaforo
+from crypto_tracker.avisos.puntuales import Saltada
 from crypto_tracker.curiosidades import (
     bola,
     caraocruz,
@@ -18690,3 +18691,81 @@ def test_avisos_que_no_puede_encender_no_se_guarda(config, enviados):
 
     assert "HISTORY_DAYS" in enviados[0]
     assert database.avisos_cambiados(config.database_path) == ""
+
+
+# --- /alertas saltadas ---
+
+
+def test_una_alerta_que_salta_queda_apuntada(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 65000.0})
+    main.atender(config, _mensaje("/alerta bitcoin 70000 vender la mitad"))
+    _precio(monkeypatch, {"bitcoin": 71000.0})
+    main.ejecutar_ciclo(config, {})
+    _precio(monkeypatch, {"bitcoin": 63900.0})
+    enviados.clear()
+
+    main.atender(config, _mensaje("/alertas saltadas"))
+    main.atender(config, _mensaje("/alertas"))
+
+    assert "<b>Bitcoin</b> 🔺 €70.000,00" in enviados[0]
+    assert "Ahora €63.900,00  ·  desde entonces -10.00%" in enviados[0]
+    assert "📝 vender la mitad" in enviados[0]
+    assert "No tienes alertas puestas" in enviados[1]
+
+
+def test_si_el_aviso_no_llega_no_se_apunta(config, monkeypatch):
+    database.crear_puntual(config.database_path, "bitcoin", 70000, True, "eur")
+    monkeypatch.setattr(telegram, "send_message", lambda *a, **k: False)
+    _precio(monkeypatch, {"bitcoin": 71000.0})
+
+    main.ejecutar_ciclo(config, {})
+
+    assert database.get_saltadas(config.database_path, "eur") == []
+
+
+def test_de_una_pareja_solo_se_apunta_la_que_salta(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 65000.0})
+    main.atender(config, _mensaje("/alerta bitcoin 60000 o 70000"))
+    _precio(monkeypatch, {"bitcoin": 71000.0})
+
+    main.ejecutar_ciclo(config, {})
+
+    [s] = database.get_saltadas(config.database_path, "eur")
+    assert s.objetivo == 70000
+
+
+def test_alertas_saltadas_de_una_y_sin_precios(config, enviados, monkeypatch):
+    def sin_red(*a):
+        raise coingecko.CoinGeckoError("nada")
+
+    ahora = datetime.now(timezone.utc)
+    database.guardar_saltadas(
+        config.database_path,
+        [Saltada(c, 100.0, False, 99.0, ahora) for c in ("bitcoin", "solana")],
+        "eur",
+    )
+    monkeypatch.setattr(coingecko, "get_prices", sin_red)
+
+    main.atender(config, _mensaje("/alertas saltadas sol"))
+    main.atender(config, _mensaje("/alertas saltadas eth"))
+
+    assert "Solana" in enviados[0]
+    assert "Bitcoin" not in enviados[0]
+    assert "desde entonces" not in enviados[0]
+    assert "Aún no ha saltado ninguna de Ethereum" in enviados[1]
+
+
+def test_alertas_saltadas_solo_las_ultimas(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 100.0})
+    ahora = datetime.now(timezone.utc)
+    database.guardar_saltadas(
+        config.database_path,
+        [Saltada("bitcoin", 50.0 + i, True, 100.0, ahora) for i in range(12)],
+        "eur",
+    )
+
+    main.atender(config, _mensaje("/alertas saltadas"))
+
+    assert "€61,00" in enviados[0]
+    assert "€51,00" not in enviados[0]
+    assert "Las 10 últimas de 12" in enviados[0]

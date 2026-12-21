@@ -84,7 +84,7 @@ COMANDOS = {
     "alerta": "Avísame una vez a un precio o un % (ej: /alerta btc 70000 o +10% 7d)",
     "escalera": "Vender por tramos al subir, o comprar al bajar (ej: /ayuda escalera)",
     "stop": "Avísame al perder o ganar un % sobre lo que pagué (ej: /stop eth -15%)",
-    "alertas": "Las alertas que tienes puestas",
+    "alertas": "Las que tienes puestas, o las que ya avisaron (/alertas saltadas)",
     "ultimo": "Cuándo te avisó por última vez cada una y cuánto se ha movido",
     "quitar": "Quitar alertas (ej: /quitar 3, /quitar btc o /quitar todas)",
     "pausar": "Callar una alerta sin quitarla (ej: /pausar 3)",
@@ -835,6 +835,12 @@ EJEMPLOS = {
         ("/rezagada eth btc 10", "si ethereum va un 10% peor que bitcoin en 7 días"),
         ("/rezagada", "las que tienes puestas"),
         ("/rezagada eth btc no", "quitarla"),
+    ],
+    "alertas": [
+        ("/alertas", "las que tienes puestas, la más cerca primero"),
+        ("/alertas btc", "solo las de esa"),
+        ("/alertas saltadas", "las que ya avisaron y cómo va desde entonces"),
+        ("/alertas saltadas btc", "lo mismo de una sola"),
     ],
     "avisos": [
         ("/avisos", "cuáles tienes, con botones. Las /alerta y demás: /ayuda alarmas"),

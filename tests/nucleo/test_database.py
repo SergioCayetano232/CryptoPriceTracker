@@ -4,6 +4,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
+from crypto_tracker.avisos.puntuales import Saltada
 from crypto_tracker.nucleo import database
 from crypto_tracker.nucleo.config import Posicion
 
@@ -1463,3 +1464,18 @@ def test_series_cada_seis_horas_se_queda_con_el_ultimo_de_cada_trozo(db):
     volumen = database.get_volumenes(db, "bitcoin", 72, "eur", 6)
     assert [v for _, v in volumen] == [6, 12, 18, 24]
     assert len(database.get_series(db, ["bitcoin"], 72, "eur")) == 24
+
+
+def test_las_saltadas_no_crecen_sin_fin(db, monkeypatch):
+    monkeypatch.setattr(database, "MAX_SALTADAS", 3)
+    ahora = datetime(2026, 12, 21, tzinfo=timezone.utc)
+    for i in range(5):
+        s = Saltada("bitcoin", 100.0 + i, True, 101.0, ahora, ahora, "nota")
+        database.guardar_saltadas(db, [s], "eur")
+
+    lista = database.get_saltadas(db, "eur")
+
+    assert [s.objetivo for s in lista] == [104, 103, 102]
+    assert lista[0].creada == ahora
+    assert lista[0].nota == "nota"
+    assert database.get_saltadas(db, "usd") == []

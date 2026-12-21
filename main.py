@@ -690,6 +690,7 @@ def ejecutar_ciclo(
         _borrar_puntuales(config, [h for h in hechas if not h.repite] + quitadas)
         _dormir_alertas(config, [h for h in hechas if h.repite], True)
         _apuntar_avisos(config, avisos)
+        _apuntar_saltadas(config, hechas, con_cartera)
         sueltos.llegaron()
     else:
         # Ni con los reintentos ha salido y el estado ya cambio. El siguiente
@@ -749,6 +750,24 @@ def _apuntar_avisos(config: Config, avisos: list[alerts.Alert]) -> None:
         database.guardar_avisos(config.database_path, lista, datetime.now(timezone.utc))
     except database.DatabaseError as e:
         logger.error("No se pudo apuntar el aviso para /ultimo: %s", e)
+
+
+def _apuntar_saltadas(
+    config: Config, hechas: list[puntuales.Puntual], precios: dict[str, float]
+) -> None:
+    ahora = datetime.now(timezone.utc)
+    lista = [
+        puntuales.Saltada(
+            p.coin_id, p.objetivo, p.sube, precios[p.coin_id], ahora, p.creada, p.nota
+        )
+        for p in hechas
+    ]
+    if not lista:
+        return
+    try:
+        database.guardar_saltadas(config.database_path, lista, config.vs_currency)
+    except database.DatabaseError as e:
+        logger.error("No se pudo apuntar la alerta para /alertas saltadas: %s", e)
 
 
 def _maximos_avisos(

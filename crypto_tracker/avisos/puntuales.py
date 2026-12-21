@@ -32,6 +32,8 @@ MAX_NOTA = 100
 # En el resumen del dia, las que estan a menos de esto de saltar.
 CERCA = 3.0
 
+SALTADAS = ("saltadas", "pasadas", "historial")
+
 # Con este nombre la alerta es del valor de toda la cartera, no de una cripto.
 # Va en la misma tabla, asi no hace falta otra.
 CARTERA = "cartera"
@@ -60,6 +62,30 @@ class Puntual:
     dormida: bool = False  # ya saltó y espera a que el precio se aleje
     pausada: bool = False  # con /pausar: sigue puesta pero no avisa
     pausada_hasta: datetime | None = None  # None, hasta que mandes /reanudar
+
+
+@dataclass(frozen=True)
+class Saltada:
+    """Una que ya avisó, para /alertas saltadas."""
+
+    coin_id: str
+    objetivo: float
+    sube: bool
+    precio: float  # al que estaba al avisar, que suele ir algo pasado del objetivo
+    cuando: datetime
+    creada: datetime | None = None
+    nota: str | None = None
+
+    def desde_entonces(self, ahora: float | None) -> float | None:
+        return (ahora / self.precio - 1) * 100 if ahora else None
+
+
+def pide_saltadas(argumento: str) -> tuple[bool, str]:
+    """'saltadas btc' -> (True, 'btc'). Lo demás se queda como venía."""
+    partes = argumento.split()
+    if partes and partes[0].lower() in SALTADAS:
+        return True, " ".join(partes[1:])
+    return False, argumento
 
 
 def separar_nota(argumento: str) -> tuple[str, str | None]:

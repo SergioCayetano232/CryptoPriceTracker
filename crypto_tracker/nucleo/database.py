@@ -52,7 +52,7 @@ from ..avisos.juntas import Pareja
 from ..avisos.luego import Luego
 from ..avisos.luego import a_texto as texto_luego
 from ..avisos.luego import de_texto as leer_luego
-from ..avisos.puntuales import Puntual
+from ..avisos.puntuales import Puntual, Saltada
 from ..avisos.recordar import Recordatorio, a_texto, de_texto
 from ..avisos.rezagada import Rezagada
 from ..avisos.voto import Voto
@@ -122,6 +122,19 @@ CREATE TABLE IF NOT EXISTS alertas_puntuales (
     dormida    INTEGER,
     pausada    INTEGER,
     pausada_hasta TEXT
+);
+
+-- Las de /alerta que ya avisaron, para /alertas saltadas.
+CREATE TABLE IF NOT EXISTS alertas_saltadas (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    coin_id    TEXT    NOT NULL,
+    objetivo   REAL    NOT NULL,
+    sube       INTEGER NOT NULL,
+    precio     REAL    NOT NULL,
+    currency   TEXT    NOT NULL,
+    salto_at   TEXT    NOT NULL,
+    created_at TEXT,
+    nota       TEXT
 );
 
 -- Lo que cambias por Telegram encima del WATCHLIST del .env. regla va con el
@@ -216,6 +229,7 @@ HORA_RESUMEN = "hora_resumen"
 RESUMEN_SIN = "resumen_sin"
 # Las horas sin sonido puestas con /dormir, encima de HORAS_TRANQUILAS. Vacío es nunca.
 HORAS_DORMIR = "horas_dormir"
+MAX_SALTADAS = 200
 # Los encendidos y apagados con /avisos, encima de los del .env: "rsi=1,calma=0".
 AVISOS_CAMBIADOS = "avisos_cambiados"
 IMAGENES = "imagenes"
@@ -1693,6 +1707,54 @@ def get_votos(db_path: str) -> list[Voto]:
             continue
         votos.append(Voto(coin_id, cuando, f["valor"] == "1"))
     return sorted(votos, key=lambda v: v.cuando)
+
+
+def guardar_saltadas(db_path: str, saltadas: list[Saltada], currency: str) -> None:
+    with _connect(db_path) as conn:
+        conn.executemany(
+            "INSERT INTO alertas_saltadas (coin_id, objetivo, sube, precio, currency, "
+            "salto_at, created_at, nota) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            [
+                (
+                    s.coin_id,
+                    s.objetivo,
+                    int(s.sube),
+                    s.precio,
+                    currency,
+                    s.cuando.isoformat(timespec="seconds"),
+                    s.creada.isoformat(timespec="seconds") if s.creada else None,
+                    s.nota,
+                )
+                for s in saltadas
+            ],
+        )
+        # Una de "siempre" puede saltar cada poco: que no crezca sin fin.
+        conn.execute(
+            "DELETE FROM alertas_saltadas WHERE id <= "
+            "(SELECT MAX(id) FROM alertas_saltadas) - ?",
+            (MAX_SALTADAS,),
+        )
+
+
+def get_saltadas(db_path: str, currency: str) -> list[Saltada]:
+    """La que saltó hace menos, primero."""
+    with _connect(db_path) as conn:
+        filas = conn.execute(
+            "SELECT * FROM alertas_saltadas WHERE currency = ? ORDER BY id DESC",
+            (currency,),
+        ).fetchall()
+    return [
+        Saltada(
+            f["coin_id"],
+            f["objetivo"],
+            bool(f["sube"]),
+            f["precio"],
+            datetime.fromisoformat(f["salto_at"]),
+            datetime.fromisoformat(f["created_at"]) if f["created_at"] else None,
+            f["nota"],
+        )
+        for f in filas
+    ]
 
 
 def ultimos_avisos(db_path: str) -> dict[str, Aviso]:

@@ -440,6 +440,7 @@ from ..mensajes.seguimiento import (
     formatear_recuperadas,
     formatear_resultado,
     formatear_rezagadas,
+    formatear_saltadas,
     formatear_sin_objetivo,
     formatear_stop,
     formatear_stop_movil,

@@ -40,6 +40,8 @@ from .cartera import _en_negrita, _valor_cartera
 
 logger = logging.getLogger("crypto_tracker")
 
+MAX_SALTADAS = 10
+
 
 def _comando_vigilar(config: Config, argumento: str) -> Respuesta:
     return _vigilar(config, argumento) if argumento else _lista_vigiladas(config)
@@ -254,10 +256,13 @@ def _nota(config: Config, argumento: str) -> str:
 
 
 def _alertas(config: Config, argumento: str = "") -> str | comandos.ConBotones:
+    saltadas, argumento = puntuales.pide_saltadas(argumento)
     try:
         de = puntuales.cripto_pedida(argumento)
     except puntuales.PuntualError as e:
         return telegram.escape(str(e))
+    if saltadas:
+        return _saltadas(config, de)
     pendientes = database.get_puntuales(config.database_path, config.vs_currency)
     if de:
         pendientes = [a for a in pendientes if a.coin_id == de]
@@ -287,6 +292,19 @@ def _alertas(config: Config, argumento: str = "") -> str | comandos.ConBotones:
     if not pendientes:
         return texto
     return comandos.ConBotones(texto, botones.para_alertas(pendientes))
+
+
+def _saltadas(config: Config, de: str | None) -> str:
+    """/alertas saltadas: las que ya avisaron y lo que ha hecho el precio desde ahí."""
+    lista = database.get_saltadas(config.database_path, config.vs_currency)
+    if de:
+        lista = [s for s in lista if s.coin_id == de]
+    salen = lista[:MAX_SALTADAS]
+    precios = _precios_alertas(config, salen)
+    texto = alerts.formatear_saltadas(
+        salen, config.vs_currency, precios, total=len(lista), de=de
+    )
+    return alerts.con_fuente(texto) if precios else texto
 
 
 def _quitar_de_cripto(config: Config, coin_id: str) -> Respuesta:
@@ -845,7 +863,7 @@ def _stop_movil(
 
 
 def _precios_alertas(
-    config: Config, pendientes: list[puntuales.Puntual]
+    config: Config, pendientes: list[puntuales.Puntual] | list[puntuales.Saltada]
 ) -> dict[str, float]:
     """Los precios de ahora para /alertas, la cartera incluida. Todo en una consulta."""
     if not pendientes:

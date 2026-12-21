@@ -19,7 +19,7 @@ from ..avisos.juntas import EJEMPLO as EJEMPLO_JUNTAS
 from ..avisos.juntas import Medida, Pareja
 from ..avisos.luego import EJEMPLO as EJEMPLO_LUEGO
 from ..avisos.luego import Luego
-from ..avisos.puntuales import CARTERA, MARGEN, Puntual, ejemplo, progreso
+from ..avisos.puntuales import CARTERA, MARGEN, Puntual, Saltada, ejemplo, progreso
 from ..avisos.recordar import Recordatorio
 from ..avisos.rezagada import EJEMPLO as EJEMPLO_REZAGADA
 from ..avisos.rezagada import Rezagada
@@ -1334,6 +1334,55 @@ def formatear_puntuales(
         lineas[-1] += f" · todas: /quitar {escape(de) if de else 'todas'}"
     if de:
         lineas.append("Las de todas: /alertas")
+    return "\n".join(lineas)
+
+
+def formatear_saltadas(
+    lista: list[Saltada],
+    currency: str,
+    precios: dict[str, float],
+    total: int,
+    de: str | None = None,
+    ahora: datetime | None = None,
+) -> str:
+    """/alertas saltadas: cuándo avisó cada una y lo que se ha movido desde entonces."""
+    titulo = escape((de or "").replace("-", " ").title())
+    if de == CARTERA:
+        titulo = "tu cartera"
+    if not lista:
+        return (
+            f"Aún no ha saltado ninguna{f' de {titulo}' if de else ''}, o fue antes de "
+            "que empezara a apuntarlas. Las que tienes puestas: /alertas"
+        )
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    lineas = [f"🎯 <b>Las que ya saltaron{f' de {titulo}' if de else ''}</b>"]
+    for s in lista:
+        nombre = (
+            "Tu cartera"
+            if s.coin_id == CARTERA
+            else escape(s.coin_id.replace("-", " ").title())
+        )
+        momento = s.cuando.astimezone()
+        cuanto = hace(s.cuando, ahora or datetime.now(momento.tzinfo))
+        # "hoy" son las últimas 24 h: puede ser de ayer por la noche.
+        cuando = f"{momento:%d/%m a las %H:%M}"
+        if cuanto != "hoy":
+            cuando = f"{cuanto}, el {cuando}"
+        flecha = "🔺" if s.sube else "🔻"
+        lineas += [
+            "",
+            f"<b>{nombre}</b> {flecha} {simbolo}{_num(s.objetivo)}  <i>{cuando}</i>",
+        ]
+        cambio = s.desde_entonces(precios.get(s.coin_id))
+        if cambio is not None:
+            lineas.append(
+                f"      Ahora {simbolo}{_num(precios[s.coin_id])}  ·  "
+                f"desde entonces {cambio:+.2f}%"
+            )
+        if s.nota:
+            lineas.append(f"      📝 {escape(s.nota)}")
+    if total > len(lista):
+        lineas.append(f"\n<i>Las {len(lista)} últimas de {total}.</i>")
     return "\n".join(lineas)
 
 
