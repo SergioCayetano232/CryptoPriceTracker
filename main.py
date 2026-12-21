@@ -1333,6 +1333,15 @@ def atender(config: Config, mensaje: dict) -> None:
             recibir_archivo(config, mensaje["document"])
         return
 
+    # Quien ya está dentro y abre un enlace de /invitar, tú el primero al probarlo.
+    if usuarios.codigo_de_start(texto):
+        telegram.send_message(
+            config.telegram_token,
+            config.telegram_chat_id,
+            "Tú ya estás dentro. Las invitaciones son para otra persona.",
+        )
+        return
+
     logger.info("Comando recibido: %s", texto)
     citado = mensaje.get("reply_to_message") or {}
     if (citado.get("from") or {}).get("is_bot"):
@@ -1541,9 +1550,7 @@ def _quien(config: Config, chat: str) -> Config | None:
 def entrar(config: Config, mensaje: dict) -> None:
     """Alguien que no es nadie. Solo le hago caso si trae un código de /invitar."""
     chat = str(mensaje.get("chat", {}).get("id", ""))
-    partes = (mensaje.get("text") or "").split()
-    es_start = bool(partes) and partes[0].split("@")[0].lower() == "/start"
-    codigo = usuarios.leer_codigo(partes[1]) if es_start and len(partes) == 2 else None
+    codigo = usuarios.codigo_de_start(mensaje.get("text") or "")
     # Cualquiera puede dar con el bot y escribirle; sin código, ni le contesto.
     if codigo is None or not usuarios.es_chat(chat):
         logger.warning("Mensaje de un chat que no es de nadie (%s), lo ignoro", chat)
@@ -1889,9 +1896,19 @@ def _comando_invitar(config: Config, argumento: str) -> Respuesta:
         codigo,
         usuarios.caducidad(datetime.now(timezone.utc)),
     )
+    bot = telegram.nombre_bot(config.telegram_token)
+    if bot:
+        como = (
+            "🎟 Pásale este enlace a quien quieras invitar. Al abrirlo, que le dé a "
+            f"Iniciar:\n\n{usuarios.enlace(bot, codigo)}\n\n"
+            "Si no le va, que me escriba esto por privado:\n"
+        )
+    else:
+        como = (
+            "🎟 Pásale esto a quien quieras invitar, que me lo escriba por privado:\n\n"
+        )
     return (
-        "🎟 Pásale esto a quien quieras invitar, que me lo escriba por privado:\n\n"
-        f"<code>/start {codigo}</code>\n\n"
+        f"{como}<code>/start {codigo}</code>\n\n"
         "<i>Vale una vez y caduca en 24 h. Tendrá su propia cartera y sus avisos, "
         "y no verá nada tuyo.</i>"
     )

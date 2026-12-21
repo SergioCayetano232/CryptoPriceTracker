@@ -16236,6 +16236,7 @@ def a_quien(monkeypatch):
         "send_message",
         lambda token, chat, texto, **kw: lista.append((str(chat), texto)) or True,
     )
+    monkeypatch.setattr(telegram, "nombre_bot", lambda token: "mi_bot")
     return lista
 
 
@@ -18963,3 +18964,24 @@ def test_las_flechas_del_calendario_cambian_la_foto(
     assert antes[1].split()[2] in pie
     assert teclas[0][-1][0].endswith(" ➡️")
     assert len(fotos_con_botones) == 1
+
+
+def test_invitar_da_un_enlace(config, a_quien, monkeypatch):
+    codigo = _invitar(config, a_quien)
+    assert f"https://t.me/mi_bot?start={codigo}" in a_quien[-1][1]
+
+    # Sin saber cómo se llama el bot, solo el código de siempre.
+    monkeypatch.setattr(telegram, "nombre_bot", lambda token: None)
+    codigo = _invitar(config, a_quien)
+    assert "t.me" not in a_quien[-1][1]
+    assert f"/start {codigo}" in a_quien[-1][1]
+
+
+def test_probar_tu_propio_enlace_no_lo_gasta(config, a_quien):
+    codigo = _invitar(config, a_quien)
+
+    main.atender(config, _mensaje(f"/start {codigo}"))
+    assert "Tú ya estás dentro" in a_quien[-1][1]
+
+    main.atender(config, _de(555, f"/start {codigo}"))
+    assert "¡Dentro!" in a_quien[-2][1]

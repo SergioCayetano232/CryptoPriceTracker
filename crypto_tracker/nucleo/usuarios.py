@@ -54,6 +54,18 @@ def leer_codigo(argumento: str) -> str | None:
     return None
 
 
+def codigo_de_start(texto: str) -> str | None:
+    """El de '/start CÓDIGO', que es también lo que manda Telegram con el enlace."""
+    partes = texto.split()
+    if len(partes) != 2 or partes[0].split("@")[0].lower() != "/start":
+        return None
+    return leer_codigo(partes[1])
+
+
+def enlace(bot: str, codigo: str) -> str:
+    return f"https://t.me/{bot}?start={codigo}"
+
+
 def archivo(config: Config, chat_id: str) -> str:
     """data/usuarios/<chat>.db, junto a la tuya."""
     if not es_chat(chat_id):

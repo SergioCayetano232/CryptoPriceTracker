@@ -282,7 +282,7 @@ COMANDOS = {
     "copia": "Lo que vigilo y tu cartera, listo para pegar en el .env",
     "ajustes": "Lo que tienes puesto: moneda, horas tranquilas, avisos...",
     "consultas": "Cuántas consultas a CoinGecko llevas este mes",
-    "invitar": "Un código para que otra persona use el bot con sus cosas",
+    "invitar": "Un enlace para que otra persona use el bot con sus cosas",
     "usuarios": "A quién has invitado, con un botón para quitarlo",
     "expulsar": "Quita a un invitado (mejor desde /usuarios)",
     "mute": "Callar los avisos un rato (ej: /mute 2h o /mute bitcoin hasta 8:00)",
@@ -1199,7 +1199,7 @@ EJEMPLOS = {
         ("/spread", "a secas, las que vigilo"),
     ],
     "invitar": [
-        ("/invitar", "un código de un solo uso que caduca en 24 h"),
+        ("/invitar", "un enlace de un solo uso que caduca en 24 h"),
     ],
     "oi": [
         ("/oi btc", "lo apostado en futuros de Binance y cómo ha cambiado"),

@@ -821,3 +821,13 @@ def test_escribiendo_para_aunque_reviente_lo_de_dentro(monkeypatch):
 
     hilo.join(5)
     assert not hilo.is_alive()
+
+
+def test_nombre_bot(monkeypatch):
+    monkeypatch.setattr(
+        telegram, "_llamar", lambda t, m, p: ({"result": {"username": "mi_bot"}}, "")
+    )
+    assert telegram.nombre_bot("token") == "mi_bot"
+
+    monkeypatch.setattr(telegram, "_llamar", lambda t, m, p: (None, "caído"))
+    assert telegram.nombre_bot("token") is None

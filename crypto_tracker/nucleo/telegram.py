@@ -556,6 +556,12 @@ def answer_inline(token: str, query_id: str, tarjetas: list, cache: int) -> bool
         return False
 
 
+def nombre_bot(token: str) -> str | None:
+    """El @ del bot, sin la arroba. None si Telegram no contesta."""
+    data, _ = _llamar(token, "getMe", {})
+    return ((data or {}).get("result") or {}).get("username")
+
+
 def set_commands(token: str, comandos: dict[str, str]) -> bool:
     """Rellena el menu que sale al escribir "/" en el chat."""
     payload = {
