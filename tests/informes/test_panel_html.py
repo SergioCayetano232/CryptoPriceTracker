@@ -3321,3 +3321,19 @@ def test_la_tarjeta_del_miedo():
 def test_sin_una_semana_del_miedo_no_hay_tarjeta():
     html = pagina(_panel(indices=_indices(50, 30, 12)), AHORA, parado=False)
     assert 'id="t-miedo"' not in html
+
+
+def test_en_navidad_nieva_y_se_puede_quitar():
+    html = pagina(_panel(), datetime(2026, 12, 24, 12, tzinfo=timezone.utc), False)
+
+    assert '<div class="nieve" aria-hidden="true"><span' in html
+    assert 'class="quitar-nieve"' in html
+    # Dentro de <main> el refresco de cada minuto la cortaría.
+    assert html.index('<div class="nieve"') > html.index("</main>")
+
+
+def test_el_resto_del_año_no_nieva():
+    html = pagina(_panel(), datetime(2026, 10, 1, 12, tzinfo=timezone.utc), False)
+
+    assert '<div class="nieve"' not in html
+    assert 'class="quitar-nieve"' not in html

@@ -1585,6 +1585,11 @@ def acceso(ruta: str, clave: str) -> bool:
     return hmac.compare_digest(dada.encode(), clave.encode())
 
 
+def nieva(hoy: date) -> bool:
+    """De unos días antes de Nochebuena a Reyes."""
+    return (hoy.month, hoy.day) >= (12, 20) or (hoy.month, hoy.day) <= (1, 6)
+
+
 # De sobra para la línea del widget grande, que mide un palmo.
 PUNTOS_WIDGET = 60
 

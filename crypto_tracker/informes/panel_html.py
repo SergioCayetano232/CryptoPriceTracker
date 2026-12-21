@@ -1,6 +1,7 @@
 """La página del panel. Los datos vienen hechos de panel.py."""
 
 import json
+import random
 from datetime import date, datetime, time, timedelta, timezone
 from html import escape
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
@@ -73,6 +74,7 @@ from .panel import (
     meta_plan,
     mosaico,
     muestrear,
+    nieva,
     ordenar_vigiladas,
     posicion_medio,
     rachas,
@@ -3717,6 +3719,36 @@ def _desde(p: Panel, hoy: date) -> str:
     )
 
 
+COPOS = 26
+
+
+def _nieve(hoy: date) -> str:
+    """Va fuera de <main>: así el refresco no la corta a medio caer."""
+    if not nieva(hoy):
+        return ""
+    azar = random.Random(hoy.year)
+    copos = []
+    for _ in range(COPOS):
+        dura = azar.uniform(11, 24)
+        # Con el retraso en negativo, al abrir ya está nevando.
+        copos.append(
+            f'<span style="--x:{azar.uniform(0, 100):.1f}vw;'
+            f"--mide:{azar.uniform(3, 8):.1f}px;--dura:{dura:.1f}s;"
+            f"--espera:-{azar.uniform(0, dura):.1f}s;"
+            f'--deriva:{azar.uniform(-8, 8):.1f}vw"></span>'
+        )
+    return f'<div class="nieve" aria-hidden="true">{"".join(copos)}</div>'
+
+
+def _boton_nieve(hoy: date) -> str:
+    if not nieva(hoy):
+        return ""
+    return (
+        '<span class="con-nieve"> · <button class="quitar-nieve" type="button" '
+        'aria-pressed="true">nieve</button></span>'
+    )
+
+
 def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
     contenido = "".join(
         [
@@ -3776,6 +3808,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
 </head>
 <body{_fondo(p)}>
 <main class="panel">{contenido}</main>
+{_nieve(ahora.astimezone().date())}
 <footer class="pie">
   {_desde(p, ahora.astimezone().date())}
   CryptoPriceTracker {escape(version.numero() or "")} · se actualiza sola cada minuto ·
@@ -3783,7 +3816,8 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
   <span class="pie__atajos"> · <button class="ver-atajos" type="button">atajos
     <kbd>?</kbd></button></span> ·
   <button class="colores" type="button" aria-pressed="false">colores para
-    daltónicos</button><span class="de-siempre" hidden> · <button type="button">orden
+    daltónicos</button>{_boton_nieve(ahora.astimezone().date())}
+  <span class="de-siempre" hidden> · <button type="button">orden
     de siempre</button></span>
   {_botones_paleta()}
 </footer>
@@ -5450,6 +5484,36 @@ code {
   }
 }
 
+/* La nieve de Navidad. Por delante y no por detrás: con las tarjetas de cristal
+   encima, el navegador recalcularía el desenfoque en cada fotograma. */
+.nieve {
+  --copo: #8fa3d9;
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.nieve span {
+  position: absolute;
+  top: -12px;
+  left: var(--x);
+  width: var(--mide);
+  height: var(--mide);
+  border-radius: 50%;
+  background: var(--copo);
+  opacity: 0.5;
+  animation: nevar var(--dura) linear var(--espera) infinite;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) .nieve { --copo: #fff; }
+}
+:root[data-tema="oscuro"] .nieve { --copo: #fff; }
+:root[data-nieve="no"] .nieve { display: none; }
+@keyframes nevar {
+  to { transform: translate(var(--deriva), calc(100vh + 24px)); }
+}
+
 /* Cuando cambia una cifra al refrescar. */
 .latido { animation: latido 900ms var(--muelle); }
 
@@ -5495,7 +5559,7 @@ code {
 }
 
 .pie a { color: inherit; text-underline-offset: 3px; }
-.colores {
+.colores, .quitar-nieve {
   padding: 0;
   border: 0;
   background: none;
@@ -5516,7 +5580,10 @@ code {
   cursor: pointer;
 }
 .de-siempre button:hover { color: var(--acento); }
-.colores[aria-pressed="true"] { color: var(--acento); text-decoration-style: solid; }
+.colores[aria-pressed="true"], .quitar-nieve[aria-pressed="true"] {
+  color: var(--acento);
+  text-decoration-style: solid;
+}
 .paletas { display: flex; justify-content: center; gap: 2px; margin-top: 10px; }
 /* El botón es más grande que la bolita, para acertar con el dedo. */
 .paletas button {
@@ -6974,7 +7041,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  body::after, .tarjeta::before, .cabecera::before,
+  body::after, .nieve, .tarjeta::before, .cabecera::before,
   .tarjeta::after, .cabecera::after,
   .ojo, .copiar, .campana, .tema, .simulador, .repetir, .png, .tramos, .ordenes {
     display: none;
@@ -7244,6 +7311,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   }
   .cinta__tramo { padding-left: 18px; }
   .cinta__tramo[aria-hidden], .cinta__tramo .cinta__eco { display: none; }
+  .nieve, .con-nieve { display: none; }
   .tarjeta::after, .cabecera::after { display: none; }
 }
 """
@@ -7367,6 +7435,8 @@ def con_tema(css: str) -> str:
 PLEGADAS = "panel-plegadas"
 ORDEN = "panel-orden"
 FIESTA = "panel-fiesta"
+# Si has quitado la nieve de Navidad.
+NIEVE = "panel-sin-nieve"
 COLORES = "panel-colores"
 VISTA = "panel-vista"
 PALETA = "panel-paleta"
@@ -7451,6 +7521,8 @@ ANTES = (
     "document.documentElement.dataset.compacto = '1';"
     f"if (localStorage.getItem('{COLORES}')) "
     "document.documentElement.dataset.colores = 'daltonico';"
+    f"if (localStorage.getItem('{NIEVE}')) "
+    "document.documentElement.dataset.nieve = 'no';"
     f"var paleta = localStorage.getItem('{PALETA}');"
     "if (paleta) document.documentElement.dataset.paleta = paleta;"
     # Las plegadas, también antes de pintar: si no, se verían abrirse y cerrarse.
@@ -8028,6 +8100,7 @@ JS = f"""
       return plegar(e.target.closest('.tarjeta'));
     }}
     if (e.target.closest('.colores')) return cambiarColores();
+    if (e.target.closest('.quitar-nieve')) return cambiarNieve();
     var color = e.target.closest('.paletas button');
     if (color) return cambiarPaleta(color.dataset.color);
     if (e.target.closest('.compacto')) return cambiarCompacto();
@@ -8414,6 +8487,23 @@ JS = f"""
     if (boton) boton.setAttribute('aria-pressed', si);
   }}
   pintarColores();
+  function cambiarNieve() {{
+    var raiz = document.documentElement;
+    if (raiz.dataset.nieve) {{
+      delete raiz.dataset.nieve;
+      localStorage.removeItem('{NIEVE}');
+    }} else {{
+      raiz.dataset.nieve = 'no';
+      localStorage.setItem('{NIEVE}', '1');
+    }}
+    pintarNieve();
+  }}
+  function pintarNieve() {{
+    var boton = document.querySelector('.quitar-nieve');
+    var si = !document.documentElement.dataset.nieve;
+    if (boton) boton.setAttribute('aria-pressed', si);
+  }}
+  pintarNieve();
   // El anillo y su leyenda se señalan el uno al otro, y el % sale en el centro.
   function verTrozo(el) {{
     var anillo = el.closest('.anillo');

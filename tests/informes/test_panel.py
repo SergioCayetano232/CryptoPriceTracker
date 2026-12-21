@@ -2268,3 +2268,18 @@ def test_en_el_año_no_hay_velas():
 
     assert panel.velas_detalle(serie, 90 * 24)
     assert panel.velas_detalle(serie, 365 * 24) == []
+
+
+@pytest.mark.parametrize(
+    "dia, si",
+    [
+        (date(2026, 12, 19), False),
+        (date(2026, 12, 20), True),
+        (date(2026, 12, 31), True),
+        (date(2027, 1, 6), True),
+        (date(2027, 1, 7), False),
+        (date(2026, 7, 1), False),
+    ],
+)
+def test_nieva_de_navidad_a_reyes(dia, si):
+    assert panel.nieva(dia) is si
