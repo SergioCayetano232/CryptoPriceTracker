@@ -18877,3 +18877,51 @@ def test_el_boton_de_querias_decir_hace_el_comando(config, monkeypatch):
 
     assert mandados[0][0] == "No te entiendo. ¿Querías decir /precio btc?"
     assert "63.000,00" in mandados[1][0]
+
+
+# --- páginas de /movimientos ---
+
+
+def _veintitres_compras(config, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 100.0, "solana": 10.0})
+    for i in range(1, 24):
+        main.atender(config, _mensaje(f"/compra bitcoin {i} {i * 100} nota{i}"))
+
+
+def test_movimientos_por_paginas(config, monkeypatch):
+    _veintitres_compras(config, monkeypatch)
+    mandados = _con_botones(monkeypatch)
+
+    main.atender(config, _mensaje("/movimientos"))
+    main.atender(config, _mensaje("/movimientos btc p3"))
+
+    texto, filas = mandados[0]
+    assert "nota23" in texto and "nota14" in texto and "nota13" not in texto
+    assert "Página 1 de 3" in texto
+    assert filas[0] == [("Más antiguas ➡️", "/movimientos p2")]
+    assert "Deshacer" in filas[1][0][0]
+    texto, filas = mandados[1]
+    assert "nota3" in texto and "nota4" not in texto
+    # El deshacer quita la última de todas, que aquí no sale.
+    assert filas == [[("⬅️ Más nuevas", "/movimientos btc p2")]]
+
+
+def test_pasar_de_pagina_cambia_el_mensaje(config, enviados, cambiados, monkeypatch):
+    _veintitres_compras(config, monkeypatch)
+    enviados.clear()
+
+    main.atender_boton(config, _refresco("/movimientos p2", "Más antiguas ➡️"))
+
+    assert "Página 2 de 3" in cambiados[0][1]
+    assert enviados == []
+
+
+def test_movimientos_que_caben_no_llevan_paginas(config, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 100.0})
+    main.atender(config, _mensaje("/compra bitcoin 1 100"))
+    mandados = _con_botones(monkeypatch)
+
+    main.atender(config, _mensaje("/movimientos"))
+
+    assert "Página" not in mandados[0][0]
+    assert len(mandados[0][1]) == 1

@@ -790,18 +790,18 @@ def _corregir_nota(config: Config, m: movimientos.Movimiento, texto: str) -> str
 
 def _movimientos(config: Config, argumento: str) -> str | comandos.ConBotones:
     apuntados = database.get_movimientos(config.database_path, None)
+    argumento, pagina = movimientos.separar_pagina(argumento)
     filtro = movimientos.interpretar_filtro(argumento, {m.coin_id for m in apuntados})
     todos = movimientos.filtrar(apuntados, filtro)
-    lista = todos[:10]
+    lista, pagina, hay = movimientos.pagina(todos, pagina)
     texto = alerts.formatear_movimientos(lista, config.vs_currency, filtro, todos)
-    if not lista:
-        return texto
+    if hay > 1:
+        texto += f"\n<i>Página {pagina} de {hay}</i>"
+    teclado = botones.paginas(f"/movimientos {argumento}".strip(), pagina, hay)
     # /deshacer solo quita la ultima de todas, que puede ser de otra cripto.
-    if lista[0].id != apuntados[0].id:
-        return texto
-    return comandos.ConBotones(
-        texto, botones.deshacer_movimiento(lista[0].id, "↩️ Deshacer la última")
-    )
+    if lista and lista[0].id == apuntados[0].id:
+        teclado += botones.deshacer_movimiento(lista[0].id, "↩️ Deshacer la última")
+    return comandos.ConBotones(texto, teclado) if teclado else texto
 
 
 def _primera(config: Config, argumento: str) -> str:

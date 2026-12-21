@@ -33,7 +33,9 @@ from crypto_tracker.inversion.movimientos import (
     interpretar_traspaso,
     interpretar_venta,
     marcas,
+    pagina,
     precio_medio,
+    separar_pagina,
     texto_cantidad,
     totales,
     traspasar,
@@ -536,3 +538,27 @@ def test_el_traspaso_no_reinicia_los_dias_sin_vender():
         [Posicion("bitcoin", 1.8, 400.0)], lista[:4], INICIO_T.date()
     )
     assert (h.desde, h.venta) == (lista[0].cuando, False)
+
+
+def test_separar_pagina():
+    assert separar_pagina("btc ventas p2") == ("btc ventas", 2)
+    assert separar_pagina("") == ("", 1)
+    assert separar_pagina("p3") == ("", 3)
+    assert separar_pagina("halving 2") == ("halving 2", 1)
+    assert separar_pagina("p2 btc") == ("p2 btc", 1)
+
+
+@pytest.mark.parametrize(
+    "pides, sale, primero, cuantos",
+    [(1, 1, 0, 10), (2, 2, 10, 10), (3, 3, 20, 5), (9, 3, 20, 5), (0, 1, 0, 10)],
+)
+def test_pagina(pides, sale, primero, cuantos):
+    lista, cual, hay = pagina(list(range(25)), pides)
+
+    assert (cual, hay) == (sale, 3)
+    assert lista == list(range(primero, primero + cuantos))
+
+
+def test_pagina_justa_y_vacia():
+    assert pagina(list(range(10)), 1)[2] == 1
+    assert pagina([], 1) == ([], 1, 1)

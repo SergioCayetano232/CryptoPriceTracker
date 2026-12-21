@@ -33,7 +33,13 @@ POR_FILA = 2
 
 # Además de los 🔄, estos enseñan lo mismo de otra forma: con un mensaje por
 # toque el chat se llenaba de listas casi iguales.
-EN_SU_SITIO = ("/top", "/avisos ", "/resumen con ", "/resumen sin ")
+EN_SU_SITIO = (
+    "/top",
+    "/avisos ",
+    "/movimientos ",
+    "/resumen con ",
+    "/resumen sin ",
+)
 
 # Con mas, el mensaje se convierte en un muro de botones. El resto, con /quitar.
 MAX_ALERTAS = 10
@@ -289,6 +295,16 @@ def para_mute(ya_callado: bool = False) -> list[list[tuple[str, str]]]:
 
 def deshacer_mute() -> list[list[tuple[str, str]]]:
     return [[VOLVER]]
+
+
+def paginas(comando: str, cual: int, hay: int) -> list[list[tuple[str, str]]]:
+    """Las flechas de una lista larga, con lo más nuevo en la primera."""
+    fila = []
+    if cual > 1:
+        fila.append(("⬅️ Más nuevas", f"{comando} p{cual - 1}"))
+    if cual < hay:
+        fila.append(("Más antiguas ➡️", f"{comando} p{cual + 1}"))
+    return [fila] if fila and all(_cabe(b) for b in fila) else []
 
 
 def deshacer_movimiento(

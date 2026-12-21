@@ -81,6 +81,9 @@ TIPOS = {
 }
 
 
+POR_PAGINA = 10
+
+
 @dataclass(frozen=True)
 class Filtro:
     """Lo que pides en /movimientos. Todo a None son los últimos, sin más."""
@@ -109,6 +112,23 @@ def interpretar_filtro(argumento: str, tienes: set[str]) -> Filtro:
         else:
             resto.append(parte)
     return Filtro(coin_id, año, tipo, " ".join(resto) or None)
+
+
+def separar_pagina(argumento: str) -> tuple[str, int]:
+    """'btc ventas p2' -> ('btc ventas', 2). Sin nada, la primera."""
+    partes = argumento.split()
+    # Solo al final y con la p, que un número suelto puede ser de la nota.
+    if partes and (m := re.fullmatch(r"p(\d{1,4})", partes[-1].lower())):
+        return " ".join(partes[:-1]), int(m[1])
+    return argumento, 1
+
+
+def pagina(lista: list[Movimiento], cual: int) -> tuple[list[Movimiento], int, int]:
+    """(los de esa página, cuál es, cuántas hay). Si te pasas, la última."""
+    hay = max(1, -(-len(lista) // POR_PAGINA))
+    # Puede pasar con un botón viejo, si entre medias has deshecho alguna.
+    cual = min(max(cual, 1), hay)
+    return lista[(cual - 1) * POR_PAGINA : cual * POR_PAGINA], cual, hay
 
 
 def filtrar(lista: list[Movimiento], f: Filtro) -> list[Movimiento]:
