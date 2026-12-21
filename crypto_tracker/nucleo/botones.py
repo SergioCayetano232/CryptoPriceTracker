@@ -6,6 +6,7 @@ from ..avisos import voto
 from ..avisos.alerts import ALTO, SIMBOLOS, Alert, _num
 from ..avisos.puntuales import CARTERA, Puntual
 from ..indicadores.tendencias import Tendencia
+from ..informes.mes import MESES
 from ..inversion.emocion import EMOCIONES
 from ..inversion.gratis import Gratis
 from .atajos import Atajo
@@ -36,6 +37,7 @@ POR_FILA = 2
 EN_SU_SITIO = (
     "/top",
     "/avisos ",
+    "/calendario ",
     "/movimientos ",
     "/resumen con ",
     "/resumen sin ",
@@ -295,6 +297,30 @@ def para_mute(ya_callado: bool = False) -> list[list[tuple[str, str]]]:
 
 def deshacer_mute() -> list[list[tuple[str, str]]]:
     return [[VOLVER]]
+
+
+def para_calendario(
+    coin_id: str,
+    año: int,
+    mes: int | None,
+    antes: tuple[int, int | None] | None,
+    despues: tuple[int, int | None] | None,
+) -> list[list[tuple[str, str]]]:
+    """El mes o el año de al lado, y pasar de ver el mes a ver el año."""
+
+    def boton(cual: tuple[int, int | None], texto: str) -> tuple[str, str]:
+        a, m = cual
+        nombre = f"{MESES[m - 1]} {a}" if m else str(a)
+        corto = MESES[m - 1].capitalize() if m else str(a)
+        return texto.format(corto), f"/calendario {coin_id} {nombre}"
+
+    fila = []
+    if antes:
+        fila.append(boton(antes, "⬅️ {}"))
+    if despues:
+        fila.append(boton(despues, "{} ➡️"))
+    filas = [fila, [boton((año, None), "🗓 Todo {}")] if mes else []]
+    return [f for f in filas if f and all(_cabe(b) for b in f)]
 
 
 def paginas(comando: str, cual: int, hay: int) -> list[list[tuple[str, str]]]:

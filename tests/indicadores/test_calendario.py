@@ -14,6 +14,7 @@ from crypto_tracker.indicadores.calendario import (
     calcular_año,
     interpretar,
     semanas,
+    vecinos,
 )
 
 HOY = date(2026, 11, 6)
@@ -179,3 +180,18 @@ def test_un_año_sin_nada():
 
     assert a.cambio is None
     assert "No tengo dos días seguidos" in formatear_calendario_año("bitcoin", a)
+
+
+@pytest.mark.parametrize(
+    "año, mes, antes, despues",
+    [
+        (2026, 11, (2026, 10), None),
+        (2026, 1, (2025, 12), (2026, 2)),
+        (2025, 12, (2025, 11), (2026, 1)),
+        (2025, 11, None, (2025, 12)),  # antes de eso no tengo precios
+        (2026, None, (2025, None), None),
+        (2025, None, None, (2026, None)),
+    ],
+)
+def test_vecinos(año, mes, antes, despues):
+    assert vecinos(año, mes, date(2025, 11, 20), HOY) == (antes, despues)

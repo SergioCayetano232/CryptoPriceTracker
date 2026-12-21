@@ -319,6 +319,21 @@ def _connect(db_path: str):
         conn.close()
 
 
+def primer_dia(db_path: str, coin_ids: list[str], currency: str) -> date | None:
+    """Desde cuándo tengo el precio de todas esas a la vez. None si falta alguna."""
+    with _connect(db_path) as conn:
+        fechas = [
+            conn.execute(
+                "SELECT MIN(created_at) FROM prices WHERE coin_id = ? AND currency = ?",
+                (c, currency),
+            ).fetchone()[0]
+            for c in coin_ids
+        ]
+    if not fechas or None in fechas:
+        return None
+    return max(datetime.fromisoformat(f).astimezone().date() for f in fechas)
+
+
 def huella(db_path: str) -> int:
     """Cambia si se guarda algo tuyo: una compra, una alerta, un ajuste..."""
     with _connect(db_path) as conn:

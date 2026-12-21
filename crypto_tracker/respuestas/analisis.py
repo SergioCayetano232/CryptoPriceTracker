@@ -1473,7 +1473,13 @@ def _calendario(config: Config, argumento: str) -> str | comandos.Foto:
     except Exception as e:
         logger.warning("Mando /calendario sin imagen: %s", e)
         return texto
-    return comandos.Foto(png, texto, texto)
+    suyas = (
+        [p.coin_id for p in posiciones] if coin_id == puntuales.CARTERA else [coin_id]
+    )
+    primero = database.primer_dia(config.database_path, suyas, config.vs_currency)
+    lados = calendario.vecinos(año, numero, primero or hoy, hoy)
+    teclado = botones.para_calendario(coin_id, año, numero, *lados)
+    return comandos.Foto(png, texto, texto, teclado or None)
 
 
 def _estacional(config: Config, argumento: str) -> str:

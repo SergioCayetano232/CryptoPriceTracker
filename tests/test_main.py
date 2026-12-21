@@ -18942,3 +18942,24 @@ def test_calendario_de_un_año(config, enviados, sin_fotos_de_verdad):
     assert png.startswith(b"\x89PNG")
     assert f"Bitcoin en {año}" in pie
     assert "Con /rellenar" in enviados[0]
+
+
+def test_las_flechas_del_calendario_cambian_la_foto(
+    config, enviados, cambiados, fotos_con_botones
+):
+    for dias in range(70):
+        _precio_de(config, "bitcoin", 60000.0 + dias, dias * 24 * 60)
+
+    main.atender(config, _mensaje("/calendario btc"))
+    fila, todo = fotos_con_botones[0][-1]
+    antes = fila[0]
+    main.atender_boton(config, _refresco(antes[1], antes[0], photo=[{}]))
+
+    assert antes[0].startswith("⬅️ ")
+    assert todo[0][0].startswith("🗓 Todo 20")
+    assert len(fila) == 1  # el mes que viene aún no ha llegado
+    numero, pie, teclas = cambiados[0]
+    assert numero == 77
+    assert antes[1].split()[2] in pie
+    assert teclas[0][-1][0].endswith(" ➡️")
+    assert len(fotos_con_botones) == 1

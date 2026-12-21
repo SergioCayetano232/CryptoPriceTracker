@@ -76,6 +76,24 @@ def interpretar(argumento: str, hoy: date) -> tuple[str, int, int | None]:
     return (a_id(partes[0]) if partes else ""), año, mes
 
 
+def vecinos(
+    año: int, mes: int | None, primero: date, hoy: date
+) -> tuple[tuple[int, int | None] | None, tuple[int, int | None] | None]:
+    """(el de antes, el de después), en (año, mes). None si ahí no hay nada que ver."""
+    if mes is None:
+        antes, despues = (año - 1, None), (año + 1, None)
+        return (
+            antes if primero.year < año else None,
+            despues if año < hoy.year else None,
+        )
+    antes = (año, mes - 1) if mes > 1 else (año - 1, 12)
+    despues = (año, mes + 1) if mes < 12 else (año + 1, 1)
+    return (
+        antes if (primero.year, primero.month) <= antes else None,
+        despues if despues <= (hoy.year, hoy.month) else None,
+    )
+
+
 def calcular(dias: list[tuple[date, float]], año: int, mes: int, hoy: date) -> Mes:
     """dias es el último precio de cada día (sale de por_dias), con el mes anterior."""
     precio = dict(dias)

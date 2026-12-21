@@ -1493,3 +1493,18 @@ def test_la_huella_cambia_con_lo_tuyo_y_no_con_los_precios(db):
     assert con_precios == antes
     assert con_alerta != antes
     assert database.huella(db) != con_alerta
+
+
+def test_primer_dia_es_el_de_la_que_empezo_mas_tarde(db):
+    for coin_id, cuando in (("bitcoin", "2026-01-10"), ("solana", "2026-03-05")):
+        with database._connect(db) as conn:
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at) "
+                "VALUES (?, 1, 'eur', ?)",
+                (coin_id, f"{cuando}T12:00:00+00:00"),
+            )
+
+    assert database.primer_dia(db, ["bitcoin"], "eur") == date(2026, 1, 10)
+    assert database.primer_dia(db, ["bitcoin", "solana"], "eur") == date(2026, 3, 5)
+    assert database.primer_dia(db, ["bitcoin", "dogecoin"], "eur") is None
+    assert database.primer_dia(db, [], "eur") is None
