@@ -623,81 +623,81 @@ def dibujar_comparar(
 def dibujar_reparto(
     trozos: list[Trozo], total: float, currency: str, tinta: Tinta = CLARA
 ) -> bytes:
-    """Una barra repartida entre las criptos y, debajo, una fila por cada una."""
+    """Un anillo con el total en medio y, a la derecha, una fila por cripto."""
     try:
         from matplotlib.figure import Figure
-        from matplotlib.patches import Rectangle
+        from matplotlib.patches import Rectangle, Wedge
     except ImportError as e:
         raise GraficaError(
             "Falta matplotlib. Ejecuta: pip install -r requirements.txt"
         ) from e
 
     simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
-    alto = 2.05 + 0.42 * len(trozos)
-    fig = Figure(figsize=(8, alto), dpi=150, facecolor=tinta.fondo)
+    ancho, alto = 8.0, 4.4
+    fig = Figure(figsize=(ancho, alto), dpi=150, facecolor=tinta.fondo)
+    # En pulgadas, con el cero abajo a la izquierda.
+    ax = fig.add_axes((0, 0, 1, 1))
+    ax.set_xlim(0, ancho)
+    ax.set_ylim(0, alto)
+    ax.axis("off")
+    ax.text(0.48, 3.85, "Tu cartera", fontsize=16, weight="bold", color=tinta.texto)
 
-    # Todo en pulgadas desde arriba, para que no dependa de cuántas filas haya.
-    def y(pulgadas: float) -> float:
-        return 1 - pulgadas / alto
-
-    fig.text(0.06, y(0.55), "Tu cartera", fontsize=16, weight="bold", color=tinta.texto)
-    fig.text(
-        0.94,
-        y(0.55),
-        f"{simbolo}{_num(total)}",
-        fontsize=16,
+    centro, radio = (2.0, 1.95), 1.5
+    # Empieza arriba y va como las agujas del reloj, de más a menos.
+    inicio = 90.0
+    for t in trozos:
+        fin = inicio - t.peso * 3.6
+        ax.add_patch(
+            Wedge(
+                centro,
+                radio,
+                fin,
+                inicio,
+                width=0.42,
+                facecolor=GRIS if t.color is None else tinta.paleta[t.color],
+                # El borde, como el fondo, deja un hueco: que se distingan sin color.
+                edgecolor=tinta.fondo,
+                lw=2 if len(trozos) > 1 else 0,
+            )
+        )
+        inicio = fin
+    cifra = f"{simbolo}{_num(total)}"
+    ax.text(
+        *centro,
+        cifra,
+        # Una cartera de millones también tiene que caber en el hueco.
+        fontsize=min(16, 175 / len(cifra)),
         weight="bold",
         color=tinta.texto,
-        ha="right",
+        ha="center",
+        va="center",
     )
 
-    ax = fig.add_axes((0.06, y(1.35), 0.88, 0.45 / alto))
-    ax.set_xlim(0, 100)
-    ax.set_ylim(0, 1)
-    ax.axis("off")
-    inicio = 0.0
-    for t in trozos:
-        color = GRIS if t.color is None else tinta.paleta[t.color]
-        # El borde, como el fondo, deja un hueco: que se distingan sin color.
-        ax.add_patch(
-            Rectangle(
-                (inicio, 0), t.peso, 1, facecolor=color, edgecolor=tinta.fondo, lw=2
-            )
-        )
-        inicio += t.peso
-
+    paso = 0.52
+    arriba = centro[1] + paso * (len(trozos) - 1) / 2
     for i, t in enumerate(trozos):
-        fila = y(1.85 + 0.42 * i)
+        y = arriba - paso * i
         color = GRIS if t.color is None else tinta.paleta[t.color]
+        ax.add_patch(Rectangle((4.1, y + 0.02), 0.16, 0.16, facecolor=color))
         nombre = t.coin_id.replace("-", " ").title()
-        # Un cuadrado de 0,16 pulgadas, centrado en la fila
-        fig.patches.append(
-            Rectangle(
-                (0.06, fila - 0.08 / alto),
-                0.16 / 8,
-                0.16 / alto,
-                facecolor=color,
-                transform=fig.transFigure,
-                figure=fig,
-            )
+        if len(nombre) > 28:
+            nombre = nombre[:27].rstrip() + "…"
+        ax.text(4.4, y + 0.1, nombre, fontsize=12, color=tinta.texto, va="center")
+        ax.text(
+            4.4,
+            y - 0.12,
+            f"{simbolo}{_num(t.valor)}",
+            fontsize=9,
+            color=tinta.suave,
+            va="center",
         )
-        fig.text(0.09, fila, nombre, fontsize=11, color=tinta.texto, va="center")
-        fig.text(
-            0.72,
-            fila,
+        ax.text(
+            7.52,
+            y,
             f"{t.peso:.0f}%",
-            fontsize=11,
+            fontsize=14,
             weight="bold",
             color=tinta.texto,
-            va="center",
-            ha="right",
-        )
-        fig.text(
-            0.94,
-            fila,
-            f"{simbolo}{_num(t.valor)}",
-            fontsize=11,
-            color=tinta.suave,
             va="center",
             ha="right",
         )
