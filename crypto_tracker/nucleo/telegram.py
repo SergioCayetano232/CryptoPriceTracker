@@ -487,7 +487,8 @@ def get_updates(token: str, offset: int | None, espera: int) -> list[dict]:
         "timeout": espera,
         # poll_answer: los votos de /encuesta. Si no se pide, no llegan.
         "allowed_updates": (
-            '["message", "callback_query", "inline_query", "poll_answer"]'
+            '["message", "edited_message", "callback_query", "inline_query", '
+            '"poll_answer"]'
         ),
     }
     if offset is not None:

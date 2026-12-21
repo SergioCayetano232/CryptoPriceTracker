@@ -390,6 +390,10 @@ estaba apagado, al volver ignora lo que le escribiste hace más de 10 minutos.
 Si algo tarda más de medio segundo, como una gráfica, arriba del chat sale
 *escribiendo…* hasta que te contesta.
 
+Si te equivocas al escribir, edita el mensaje (mantenlo pulsado → Editar) y te
+contesto al nuevo. Si el de antes ya apuntó algo, como una `/compra` o una
+`/alerta`, no lo repito y te lo digo.
+
 **Botones en los avisos:**
 
 Cada aviso lleva debajo unos botones para reaccionar de un toque:

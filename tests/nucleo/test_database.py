@@ -1479,3 +1479,17 @@ def test_las_saltadas_no_crecen_sin_fin(db, monkeypatch):
     assert lista[0].creada == ahora
     assert lista[0].nota == "nota"
     assert database.get_saltadas(db, "usd") == []
+
+
+def test_la_huella_cambia_con_lo_tuyo_y_no_con_los_precios(db):
+    antes = database.huella(db)
+
+    database.save_prices(db, {"bitcoin": 63000.0}, "eur")
+    con_precios = database.huella(db)
+    alerta = database.crear_puntual(db, "bitcoin", 70000, True, "eur")
+    con_alerta = database.huella(db)
+    database.borrar_puntual(db, alerta.id)
+
+    assert con_precios == antes
+    assert con_alerta != antes
+    assert database.huella(db) != con_alerta

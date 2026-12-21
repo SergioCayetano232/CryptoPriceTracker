@@ -319,6 +319,23 @@ def _connect(db_path: str):
         conn.close()
 
 
+def huella(db_path: str) -> int:
+    """Cambia si se guarda algo tuyo: una compra, una alerta, un ajuste..."""
+    with _connect(db_path) as conn:
+        tablas = [
+            f["name"]
+            for f in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+            # Los precios los guarda cualquier consulta, hasta /status.
+            if f["name"] not in ("prices", "dominancia", "sqlite_sequence")
+        ]
+        return hash(
+            tuple(
+                (t, tuple(tuple(f) for f in conn.execute(f'SELECT * FROM "{t}"')))
+                for t in tablas
+            )
+        )
+
+
 def init_db(db_path: str) -> None:
     """Crea el archivo y la tabla si no existen. Se puede llamar siempre."""
     # Si DATABASE_PATH apunta a data/prices.db, hay que crear data/ antes.

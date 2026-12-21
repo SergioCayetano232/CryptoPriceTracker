@@ -408,6 +408,10 @@ ESPERA_TELEGRAM = 30
 # no pinta nada esta mañana.
 ANTIGUEDAD_MAXIMA = 10 * 60
 
+# {(chat, mensaje): (lo que ponía, si guardó algo)} de los últimos, por si los editas.
+_contestados: dict[tuple[str, int | None], tuple[str, bool]] = {}
+MAX_CONTESTADOS = 100
+
 # Lo que se puede escribir detrás de /imagenes, y si es en oscuro.
 IMAGENES = {"oscuro": True, "oscuras": True, "noche": True, "claro": False}
 IMAGENES |= {"claras": False, "no": False}
@@ -1300,6 +1304,8 @@ def esperar_escuchando(config: Config, segundos: int, offset: int | None) -> int
                     atender_inline(config, update["inline_query"])
                 elif "poll_answer" in update:
                     atender_voto(config, update["poll_answer"])
+                elif "edited_message" in update:
+                    atender_editado(config, update["edited_message"])
                 else:
                     atender(config, update.get("message") or {})
             except Exception:
@@ -1337,8 +1343,42 @@ def atender(config: Config, mensaje: dict) -> None:
             return
         if ordenes:
             texto = ordenes[0][1]
+    antes = database.huella(config.database_path)
     with telegram.escribiendo(config.telegram_token, config.telegram_chat_id):
         contestar(config, texto)
+    _apuntar_contestado(mensaje, database.huella(config.database_path) != antes)
+
+
+def _apuntar_contestado(mensaje: dict, guardo: bool) -> None:
+    clave = (str(mensaje["chat"]["id"]), mensaje.get("message_id"))
+    _contestados.pop(clave, None)
+    _contestados[clave] = (mensaje.get("text") or "", guardo)
+    while len(_contestados) > MAX_CONTESTADOS:
+        _contestados.pop(next(iter(_contestados)))
+
+
+def atender_editado(config: Config, mensaje: dict) -> None:
+    """Has corregido un mensaje: contesto al nuevo, si el de antes no hizo nada."""
+    chat = str(mensaje.get("chat", {}).get("id", ""))
+    antes = _contestados.get((chat, mensaje.get("message_id")))
+    # Sin saber qué hice con el de antes, mejor quieto: podría ser una /compra.
+    if antes is None or antes[0] == mensaje.get("text"):
+        logger.info("Mensaje editado que no contesto")
+        return
+    quien = _quien(config, chat)
+    if quien is None:
+        return
+    if antes[1]:
+        telegram.send_message(
+            quien.telegram_token,
+            quien.telegram_chat_id,
+            "✋ Lo que ponía antes ya está hecho, así que no hago lo nuevo para no "
+            "liarla. Mándamelo en otro mensaje. Una compra se quita con /deshacer y "
+            "una alerta, con /quitar.",
+        )
+        return
+    # La fecha del mensaje sigue siendo la de cuando lo escribiste.
+    atender(config, {**mensaje, "date": mensaje.get("edit_date", 0)})
 
 
 def preguntar_cual(config: Config, ordenes: list[tuple[str, str]]) -> None:

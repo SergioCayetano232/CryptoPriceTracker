@@ -426,6 +426,7 @@ def test_pide_tambien_los_botones_pulsados(monkeypatch):
 
     assert "callback_query" in pedido["allowed_updates"]
     assert "inline_query" in pedido["allowed_updates"]
+    assert "edited_message" in pedido["allowed_updates"]
     assert "poll_answer" in pedido["allowed_updates"]
 
 

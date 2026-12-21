@@ -18781,3 +18781,88 @@ def test_el_aviso_de_una_de_siempre_dice_que_sigue(config, enviados, monkeypatch
 
     assert "quitado" not in enviados[0]
     assert len(database.get_puntuales(config.database_path, "eur")) == 1
+
+
+# --- mensajes editados ---
+
+
+def _editado(texto, numero=7):
+    # date es la de cuando lo mandaste, aunque lo edites un rato después.
+    return {
+        **_mensaje(texto, hace=900),
+        "message_id": numero,
+        "edit_date": int(time.time()),
+    }
+
+
+def _numerado(texto, numero=7):
+    return {**_mensaje(texto), "message_id": numero}
+
+
+@pytest.fixture(autouse=True)
+def sin_contestados(monkeypatch):
+    monkeypatch.setattr(main, "_contestados", {})
+
+
+def test_editar_uno_mal_escrito_contesta_al_nuevo(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 63000.0})
+    main.atender(config, _numerado("/preico btc"))
+
+    main.atender_editado(config, _editado("/precio btc"))
+
+    assert "63.000,00" in enviados[1]
+
+
+def test_editar_una_compra_que_fallo_la_apunta_una_vez(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 63000.0})
+    main.atender(config, _numerado("/compra bitcion 0.1 6000"))
+
+    main.atender_editado(config, _editado("/compra bitcoin 0.1 6000"))
+    main.atender_editado(config, _editado("/compra bitcoin 0.2 6000"))
+
+    [compra] = database.get_movimientos(config.database_path, None)
+    assert compra.cantidad == 0.1
+    assert "ya está hecho" in enviados[-1]
+
+
+def test_editar_una_consulta_de_la_cartera_se_repite(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 63000.0})
+    main.atender(config, _mensaje("/compra bitcoin 0.1 6000"))
+    main.atender(config, _numerado("/status"))
+    enviados.clear()
+
+    main.atender_editado(config, _editado("/equilibrio"))
+
+    assert "ya está hecho" not in enviados[0]
+
+
+def test_editar_sin_cambiar_el_texto_no_contesta_otra_vez(config, enviados):
+    main.atender(config, _numerado("/ayuda"))
+
+    main.atender_editado(config, _editado("/ayuda"))
+
+    assert len(enviados) == 1
+
+
+def test_editar_uno_que_no_recuerdo_no_hace_nada(config, enviados):
+    main.atender_editado(config, _editado("/mute 2h"))
+
+    assert enviados == []
+    assert database.silenciado_hasta(config.database_path) is None
+
+
+def test_editar_desde_otro_chat_no_hace_nada(config, enviados):
+    main.atender(config, _numerado("/ayuda"))
+
+    main.atender_editado(config, {**_editado("/status"), "chat": {"id": 999}})
+
+    assert len(enviados) == 1
+
+
+def test_solo_recuerda_los_ultimos_mensajes(config, enviados, monkeypatch):
+    monkeypatch.setattr(main, "MAX_CONTESTADOS", 2)
+
+    for i in range(4):
+        main.atender(config, _numerado("/ayuda", i))
+
+    assert [numero for _, numero in main._contestados] == [2, 3]
