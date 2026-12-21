@@ -603,6 +603,13 @@ def test_la_alerta_puntual_sigue_cerrando_el_mensaje():
     assert formatear(aviso, "eur").endswith("ya la he quitado.</i>")
 
 
+def test_la_de_siempre_no_dice_que_la_ha_quitado():
+    aviso = Alert("bitcoin", 70100.0, 70000.0, ALTO, puntual=True, repite=True)
+
+    assert "quitado" not in formatear(aviso, "eur")
+    assert "sigue puesta" in formatear(aviso, "eur")
+
+
 # --- alertas de la cartera entera ---
 
 

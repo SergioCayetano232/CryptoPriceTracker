@@ -39,6 +39,7 @@ class Alert:
     percent: float | None = None  # variacion, solo en las alertas de %
     minutos: int | None = None  # solo en los movimientos bruscos
     puntual: bool = False  # de /alerta, se borra al avisar
+    repite: bool = False  # la de «siempre», que no se borra
     variacion_24h: float | None = None  # None si aun no hay historico de un dia
     extremo_dias: int | None = None  # solo en los de maximo o minimo de N dias
     nota: str | None = None  # la que escribiste en la /alerta
@@ -263,7 +264,11 @@ def formatear(alerta: Alert, currency: str) -> str:
     if alerta.nota:
         texto += f"\n📝 {escape(alerta.nota)}"
     if alerta.puntual:
-        texto += "\n<i>Era tu /alerta, ya la he quitado.</i>"
+        texto += (
+            "\n<i>Era tu /alerta de «siempre»: sigue puesta.</i>"
+            if alerta.repite
+            else "\n<i>Era tu /alerta, ya la he quitado.</i>"
+        )
     return texto
 
 

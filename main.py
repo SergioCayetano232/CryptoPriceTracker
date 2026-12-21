@@ -563,6 +563,7 @@ def ejecutar_ciclo(
             p.objetivo,
             alerts.ALTO if p.sube else alerts.BAJO,
             puntual=True,
+            repite=p.repite,
             nota=p.nota,
             condicion=lecturas.get(p.id),
         )

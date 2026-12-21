@@ -18769,3 +18769,15 @@ def test_alertas_saltadas_solo_las_ultimas(config, enviados, monkeypatch):
     assert "€61,00" in enviados[0]
     assert "€51,00" not in enviados[0]
     assert "Las 10 últimas de 12" in enviados[0]
+
+
+def test_el_aviso_de_una_de_siempre_dice_que_sigue(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 65000.0})
+    main.atender(config, _mensaje("/alerta bitcoin 70000 siempre"))
+    _precio(monkeypatch, {"bitcoin": 71000.0})
+    enviados.clear()
+
+    main.ejecutar_ciclo(config, {})
+
+    assert "quitado" not in enviados[0]
+    assert len(database.get_puntuales(config.database_path, "eur")) == 1
