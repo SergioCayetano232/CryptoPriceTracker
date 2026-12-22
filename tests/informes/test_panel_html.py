@@ -3364,6 +3364,16 @@ def test_en_navidad_hay_nieve_pero_no_fuegos():
     assert 'aria-pressed="true">nieve</button>' in html
 
 
+def test_la_onda_solo_con_el_dedo_y_en_los_botones_con_fondo():
+    from crypto_tracker.informes.panel_html import CON_ONDA, CSS, JS
+
+    assert "if (e.pointerType !== 'touch') return;" in JS
+    assert f"e.target.closest('{CON_ONDA}')" in JS
+    # Los del pie son texto subrayado: con una mancha quedarían raros.
+    assert ".colores" not in CON_ONDA and ".quitar-nieve" not in CON_ONDA
+    assert ".con-onda { position: relative; overflow: hidden;" in CSS
+
+
 def test_el_resto_del_año_no_nieva():
     html = pagina(_panel(), datetime(2026, 10, 1, 12, tzinfo=timezone.utc), False)
 

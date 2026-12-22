@@ -5645,6 +5645,29 @@ code {
   50%, 100% { transform: translateY(22px); }
 }
 
+/* La onda al tocar un botón en el móvil. Por debajo del texto y del emoji: con
+   isolation, el -1 se queda dentro del botón y no se va detrás de la tarjeta. */
+.con-onda { position: relative; overflow: hidden; isolation: isolate; }
+.onda {
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  /* Crece frenando y se apaga a ritmo: con la misma curva, se iba antes de verse. */
+  animation: onda-crece var(--lento) var(--suave-curva),
+    onda-apaga var(--lento) linear;
+}
+@keyframes onda-crece {
+  from { transform: scale(0.1); }
+  to { transform: scale(1); }
+}
+@keyframes onda-apaga {
+  from { opacity: 0.3; }
+  to { opacity: 0; }
+}
+
 /* Cuando cambia una cifra al refrescar. */
 .latido { animation: latido 900ms var(--muelle); }
 
@@ -7442,7 +7465,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   }
   .cinta__tramo { padding-left: 18px; }
   .cinta__tramo[aria-hidden], .cinta__tramo .cinta__eco { display: none; }
-  .nieve, .fuegos, .con-nieve { display: none; }
+  .nieve, .fuegos, .con-nieve, .onda { display: none; }
   .tarjeta::after, .cabecera::after { display: none; }
 }
 """
@@ -7683,6 +7706,13 @@ ANTES = (
 # La marca que pone sw.js a la copia guardada, para que la página lo diga.
 SIN_CONEXION = "data-sin-conexion"
 
+# Los botones con fondo que echan una onda al tocarlos con el dedo. Los que son
+# texto subrayado del pie no: ahí una mancha quedaría rara.
+CON_ONDA = (
+    ".ojo, .copiar, .campana, .tema, .lupa, .compacto, .elegir, .tele, "
+    ".tramo, .orden, .vista, .repetir, .png, .descargar, .saltos a"
+)
+
 JS = f"""
 (function () {{
   var cada = {REFRESCO} * 1000;
@@ -7716,6 +7746,24 @@ JS = f"""
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     navigator.vibrate(VIBRA[que]);
   }}
+  // Solo con el dedo: con ratón ya está el :hover, y una mancha por clic cansa.
+  document.addEventListener('pointerdown', function (e) {{
+    if (e.pointerType !== 'touch') return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var boton = e.target.closest('{CON_ONDA}');
+    if (!boton) return;
+    var r = boton.getBoundingClientRect();
+    var lado = Math.max(r.width, r.height) * 2.2;
+    var onda = document.createElement('span');
+    onda.className = 'onda';
+    onda.setAttribute('aria-hidden', 'true');
+    onda.style.cssText = 'width:' + lado + 'px;height:' + lado + 'px;left:' +
+      (e.clientX - r.left - lado / 2) + 'px;top:' + (e.clientY - r.top - lado / 2) +
+      'px';
+    boton.classList.add('con-onda');
+    boton.appendChild(onda);
+    onda.addEventListener('animationend', function () {{ onda.remove(); }});
+  }});
   // Dónde está cada deslizador (-1 a 1). Fuera de <main> a propósito: el refresco
   // de cada minuto cambia la página entera y no quiero que te los devuelva a cero.
   var sim = {{}};
