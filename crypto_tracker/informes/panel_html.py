@@ -464,6 +464,7 @@ def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
   {grande}
   {detalle}
   {_visita(p) if p.filas else ""}
+  {_hace_un_año(p)}
   {_record(p)}
   {_caida(p)}
   {_meta(p)}
@@ -3548,6 +3549,24 @@ def datos_visita(p: Panel) -> dict:
     }
 
 
+def _hace_un_año(p: Panel) -> str:
+    e = p.hace_un_año
+    if e is None or e.cambio is None or not e.total.valor:
+        return ""
+    cambio = e.cambio / e.total.valor * 100
+    texto = (
+        f"📅 Tal día como hoy en {e.fecha.year}, "
+        f"{'lo que tienes' if p.hace_un_año_supuesto else 'lo que tenías'} valía "
+        f"<b>{_dinero(e.total.valor, p.moneda)}</b>; hoy, "
+        f'<b class="{_tono(cambio)}">{_pct(cambio)}</b>'
+    )
+    # Si has metido o sacado dinero, el % solo no dice si ha sido el precio.
+    if e.puesto and abs(e.puesto) >= 1:
+        verbo = "metido" if e.puesto > 0 else "sacado"
+        texto += f", y has {verbo} {_dinero(abs(e.puesto), p.moneda)} desde entonces"
+    return f'<p class="hace-un-año">{texto}</p>'
+
+
 def _visita(p: Panel) -> str:
     # Vacía a propósito: lo de la última vez solo lo sabe el navegador.
     datos = escape(json.dumps(datos_visita(p)))
@@ -4720,6 +4739,16 @@ p, li, dd, small { text-wrap: pretty; }
   animation: aparece 450ms var(--muelle) both 250ms;
 }
 .visita b { font-weight: 600; white-space: nowrap; }
+.hace-un-año {
+  margin: 8px 0 0;
+  color: var(--suave);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+}
+.hace-un-año b { font-weight: 600; white-space: nowrap; }
+.hace-un-año .sube { color: var(--sube); }
+.hace-un-año .baja { color: var(--baja); }
 .recargado .visita { animation: none; }
 .fila__visita {
   display: inline-block;

@@ -3384,6 +3384,40 @@ def test_lo_primero_es_saltar_a_las_tarjetas():
     assert 'id="t-grafica"' in html
 
 
+def _hace_un_año(valor, hoy, puesto):
+    from datetime import date
+
+    from crypto_tracker.inversion.cartera import Entonces, Valor
+
+    return Entonces(date(2025, 12, 22), [Valor("bitcoin", valor)], [], hoy, puesto)
+
+
+def test_tal_dia_como_hoy_hace_un_año():
+    html = pagina(_panel(hace_un_año=_hace_un_año(4000, 6000, 500)), AHORA, False)
+    plano = " ".join(html.split())
+
+    assert (
+        "📅 Tal día como hoy en 2025, lo que tenías valía "
+        '<b><span class="dinero">€4.000,00</span></b>; hoy, '
+        '<b class="sube">+50,00 %</b>, y has metido '
+        '<span class="dinero">€500,00</span> desde entonces'
+    ) in plano
+
+
+def test_hace_un_año_sin_meter_ni_sacar_y_sin_datos():
+    html = pagina(_panel(hace_un_año=_hace_un_año(8000, 6000, 0)), AHORA, False)
+    assert '<b class="baja">-25,00 %</b></p>' in html
+
+    assert 'class="hace-un-año"' not in pagina(_panel(), AHORA, False)
+    # Sin movimientos con fecha, son las cantidades de hoy.
+    supuesto = _panel(
+        hace_un_año=_hace_un_año(8000, 6000, 0), hace_un_año_supuesto=True
+    )
+    assert "en 2025, lo que tienes valía" in pagina(supuesto, AHORA, False)
+    sin_hoy = _panel(hace_un_año=_hace_un_año(8000, None, 0))
+    assert 'class="hace-un-año"' not in pagina(sin_hoy, AHORA, False)
+
+
 def test_el_resto_del_año_no_nieva():
     html = pagina(_panel(), datetime(2026, 10, 1, 12, tzinfo=timezone.utc), False)
 

@@ -2331,3 +2331,38 @@ def test_alerta_a_punto(objetivo, sube, extra, si):
 
 def test_alerta_sin_precio_no_esta_a_punto():
     assert panel.Alerta(1, "bitcoin", 100.0, True, None).a_punto is False
+
+
+@pytest.mark.parametrize(
+    "hoy, entonces",
+    [
+        (date(2026, 12, 22), date(2025, 12, 22)),
+        (date(2028, 2, 29), date(2027, 2, 28)),
+        (date(2027, 1, 1), date(2026, 1, 1)),
+    ],
+)
+def test_hace_un_año(hoy, entonces):
+    assert panel.hace_un_año(hoy) == entonces
+
+
+def test_el_dia_mas_cerca_de_hace_un_año():
+    hoy = date(2026, 12, 22)
+    cierres = [
+        (date(2025, 12, 20), "bitcoin", 90000.0),
+        (date(2025, 12, 24), "bitcoin", 95000.0),
+        (date(2025, 12, 24), "solana", 120.0),
+        # Fuera del margen: aunque sea el único con solana, no vale.
+        (date(2025, 12, 28), "solana", 130.0),
+        (date(2026, 12, 21), "bitcoin", 60000.0),
+    ]
+
+    # El 20 y el 24 están a dos días: con empate, el de antes.
+    assert panel.dia_de_hace_un_año(cierres, hoy) == (
+        date(2025, 12, 20),
+        {"bitcoin": 90000.0},
+    )
+    assert panel.dia_de_hace_un_año(cierres[1:], hoy) == (
+        date(2025, 12, 24),
+        {"bitcoin": 95000.0, "solana": 120.0},
+    )
+    assert panel.dia_de_hace_un_año(cierres[3:], hoy) is None

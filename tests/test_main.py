@@ -23,7 +23,7 @@ from crypto_tracker.curiosidades import (
 from crypto_tracker.hacienda import fifo
 from crypto_tracker.indicadores import comisionred, estacional, funding, gwei, miedo
 from crypto_tracker.indicadores.precio import Precio
-from crypto_tracker.informes import grafica
+from crypto_tracker.informes import grafica, panel
 from crypto_tracker.inversion import inflacion, vsbolsa
 from crypto_tracker.nucleo import binance, coingecko, comandos, database, telegram
 from crypto_tracker.nucleo.config import Config, Posicion, Watch
@@ -12717,6 +12717,33 @@ def test_ulcer_sin_precios_y_sin_cartera(config, enviados):
     assert "Necesito 7 días con precios de <b>solana</b>" in enviados[0]
     assert enviados[1] == main.SIN_CARTERA
     assert "Como poco 7 días" in enviados[2]
+
+
+def test_el_panel_sabe_lo_que_valia_hace_un_año(con_semana):
+    from datetime import date
+
+    hace = (date.today() - panel.hace_un_año(date.today())).days * 24
+    _guardar(con_semana, "bitcoin", 50000.0, hace)
+    _guardar(con_semana, "solana", 50.0, hace)
+    posiciones = list(con_semana.cartera)
+
+    e = main.hace_un_año_panel(con_semana, posiciones, [], 7000.0)
+
+    # 0,1 BTC y 10 SOL: 5.000 + 500.
+    assert e.fecha == panel.hace_un_año(date.today())
+    assert e.total.valor == pytest.approx(5500)
+    assert e.cambio == pytest.approx(1500)
+
+
+def test_hace_un_año_sin_el_precio_de_alguna_no_sale(con_semana):
+    from datetime import date
+
+    hace = (date.today() - panel.hace_un_año(date.today())).days * 24
+    _guardar(con_semana, "bitcoin", 50000.0, hace)
+    posiciones = list(con_semana.cartera)
+
+    assert main.hace_un_año_panel(con_semana, posiciones, [], 7000.0) is None
+    assert main.hace_un_año_panel(con_semana, [], [], None) is None
 
 
 # --- /modelo721 ---

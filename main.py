@@ -64,6 +64,7 @@ from crypto_tracker.curiosidades import (
     tarot,
     whitepaper,
 )
+from crypto_tracker.hacienda import modelo721
 from crypto_tracker.indicadores import (
     atr,
     comparar,
@@ -3055,6 +3056,10 @@ def datos_panel(
         al_año=panel.al_año(todos, precios, datetime.now(timezone.utc)),
         banco=panel.banco(todos, precios, datetime.now(timezone.utc)),
         anual=anual_panel(config, posiciones, todos),
+        hace_un_año=hace_un_año_panel(config, posiciones, todos, valor),
+        hace_un_año_supuesto=any(
+            p.coin_id not in {m.coin_id for m in todos} for p in posiciones
+        ),
         tesis=tesis_panel(config, precios),
         **prediccion_panel(config, precios),
         aciertos=tesis.marcador(database.get_tesis(config.database_path)),
@@ -3263,6 +3268,34 @@ def anual_panel(
     )
     filas = anual.filas_de_cierres(cierres, año)
     return tarjeta_anual.calcular(anual.calcular(año, posiciones, filas, todos), hoy)
+
+
+def hace_un_año_panel(
+    config: Config, posiciones: list, todos: list, valor: float | None
+) -> cartera.Entonces | None:
+    """Lo de /cartera de hace un año, con lo que tenías entonces."""
+    hoy = date.today()
+    # También las que ya vendiste: entonces a lo mejor las tenías.
+    ids = list(
+        dict.fromkeys([p.coin_id for p in posiciones] + [m.coin_id for m in todos])
+    )
+    dias = (hoy - panel.hace_un_año(hoy)).days + panel.MARGEN_AÑO + 1
+    cierres = database.cierres_diarios(
+        config.database_path, ids, dias, config.vs_currency
+    )
+    encontrado = panel.dia_de_hace_un_año(cierres, hoy)
+    if encontrado is None:
+        return None
+    dia, precios = encontrado
+    fin = cartera.fin_del_dia(dia)
+    tenias = modelo721.cartera_en(posiciones, todos, fin)
+    if not tenias:
+        return None
+    resultado = cartera.entonces(
+        tenias, precios, [m for m in todos if m.cuando > fin], dia, valor
+    )
+    # Con alguna sin precio, el total saldría de menos y parecería que has ganado.
+    return None if resultado.faltan else resultado
 
 
 # El índice cambia una vez al día: con preguntar cada hora sobra.

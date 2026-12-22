@@ -60,7 +60,7 @@ from ..inversion import sesgo as sesgo_
 from ..inversion import sharpe as sharpe_
 from ..inversion import tesis as tesis_
 from ..inversion import timing as timing_
-from ..inversion.cartera import Valor
+from ..inversion.cartera import Entonces, Valor
 from ..inversion.movimientos import Movimiento, en_orden
 from ..mensajes.base import SIMBOLOS, _num
 from ..nucleo.config import Posicion, Watch
@@ -510,6 +510,10 @@ class Panel:
     banco: Banco | None = None
     # Tu año, como /anual tarjeta: en diciembre el de ahora y en enero el pasado.
     anual: TarjetaAnual | None = None
+    # Lo que valía lo que tenías hace un año; None sin precios o sin cartera entonces.
+    hace_un_año: Entonces | None = None
+    # Si alguna no tiene movimientos con fecha: entonces cuento lo que tienes hoy.
+    hace_un_año_supuesto: bool = False
     # Qué vender en pérdidas para pagar menos, como /compensar; None si no hay nada.
     ahorrar: compensar_.Compensacion | None = None
     # Si hay guardado más de lo que enseña el tramo de 90 días, para ofrecer el año.
@@ -1613,6 +1617,34 @@ def acceso(ruta: str, clave: str) -> bool:
 def nieva(hoy: date) -> bool:
     """De unos días antes de Nochebuena a Reyes."""
     return (hoy.month, hoy.day) >= (12, 20) or (hoy.month, hoy.day) <= (1, 6)
+
+
+# Si ese día justo no hay precios, vale uno de alrededor: sigue siendo hace un año.
+MARGEN_AÑO = 3
+
+
+def hace_un_año(hoy: date) -> date:
+    """El mismo día del año pasado. El 29 de febrero, el 28."""
+    try:
+        return hoy.replace(year=hoy.year - 1)
+    except ValueError:
+        return date(hoy.year - 1, 2, 28)
+
+
+def dia_de_hace_un_año(
+    cierres: list[tuple[date, str, float]], hoy: date
+) -> tuple[date, dict[str, float]] | None:
+    """El día guardado más cerca de hace un año, con el cierre de cada cripto."""
+    fecha = hace_un_año(hoy)
+    por_dia: dict[date, dict[str, float]] = {}
+    for dia, coin_id, precio in cierres:
+        if abs((dia - fecha).days) <= MARGEN_AÑO:
+            por_dia.setdefault(dia, {})[coin_id] = precio
+    if not por_dia:
+        return None
+    # Con empate, el de antes, como en /dia.
+    dia = min(por_dia, key=lambda d: (abs(d - fecha), d))
+    return dia, por_dia[dia]
 
 
 def hay_fuegos(hoy: date) -> bool:
