@@ -63,6 +63,7 @@ from ..mensajes.analisis import (
     formatear_mayer,
     formatear_media,
     formatear_mejores_dias,
+    formatear_mfi,
     formatear_mitad,
     formatear_movimiento_direccion,
     formatear_obv,

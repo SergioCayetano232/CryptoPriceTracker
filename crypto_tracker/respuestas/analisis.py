@@ -50,6 +50,7 @@ from ..indicadores import (
     media,
     mejor,
     mejoresdias,
+    mfi,
     miedo,
     mvrv,
     obv,
@@ -1183,6 +1184,32 @@ def _williams(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} bajo los que faltan"
         )
     return alerts.formatear_williams(coin_id, resultado, config.vs_currency)
+
+
+def _mfi(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /mfi bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /mfi bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    ruta, moneda = config.database_path, config.vs_currency
+    dias = mfi.dias(
+        database.get_serie(ruta, coin_id, mfi.HORAS, moneda),
+        database.get_volumenes(ruta, coin_id, mfi.HORAS, moneda),
+    )
+    resultado = mfi.calcular(dias)
+    if resultado is None:
+        return (
+            f"Necesito {mfi.MINIMO} días seguidos con precio y volumen de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. El volumen lo "
+            "guardo al consultar los precios, así que se va llenando solo"
+        )
+    return alerts.formatear_mfi(coin_id, resultado)
 
 
 def _cci(config: Config, argumento: str) -> str:

@@ -185,6 +185,7 @@ TEMAS = [
             "supertrend",
             "obv",
             "vwap",
+            "mfi",
             "hurst",
             "donchian",
             "aroon",

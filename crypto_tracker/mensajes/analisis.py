@@ -74,6 +74,10 @@ from ..indicadores.media import lado_de_todas
 from ..indicadores.mejor import Extremo
 from ..indicadores.mejoresdias import MejoresDias
 from ..indicadores.mercado import grande
+from ..indicadores.mfi import PERIODO as PERIODO_MFI
+from ..indicadores.mfi import SOBRECOMPRA as SOBRECOMPRA_MFI
+from ..indicadores.mfi import SOBREVENTA as SOBREVENTA_MFI
+from ..indicadores.mfi import Mfi
 from ..indicadores.obv import DIAS as DIAS_OBV
 from ..indicadores.obv import Obv
 from ..indicadores.oi import Interes, lectura
@@ -1798,6 +1802,40 @@ def formatear_williams(coin_id: str, w: Williams, currency: str) -> str:
         f"lo más bajo). Por encima de {SOBRECOMPRA_WILLIAMS} es sobrecompra y por "
         f"debajo de {SOBREVENTA_WILLIAMS}, sobreventa; en una tendencia fuerte se "
         "puede quedar ahí semanas. Sale de lo guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+LECTURAS_MFI = {
+    "alta": "🔥 <b>Sobrecompra</b>: casi todo el dinero de dos semanas "
+    "ha ido a comprar",
+    "baja": "🧊 <b>Sobreventa</b>: casi todo el dinero de dos semanas ha ido a vender",
+    "media": "😐 <b>En medio</b>: el dinero no se inclina de más a ningún lado",
+}
+SALIDAS_MFI = {
+    "de_baja": "↗️ Ayer estaba en sobreventa y hoy ya no: vuelve a entrar dinero",
+    "de_alta": "↘️ Ayer estaba en sobrecompra y hoy ya no: deja de entrar tanto",
+}
+
+
+def formatear_mfi(coin_id: str, m: Mfi) -> str:
+    """Respuesta de /mfi."""
+    texto = [
+        f"💧 <b>{_nombre(coin_id)}</b>: MFI <b>{round(m.valor)}</b>",
+        "",
+        f"{_barra_progreso(m.valor)} del dinero, en días de subida",
+        f"Ayer {round(m.ayer)}",
+        "",
+        LECTURAS_MFI[m.zona],
+    ]
+    if m.sale:
+        texto.append(SALIDAS_MFI[m.sale])
+    texto.append(
+        f"<i>Es como el RSI, pero pesando cada día por lo negociado: qué parte del "
+        f"dinero de {PERIODO_MFI} días se movió en días de subida. Por encima de "
+        f"{SOBRECOMPRA_MFI} es sobrecompra y por debajo de {SOBREVENTA_MFI}, "
+        "sobreventa. El volumen es el de 24 h de CoinGecko al acabar cada día. "
+        "Sale de lo guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

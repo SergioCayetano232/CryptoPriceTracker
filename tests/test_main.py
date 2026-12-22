@@ -13799,6 +13799,40 @@ def test_vwap_sin_volumen_y_mal_escrito(config):
     assert "Como poco 7 días" in main.responder(config, "vwap", "btc 2d")
 
 
+# --- /mfi ---
+
+
+def test_mfi_con_el_dinero_en_los_dias_de_subida(config):
+    import sqlite3
+    from datetime import timedelta
+
+    ahora = datetime.now().astimezone()
+    mediodia = ahora.replace(hour=12, minute=0, second=0, microsecond=0)
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(18, 0, -1):
+            # Sube 2 y baja 1: casi todo el dinero va en las subidas.
+            precio = 1000 + (18 - dias) // 2 * 1 + (2 if dias % 2 == 0 else 0)
+            volumen = 900 if dias % 2 == 0 else 100
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at, volume) "
+                "VALUES (?, ?, ?, ?, ?)",
+                ("bitcoin", precio, "eur", cuando, volumen),
+            )
+
+    texto = main.responder(config, "mfi", "btc")
+
+    assert "💧 <b>Bitcoin</b>: MFI <b>90</b>" in texto
+    assert "🔥 <b>Sobrecompra</b>" in texto
+
+
+def test_mfi_sin_volumen(config):
+    texto = main.responder(config, "mfi", "")
+    assert "Necesito 16 días seguidos con precio y volumen" in texto
+    assert "De una en una" in main.responder(config, "mfi", "btc eth")
+
+
 # --- /hurst ---
 
 

@@ -130,6 +130,7 @@ COMANDOS = {
     "adx": "Si hay tendencia de verdad o va de lado (ej: /adx btc)",
     "obv": "Si el volumen acompaña a lo que hace el precio (ej: /obv btc)",
     "vwap": "El precio medio que ha pagado el mercado (ej: /vwap btc 30d)",
+    "mfi": "Un RSI que cuenta también el volumen (ej: /mfi btc)",
     "hurst": "Si suele seguir la tendencia o volver atrás (ej: /hurst btc)",
     "donchian": "El canal de 20 días y si lo rompe (ej: /donchian btc)",
     "aroon": "Cuánto hace del último máximo y del último mínimo (ej: /aroon btc)",
@@ -1298,6 +1299,10 @@ EJEMPLOS = {
     "hurst": [
         ("/hurst bitcoin", "si tras subir suele seguir subiendo o deshacerlo"),
         ("/hurst", "a secas, la primera que vigilo"),
+    ],
+    "mfi": [
+        ("/mfi bitcoin", "si el dinero de dos semanas ha ido a comprar o a vender"),
+        ("/mfi", "a secas, la primera que vigilo"),
     ],
     "vwap": [
         ("/vwap bitcoin", "el precio medio pagado en 30 días, por volumen"),
