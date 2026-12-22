@@ -188,6 +188,7 @@ TEMAS = [
             "vwap",
             "mfi",
             "roc",
+            "vortex",
             "hurst",
             "donchian",
             "aroon",

@@ -134,6 +134,7 @@ COMANDOS = {
     "mfi": "Un RSI que cuenta también el volumen (ej: /mfi btc)",
     "ulcer": "Cuánto duelen sus caídas, no solo la peor (ej: /ulcer cartera)",
     "roc": "Si el precio acelera o frena (ej: /roc btc 14d)",
+    "vortex": "Si hay tendencia y hacia dónde (ej: /vortex btc)",
     "hurst": "Si suele seguir la tendencia o volver atrás (ej: /hurst btc)",
     "donchian": "El canal de 20 días y si lo rompe (ej: /donchian btc)",
     "aroon": "Cuánto hace del último máximo y del último mínimo (ej: /aroon btc)",
@@ -1305,6 +1306,10 @@ EJEMPLOS = {
     "hurst": [
         ("/hurst bitcoin", "si tras subir suele seguir subiendo o deshacerlo"),
         ("/hurst", "a secas, la primera que vigilo"),
+    ],
+    "vortex": [
+        ("/vortex bitcoin", "qué lado empuja más en 14 días y si acaban de cruzarse"),
+        ("/vortex", "a secas, la primera que vigilo"),
     ],
     "roc": [
         ("/roc bitcoin", "lo de 14 días contra los 14 de antes"),

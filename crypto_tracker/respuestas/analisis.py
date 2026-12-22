@@ -74,6 +74,7 @@ from ..indicadores import (
     velas,
     verdes,
     volatilidad,
+    vortex,
     vwap,
     williams,
 )
@@ -1274,6 +1275,31 @@ def _roc(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} bajo los que faltan"
         )
     return alerts.formatear_roc(coin_id, resultado)
+
+
+def _vortex(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /vortex bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /vortex bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, vortex.HORAS, config.vs_currency
+    )
+    resultado = vortex.calcular(estocastico.velas(serie))
+    if resultado is None:
+        return (
+            f"Necesito {vortex.MINIMO} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b>, con varios cada día para saber "
+            "lo más alto y lo más bajo, y no los tengo. Con /rellenar "
+            f"{telegram.escape(coin_id)} 30d bajo uno por hora"
+        )
+    return alerts.formatear_vortex(coin_id, resultado)
 
 
 def _cci(config: Config, argumento: str) -> str:

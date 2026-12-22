@@ -13936,6 +13936,28 @@ def test_roc_sin_precios(config):
     assert "De 3 a 180 días" in main.responder(config, "roc", "btc 2d")
 
 
+# --- /vortex ---
+
+
+def test_vortex_cuando_sube(config):
+    # Cuatro precios al día, para que cada vela tenga su máximo y su mínimo.
+    for horas in range(17 * 24, -1, -6):
+        _guardar(config, "bitcoin", 1000.0 + (17 * 24 - horas), horas)
+
+    texto = main.responder(config, "vortex", "btc")
+
+    assert "🌪️ <b>Bitcoin</b>: Vortex de 14 días" in texto
+    assert "📈 <b>Tendencia al alza</b>" in texto
+
+
+def test_vortex_sin_precios(config):
+    assert "Necesito 16 días seguidos" in main.responder(config, "vortex", "sol")
+    for dias in range(17, -1, -1):
+        _guardar(config, "bitcoin", 1000.0 + dias, dias * 24)
+    assert "con varios cada día" in main.responder(config, "vortex", "btc")
+    assert "De una en una" in main.responder(config, "vortex", "btc eth")
+
+
 # --- /hurst ---
 
 

@@ -106,6 +106,8 @@ from ..indicadores.ulcer import DURA as DURA_ULCER
 from ..indicadores.ulcer import TRANQUILA as TRANQUILA_ULCER
 from ..indicadores.ulcer import Ulcer
 from ..indicadores.verdes import Verdes
+from ..indicadores.vortex import PERIODO as PERIODO_VORTEX
+from ..indicadores.vortex import Vortex
 from ..indicadores.vwap import Vwap
 from ..indicadores.williams import PERIODO as PERIODO_WILLIAMS
 from ..indicadores.williams import SOBRECOMPRA as SOBRECOMPRA_WILLIAMS
@@ -1638,6 +1640,41 @@ def formatear_roc(coin_id: str, r: Roc) -> str:
         "lo de antes. Cuando una subida frena, a veces se acaba y a veces solo "
         "descansa. Sale de lo guardado y no es un consejo</i>",
     ]
+    return "\n".join(texto)
+
+
+LECTURAS_VORTEX = {
+    "sube": "📈 <b>Tendencia al alza</b>: empuja más el lado de arriba",
+    "baja": "📉 <b>Tendencia a la baja</b>: empuja más el lado de abajo",
+    "ninguno": "😐 <b>Sin tendencia</b>: los dos lados empujan parecido",
+}
+CRUCES_VORTEX = {
+    "sube": "🔀 Hoy ha pasado a mandar el de arriba: puede empezar una subida",
+    "baja": "🔀 Hoy ha pasado a mandar el de abajo: puede empezar una bajada",
+}
+
+
+def formatear_vortex(coin_id: str, v: Vortex) -> str:
+    """Respuesta de /vortex."""
+
+    def dos(x: float) -> str:
+        return f"{x:.2f}".replace(".", ",")
+
+    texto = [
+        f"🌪️ <b>{_nombre(coin_id)}</b>: Vortex de {PERIODO_VORTEX} días",
+        "",
+        f"⬆️ VI+ <b>{dos(v.mas)}</b>  ·  ⬇️ VI- <b>{dos(v.menos)}</b>",
+        f"<i>Ayer {dos(v.ayer_mas)} y {dos(v.ayer_menos)}</i>",
+        "",
+        LECTURAS_VORTEX[v.lado],
+    ]
+    if v.cruce:
+        texto.append(CRUCES_VORTEX[v.cruce])
+    texto.append(
+        "<i>Compara lo que sube cada máximo sobre el mínimo de antes con lo que baja "
+        "cada mínimo bajo el máximo de antes. La que va por encima manda, y cuanto "
+        "más separadas, más fuerte. Sale de lo guardado y no es un consejo</i>"
+    )
     return "\n".join(texto)
 
 
