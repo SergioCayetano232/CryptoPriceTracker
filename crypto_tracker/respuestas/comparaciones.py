@@ -49,6 +49,7 @@ from ..equivalencias import (
     pizza,
     ps5,
     rolex,
+    roscon,
     sofa,
     spotify,
     sueldo,
@@ -496,6 +497,14 @@ def _nochevieja(config: Config) -> str:
     return alerts.formatear_nochevieja(n, config.vs_currency)
 
 
+def _roscon(config: Config) -> str:
+    valor = _valor_guardado(config)
+    if isinstance(valor, str):
+        return valor
+    r = roscon.Roscon(valor, date.today())
+    return alerts.formatear_roscon(r, config.vs_currency)
+
+
 def _navidad(config: Config) -> str:
     valor = _valor_guardado(config)
     if isinstance(valor, str):
@@ -608,6 +617,7 @@ COMANDOS: dict[str, Callable[[Config, str], Respuesta]] = {
     "carnet": lambda c, a: _carnet(c),
     "nochevieja": lambda c, a: _nochevieja(c),
     "navidad": lambda c, a: _navidad(c),
+    "roscon": lambda c, a: _roscon(c),
     "millonario": lambda c, a: _millonario(c, a),
     "sat": _comando_sat,
 }

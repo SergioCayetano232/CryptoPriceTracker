@@ -81,6 +81,8 @@ from ..equivalencias.ps5 import PRECIO as PRECIO_PS5
 from ..equivalencias.ps5 import Ps5
 from ..equivalencias.rolex import PRECIO as PRECIO_ROLEX
 from ..equivalencias.rolex import Rolex
+from ..equivalencias.roscon import PRECIO as PRECIO_ROSCON
+from ..equivalencias.roscon import Roscon
 from ..equivalencias.sofa import PRECIO as PRECIO_SOFA
 from ..equivalencias.sofa import Sofa
 from ..equivalencias.spotify import PRECIO as PRECIO_SPOTIFY
@@ -622,6 +624,28 @@ def formatear_navidad(n: Navidad, currency: str) -> str:
         texto.append(f"Te da para <b>{_es(f'{n.cestas:,}')} cestas navideñas</b>")
     texto.append(
         f"<i>A unos {simbolo}{PRECIO_NAVIDAD} la cesta, con turrón, embutido y cava</i>"
+    )
+    return "\n".join(texto)
+
+
+def formatear_roscon(r: Roscon, currency: str) -> str:
+    """Respuesta de /roscon."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    if r.faltan == 0:
+        titulo = "👑 <b>¡Feliz día de Reyes!</b>"
+    elif r.faltan == 1:
+        titulo = "🐫 <b>Esta noche vienen los Reyes</b>"
+    else:
+        titulo = f"👑 <b>Faltan {r.faltan} días para Reyes</b>"
+    texto = [titulo, f"Tu cartera vale {simbolo}{_num(r.valor)}"]
+    if r.roscones == 0:
+        texto.append("No te da ni para un roscón 😅")
+    elif r.roscones == 1:
+        texto.append("Te da para <b>1 roscón</b>, y al que le toque el haba, que pague")
+    else:
+        texto.append(f"Te da para <b>{_es(f'{r.roscones:,}')} roscones de Reyes</b>")
+    texto.append(
+        f"<i>A unos {simbolo}{PRECIO_ROSCON} el roscón, de pastelería y con nata</i>"
     )
     return "\n".join(texto)
 

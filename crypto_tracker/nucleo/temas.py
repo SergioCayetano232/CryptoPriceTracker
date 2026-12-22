@@ -275,6 +275,7 @@ TEMAS = [
             "tiempo",
             "navidad",
             "nochevieja",
+            "roscon",
             "caraocruz",
             "dado",
             "ppt",

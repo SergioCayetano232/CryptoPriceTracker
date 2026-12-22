@@ -257,6 +257,7 @@ from ..mensajes.comparaciones import (
     formatear_piso,
     formatear_ps5,
     formatear_rolex,
+    formatear_roscon,
     formatear_sofa,
     formatear_spotify,
     formatear_sueldo,
