@@ -1601,6 +1601,11 @@ def nieva(hoy: date) -> bool:
     return (hoy.month, hoy.day) >= (12, 20) or (hoy.month, hoy.day) <= (1, 6)
 
 
+def hay_fuegos(hoy: date) -> bool:
+    """Nochevieja y Año Nuevo."""
+    return (hoy.month, hoy.day) in ((12, 31), (1, 1))
+
+
 # De sobra para la línea del widget grande, que mide un palmo.
 PUNTOS_WIDGET = 60
 

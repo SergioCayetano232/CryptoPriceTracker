@@ -69,6 +69,7 @@ from .panel import (
     extremos_24h,
     fiesta,
     hace,
+    hay_fuegos,
     histograma,
     meses,
     meta_plan,
@@ -3741,12 +3742,44 @@ def _nieve(hoy: date) -> str:
     return f'<div class="nieve" aria-hidden="true">{"".join(copos)}</div>'
 
 
+TRACAS = 7
+CHISPAS = 14
+# Los colores de la paleta, así cambian con ella y con el modo daltónico.
+COLORES_FUEGOS = ("--acento", "--sube", "--aviso", "--baja", "--chispa-oro")
+
+
+def _fuegos(hoy: date) -> str:
+    """Como la nieve, fuera de <main>."""
+    if not hay_fuegos(hoy):
+        return ""
+    azar = random.Random(hoy.toordinal())
+    tracas = []
+    for i in range(TRACAS):
+        dura = azar.uniform(4.5, 7)
+        # Repartidas por el ciclo: al azar salían cuatro juntas y luego nada.
+        espera = dura * (i + azar.uniform(0, 0.6)) / TRACAS
+        radio = azar.uniform(50, 110)
+        chispas = "".join(
+            f'<b style="--ang:{360 / CHISPAS * j:.0f}deg"></b>' for j in range(CHISPAS)
+        )
+        x, y = azar.uniform(8, 92), azar.uniform(10, 50)
+        color = COLORES_FUEGOS[i % len(COLORES_FUEGOS)]
+        tracas.append(
+            f'<i style="--x:{x:.1f}vw;--y:{y:.1f}vh;'
+            f"--dura:{dura:.1f}s;--espera:-{espera:.1f}s;"
+            f'--radio:{radio:.0f}px;--chispa:var({color})">{chispas}</i>'
+        )
+    return f'<div class="fuegos" aria-hidden="true">{"".join(tracas)}</div>'
+
+
 def _boton_nieve(hoy: date) -> str:
     if not nieva(hoy):
         return ""
+    # El mismo botón quita las dos cosas: nadie quiere uno para cada una.
+    nombre = "nieve y fuegos" if hay_fuegos(hoy) else "nieve"
     return (
         '<span class="con-nieve"> · <button class="quitar-nieve" type="button" '
-        'aria-pressed="true">nieve</button></span>'
+        f'aria-pressed="true">{nombre}</button></span>'
     )
 
 
@@ -3810,6 +3843,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
 <body{_fondo(p)}>
 <main class="panel">{contenido}</main>
 {_nieve(ahora.astimezone().date())}
+{_fuegos(ahora.astimezone().date())}
 <footer class="pie">
   {_desde(p, ahora.astimezone().date())}
   CryptoPriceTracker {escape(version.numero() or "")} · se actualiza sola cada minuto ·
@@ -5515,6 +5549,66 @@ code {
   to { transform: translate(var(--deriva), calc(100vh + 24px)); }
 }
 
+/* Fuegos de Nochevieja: cada traca sube, revienta en chispas y cae un poco. Todo
+   en el mismo ciclo, así cada una espera su turno sin JavaScript. */
+.fuegos {
+  --chispa-oro: #f2b630;
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.fuegos i {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  animation: caer var(--dura) var(--suave-curva) var(--espera) infinite;
+}
+.fuegos i::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  width: 2px;
+  height: 30px;
+  border-radius: 2px;
+  background: linear-gradient(transparent, var(--chispa));
+  opacity: 0;
+  animation: subir var(--dura) var(--suave-curva) var(--espera) infinite;
+}
+.fuegos b {
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--chispa);
+  box-shadow: 0 0 6px 1px var(--chispa);
+  opacity: 0;
+  animation: estallar var(--dura) var(--suave-curva) var(--espera) infinite;
+}
+:root[data-nieve="no"] .fuegos { display: none; }
+@keyframes subir {
+  0% { opacity: 0; transform: translateY(45vh); }
+  2% { opacity: 0.9; }
+  10% { opacity: 0.9; transform: translateY(0); }
+  12%, 100% { opacity: 0; transform: translateY(0); }
+}
+@keyframes estallar {
+  0%, 10% { opacity: 0; transform: rotate(var(--ang)) translateX(0) scale(0.6); }
+  12% { opacity: 1; }
+  34% { opacity: 0.9; transform: rotate(var(--ang)) translateX(var(--radio)) scale(1); }
+  50%, 100% {
+    opacity: 0;
+    transform: rotate(var(--ang)) translateX(calc(var(--radio) * 1.12)) scale(0.3);
+  }
+}
+@keyframes caer {
+  0%, 12% { transform: translateY(0); }
+  50%, 100% { transform: translateY(22px); }
+}
+
 /* Cuando cambia una cifra al refrescar. */
 .latido { animation: latido 900ms var(--muelle); }
 
@@ -7042,7 +7136,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  body::after, .nieve, .tarjeta::before, .cabecera::before,
+  body::after, .nieve, .fuegos, .tarjeta::before, .cabecera::before,
   .tarjeta::after, .cabecera::after,
   .ojo, .copiar, .campana, .tema, .simulador, .repetir, .png, .tramos, .ordenes {
     display: none;
@@ -7312,7 +7406,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   }
   .cinta__tramo { padding-left: 18px; }
   .cinta__tramo[aria-hidden], .cinta__tramo .cinta__eco { display: none; }
-  .nieve, .con-nieve { display: none; }
+  .nieve, .fuegos, .con-nieve { display: none; }
   .tarjeta::after, .cabecera::after { display: none; }
 }
 """

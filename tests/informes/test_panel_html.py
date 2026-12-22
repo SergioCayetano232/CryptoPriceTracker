@@ -3332,6 +3332,22 @@ def test_en_navidad_nieva_y_se_puede_quitar():
     assert html.index('<div class="nieve"') > html.index("</main>")
 
 
+def test_en_nochevieja_hay_fuegos_y_el_boton_quita_los_dos():
+    html = pagina(_panel(), datetime(2026, 12, 31, 12, tzinfo=timezone.utc), False)
+
+    assert '<div class="fuegos" aria-hidden="true"><i' in html
+    assert html.count('<b style="--ang:') == 7 * 14
+    assert html.index('<div class="fuegos"') > html.index("</main>")
+    assert 'aria-pressed="true">nieve y fuegos</button>' in html
+
+
+def test_en_navidad_hay_nieve_pero_no_fuegos():
+    html = pagina(_panel(), datetime(2026, 12, 24, 12, tzinfo=timezone.utc), False)
+
+    assert '<div class="fuegos"' not in html
+    assert 'aria-pressed="true">nieve</button>' in html
+
+
 def test_el_resto_del_año_no_nieva():
     html = pagina(_panel(), datetime(2026, 10, 1, 12, tzinfo=timezone.utc), False)
 

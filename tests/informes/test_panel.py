@@ -2286,6 +2286,19 @@ def test_nieva_de_navidad_a_reyes(dia, si):
 
 
 @pytest.mark.parametrize(
+    "dia, si",
+    [
+        (date(2026, 12, 30), False),
+        (date(2026, 12, 31), True),
+        (date(2027, 1, 1), True),
+        (date(2027, 1, 2), False),
+    ],
+)
+def test_fuegos_en_nochevieja_y_año_nuevo(dia, si):
+    assert panel.hay_fuegos(dia) is si
+
+
+@pytest.mark.parametrize(
     "objetivo, sube, extra, si",
     [
         (102.0, True, {}, True),
