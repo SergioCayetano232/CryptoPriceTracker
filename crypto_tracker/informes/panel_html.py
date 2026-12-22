@@ -82,6 +82,7 @@ from .panel import (
     raya_atr,
     rayas,
     rayas_niveles,
+    tinte_dia,
     trazo,
     trazo_en_tiempo,
     ultimos_avisos,
@@ -644,9 +645,17 @@ def _dominio(p: Panel) -> str:
 
 
 def _fondo(p: Panel) -> str:
-    if p.miedo is None:
+    clases, estilo = [], []
+    if p.miedo is not None:
+        clases.append("con-animo")
+        estilo.append(f"--animo:{matiz(p.miedo.valor)}")
+    tinte = tinte_dia(p.cambio_24h)
+    if tinte:
+        clases.append(f"dia-{tinte[0]}")
+        estilo.append(f"--dia:{tinte[1]}")
+    if not clases:
         return ""
-    return f' class="con-animo" style="--animo:{matiz(p.miedo.valor)}"'
+    return f' class="{" ".join(clases)}" style="{";".join(estilo)}"'
 
 
 def _altura(v: float, escala: tuple[float, float]) -> float:
@@ -3955,9 +3964,10 @@ body {
   font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--texto);
   /* Aquí y no en :root: con el miedo, --mancha-1 cambia en el body. */
+  --mancha-dia: var(--mancha-2);
   --manchas:
     radial-gradient(40vw 40vw at 8% 0%, var(--mancha-1), transparent 70%),
-    radial-gradient(35vw 35vw at 100% 30%, var(--mancha-2), transparent 70%),
+    radial-gradient(35vw 35vw at 100% 30%, var(--mancha-dia), transparent 70%),
     radial-gradient(45vw 45vw at 30% 110%, var(--mancha-3), transparent 70%);
   background-color: var(--fondo);
   background-image: var(--manchas);
@@ -3972,6 +3982,32 @@ body.con-animo { --mancha-1: hsl(var(--animo) 85% 80%); }
   }
 }
 :root[data-tema="oscuro"] body.con-animo { --mancha-1: hsl(var(--animo) 55% 25%); }
+
+/* Y la de la derecha, con cómo va hoy tu cartera. Sobre el fondo y no mezclada
+   con la de la paleta: el rojo con el verde azulado de siempre salía gris. Con
+   otra variable y no con --mancha-2, que en el body sería un bucle. --dia va
+   registrada para que, al refrescar, pase de un tono a otro poco a poco. */
+@property --dia {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+body {
+  --dia-desde: 25%;
+  --dia-paso: 0.3%;
+  transition: --dia 2s var(--suave-curva);
+}
+/* Sobre el negro hace falta más para que se note. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) body { --dia-desde: 30%; --dia-paso: 0.3%; }
+}
+:root[data-tema="oscuro"] body { --dia-desde: 30%; --dia-paso: 0.3%; }
+body.dia-sube, body.dia-baja {
+  --dia-cuanto: calc(var(--dia-desde) + var(--dia) * var(--dia-paso));
+  --mancha-dia: color-mix(in oklab, var(--dia-color) var(--dia-cuanto), var(--fondo));
+}
+body.dia-sube { --dia-color: var(--sube); }
+body.dia-baja { --dia-color: var(--baja); }
 
 .animo {
   display: flex;

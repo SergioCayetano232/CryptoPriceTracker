@@ -556,6 +556,20 @@ def cambio(ahora: float | None, antes: float | None) -> float | None:
     return (ahora / antes - 1) * 100
 
 
+# Por debajo de esto el día está quieto y el fondo se queda como siempre; a partir
+# del tope ya no se tiñe más, que un -15 % no necesita más rojo que un -6 %.
+DIA_QUIETO = 0.3
+DIA_TOPE = 6.0
+
+
+def tinte_dia(cambio_24h: float | None) -> tuple[str, int] | None:
+    """Hacia dónde va hoy la cartera y con qué fuerza, de 0 a 100."""
+    if cambio_24h is None or abs(cambio_24h) < DIA_QUIETO:
+        return None
+    fuerza = min(abs(cambio_24h), DIA_TOPE) / DIA_TOPE * 100
+    return ("sube" if cambio_24h > 0 else "baja", round(fuerza))
+
+
 def siguiente_aviso(
     watch: Watch, referencia: str | None, precio: float | None
 ) -> tuple[float | None, float | None]:

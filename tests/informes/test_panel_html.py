@@ -121,6 +121,22 @@ def test_el_fondo_se_tine_con_el_miedo_del_mercado():
     assert (matiz(0), matiz(50), matiz(100)) == (0, 70, 140)
 
 
+def test_el_fondo_se_tine_con_como_va_hoy_la_cartera():
+    html = pagina(_panel(total_antes=6250.0), AHORA, parado=False)
+    assert '<body class="dia-baja" style="--dia:' in html
+
+
+def test_con_miedo_y_un_dia_movido_van_los_dos_en_el_fondo():
+    from datetime import date
+
+    from crypto_tracker.indicadores.miedo import Indice
+
+    miedo = Indice(20, "Fear", date(2026, 11, 28))
+    html = pagina(_panel(miedo=miedo, total_antes=5000.0), AHORA, False)
+
+    assert '<body class="con-animo dia-sube" style="--animo:28;--dia:' in html
+
+
 def test_sin_miedo_el_fondo_de_siempre():
     html = pagina(_panel(), AHORA, parado=False)
 

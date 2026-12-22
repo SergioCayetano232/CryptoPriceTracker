@@ -2286,6 +2286,22 @@ def test_nieva_de_navidad_a_reyes(dia, si):
 
 
 @pytest.mark.parametrize(
+    "cambio, tinte",
+    [
+        (None, None),
+        (0.2, None),
+        (-0.29, None),
+        (0.3, ("sube", 5)),
+        (-3.0, ("baja", 50)),
+        (6.0, ("sube", 100)),
+        (-15.0, ("baja", 100)),
+    ],
+)
+def test_el_tinte_del_dia_va_con_lo_que_se_mueve(cambio, tinte):
+    assert panel.tinte_dia(cambio) == tinte
+
+
+@pytest.mark.parametrize(
     "dia, si",
     [
         (date(2026, 12, 30), False),
