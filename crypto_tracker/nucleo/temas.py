@@ -187,6 +187,7 @@ TEMAS = [
             "obv",
             "vwap",
             "mfi",
+            "roc",
             "hurst",
             "donchian",
             "aroon",

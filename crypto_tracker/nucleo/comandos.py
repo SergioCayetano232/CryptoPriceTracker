@@ -133,6 +133,7 @@ COMANDOS = {
     "vwap": "El precio medio que ha pagado el mercado (ej: /vwap btc 30d)",
     "mfi": "Un RSI que cuenta también el volumen (ej: /mfi btc)",
     "ulcer": "Cuánto duelen sus caídas, no solo la peor (ej: /ulcer cartera)",
+    "roc": "Si el precio acelera o frena (ej: /roc btc 14d)",
     "hurst": "Si suele seguir la tendencia o volver atrás (ej: /hurst btc)",
     "donchian": "El canal de 20 días y si lo rompe (ej: /donchian btc)",
     "aroon": "Cuánto hace del último máximo y del último mínimo (ej: /aroon btc)",
@@ -617,6 +618,7 @@ ALIAS = {
     "uvas": "nochevieja",
     "úlcera": "ulcer",
     "ulcera": "ulcer",
+    "velocidad": "roc",
     "roscón": "roscon",
     "reyes": "roscon",
     "caña": "cana",
@@ -1303,6 +1305,11 @@ EJEMPLOS = {
     "hurst": [
         ("/hurst bitcoin", "si tras subir suele seguir subiendo o deshacerlo"),
         ("/hurst", "a secas, la primera que vigilo"),
+    ],
+    "roc": [
+        ("/roc bitcoin", "lo de 14 días contra los 14 de antes"),
+        ("/roc eth 30d", "en otro tramo, de 3 a 180 días"),
+        ("/roc", "a secas, la primera que vigilo"),
     ],
     "ulcer": [
         ("/ulcer bitcoin", "lo que han dolido sus caídas en 90 días"),

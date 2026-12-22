@@ -62,6 +62,7 @@ from ..indicadores import (
     racha,
     rango,
     ratio,
+    roc,
     rsi,
     sar,
     semaforo,
@@ -1249,6 +1250,30 @@ def _mfi(config: Config, argumento: str) -> str:
             "guardo al consultar los precios, así que se va llenando solo"
         )
     return alerts.formatear_mfi(coin_id, resultado)
+
+
+def _roc(config: Config, argumento: str) -> str:
+    try:
+        coin_id, dias = roc.interpretar(argumento)
+    except periodo.PeriodoError as e:
+        return telegram.escape(str(e))
+    if not coin_id:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return f"¿De cuál? Por ejemplo: {roc.EJEMPLO}"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, roc.horas(dias), config.vs_currency
+    )
+    resultado = roc.calcular(estocastico.velas(serie), dias)
+    if resultado is None:
+        return (
+            f"Necesito {2 * dias + 1} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. Con /rellenar "
+            f"{telegram.escape(coin_id)} bajo los que faltan"
+        )
+    return alerts.formatear_roc(coin_id, resultado)
 
 
 def _cci(config: Config, argumento: str) -> str:

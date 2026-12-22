@@ -90,6 +90,7 @@ from ..indicadores.profundidad import Profundidad
 from ..indicadores.racha import Racha
 from ..indicadores.rango import Rango, barra
 from ..indicadores.ratio import Ratio
+from ..indicadores.roc import Roc
 from ..indicadores.rsi import PERIODO, SOBRECOMPRA, SOBREVENTA, Rsi, hasta_zona
 from ..indicadores.sar import PASO as PASO_SAR
 from ..indicadores.sar import TOPE as TOPE_SAR
@@ -1604,6 +1605,38 @@ def formatear_ulcer(coin_id: str, u: Ulcer, horas: float) -> str:
         "lo que tardó en volver, no solo la peor. Por debajo de "
         f"{TRANQUILA_ULCER} apenas se nota y por encima de {DURA_ULCER} es para no "
         "mirar. Sale de lo guardado y no es un consejo</i>",
+    ]
+    return "\n".join(texto)
+
+
+LECTURAS_ROC = {
+    ("sube", "acelera"): "🚀 <b>Sube y cada vez más rápido</b>",
+    ("sube", "frena"): "🐢 <b>Sube, pero frenando</b>: menos que en los días de antes",
+    ("sube", "igual"): "➡️ <b>Sube al mismo ritmo</b> que en los días de antes",
+    ("baja", "acelera"): "🧨 <b>Baja y cada vez más rápido</b>",
+    ("baja", "frena"): "🪂 <b>Baja, pero frenando</b>: menos que en los días de antes",
+    ("baja", "igual"): "➡️ <b>Baja al mismo ritmo</b> que en los días de antes",
+    ("sube", "gira"): "🔄 <b>Se ha dado la vuelta</b>: antes bajaba y ahora sube",
+    ("baja", "gira"): "🔄 <b>Se ha dado la vuelta</b>: antes subía y ahora baja",
+}
+
+
+def formatear_roc(coin_id: str, r: Roc) -> str:
+    """Respuesta de /roc."""
+
+    def pct(v: float) -> str:
+        return f"{v:+.1f}".replace(".", ",")
+
+    lado = "sube" if r.ahora >= 0 else "baja"
+    texto = [
+        f"🏎️ <b>{_nombre(coin_id)}</b>: {pct(r.ahora)}% en {r.dias} días",
+        f"En los {r.dias} de antes, {pct(r.antes)}%",
+        f"<code>{sparkline(r.linea)}</code>  cada día, lo de sus {r.dias} anteriores",
+        "",
+        LECTURAS_ROC[lado, r.ritmo],
+        "<i>Es la velocidad del precio: si lo de ahora va más rápido o más lento que "
+        "lo de antes. Cuando una subida frena, a veces se acaba y a veces solo "
+        "descansa. Sale de lo guardado y no es un consejo</i>",
     ]
     return "\n".join(texto)
 

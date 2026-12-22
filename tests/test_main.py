@@ -13913,6 +13913,29 @@ def test_mfi_sin_volumen(config):
     assert "De una en una" in main.responder(config, "mfi", "btc eth")
 
 
+# --- /roc ---
+
+
+def test_roc_sube_y_frena(config):
+    # Sube 3 al día durante una semana y luego 1 al día.
+    for dias in range(15, -1, -1):
+        hechos = 15 - dias
+        precio = 100 + 3 * min(hechos, 8) + max(hechos - 8, 0)
+        _guardar(config, "bitcoin", float(precio), dias * 24)
+
+    texto = main.responder(config, "roc", "btc 7d")
+
+    # De 124 a 131 los últimos siete, y de 103 a 124 los de antes.
+    assert "🏎️ <b>Bitcoin</b>: +5,6% en 7 días" in texto
+    assert "En los 7 de antes, +20,4%" in texto
+    assert "🐢 <b>Sube, pero frenando</b>" in texto
+
+
+def test_roc_sin_precios(config):
+    assert "Necesito 29 días seguidos" in main.responder(config, "roc", "sol")
+    assert "De 3 a 180 días" in main.responder(config, "roc", "btc 2d")
+
+
 # --- /hurst ---
 
 
