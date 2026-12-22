@@ -2457,6 +2457,8 @@ def programados(config: Config, ahora: datetime | None = None) -> None:
 
 def _historico(config: Config, argumento: str) -> str | comandos.Foto:
     en_velas, argumento = velas.pedidas(argumento)
+    en_heikin, argumento = velas.heikin_pedido(argumento)
+    en_velas = en_velas or en_heikin
     con_volumen, argumento = velas.volumen_pedido(argumento)
     con_medias, argumento = media.pedidas(argumento)
     ahora = datetime.now(timezone.utc)
@@ -2539,21 +2541,27 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
     # Los botones repiten lo que escribiste, cambiando solo la forma.
     comando = f"/historico {argumento or coin_id}"
 
-    def repetir(en_velas: bool, con_medias: bool, con_volumen: bool) -> str:
+    def repetir(
+        en_velas: bool, con_medias: bool, con_volumen: bool, en_heikin: bool = False
+    ) -> str:
         return (
             comando
-            + (" velas" if en_velas else "")
+            + (" heikin" if en_heikin else " velas" if en_velas else "")
             + (" medias" if con_medias else "")
             + (" volumen" if con_volumen else "")
         )
 
     medias_o_no = (
         "📈 Sin medias" if con_medias else "〰️ Con medias",
-        repetir(en_velas, not con_medias, con_volumen),
+        repetir(en_velas, not con_medias, con_volumen, en_heikin),
     )
     volumen_o_no = (
         "📈 Sin volumen" if con_volumen else "📊 Con volumen",
-        repetir(en_velas, con_medias, not con_volumen),
+        repetir(en_velas, con_medias, not con_volumen, en_heikin),
+    )
+    heikin_o_no = (
+        "🕯️ Velas normales" if en_heikin else "🧱 Heikin Ashi",
+        repetir(True, con_medias, con_volumen, not en_heikin),
     )
     boton = (
         "📈 En línea" if en_velas else "🕯️ En velas",
@@ -2562,6 +2570,10 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
     momentos = [cuando for cuando, _ in serie]
     if en_velas:
         lista = velas.agrupar(serie, cada)
+        reales = None
+        if en_heikin:
+            reales = (lista[0].apertura, lista[-1].cierre) if lista else None
+            lista = velas.heikin(lista)
         if len(lista) < velas.MINIMO:
             salen = "sale 1 vela" if len(lista) == 1 else f"salen {len(lista)} velas"
             return (
@@ -2593,8 +2605,9 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
                 medias=medias,
                 alertas=rayas,
                 volumen=negociado,
-                subtitulo=tramo,
+                subtitulo=f"{tramo} · Heikin Ashi" if en_heikin else tramo,
                 tinta=_tinta(config),
+                reales=reales,
             )
         else:
             png = grafica.dibujar(
@@ -2622,7 +2635,10 @@ def _historico(config: Config, argumento: str) -> str | comandos.Foto:
         mensaje(con_linea=True),
         [
             fila
-            for fila in ([boton, medias_o_no], [volumen_o_no])
+            for fila in (
+                [boton, medias_o_no],
+                [volumen_o_no, heikin_o_no] if en_velas else [volumen_o_no],
+            )
             # Telegram no traga botones con un comando más largo.
             if all(len(b[1].encode()) <= botones.MAX_DATOS for b in fila)
         ],

@@ -8,6 +8,8 @@ from crypto_tracker.indicadores.velas import (
     Vela,
     agrupar,
     donde,
+    heikin,
+    heikin_pedido,
     pedidas,
     tamaño,
     volumen_pedido,
@@ -103,3 +105,32 @@ def test_volumenes_se_queda_con_el_ultimo_de_cada_rato():
     serie = [(_a(1), 5.0), (_a(3), 8.0), (_a(5), 6.0), (_a(6), 0.0)]
 
     assert volumenes(serie, 4) == {_a(0): 8.0, _a(4): 6.0}
+
+
+def test_heikin_pedido_este_donde_este():
+    assert heikin_pedido("Heikin btc 30d") == (True, "btc 30d")
+    assert heikin_pedido("btc 30d velas") == (False, "btc 30d velas")
+
+
+def test_heikin_sale_de_la_media_de_la_de_antes():
+    lista = [Vela(_a(0), 100, 120, 90, 110), Vela(_a(4), 110, 130, 100, 105)]
+
+    primera, segunda = heikin(lista)
+
+    assert primera == Vela(_a(0), 105, 120, 90, 105)
+    # Abre a mitad del cuerpo de la de antes y cierra en la media de las cuatro.
+    assert (segunda.apertura, segunda.cierre) == (105, 111.25)
+    assert (segunda.alto, segunda.bajo) == (130, 100)
+    # Para la normal es roja, pero en Heikin sigue subiendo.
+    assert not lista[1].sube
+    assert segunda.sube
+
+
+def test_heikin_el_alto_y_el_bajo_tapan_el_cuerpo():
+    # Un hueco hacia arriba: la apertura de Heikin queda por debajo del mínimo.
+    lista = [Vela(_a(0), 100, 100, 100, 100), Vela(_a(4), 200, 210, 200, 205)]
+
+    segunda = heikin(lista)[1]
+
+    assert segunda.apertura == 100
+    assert segunda.bajo == 100

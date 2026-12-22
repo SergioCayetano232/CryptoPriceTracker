@@ -431,6 +431,38 @@ def test_historico_en_velas(config, fotos_con_botones, monkeypatch):
     assert len(lista) >= 20
 
 
+def test_historico_en_heikin(config, fotos_con_botones, monkeypatch):
+    _horas_de_precios(config, 20)
+    dibujadas = []
+    original = grafica.dibujar_velas
+    monkeypatch.setattr(
+        grafica,
+        "dibujar_velas",
+        lambda *a, **kw: dibujadas.append((a, kw)) or original(*a, **kw),
+    )
+
+    main.atender(config, _mensaje("/historico btc heikin"))
+
+    [(png, _, botones)] = fotos_con_botones
+    assert png.startswith(b"\x89PNG")
+    (_, lista, *_), kw = dibujadas[0]
+    serie = database.get_serie(config.database_path, "bitcoin", 24, "eur")
+    # La cabecera, con el precio de verdad y no con el cierre de Heikin.
+    assert kw["reales"] == (serie[0][1], serie[-1][1])
+    assert lista[-1].cierre != serie[-1][1]
+    assert kw["subtitulo"] == "últimas 24 h · Heikin Ashi"
+    assert botones[0][0] == ("📈 En línea", "/historico btc")
+    assert botones[1][1] == ("🕯️ Velas normales", "/historico btc velas")
+
+
+def test_historico_en_velas_ofrece_heikin(config, fotos_con_botones):
+    _horas_de_precios(config, 20)
+
+    main.atender(config, _mensaje("/historico btc velas"))
+
+    assert fotos_con_botones[0][2][1][1] == ("🧱 Heikin Ashi", "/historico btc heikin")
+
+
 def test_historico_en_velas_a_secas_usa_la_primera(config, fotos_con_botones):
     _horas_de_precios(config, 20)
 
@@ -511,7 +543,7 @@ def test_historico_con_volumen(config, fotos_con_botones, monkeypatch, forma):
     png, pie, botones = fotos_con_botones[0]
     assert png.startswith(b"\x89PNG")
     assert "Negociado en 24 h €2.000 millones" in pie
-    assert botones[1] == [("📈 Sin volumen", f"/historico btc 11d{forma}")]
+    assert botones[1][0] == ("📈 Sin volumen", f"/historico btc 11d{forma}")
     # Al cambiar de forma o poner las medias, el volumen se queda.
     assert all(b[1].endswith("volumen") for b in botones[0])
     assert "Negociado" not in fotos_con_botones[1][1]

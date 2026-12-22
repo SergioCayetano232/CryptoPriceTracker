@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 
 PALABRA = "velas"
 CON_VOLUMEN = "volumen"
+HEIKIN = "heikin"
 # Con menos no se ve nada que no diga ya la línea.
 MINIMO = 5
 
@@ -34,6 +35,35 @@ def volumen_pedido(argumento: str) -> tuple[bool, str]:
     partes = argumento.split()
     resto = [p for p in partes if p.lower() != CON_VOLUMEN]
     return len(resto) < len(partes), " ".join(resto)
+
+
+def heikin_pedido(argumento: str) -> tuple[bool, str]:
+    """'btc 30d heikin' -> (True, 'btc 30d'). Da igual dónde vaya la palabra."""
+    partes = argumento.split()
+    resto = [p for p in partes if p.lower() != HEIKIN]
+    return len(resto) < len(partes), " ".join(resto)
+
+
+def heikin(lista: list[Vela]) -> list[Vela]:
+    """Las velas Heikin Ashi: cada una sale de la media de la de antes, así se ve
+    la tendencia sin el ruido. El cierre ya no es el precio de verdad."""
+    salida: list[Vela] = []
+    for v in lista:
+        cierre = (v.apertura + v.alto + v.bajo + v.cierre) / 4
+        if salida:
+            apertura = (salida[-1].apertura + salida[-1].cierre) / 2
+        else:
+            apertura = (v.apertura + v.cierre) / 2
+        salida.append(
+            Vela(
+                v.inicio,
+                apertura,
+                max(v.alto, apertura, cierre),
+                min(v.bajo, apertura, cierre),
+                cierre,
+            )
+        )
+    return salida
 
 
 def tamaño(horas: float) -> int:

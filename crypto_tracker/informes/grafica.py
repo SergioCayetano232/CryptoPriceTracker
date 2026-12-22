@@ -426,8 +426,10 @@ def dibujar_velas(
     volumen: dict[datetime, float] | None = None,
     subtitulo: str | None = None,
     tinta: Tinta = CLARA,
+    reales: tuple[float, float] | None = None,
 ) -> bytes:
-    """Como dibujar(), pero en velas: verde si cerró por encima de donde abrió."""
+    """Como dibujar(), pero en velas: verde si cerró por encima de donde abrió.
+    reales, el primer y el último precio de verdad, si las velas no los llevan."""
     try:
         from matplotlib.figure import Figure
         from matplotlib.ticker import FuncFormatter
@@ -439,7 +441,7 @@ def dibujar_velas(
     if not velas:
         raise GraficaError("No hay velas que dibujar")
 
-    primero, ahora = velas[0].apertura, velas[-1].cierre
+    primero, ahora = reales or (velas[0].apertura, velas[-1].cierre)
     # Las velas van una detrás de otra: cada compra va en la vela de su momento.
     tuyas = [
         (x, p, t) for c, p, t in marcas if (x := donde_vela(velas, cada, c)) is not None
