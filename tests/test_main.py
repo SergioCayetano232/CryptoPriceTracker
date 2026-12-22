@@ -13958,6 +13958,46 @@ def test_vortex_sin_precios(config):
     assert "De una en una" in main.responder(config, "vortex", "btc eth")
 
 
+# --- /chaikin ---
+
+
+def test_chaikin_cerrando_arriba(config):
+    import sqlite3
+    from datetime import timedelta
+
+    ahora = datetime.now().astimezone()
+    mediodia = ahora.replace(hour=12, minute=0, second=0, microsecond=0)
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(22, 0, -1):
+            dia = mediodia - timedelta(days=dias)
+            # Por la mañana baja a 90 y cierra en 110, con el volumen al cierre.
+            for horas, precio, volumen in (
+                (-4, 100, None),
+                (0, 90, None),
+                (8, 110, 50),
+            ):
+                cuando = (dia + timedelta(hours=horas)).isoformat(timespec="seconds")
+                conn.execute(
+                    "INSERT INTO prices (coin_id, price, currency, created_at, volume)"
+                    " VALUES (?, ?, ?, ?, ?)",
+                    ("bitcoin", precio, "eur", cuando, volumen),
+                )
+
+    texto = main.responder(config, "chaikin", "btc")
+
+    assert "🧲 <b>Bitcoin</b>: Chaikin <b>+1,00</b>" in texto
+    assert "20 días cerró en la mitad de arriba y 0 en la de abajo" in texto
+    assert "💵 <b>Entra dinero</b>" in texto
+
+
+def test_chaikin_sin_volumen(config, enviados):
+    main.atender(config, _mensaje("/cmf"))
+
+    assert "Necesito 20 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "chaikin", "btc eth")
+
+
 # --- /hurst ---
 
 

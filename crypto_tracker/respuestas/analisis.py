@@ -25,6 +25,7 @@ from ..indicadores import (
     caida,
     calendario,
     cci,
+    chaikin,
     ciclo,
     cme,
     comparar,
@@ -1300,6 +1301,32 @@ def _vortex(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} 30d bajo uno por hora"
         )
     return alerts.formatear_vortex(coin_id, resultado)
+
+
+def _chaikin(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /chaikin bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /chaikin bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    ruta, moneda = config.database_path, config.vs_currency
+    dias = mfi.dias(
+        database.get_serie(ruta, coin_id, chaikin.HORAS, moneda),
+        database.get_volumenes(ruta, coin_id, chaikin.HORAS, moneda),
+    )
+    resultado = chaikin.calcular(dias)
+    if resultado is None:
+        return (
+            f"Necesito {chaikin.MINIMO} días seguidos con volumen y varios precios "
+            f"cada día de <b>{telegram.escape(coin_id)}</b>, y no los tengo. El "
+            "volumen lo guardo al consultar los precios, así que se va llenando solo"
+        )
+    return alerts.formatear_chaikin(coin_id, resultado)
 
 
 def _cci(config: Config, argumento: str) -> str:

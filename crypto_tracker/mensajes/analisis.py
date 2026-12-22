@@ -33,6 +33,8 @@ from ..indicadores.cci import EXTREMO as EXTREMO_CCI
 from ..indicadores.cci import FUERTE as FUERTE_CCI
 from ..indicadores.cci import PERIODO as PERIODO_CCI
 from ..indicadores.cci import Cci
+from ..indicadores.chaikin import PERIODO as PERIODO_CHAIKIN
+from ..indicadores.chaikin import Chaikin
 from ..indicadores.ciclo import FONDO, TECHO
 from ..indicadores.cme import Cme
 from ..indicadores.correlacion import Correlacion, Matriz
@@ -1944,6 +1946,31 @@ def formatear_mfi(coin_id: str, m: Mfi) -> str:
         "sobreventa. El volumen es el de 24 h de CoinGecko al acabar cada día. "
         "Sale de lo guardado y no es un consejo</i>"
     )
+    return "\n".join(texto)
+
+
+LECTURAS_CHAIKIN = {
+    "entra": "💵 <b>Entra dinero</b>: suele cerrar arriba, sobre todo los días "
+    "de más volumen",
+    "sale": "💸 <b>Sale dinero</b>: suele cerrar abajo, sobre todo los días "
+    "de más volumen",
+    "igual": "😐 <b>Ni entra ni sale</b>: cierra por el medio de lo que se mueve",
+}
+
+
+def formatear_chaikin(coin_id: str, c: Chaikin) -> str:
+    """Respuesta de /chaikin."""
+    valor = f"{c.valor:+.2f}".replace(".", ",")
+    texto = [
+        f"🧲 <b>{_nombre(coin_id)}</b>: Chaikin <b>{valor}</b>  <i>(de -1 a +1)</i>",
+        "",
+        f"{c.entra} días cerró en la mitad de arriba y {c.sale} en la de abajo",
+        "",
+        LECTURAS_CHAIKIN[c.lado],
+        f"<i>Mira dónde cierra cada uno de {PERIODO_CHAIKIN} días dentro de lo que "
+        "se movió, pesando por lo negociado: cerca del máximo cuenta como compra y "
+        "cerca del mínimo, como venta. Sale de lo guardado y no es un consejo</i>",
+    ]
     return "\n".join(texto)
 
 

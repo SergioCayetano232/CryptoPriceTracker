@@ -189,6 +189,7 @@ TEMAS = [
             "mfi",
             "roc",
             "vortex",
+            "chaikin",
             "hurst",
             "donchian",
             "aroon",
