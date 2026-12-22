@@ -97,6 +97,7 @@ from ..mensajes.analisis import (
     formatear_tarjeta,
     formatear_verdes,
     formatear_vuelta,
+    formatear_vwap,
     formatear_williams,
 )
 from ..mensajes.avisos import (

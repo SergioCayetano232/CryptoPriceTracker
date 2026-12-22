@@ -98,6 +98,7 @@ from ..indicadores.supertrend import PERIODO as PERIODO_SUPERTREND
 from ..indicadores.supertrend import VECES as VECES_SUPERTREND
 from ..indicadores.supertrend import Supertrend
 from ..indicadores.verdes import Verdes
+from ..indicadores.vwap import Vwap
 from ..indicadores.williams import PERIODO as PERIODO_WILLIAMS
 from ..indicadores.williams import SOBRECOMPRA as SOBRECOMPRA_WILLIAMS
 from ..indicadores.williams import SOBREVENTA as SOBREVENTA_WILLIAMS
@@ -1532,6 +1533,36 @@ def formatear_obv(coin_id: str, o: Obv) -> str:
         "Cuando el precio va por un lado y el volumen por otro, el movimiento suele "
         "durar poco. El volumen es el de 24 h de CoinGecko al acabar cada día. Sale "
         "de lo guardado y no es un consejo</i>",
+    ]
+    return "\n".join(texto)
+
+
+LECTURAS_VWAP = {
+    "encima": (
+        "🟢 <b>Por encima</b>: de media, los que han comprado en el tramo van ganando"
+    ),
+    "debajo": (
+        "🔴 <b>Por debajo</b>: de media, los que han comprado en el tramo van perdiendo"
+    ),
+    "en_ella": "⚖️ <b>Justo en su VWAP</b>: ni caro ni barato para lo que se ha pagado",
+}
+
+
+def formatear_vwap(coin_id: str, v: Vwap, horas: float, currency: str) -> str:
+    """Respuesta de /vwap."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    diferencia = f"{v.diferencia:+.1f}".replace(".", ",")
+    texto = [
+        f"⚖️ <b>{_nombre(coin_id)}</b>: VWAP, {nombre_periodo(horas)}",
+        "",
+        f"VWAP <b>{simbolo}{_num(v.vwap)}</b>",
+        f"Ahora {simbolo}{_num(v.ahora)} · {diferencia}%",
+        f"El {v.caro:.0f}% de lo negociado se pagó más caro que hoy",
+        "",
+        LECTURAS_VWAP[v.lado],
+        f"<i>Es la media de los cierres de {v.dias} días, pesando más los días "
+        "que más se negoció: lo que ha pagado de verdad el mercado. Sale de lo "
+        "guardado y no es un consejo</i>",
     ]
     return "\n".join(texto)
 

@@ -71,6 +71,7 @@ from ..indicadores import (
     velas,
     verdes,
     volatilidad,
+    vwap,
     williams,
 )
 from ..informes import grafica, mes
@@ -959,6 +960,30 @@ def _supertrend(config: Config, argumento: str) -> str:
         return _faltan_dias_supertrend(coin_id)
     hoy = datetime.now().astimezone().date()
     return alerts.formatear_supertrend(coin_id, resultado, config.vs_currency, hoy)
+
+
+def _vwap(config: Config, argumento: str) -> str:
+    try:
+        coin_id, horas = vwap.interpretar(argumento)
+    except periodo.PeriodoError as e:
+        return telegram.escape(str(e))
+    if not coin_id:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return f"¿De cuál? Por ejemplo: {vwap.EJEMPLO}"
+        coin_id = vigiladas[0].coin_id
+
+    ruta, moneda = config.database_path, config.vs_currency
+    serie = database.get_serie(ruta, coin_id, horas, moneda)
+    dias = obv.dias(serie, database.get_volumenes(ruta, coin_id, horas, moneda))
+    resultado = vwap.calcular(dias, serie[-1][1]) if serie else None
+    if resultado is None:
+        return (
+            f"Necesito {vwap.MINIMO} días con precio y volumen de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. El volumen lo "
+            "guardo al consultar los precios, así que se va llenando solo"
+        )
+    return alerts.formatear_vwap(coin_id, resultado, horas, moneda)
 
 
 def _obv(config: Config, argumento: str) -> str:

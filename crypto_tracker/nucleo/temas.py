@@ -184,6 +184,7 @@ TEMAS = [
             "adx",
             "supertrend",
             "obv",
+            "vwap",
             "hurst",
             "donchian",
             "aroon",

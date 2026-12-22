@@ -202,6 +202,7 @@ from crypto_tracker.respuestas.analisis import (
     _verdes,
     _volatilidad,
     _voto,
+    _vwap,
     _williams,
 )
 from crypto_tracker.respuestas.base import (
@@ -2178,6 +2179,7 @@ COMANDOS: dict[str, Callable[[Config, str], Respuesta]] = {
     "adx": lambda c, a: _adx(c, a),
     "supertrend": lambda c, a: _supertrend(c, a),
     "obv": lambda c, a: _obv(c, a),
+    "vwap": lambda c, a: _vwap(c, a),
     "hurst": lambda c, a: _hurst(c, a),
     "donchian": lambda c, a: _donchian(c, a),
     "aroon": lambda c, a: _aroon(c, a),

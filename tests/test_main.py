@@ -13763,6 +13763,42 @@ def test_obv_sin_volumen(config):
     assert "De una en una" in main.responder(config, "obv", "btc eth")
 
 
+# --- /vwap ---
+
+
+def test_vwap_cuenta_mas_los_dias_con_mas_volumen(config):
+    import sqlite3
+    from datetime import timedelta
+
+    ahora = datetime.now().astimezone()
+    mediodia = ahora.replace(hour=12, minute=0, second=0, microsecond=0)
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(10, 0, -1):
+            # Nueve días a 100 con poco volumen y el último a 130 con mucho.
+            precio, volumen = (130, 900) if dias == 1 else (100, 100)
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at, volume) "
+                "VALUES (?, ?, ?, ?, ?)",
+                ("bitcoin", precio, "eur", cuando, volumen),
+            )
+
+    texto = main.responder(config, "vwap", "btc")
+
+    # (9 * 100 * 100 + 130 * 900) / 1800 = 115
+    assert "⚖️ <b>Bitcoin</b>: VWAP, últimos 30 días" in texto
+    assert "VWAP <b>€115,00</b>" in texto
+    assert "Ahora €130,00 · +13,0%" in texto
+    assert "🟢 <b>Por encima</b>" in texto
+
+
+def test_vwap_sin_volumen_y_mal_escrito(config):
+    assert "Necesito 7 días con precio y volumen" in main.responder(config, "vwap", "")
+    assert "Escríbelo así" in main.responder(config, "vwap", "btc eth")
+    assert "Como poco 7 días" in main.responder(config, "vwap", "btc 2d")
+
+
 # --- /hurst ---
 
 
