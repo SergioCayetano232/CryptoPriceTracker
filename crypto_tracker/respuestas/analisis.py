@@ -69,6 +69,7 @@ from ..indicadores import (
     sube,
     suelo,
     supertrend,
+    ulcer,
     velas,
     verdes,
     volatilidad,
@@ -214,6 +215,44 @@ def _caida(config: Config, argumento: str) -> str:
     return alerts.formatear_caida(
         coin_id, resultado, horas, config.vs_currency, primero if falta else None
     )
+
+
+def _ulcer(config: Config, argumento: str) -> str:
+    try:
+        coin_id, horas = ulcer.interpretar(argumento)
+    except periodo.PeriodoError as e:
+        return telegram.escape(str(e))
+    if not coin_id:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return f"¿De cuál? Por ejemplo: {ulcer.EJEMPLO}"
+        coin_id = vigiladas[0].coin_id
+
+    if coin_id == puntuales.CARTERA:
+        config = _con_cambios(config)
+        if not config.cartera:
+            return SIN_CARTERA
+        posiciones = list(config.cartera)
+        filas = database.get_series(
+            config.database_path,
+            [p.coin_id for p in posiciones],
+            horas,
+            config.vs_currency,
+        )
+        serie = cartera.serie_valor(posiciones, filas)
+        quien = "tu cartera"
+    else:
+        serie = database.get_serie(
+            config.database_path, coin_id, horas, config.vs_currency
+        )
+        quien = f"<b>{telegram.escape(coin_id)}</b>"
+    resultado = ulcer.calcular(ulcer.cierres(serie))
+    if resultado is None:
+        return (
+            f"Necesito {ulcer.MINIMO} días con precios de {quien} y no los tengo. "
+            "Con /rellenar bajo los que faltan"
+        )
+    return alerts.formatear_ulcer(coin_id, resultado, horas)
 
 
 def _sube(config: Config, argumento: str) -> str:

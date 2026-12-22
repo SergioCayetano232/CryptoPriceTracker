@@ -12639,6 +12639,33 @@ def test_caida_de_la_cartera_sin_cartera(config, enviados):
     assert enviados[0] == main.SIN_CARTERA
 
 
+def test_ulcer_de_la_cartera(con_semana, enviados):
+    # 0,1 BTC y 10 SOL: 7.000 todos los días menos dos a 5.000.
+    for dias in range(8):
+        btc = 40000.0 if dias in (3, 4) else 60000.0
+        _guardar(con_semana, "bitcoin", btc, dias * 24)
+        _guardar(con_semana, "solana", 100.0, dias * 24)
+
+    main.atender(con_semana, _mensaje("/úlcera cartera"))
+
+    # La raíz de la media de los cuadrados: dos días a -28,57 % de ocho.
+    assert enviados[0].startswith("🩹 <b>Tu cartera</b>: índice de úlcera <b>14,3</b>")
+    assert "La peor caída desde su máximo, -28,6%" in enviados[0]
+    assert "25% de los días, por debajo de su máximo" in enviados[0]
+    assert "😬 <b>Se sufre</b>" in enviados[0]
+    assert "<i>Últimos 90 días, pero solo tengo 8 días</i>" in enviados[0]
+
+
+def test_ulcer_sin_precios_y_sin_cartera(config, enviados):
+    main.atender(config, _mensaje("/ulcer sol"))
+    main.atender(config, _mensaje("/ulcer cartera"))
+    main.atender(config, _mensaje("/ulcer btc 2d"))
+
+    assert "Necesito 7 días con precios de <b>solana</b>" in enviados[0]
+    assert enviados[1] == main.SIN_CARTERA
+    assert "Como poco 7 días" in enviados[2]
+
+
 # --- /modelo721 ---
 
 

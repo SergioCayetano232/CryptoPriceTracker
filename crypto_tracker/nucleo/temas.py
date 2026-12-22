@@ -197,6 +197,7 @@ TEMAS = [
             "tormenta",
             "fibonacci",
             "caida",
+            "ulcer",
             "sube",
             "volatilidad",
             "backtest",

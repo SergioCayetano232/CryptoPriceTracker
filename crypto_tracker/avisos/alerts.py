@@ -96,6 +96,7 @@ from ..mensajes.analisis import (
     formatear_supertrend_puesto,
     formatear_supertrends_puestos,
     formatear_tarjeta,
+    formatear_ulcer,
     formatear_verdes,
     formatear_vuelta,
     formatear_vwap,

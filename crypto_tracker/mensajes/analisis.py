@@ -101,6 +101,9 @@ from ..indicadores.suelo import Suelo
 from ..indicadores.supertrend import PERIODO as PERIODO_SUPERTREND
 from ..indicadores.supertrend import VECES as VECES_SUPERTREND
 from ..indicadores.supertrend import Supertrend
+from ..indicadores.ulcer import DURA as DURA_ULCER
+from ..indicadores.ulcer import TRANQUILA as TRANQUILA_ULCER
+from ..indicadores.ulcer import Ulcer
 from ..indicadores.verdes import Verdes
 from ..indicadores.vwap import Vwap
 from ..indicadores.williams import PERIODO as PERIODO_WILLIAMS
@@ -1567,6 +1570,40 @@ def formatear_vwap(coin_id: str, v: Vwap, horas: float, currency: str) -> str:
         f"<i>Es la media de los cierres de {v.dias} días, pesando más los días "
         "que más se negoció: lo que ha pagado de verdad el mercado. Sale de lo "
         "guardado y no es un consejo</i>",
+    ]
+    return "\n".join(texto)
+
+
+LECTURAS_ULCER = {
+    "tranquila": "😌 <b>Apenas duele</b>: las caídas han sido pocas, cortas "
+    "o poco hondas",
+    "normal": "😬 <b>Se sufre</b>: ha habido caídas de las que se notan",
+    "dura": "🤕 <b>Duele mucho</b>: caídas hondas o que han durado",
+}
+
+
+def formatear_ulcer(coin_id: str, u: Ulcer, horas: float) -> str:
+    """Respuesta de /ulcer."""
+    nombre = "Tu cartera" if coin_id == "cartera" else _nombre(coin_id)
+    indice = f"{u.indice:.1f}".replace(".", ",")
+    peor = f"{u.peor:.1f}".replace(".", ",")
+    pedidos = round(horas / 24)
+    tramo = nombre_periodo(horas).capitalize()
+    # El tramo pilla un trozo de día en cada punta: 91 cierres en 90 días no es raro.
+    if u.dias < pedidos:
+        tramo += f", pero solo tengo {u.dias} días"
+    texto = [
+        f"🩹 <b>{nombre}</b>: índice de úlcera <b>{indice}</b>",
+        f"<i>{tramo}</i>",
+        "",
+        f"La peor caída desde su máximo, {peor}%",
+        f"{_barra_progreso(u.abajo)} de los días, por debajo de su máximo",
+        "",
+        LECTURAS_ULCER[u.nivel],
+        "<i>Mide lo que ha dolido aguantar: cuenta lo honda que fue cada caída y "
+        "lo que tardó en volver, no solo la peor. Por debajo de "
+        f"{TRANQUILA_ULCER} apenas se nota y por encima de {DURA_ULCER} es para no "
+        "mirar. Sale de lo guardado y no es un consejo</i>",
     ]
     return "\n".join(texto)
 
