@@ -3394,6 +3394,27 @@ def test_ganancias_sin_ventas(config, enviados):
     assert "Todavía no has vendido nada" in enviados[0]
 
 
+def test_kelly_con_tus_ventas(config, enviados, monkeypatch):
+    # 5 bitcoin a 100 cada uno, y se venden de uno en uno.
+    config = _con_cartera(config, Posicion("bitcoin", 5, 500))
+    _precio(monkeypatch, {})
+
+    for cobrado in (115, 125, 120, 90, 90):
+        main.atender(config, _mensaje(f"/venta bitcoin 1 {cobrado}"))
+    main.atender(config, _mensaje("/kelly"))
+
+    texto = enviados[-1]
+    assert "De 5 ventas, 3 con ganancia (60,0%)" in texto
+    assert "Kelly dice el <b>40,0%</b>" in texto
+    assert "La mitad, <b>20,0%</b>" in texto
+
+
+def test_kelly_sin_ventas(config, enviados):
+    main.atender(config, _mensaje("/kelly"))
+
+    assert "Necesito al menos 5 ventas" in enviados[0]
+
+
 def test_pelotazo(config, enviados, monkeypatch):
     pedidas = _precio(monkeypatch, {"bitcoin": 100000.0, "solana": 100.0})
 

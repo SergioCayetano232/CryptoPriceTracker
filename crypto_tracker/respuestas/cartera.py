@@ -43,6 +43,7 @@ from ..inversion import (
     hodl,
     ideal,
     inflacion,
+    kelly,
     limite,
     liquidacion,
     meta,
@@ -433,6 +434,11 @@ def _cobrado_ahora(config: Config, coin_id: str, vendido: float) -> float | None
 def _ganancias(config: Config) -> str:
     ventas = database.get_ventas(config.database_path)
     return alerts.formatear_ganancias(ganancias.calcular(ventas), config.vs_currency)
+
+
+def _kelly(config: Config) -> str:
+    ventas = database.get_ventas(config.database_path)
+    return alerts.formatear_kelly(kelly.calcular(ventas))
 
 
 def _arrepentido(config: Config) -> str:

@@ -80,6 +80,7 @@ TEMAS = [
             "compras",
             "timing",
             "ganancias",
+            "kelly",
             "arrepentido",
             "rentabilidad",
             "emocion",

@@ -43,6 +43,7 @@ COMANDOS = {
     "compras": "Tu mejor y tu peor compra (ej: /compras o /compras btc)",
     "timing": "Si aciertas el momento de comprar o da igual (ej: /timing btc)",
     "ganancias": "Lo que has ganado o perdido con lo que ya vendiste",
+    "kelly": "Qué parte meter en cada compra, según tus ventas",
     "arrepentido": "Lo que valdría hoy lo que vendiste, ¿hiciste bien?",
     "rentabilidad": "Lo que ganas al año, contando cuándo metiste cada euro",
     "impuestos": "Lo que le tocaría a Hacienda de lo que ganaste vendiendo",

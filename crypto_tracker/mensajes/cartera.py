@@ -44,6 +44,8 @@ from ..inversion.ideal import Ideal, Parte, fuera
 from ..inversion.ideal import comando as comando_ideal
 from ..inversion.importar import Operacion
 from ..inversion.inflacion import Inflacion
+from ..inversion.kelly import MINIMO as MINIMO_KELLY
+from ..inversion.kelly import Kelly
 from ..inversion.movimientos import (
     Filtro,
     Movimiento,
@@ -1572,6 +1574,54 @@ def formatear_volumen(v: Volumen, currency: str) -> str:
         f"{precio}\n"
         "<i>Suele haber noticia detrás. No repito hasta que se calme</i>"
     )
+
+
+def formatear_kelly(k: Kelly | None) -> str:
+    """Respuesta de /kelly."""
+    if k is None:
+        return (
+            f"Necesito al menos {MINIMO_KELLY} ventas apuntadas con lo que te costó "
+            "y a cuánto vendiste, ganando o perdiendo. Con menos, dos con suerte "
+            "decidirían por ti. Se apuntan con /venta bitcoin 0.005 350"
+        )
+
+    def pct(v: float) -> str:
+        return f"{v:.1f}".replace(".", ",")
+
+    lineas = [
+        "🎯 <b>Cuánto meter en cada compra</b>",
+        "",
+        f"De {k.ganadas + k.perdidas} ventas, {k.ganadas} con ganancia "
+        f"({pct(k.acierto)}%)",
+    ]
+    if k.ganadas:
+        lineas.append(f"Cuando ganas, un +{pct(k.media_gana)}% de media")
+    if k.perdidas:
+        lineas.append(f"Cuando pierdes, un -{pct(k.media_pierde)}% de media")
+    lineas.append("")
+    if k.fraccion is None:
+        lineas.append(
+            "🍀 <b>No has perdido en ninguna</b>, y así la cuenta dice que lo metas "
+            "todo. No te lo creas: eso es que aún no te ha tocado perder"
+        )
+    elif k.fraccion <= 0:
+        lineas.append(
+            "🛑 <b>No metas nada</b>: con estos resultados, lo que pierdes pesa "
+            "más que lo que ganas"
+        )
+    else:
+        lineas.append(
+            f"Kelly dice el <b>{pct(k.fraccion)}%</b> de tu dinero para cripto en "
+            "cada compra"
+        )
+        lineas.append(f"👉 La mitad, <b>{pct(k.mitad)}%</b>, es lo que se usa")
+    lineas.append(
+        "<i>Es la cuenta de Kelly: cuánto apostar según lo que aciertas y lo que "
+        "ganas y pierdes cada vez. La entera da muchos bandazos, por eso se usa la "
+        "mitad. Sale de tus ventas, que no dicen lo que vendrá, y no es un "
+        "consejo</i>"
+    )
+    return "\n".join(lineas)
 
 
 def formatear_ganancias(g: Ganancias, currency: str) -> str:
