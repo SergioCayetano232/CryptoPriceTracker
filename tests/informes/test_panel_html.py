@@ -3374,6 +3374,16 @@ def test_la_onda_solo_con_el_dedo_y_en_los_botones_con_fondo():
     assert ".con-onda { position: relative; overflow: hidden;" in CSS
 
 
+def test_lo_primero_es_saltar_a_las_tarjetas():
+    html = pagina(_panel(), AHORA, parado=False)
+    cuerpo = html[html.index("<body") :]
+
+    assert cuerpo.split("\n")[1] == (
+        '<a class="saltar" href="#t-grafica">Saltar a las tarjetas</a>'
+    )
+    assert 'id="t-grafica"' in html
+
+
 def test_el_resto_del_año_no_nieva():
     html = pagina(_panel(), datetime(2026, 10, 1, 12, tzinfo=timezone.utc), False)
 

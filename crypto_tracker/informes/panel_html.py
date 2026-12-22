@@ -3850,6 +3850,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
 <style>{CSS}</style>
 </head>
 <body{_fondo(p)}>
+<a class="saltar" href="#t-grafica">Saltar a las tarjetas</a>
 <main class="panel">{contenido}</main>
 {_nieve(ahora.astimezone().date())}
 {_fuegos(ahora.astimezone().date())}
@@ -5645,6 +5646,37 @@ code {
   50%, 100% { transform: translateY(22px); }
 }
 
+/* Escondido hasta que llegas con el tabulador: es lo primero de la página. */
+.saltar {
+  position: fixed;
+  z-index: 20;
+  top: 10px;
+  left: 10px;
+  padding: 8px 14px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-chico);
+  /* Casi opaco: va encima de la cinta y con el cristal se leían las dos. */
+  background: color-mix(in srgb, var(--fondo) 88%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: var(--sombra);
+  color: var(--texto);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(calc(-100% - 20px));
+  transition: transform var(--rapido) var(--suave-curva);
+}
+.saltar:focus {
+  transform: none;
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+.tarjeta[tabindex="-1"]:focus { outline: none; }
+.tarjeta[tabindex="-1"]:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 4px;
+}
+
 /* La onda al tocar un botón en el móvil. Por debajo del texto y del emoji: con
    isolation, el -1 se queda dentro del botón y no se va detrás de la tarjeta. */
 .con-onda { position: relative; overflow: hidden; isolation: isolate; }
@@ -7201,6 +7233,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
     display: none;
   }
   .cinta { display: none; }
+  .saltar { display: none; }
   .paletas { display: none; }
   .tarjeta, .cabecera {
     box-shadow: none;
@@ -7746,6 +7779,18 @@ JS = f"""
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     navigator.vibrate(VIBRA[que]);
   }}
+  // Con el teclado, para no pasar por los nueve botones de arriba. Sin JS va a la
+  // gráfica; con JS, a la primera que veas, que la gráfica se puede quitar.
+  document.querySelector('.saltar').addEventListener('click', function (e) {{
+    var t = [].find.call(document.querySelectorAll('main .tarjeta[data-tarjeta]'),
+      function (x) {{ return x.getClientRects().length > 0; }});
+    if (!t) return;
+    e.preventDefault();
+    t.setAttribute('tabindex', '-1');
+    t.focus({{ preventScroll: true }});
+    var quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    t.scrollIntoView({{ block: 'start', behavior: quieto ? 'auto' : 'smooth' }});
+  }});
   // Solo con el dedo: con ratón ya está el :hover, y una mancha por clic cansa.
   document.addEventListener('pointerdown', function (e) {{
     if (e.pointerType !== 'touch') return;
