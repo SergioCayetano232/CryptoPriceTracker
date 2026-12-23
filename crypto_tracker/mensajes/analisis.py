@@ -47,6 +47,8 @@ from ..indicadores.dominancia import Dominancia
 from ..indicadores.donchian import DIAS as DIAS_DONCHIAN
 from ..indicadores.donchian import Donchian
 from ..indicadores.dvol import Dvol
+from ..indicadores.elder import PERIODO as PERIODO_ELDER
+from ..indicadores.elder import Elder
 from ..indicadores.estacional import MESES as MESES_ESTACIONAL
 from ..indicadores.estacional import POCOS_AÑOS, Estacional
 from ..indicadores.estocastico import ALTO as ALTO_ESTOCASTICO
@@ -2006,6 +2008,38 @@ def formatear_lateral(coin_id: str, c: Lateral) -> str:
         f"hacia el mismo lado, baja. Por encima de {lado} va de lado y por "
         f"debajo de {tendencia}, con tendencia. Sale de lo guardado y no "
         "es un consejo</i>",
+    ]
+    return "\n".join(texto)
+
+
+LECTURAS_ELDER = {
+    "compra": "🟢 <b>Sube y los vendedores aflojan</b>: es lo que Elder esperaba "
+    "para comprar",
+    "venta": "🔴 <b>Baja y los compradores aflojan</b>: es lo que Elder esperaba "
+    "para vender",
+    "sube": "📈 <b>La media sube</b>. Para comprar, Elder esperaba un mínimo bajo "
+    "la media y cada vez menos",
+    "baja": "📉 <b>La media baja</b>. Para vender, Elder esperaba un máximo sobre "
+    "la media y cada vez menos",
+}
+
+
+def formatear_elder(coin_id: str, e: Elder) -> str:
+    """Respuesta de /elder."""
+
+    def pct(x: float) -> str:
+        return f"{x:+.1f} %".replace(".", ",")
+
+    texto = [
+        f"🐂🐻 <b>{_nombre(coin_id)}</b>: Elder Ray, contra la media de "
+        f"{PERIODO_ELDER} días",
+        "",
+        f"🐂 Compradores <b>{pct(e.toros)}</b>  <i>(ayer {pct(e.ayer_toros)})</i>",
+        f"🐻 Vendedores <b>{pct(e.osos)}</b>  <i>(ayer {pct(e.ayer_osos)})</i>",
+        "",
+        LECTURAS_ELDER[e.lectura],
+        "<i>Los compradores son lo que sube el máximo del día sobre la media y los "
+        "vendedores, lo que baja el mínimo. Sale de lo guardado y no es un consejo</i>",
     ]
     return "\n".join(texto)
 

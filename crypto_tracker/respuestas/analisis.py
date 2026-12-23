@@ -36,6 +36,7 @@ from ..indicadores import (
     divergencia,
     donchian,
     dvol,
+    elder,
     estacional,
     estocastico,
     fibonacci,
@@ -1353,6 +1354,31 @@ def _lateral(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} 30d bajo uno por hora"
         )
     return alerts.formatear_lateral(coin_id, resultado)
+
+
+def _elder(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /elder bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /elder bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, elder.HORAS, config.vs_currency
+    )
+    resultado = elder.calcular(estocastico.velas(serie))
+    if resultado is None:
+        return (
+            f"Necesito {elder.MINIMO} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b>, con varios cada día para saber "
+            "lo más alto y lo más bajo, y no los tengo. Con /rellenar "
+            f"{telegram.escape(coin_id)} 30d bajo uno por hora"
+        )
+    return alerts.formatear_elder(coin_id, resultado)
 
 
 def _cci(config: Config, argumento: str) -> str:

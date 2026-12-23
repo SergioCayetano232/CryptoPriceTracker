@@ -191,6 +191,7 @@ TEMAS = [
             "vortex",
             "chaikin",
             "lateral",
+            "elder",
             "hurst",
             "donchian",
             "aroon",

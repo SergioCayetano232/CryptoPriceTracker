@@ -14062,6 +14062,42 @@ def test_lateral_sin_precios(config, enviados):
     assert "De una en una" in main.responder(config, "lateral", "btc eth")
 
 
+# --- /elder ---
+
+
+def test_elder_subiendo(config):
+    import sqlite3
+    from datetime import timedelta
+
+    ahora = datetime.now().astimezone()
+    mediodia = ahora.replace(hour=12, minute=0, second=0, microsecond=0)
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(28, 0, -1):
+            dia = mediodia - timedelta(days=dias)
+            base = 1000 - 10 * dias
+            for horas, precio in ((-4, base - 1), (0, base + 1), (4, base)):
+                cuando = (dia + timedelta(hours=horas)).isoformat(timespec="seconds")
+                conn.execute(
+                    "INSERT INTO prices (coin_id, price, currency, created_at)"
+                    " VALUES (?, ?, ?, ?)",
+                    ("bitcoin", precio, "eur", cuando),
+                )
+
+    texto = main.responder(config, "elder", "btc")
+
+    assert "🐂🐻 <b>Bitcoin</b>: Elder Ray, contra la media de 13 días" in texto
+    assert "🐂 Compradores <b>+" in texto
+    assert "📈 <b>La media sube</b>" in texto
+
+
+def test_elder_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/elderray"))
+
+    assert "Necesito 26 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "elder", "btc eth")
+
+
 # --- /hurst ---
 
 
