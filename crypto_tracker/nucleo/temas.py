@@ -198,6 +198,7 @@ TEMAS = [
             "masa",
             "hull",
             "kst",
+            "chande",
             "hurst",
             "donchian",
             "aroon",

@@ -35,6 +35,9 @@ from ..indicadores.cci import PERIODO as PERIODO_CCI
 from ..indicadores.cci import Cci
 from ..indicadores.chaikin import PERIODO as PERIODO_CHAIKIN
 from ..indicadores.chaikin import Chaikin
+from ..indicadores.chande import PERIODO as PERIODO_CHANDE
+from ..indicadores.chande import SOBRECOMPRA as SOBRECOMPRA_CHANDE
+from ..indicadores.chande import Chande
 from ..indicadores.ciclo import FONDO, TECHO
 from ..indicadores.cme import Cme
 from ..indicadores.correlacion import Correlacion, Matriz
@@ -2248,6 +2251,33 @@ def formatear_kst(coin_id: str, k: Kst) -> str:
         "pesando más lo largo: así ve el giro de fondo sin hacer caso de cada "
         "tirón. Sale de lo guardado y no es un consejo</i>"
     )
+    return "\n".join(texto)
+
+
+LECTURAS_CHANDE = {
+    "alta": "🔥 <b>Sobrecompra</b>: lo que sube pesa mucho más que lo que baja",
+    "baja": "🧊 <b>Sobreventa</b>: lo que baja pesa mucho más que lo que sube",
+    "media": "😐 <b>En la zona normal</b>: ni un lado ni el otro se lo lleva todo",
+}
+
+
+def formatear_chande(coin_id: str, c: Chande) -> str:
+    """Respuesta de /chande."""
+    flecha = "↗️" if c.valor > c.ayer else "↘️" if c.valor < c.ayer else "➡️"
+    texto = [
+        f"🧮 <b>{_nombre(coin_id)}</b>: Chande <b>{c.valor:+.0f}</b> {flecha}  "
+        f"<i>(de -100 a +100; ayer {c.ayer:+.0f})</i>",
+        "",
+        f"En {PERIODO_CHANDE} días subió {_veces(c.suben, 'día', 'días')} y bajó "
+        f"{c.bajan}",
+        "",
+        LECTURAS_CHANDE[c.zona],
+        "<i>Suma lo que sube en los días de subida y lo que baja en los de bajada, y "
+        "los compara. Como el RSI, pero sin suavizar, así que reacciona antes. Por "
+        f"encima de +{SOBRECOMPRA_CHANDE} está en sobrecompra y por debajo de "
+        f"-{SOBRECOMPRA_CHANDE}, en sobreventa. Sale de lo guardado y no es un "
+        "consejo</i>",
+    ]
     return "\n".join(texto)
 
 

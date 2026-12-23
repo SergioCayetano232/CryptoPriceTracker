@@ -144,6 +144,7 @@ COMANDOS = {
     "masa": "Si el rango se ensancha y puede girar (ej: /masa btc)",
     "hull": "La media que gira antes que la normal (ej: /hull btc)",
     "kst": "Cuatro velocidades del precio en una (ej: /kst btc)",
+    "chande": "Si pesa más lo que sube o lo que baja (ej: /chande btc)",
     "hurst": "Si suele seguir la tendencia o volver atrás (ej: /hurst btc)",
     "donchian": "El canal de 20 días y si lo rompe (ej: /donchian btc)",
     "aroon": "Cuánto hace del último máximo y del último mínimo (ej: /aroon btc)",
@@ -630,6 +631,7 @@ ALIAS = {
     "ulcera": "ulcer",
     "velocidad": "roc",
     "cmf": "chaikin",
+    "cmo": "chande",
     "pring": "kst",
     "hma": "hull",
     "mass": "masa",
@@ -1380,6 +1382,10 @@ EJEMPLOS = {
     "kst": [
         ("/kst bitcoin", "si el KST está por encima de cero y si cruza su señal"),
         ("/kst", "a secas, la primera que vigilo"),
+    ],
+    "chande": [
+        ("/chande bitcoin", "si en 14 días pesa más lo que sube o lo que baja"),
+        ("/chande", "a secas, la primera que vigilo"),
     ],
     "vortex": [
         ("/vortex bitcoin", "qué lado empuja más en 14 días y si acaban de cruzarse"),

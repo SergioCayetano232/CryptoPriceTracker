@@ -30,6 +30,7 @@ from ..mensajes.analisis import (
     formatear_cambio,
     formatear_cci,
     formatear_chaikin,
+    formatear_chande,
     formatear_ciclo,
     formatear_cme,
     formatear_conversion,
