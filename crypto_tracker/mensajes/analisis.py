@@ -61,6 +61,8 @@ from ..indicadores.fuerza import LARGA as LARGA_FUERZA
 from ..indicadores.fuerza import Fuerza
 from ..indicadores.funding import Funding
 from ..indicadores.horas import Horas
+from ..indicadores.hull import PERIODO as PERIODO_HULL
+from ..indicadores.hull import Hull
 from ..indicadores.hurst import RETARDOS as RETARDOS_HURST
 from ..indicadores.hurst import Hurst
 from ..indicadores.ichimoku import MEDIA as MEDIA_ICHIMOKU
@@ -2184,6 +2186,34 @@ def formatear_masa(coin_id: str, m: Masa) -> str:
         "días: si se ensancha mucho y luego se calma, suele cambiar la tendencia. "
         "No dice hacia dónde, solo que puede girar. Sale de lo guardado y no es un "
         "consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+def formatear_hull(coin_id: str, h: Hull, currency: str) -> str:
+    """Respuesta de /hull."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    texto = [
+        f"🪝 <b>{_nombre(coin_id)}</b>: media de Hull de {PERIODO_HULL} días",
+        "",
+        f"Hull <b>{simbolo}{_num(h.media)}</b>",
+        f"La normal de {PERIODO_HULL} días, {simbolo}{_num(h.normal)}",
+        f"Ahora {simbolo}{_num(h.precio)}",
+        "",
+    ]
+    if h.giro:
+        texto.append(
+            "🔄 <b>Hoy ha girado</b>: "
+            + ("ha empezado a subir" if h.lado == "sube" else "ha empezado a bajar")
+        )
+    elif h.lado == "sube":
+        texto.append("📈 <b>Sigue subiendo</b>, como ayer")
+    else:
+        texto.append("📉 <b>Sigue bajando</b>, como ayer")
+    texto.append(
+        "<i>Pesa más los últimos días y corrige lo que se retrasa, así que va casi "
+        "pegada al precio y gira días antes que la normal. A cambio, se deja "
+        "engañar más por un tirón. Sale de lo guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

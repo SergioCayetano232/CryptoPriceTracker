@@ -14231,6 +14231,39 @@ def test_masa_sin_precios(config, enviados):
     assert "De una en una" in main.responder(config, "masa", "btc eth")
 
 
+# --- /hull ---
+
+
+def test_hull_subiendo(config):
+    import sqlite3
+    from datetime import timedelta
+
+    ahora = datetime.now().astimezone()
+    mediodia = ahora.replace(hour=12, minute=0, second=0, microsecond=0)
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(30, 0, -1):
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", 1000 + 10 * (30 - dias), "eur", cuando),
+            )
+
+    texto = main.responder(config, "hull", "btc")
+
+    assert "🪝 <b>Bitcoin</b>: media de Hull de 20 días" in texto
+    assert "Hull <b>€1.28" in texto
+    assert "📈 <b>Sigue subiendo</b>" in texto
+
+
+def test_hull_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/hma"))
+
+    assert "Necesito 25 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "hull", "btc eth")
+
+
 # --- /hurst ---
 
 

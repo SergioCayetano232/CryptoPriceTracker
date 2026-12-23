@@ -196,6 +196,7 @@ TEMAS = [
             "ultimate",
             "fuerza",
             "masa",
+            "hull",
             "hurst",
             "donchian",
             "aroon",

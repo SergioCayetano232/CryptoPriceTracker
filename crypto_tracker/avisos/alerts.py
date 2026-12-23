@@ -56,6 +56,7 @@ from ..mensajes.analisis import (
     formatear_funding,
     formatear_futuro,
     formatear_horas,
+    formatear_hull,
     formatear_hurst,
     formatear_ichimoku,
     formatear_keltner,
