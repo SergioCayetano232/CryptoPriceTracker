@@ -136,6 +136,7 @@ COMANDOS = {
     "roc": "Si el precio acelera o frena (ej: /roc btc 14d)",
     "vortex": "Si hay tendencia y hacia dónde (ej: /vortex btc)",
     "chaikin": "Si entra o sale dinero (ej: /chaikin btc)",
+    "lateral": "Si va de lado o con tendencia (ej: /lateral btc)",
     "hurst": "Si suele seguir la tendencia o volver atrás (ej: /hurst btc)",
     "donchian": "El canal de 20 días y si lo rompe (ej: /donchian btc)",
     "aroon": "Cuánto hace del último máximo y del último mínimo (ej: /aroon btc)",
@@ -622,6 +623,8 @@ ALIAS = {
     "ulcera": "ulcer",
     "velocidad": "roc",
     "cmf": "chaikin",
+    "chop": "lateral",
+    "choppiness": "lateral",
     "roscón": "roscon",
     "reyes": "roscon",
     "caña": "cana",
@@ -1312,6 +1315,10 @@ EJEMPLOS = {
     "chaikin": [
         ("/chaikin bitcoin", "si en 20 días ha entrado o salido dinero"),
         ("/chaikin", "a secas, la primera que vigilo"),
+    ],
+    "lateral": [
+        ("/lateral bitcoin", "si en 14 días ha ido de lado o hacia algún sitio"),
+        ("/lateral", "a secas, la primera que vigilo"),
     ],
     "vortex": [
         ("/vortex bitcoin", "qué lado empuja más en 14 días y si acaban de cruzarse"),

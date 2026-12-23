@@ -58,6 +58,7 @@ from ..mensajes.analisis import (
     formatear_ichimoku,
     formatear_keltner,
     formatear_kimchi,
+    formatear_lateral,
     formatear_longshort,
     formatear_macd,
     formatear_maxpain,

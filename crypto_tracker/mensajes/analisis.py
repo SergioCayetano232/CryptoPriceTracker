@@ -65,6 +65,10 @@ from ..indicadores.keltner import PERIODO_ATR as PERIODO_ATR_KELTNER
 from ..indicadores.keltner import VECES as VECES_KELTNER
 from ..indicadores.keltner import VECES_SQUEEZE, Keltner
 from ..indicadores.kimchi import Kimchi
+from ..indicadores.lateral import LADO as LADO_LATERAL
+from ..indicadores.lateral import PERIODO as PERIODO_LATERAL
+from ..indicadores.lateral import TENDENCIA as TENDENCIA_LATERAL
+from ..indicadores.lateral import Lateral
 from ..indicadores.longshort import LongShort
 from ..indicadores.longshort import lectura as lectura_longshort
 from ..indicadores.macd import LENTA, RAPIDA, Macd
@@ -1970,6 +1974,38 @@ def formatear_chaikin(coin_id: str, c: Chaikin) -> str:
         f"<i>Mira dónde cierra cada uno de {PERIODO_CHAIKIN} días dentro de lo que "
         "se movió, pesando por lo negociado: cerca del máximo cuenta como compra y "
         "cerca del mínimo, como venta. Sale de lo guardado y no es un consejo</i>",
+    ]
+    return "\n".join(texto)
+
+
+LECTURAS_LATERAL = {
+    "lado": "↔️ <b>Va de lado</b>: mucho ir y venir sin llegar a ningún sitio. "
+    "Aquí fallan las medias y las rupturas; mejor el RSI o los soportes",
+    "medio": "🤷 <b>Ni una cosa ni otra</b>: algo de tendencia, pero con mucho vaivén",
+    "tendencia": "🎯 <b>Tiene tendencia</b>: casi todo lo que se mueve va hacia el "
+    "mismo lado. Aquí sí valen las medias y las rupturas",
+}
+
+
+def formatear_lateral(coin_id: str, c: Lateral) -> str:
+    """Respuesta de /lateral."""
+    # Con un decimal, que los cortes también lo llevan y un 38 en medio confunde.
+    valor = f"{c.valor:.1f}".replace(".", ",")
+    flecha = "📈 sube" if c.hacia == "sube" else "📉 baja"
+    cambio = f"{abs(c.cambio):.1f}".replace(".", ",")
+    lado, tendencia = (
+        f"{x:.1f}".replace(".", ",") for x in (LADO_LATERAL, TENDENCIA_LATERAL)
+    )
+    texto = [
+        f"🧭 <b>{_nombre(coin_id)}</b>: choppiness <b>{valor}</b>  <i>(de 0 a 100)</i>",
+        "",
+        f"En {PERIODO_LATERAL} días {flecha} un {cambio} %",
+        "",
+        LECTURAS_LATERAL[c.zona],
+        f"<i>Compara lo que anda cada día con lo que llega en total: si todo va "
+        f"hacia el mismo lado, baja. Por encima de {lado} va de lado y por "
+        f"debajo de {tendencia}, con tendencia. Sale de lo guardado y no "
+        "es un consejo</i>",
     ]
     return "\n".join(texto)
 

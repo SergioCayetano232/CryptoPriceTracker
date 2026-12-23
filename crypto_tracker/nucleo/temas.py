@@ -190,6 +190,7 @@ TEMAS = [
             "roc",
             "vortex",
             "chaikin",
+            "lateral",
             "hurst",
             "donchian",
             "aroon",

@@ -14025,6 +14025,43 @@ def test_chaikin_sin_volumen(config, enviados):
     assert "De una en una" in main.responder(config, "chaikin", "btc eth")
 
 
+# --- /lateral ---
+
+
+def test_lateral_subiendo_a_ritmo(config):
+    import sqlite3
+    from datetime import timedelta
+
+    ahora = datetime.now().astimezone()
+    mediodia = ahora.replace(hour=12, minute=0, second=0, microsecond=0)
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(17, 0, -1):
+            dia = mediodia - timedelta(days=dias)
+            base = 1000 - 10 * dias
+            for horas, precio in ((-4, base - 1), (0, base + 1), (4, base)):
+                cuando = (dia + timedelta(hours=horas)).isoformat(timespec="seconds")
+                conn.execute(
+                    "INSERT INTO prices (coin_id, price, currency, created_at)"
+                    " VALUES (?, ?, ?, ?)",
+                    ("bitcoin", precio, "eur", cuando),
+                )
+
+    texto = main.responder(config, "lateral", "btc")
+
+    assert "🧭 <b>Bitcoin</b>: choppiness <b>" in texto
+    assert "En 14 días 📈 sube" in texto
+    assert "🎯 <b>Tiene tendencia</b>" in texto
+    assert "Por encima de 61,8 va de lado" in texto
+
+
+def test_lateral_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/chop"))
+
+    assert "Necesito 15 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "lateral", "btc eth")
+
+
 # --- /hurst ---
 
 
