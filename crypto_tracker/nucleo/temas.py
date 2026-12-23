@@ -195,6 +195,7 @@ TEMAS = [
             "trix",
             "ultimate",
             "fuerza",
+            "masa",
             "hurst",
             "donchian",
             "aroon",

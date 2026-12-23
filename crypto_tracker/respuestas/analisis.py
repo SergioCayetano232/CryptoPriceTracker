@@ -49,6 +49,7 @@ from ..indicadores import (
     keltner,
     lateral,
     macd,
+    masa,
     maxpain,
     mayer,
     media,
@@ -1457,6 +1458,31 @@ def _fuerza(config: Config, argumento: str) -> str:
             "guardo al consultar los precios, así que se va llenando solo"
         )
     return alerts.formatear_fuerza(coin_id, resultado)
+
+
+def _masa(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /masa bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /masa bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, masa.HORAS, config.vs_currency
+    )
+    resultado = masa.calcular(estocastico.velas(serie))
+    if resultado is None:
+        return (
+            f"Necesito {masa.MINIMO} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b>, con varios cada día para saber "
+            "lo más alto y lo más bajo, y no los tengo. Con /rellenar "
+            f"{telegram.escape(coin_id)} 60d bajo uno por hora"
+        )
+    return alerts.formatear_masa(coin_id, resultado)
 
 
 def _cci(config: Config, argumento: str) -> str:

@@ -14197,6 +14197,40 @@ def test_fuerza_sin_volumen(config, enviados):
     assert "De una en una" in main.responder(config, "fuerza", "btc eth")
 
 
+# --- /masa ---
+
+
+def test_masa_con_el_rango_de_siempre(config):
+    import sqlite3
+    from datetime import timedelta
+
+    ahora = datetime.now().astimezone()
+    mediodia = ahora.replace(hour=12, minute=0, second=0, microsecond=0)
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(50, 0, -1):
+            dia = mediodia - timedelta(days=dias)
+            for horas, precio in ((-4, 98), (0, 102), (4, 100)):
+                cuando = (dia + timedelta(hours=horas)).isoformat(timespec="seconds")
+                conn.execute(
+                    "INSERT INTO prices (coin_id, price, currency, created_at)"
+                    " VALUES (?, ?, ?, ?)",
+                    ("bitcoin", precio, "eur", cuando),
+                )
+
+    texto = main.responder(config, "masa", "btc")
+
+    assert "🎈 <b>Bitcoin</b>: índice de masa <b>25,0</b>" in texto
+    assert "😌 <b>Nada raro</b>" in texto
+
+
+def test_masa_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/mass"))
+
+    assert "Necesito 41 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "masa", "btc eth")
+
+
 # --- /hurst ---
 
 

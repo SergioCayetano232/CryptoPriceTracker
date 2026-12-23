@@ -78,6 +78,9 @@ from ..indicadores.longshort import LongShort
 from ..indicadores.longshort import lectura as lectura_longshort
 from ..indicadores.macd import LENTA, RAPIDA, Macd
 from ..indicadores.macd import SEÑAL as SEÑAL_MACD
+from ..indicadores.masa import ALTO as ALTO_MASA
+from ..indicadores.masa import VUELTA as VUELTA_MASA
+from ..indicadores.masa import Masa
 from ..indicadores.maximo import hace
 from ..indicadores.maxpain import MaxPain, Vencimiento
 from ..indicadores.mayer import BURBUJA, Mayer
@@ -2143,6 +2146,45 @@ def formatear_fuerza(coin_id: str, f: Fuerza) -> str:
         "negocia más: un 1 % con mucho volumen empuja más que un 1 % en un día "
         "flojo. Sale de lo guardado y no es un consejo</i>",
     ]
+    return "\n".join(texto)
+
+
+def formatear_masa(coin_id: str, m: Masa) -> str:
+    """Respuesta de /masa."""
+
+    def uno(x: float) -> str:
+        return f"{x:.1f}".replace(".", ",")
+
+    iba = "subida" if m.cambio >= 0 else "bajada"
+    cambio = uno(abs(m.cambio))
+    texto = [
+        f"🎈 <b>{_nombre(coin_id)}</b>: índice de masa <b>{uno(m.valor)}</b>",
+        f"<i>Lo más alto en 10 días: {uno(m.maximo)}</i>",
+        "",
+    ]
+    if m.estado == "giro":
+        cuando = (
+            "hoy" if m.giro_hace == 0 else f"hace {_veces(m.giro_hace, 'día', 'días')}"
+        )
+        texto.append(
+            f"🔄 <b>Ojo, puede girar</b>: {cuando} completó el bulto (pasó de "
+            f"{ALTO_MASA} y volvió por debajo de {uno(VUELTA_MASA)}). Venía de una "
+            f"{iba} del {cambio} %, y es eso lo que se daría la vuelta"
+        )
+    elif m.estado == "alerta":
+        texto.append(
+            f"⚠️ <b>El rango se ensancha</b>: ha pasado de {ALTO_MASA}. Si vuelve por "
+            f"debajo de {uno(VUELTA_MASA)}, la {iba} del {cambio} % podría darse "
+            "la vuelta"
+        )
+    else:
+        texto.append("😌 <b>Nada raro</b>: se mueve cada día lo de siempre")
+    texto.append(
+        "<i>Compara lo que se mueve cada día con lo que se movía antes, sumando 25 "
+        "días: si se ensancha mucho y luego se calma, suele cambiar la tendencia. "
+        "No dice hacia dónde, solo que puede girar. Sale de lo guardado y no es un "
+        "consejo</i>"
+    )
     return "\n".join(texto)
 
 

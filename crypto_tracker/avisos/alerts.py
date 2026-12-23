@@ -63,6 +63,7 @@ from ..mensajes.analisis import (
     formatear_lateral,
     formatear_longshort,
     formatear_macd,
+    formatear_masa,
     formatear_maxpain,
     formatear_mayer,
     formatear_media,
