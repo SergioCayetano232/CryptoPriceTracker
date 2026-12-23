@@ -73,6 +73,7 @@ from ..indicadores import (
     sube,
     suelo,
     supertrend,
+    trix,
     ulcer,
     velas,
     verdes,
@@ -1379,6 +1380,30 @@ def _elder(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} 30d bajo uno por hora"
         )
     return alerts.formatear_elder(coin_id, resultado)
+
+
+def _trix(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /trix bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /trix bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, trix.HORAS, config.vs_currency
+    )
+    resultado = trix.calcular(volatilidad.por_dias(serie))
+    if resultado is None:
+        return (
+            f"Necesito {trix.MINIMO} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. Con /rellenar "
+            f"{telegram.escape(coin_id)} bajo los que faltan"
+        )
+    return alerts.formatear_trix(coin_id, resultado)
 
 
 def _cci(config: Config, argumento: str) -> str:

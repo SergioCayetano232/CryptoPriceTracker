@@ -110,6 +110,8 @@ from ..indicadores.suelo import Suelo
 from ..indicadores.supertrend import PERIODO as PERIODO_SUPERTREND
 from ..indicadores.supertrend import VECES as VECES_SUPERTREND
 from ..indicadores.supertrend import Supertrend
+from ..indicadores.trix import PERIODO as PERIODO_TRIX
+from ..indicadores.trix import Trix
 from ..indicadores.ulcer import DURA as DURA_ULCER
 from ..indicadores.ulcer import TRANQUILA as TRANQUILA_ULCER
 from ..indicadores.ulcer import Ulcer
@@ -2041,6 +2043,39 @@ def formatear_elder(coin_id: str, e: Elder) -> str:
         "<i>Los compradores son lo que sube el máximo del día sobre la media y los "
         "vendedores, lo que baja el mínimo. Sale de lo guardado y no es un consejo</i>",
     ]
+    return "\n".join(texto)
+
+
+LECTURAS_TRIX = {
+    "sube": "📈 <b>Va hacia arriba</b>: la media suavizada sube",
+    "baja": "📉 <b>Va hacia abajo</b>: la media suavizada baja",
+}
+CRUCES_TRIX = {
+    "sube": "🔀 Hoy ha cruzado su señal hacia arriba: coge fuerza",
+    "baja": "🔀 Hoy ha cruzado su señal hacia abajo: pierde fuerza",
+}
+
+
+def formatear_trix(coin_id: str, t: Trix) -> str:
+    """Respuesta de /trix."""
+
+    def pct(x: float) -> str:
+        return f"{x:+.3f} %".replace(".", ",")
+
+    texto = [
+        f"〰️ <b>{_nombre(coin_id)}</b>: TRIX de {PERIODO_TRIX} días "
+        f"<b>{pct(t.valor)}</b>",
+        f"<i>Señal {pct(t.señal)} · ayer {pct(t.ayer)}</i>",
+        "",
+        LECTURAS_TRIX[t.lado],
+    ]
+    if t.cruce:
+        texto.append(CRUCES_TRIX[t.cruce])
+    texto.append(
+        "<i>Es lo que cambia al día una media de 15 días suavizada tres veces, así "
+        "que los tirones sueltos casi no cuentan. Por encima de su señal coge "
+        "fuerza. Sale de lo guardado y no es un consejo</i>"
+    )
     return "\n".join(texto)
 
 

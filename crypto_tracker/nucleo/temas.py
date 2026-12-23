@@ -192,6 +192,7 @@ TEMAS = [
             "chaikin",
             "lateral",
             "elder",
+            "trix",
             "hurst",
             "donchian",
             "aroon",

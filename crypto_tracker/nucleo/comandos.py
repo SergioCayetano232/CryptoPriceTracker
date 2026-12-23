@@ -138,6 +138,7 @@ COMANDOS = {
     "chaikin": "Si entra o sale dinero (ej: /chaikin btc)",
     "lateral": "Si va de lado o con tendencia (ej: /lateral btc)",
     "elder": "La fuerza de los que compran y los que venden (ej: /elder btc)",
+    "trix": "Hacia dónde va, sin el ruido de cada día (ej: /trix btc)",
     "hurst": "Si suele seguir la tendencia o volver atrás (ej: /hurst btc)",
     "donchian": "El canal de 20 días y si lo rompe (ej: /donchian btc)",
     "aroon": "Cuánto hace del último máximo y del último mínimo (ej: /aroon btc)",
@@ -1328,6 +1329,13 @@ EJEMPLOS = {
             "cuánto empujan compradores y vendedores contra la media de 13",
         ),
         ("/elder", "a secas, la primera que vigilo"),
+    ],
+    "trix": [
+        (
+            "/trix bitcoin",
+            "si la media triple de 15 días sube o baja y si cruza su señal",
+        ),
+        ("/trix", "a secas, la primera que vigilo"),
     ],
     "vortex": [
         ("/vortex bitcoin", "qué lado empuja más en 14 días y si acaban de cruzarse"),
