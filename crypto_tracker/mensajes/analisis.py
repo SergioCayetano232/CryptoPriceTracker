@@ -72,6 +72,7 @@ from ..indicadores.keltner import PERIODO_ATR as PERIODO_ATR_KELTNER
 from ..indicadores.keltner import VECES as VECES_KELTNER
 from ..indicadores.keltner import VECES_SQUEEZE, Keltner
 from ..indicadores.kimchi import Kimchi
+from ..indicadores.kst import Kst
 from ..indicadores.lateral import LADO as LADO_LATERAL
 from ..indicadores.lateral import PERIODO as PERIODO_LATERAL
 from ..indicadores.lateral import TENDENCIA as TENDENCIA_LATERAL
@@ -2214,6 +2215,38 @@ def formatear_hull(coin_id: str, h: Hull, currency: str) -> str:
         "<i>Pesa más los últimos días y corrige lo que se retrasa, así que va casi "
         "pegada al precio y gira días antes que la normal. A cambio, se deja "
         "engañar más por un tirón. Sale de lo guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+LECTURAS_KST = {
+    "sube": "📈 <b>Por encima de cero</b>: de fondo, el precio va hacia arriba",
+    "baja": "📉 <b>Por debajo de cero</b>: de fondo, el precio va hacia abajo",
+}
+CRUCES_KST = {
+    "sube": "🔀 Hoy ha cruzado su señal hacia arriba: coge fuerza",
+    "baja": "🔀 Hoy ha cruzado su señal hacia abajo: pierde fuerza",
+}
+
+
+def formatear_kst(coin_id: str, k: Kst) -> str:
+    """Respuesta de /kst."""
+
+    def uno(x: float) -> str:
+        return f"{x:+.1f}".replace(".", ",")
+
+    texto = [
+        f"🎛️ <b>{_nombre(coin_id)}</b>: KST <b>{uno(k.valor)}</b>",
+        f"<i>Señal {uno(k.señal)} · ayer {uno(k.ayer)}</i>",
+        "",
+        LECTURAS_KST[k.lado],
+    ]
+    if k.cruce:
+        texto.append(CRUCES_KST[k.cruce])
+    texto.append(
+        "<i>Junta lo que ha subido o bajado en 10, 15, 20 y 30 días, suavizado y "
+        "pesando más lo largo: así ve el giro de fondo sin hacer caso de cada "
+        "tirón. Sale de lo guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

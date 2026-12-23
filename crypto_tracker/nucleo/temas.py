@@ -197,6 +197,7 @@ TEMAS = [
             "fuerza",
             "masa",
             "hull",
+            "kst",
             "hurst",
             "donchian",
             "aroon",
