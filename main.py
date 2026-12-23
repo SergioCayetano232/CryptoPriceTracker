@@ -98,6 +98,7 @@ from crypto_tracker.inversion import (
     limite,
     meta,
     movimientos,
+    pelotazo,
     record,
     rentabilidad,
     sesgo,
@@ -3098,6 +3099,7 @@ def datos_panel(
             todos, posiciones, precios, date.today().year, config.vs_currency
         ),
         compras=compras_panel(config, todos, precios, time.time()),
+        podio=panel.podio(pelotazo.jugadas(todos, precios)),
         emociones=emociones_panel(config, todos, precios),
         **mapa_panel(config),
         comparadas=comparar_panel(config, horas, series),

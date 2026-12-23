@@ -50,6 +50,7 @@ from ..inversion import herencia as herencia_
 from ..inversion import hodl as hodl_
 from ..inversion import ideal as ideal_
 from ..inversion import limite as limite_
+from ..inversion import pelotazo as pelotazo_
 from ..inversion import primera as primera_
 from ..inversion import rebalanceo as rebalanceo_
 from ..inversion import record as record_
@@ -414,6 +415,25 @@ class Meneo:
 
 
 @dataclass(frozen=True)
+class Podio:
+    mejores: list[pelotazo_.Jugada]
+    peores: list[pelotazo_.Jugada]  # de la peor a la menos mala
+
+
+PODIO = 3
+
+
+def podio(jugadas: list[pelotazo_.Jugada]) -> Podio | None:
+    """Hasta tres por cada lado, sin repetir ninguna. None con menos de dos."""
+    if len(jugadas) < 2:
+        return None
+    # Con cinco, tres arriba y dos abajo: que no salga la misma en los dos.
+    arriba = min(PODIO, (len(jugadas) + 1) // 2)
+    abajo = min(PODIO, len(jugadas) - arriba)
+    return Podio(jugadas[:arriba], jugadas[::-1][:abajo])
+
+
+@dataclass(frozen=True)
 class Panel:
     moneda: str
     filas: list[Fila]
@@ -504,6 +524,8 @@ class Panel:
     stops_atr: dict[str, float] = field(default_factory=dict)
     # Lo que se mueve en un día normal cada una que tienes, como /atr.
     meneos: list[Meneo] = field(default_factory=list)
+    # Las mejores y las peores compras, como /pelotazo; None con menos de dos.
+    podio: Podio | None = None
     niveles: dict[str, Niveles] = field(default_factory=dict)
     volumenes: dict[str, Volumenes] = field(default_factory=dict)
     # El RSI de cada día de las que tienes, para su detalle.

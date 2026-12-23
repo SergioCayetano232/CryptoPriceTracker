@@ -27,6 +27,7 @@ from ..inversion.herencia import Sitio, en_exchanges
 from ..inversion.hodl import Hodl
 from ..inversion.meta import Meta
 from ..inversion.movimientos import Movimiento
+from ..inversion.pelotazo import Jugada
 from ..inversion.reparto import OTRAS
 from ..inversion.tesis import EnCurso
 from ..mensajes.base import SIMBOLOS, _num, describir
@@ -1389,6 +1390,35 @@ def _equilibrio(p: Panel) -> str:
 <p class="nota">{total}{sin} Como <code>/equilibrio</code>: con tu precio medio, de la
   que más lejos está a la que menos.</p>"""
     return _tarjeta("Para dejar de perder", cuerpo, 2, clave="equilibrio")
+
+
+def _jugada(j: Jugada, moneda: str) -> str:
+    c = j.compra
+    return (
+        f'<li class="podio__fila"><b>{_nombre(c.coin_id)}</b>'
+        f'<span class="podio__pct num--{_tono(j.cambio)}">{_pct(j.cambio)}</span>'
+        f"<small>{c.cuando.astimezone():%d/%m/%y} · {_dinero(c.coste, moneda)} → "
+        f"{_dinero(j.hoy, moneda)}</small></li>"
+    )
+
+
+def _podio(p: Panel) -> str:
+    if p.podio is None:
+        return ""
+    lados = [
+        ("Las mejores", p.podio.mejores),
+        ("Las peores", p.podio.peores),
+    ]
+    columnas = "".join(
+        f'<div><h3 class="podio__lado">{titulo}</h3><ol class="podio">'
+        f"{''.join(_jugada(j, p.moneda) for j in lista)}</ol></div>"
+        for titulo, lista in lados
+    )
+    cuerpo = f"""
+<div class="podio__lados">{columnas}</div>
+<p class="nota">Como <code>/pelotazo</code>: lo que valdría hoy cada compra, la hayas
+  vendido o no, contra lo que pagaste.</p>"""
+    return _tarjeta("Tus mejores y peores compras", cuerpo, 2, clave="podio")
 
 
 # Por debajo de esto, que se mueva algo más o menos que antes es el baile normal.
@@ -3864,6 +3894,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _ahorrar(p, ahora.astimezone().date()),
             _metido(p),
             _compras(p),
+            _podio(p),
             _emociones(p),
             _bajo_record(p, ahora.astimezone().date()),
             _apilada(p),
@@ -6608,6 +6639,53 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 }
 .recargado .meneo__fila, .recargado .meneo__barra span { animation: none; }
 
+.podio__lados {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px 28px;
+}
+.podio__lado {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--suave);
+}
+.podio {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.podio__fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  align-items: baseline;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--linea-fila);
+  animation: pieza var(--lento) var(--muelle) both;
+}
+.podio__fila:last-child { padding-bottom: 0; border-bottom: 0; }
+.podio__fila:nth-child(2) { animation-delay: 60ms; }
+.podio__fila:nth-child(3) { animation-delay: 120ms; }
+.podio__fila small {
+  grid-column: 1 / -1;
+  font-size: 12.5px;
+  color: var(--suave);
+  font-variant-numeric: tabular-nums;
+}
+.podio__pct {
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.recargado .podio__fila { animation: none; }
+
 .lotes {
   display: flex;
   flex-direction: column;
@@ -7758,6 +7836,7 @@ PLEGABLES = (
     "ahorrar",
     "plan",
     "compras",
+    "podio",
     "emociones",
     "metido",
     "dominio",

@@ -15469,6 +15469,19 @@ def test_el_panel_lleva_las_emociones(config, enviados, monkeypatch):
     assert (g.emocion, g.veces, g.cambio) == ("miedo", 1, pytest.approx(50))
 
 
+def test_el_panel_lleva_tus_mejores_y_peores_compras(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"solana": 150.0})
+    database.save_prices(config.database_path, {"solana": 150.0}, "eur")
+    main.atender(config, _mensaje("/compra sol 1 100"))
+    assert main.datos_panel(config).podio is None
+
+    main.atender(config, _mensaje("/compra sol 1 300"))
+
+    p = main.datos_panel(config).podio
+    assert [j.cambio for j in p.mejores] == [pytest.approx(50)]
+    assert [j.cambio for j in p.peores] == [pytest.approx(-50)]
+
+
 def test_emociones_sin_nada(config, enviados):
     main.atender(config, _mensaje("/emociones"))
 

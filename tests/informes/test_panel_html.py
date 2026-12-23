@@ -3457,3 +3457,32 @@ def test_cuanto_se_mueve_cada_una():
 
 def test_sin_dias_no_sale_cuanto_se_mueve():
     assert 'id="t-meneo"' not in pagina(_panel(), AHORA, parado=False)
+
+
+def test_tus_mejores_y_peores_compras():
+    from crypto_tracker.inversion import pelotazo
+    from crypto_tracker.inversion.movimientos import Movimiento
+
+    cuando = datetime(2026, 3, 12, 12, tzinfo=timezone.utc)
+    movs = [
+        Movimiento(1, "solana", "compra", 10.0, 500.0, None, cuando),
+        Movimiento(2, "bitcoin", "compra", 0.1, 8000.0, None, cuando),
+    ]
+    p = panel.podio(pelotazo.jugadas(movs, {"solana": 110.0, "bitcoin": 60000.0}))
+    plano = " ".join(pagina(_panel(podio=p), AHORA, parado=False).split())
+
+    assert 'data-tarjeta="podio"' in plano
+    assert (
+        '<li class="podio__fila"><b>Solana</b>'
+        '<span class="podio__pct num--sube">+120,00 %</span>'
+        '<small>12/03/26 · <span class="dinero">€500,00</span> → '
+        '<span class="dinero">€1.100,00</span></small></li>'
+    ) in plano
+    assert '<span class="podio__pct num--baja">-25,00 %</span>' in plano
+    assert (
+        plano.index("Las mejores") < plano.index("Solana") < plano.index("Las peores")
+    )
+
+
+def test_con_una_compra_no_hay_podio():
+    assert 'id="t-podio"' not in pagina(_panel(), AHORA, parado=False)

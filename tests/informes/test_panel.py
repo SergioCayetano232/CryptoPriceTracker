@@ -2411,3 +2411,30 @@ def test_sin_dias_bastantes_no_sale_en_meneos():
     m = panel.meneos({"bitcoin": _serie_meneo(1), "pepe": _serie_meneo(1, 5)}, filas)
 
     assert [x.coin_id for x in m] == ["bitcoin"]
+
+
+def _compras_podio(*costes):
+    # Una de cada a 100 hoy; lo que costó decide cómo va.
+    from crypto_tracker.inversion import pelotazo
+
+    movs = [
+        Movimiento(i, "bitcoin", "compra", 1.0, c, None, AHORA - timedelta(days=i))
+        for i, c in enumerate(costes, 1)
+    ]
+    return pelotazo.jugadas(movs, {"bitcoin": 100.0})
+
+
+def test_podio_tres_arriba_y_tres_abajo():
+    p = panel.podio(_compras_podio(50, 200, 80, 100, 25, 125, 400))
+
+    assert [j.compra.coste for j in p.mejores] == [25, 50, 80]
+    # De la peor a la menos mala.
+    assert [j.compra.coste for j in p.peores] == [400, 200, 125]
+
+
+def test_podio_con_pocas_no_repite_ninguna():
+    p = panel.podio(_compras_podio(50, 200, 80))
+
+    assert [j.compra.coste for j in p.mejores] == [50, 80]
+    assert [j.compra.coste for j in p.peores] == [200]
+    assert panel.podio(_compras_podio(50)) is None
