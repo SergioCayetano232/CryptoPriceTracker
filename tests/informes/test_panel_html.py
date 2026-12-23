@@ -3435,3 +3435,25 @@ def test_el_numero_del_icono_cuenta_las_que_estan_a_punto():
 
     assert 'data-a-punto="1"' in html
     assert 'data-a-punto="0"' in pagina(_panel(), AHORA, False)
+
+
+def test_cuanto_se_mueve_cada_una():
+    meneos = [
+        panel.Meneo("solana", 8.0, 240.0, 35.0),
+        panel.Meneo("bitcoin", 2.0, 120.0, -5.0),
+    ]
+    plano = " ".join(pagina(_panel(meneos=meneos), AHORA, parado=False).split())
+
+    assert 'data-tarjeta="meneo"' in plano
+    # La barra va contra la que más se mueve: bitcoin, a la cuarta parte.
+    assert '<li class="meneo__fila" style="--hecho:100.0"><b>Solana</b>' in plano
+    assert 'style="--hecho:25.0"><b>Bitcoin</b>' in plano
+    assert "± 8,0 % al día" in plano
+    assert 'unos <span class="dinero">€240,00</span> de lo tuyo' in plano
+    # Un 35 % más que antes se dice; un 5 % es el baile de siempre.
+    assert "de lo tuyo · más que hace dos semanas" in plano
+    assert plano.count("hace dos semanas") == 1
+
+
+def test_sin_dias_no_sale_cuanto_se_mueve():
+    assert 'id="t-meneo"' not in pagina(_panel(), AHORA, parado=False)

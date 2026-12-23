@@ -15980,6 +15980,36 @@ def test_panel_con_lo_guardado(config, monkeypatch):
     assert datos.limite is None
 
 
+def test_panel_sabe_cuanto_se_mueve_cada_una(config):
+    import sqlite3
+    from dataclasses import replace
+    from datetime import timedelta
+
+    from crypto_tracker.nucleo.config import parse_cartera
+
+    ahora = datetime.now().astimezone()
+    mediodia = ahora.replace(hour=12, minute=0, second=0, microsecond=0)
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(20, 0, -1):
+            dia = mediodia - timedelta(days=dias)
+            # Cada día va de 98 a 102: se mueve un 4 %.
+            for horas, precio in ((-4, 98), (0, 102), (4, 100)):
+                cuando = (dia + timedelta(hours=horas)).isoformat(timespec="seconds")
+                conn.execute(
+                    "INSERT INTO prices (coin_id, price, currency, created_at)"
+                    " VALUES (?, ?, ?, ?)",
+                    ("bitcoin", precio, "eur", cuando),
+                )
+    con_cartera = replace(config, cartera=parse_cartera("bitcoin:10"))
+
+    datos = main.datos_panel(con_cartera)
+
+    assert [m.coin_id for m in datos.meneos] == ["bitcoin"]
+    assert datos.meneos[0].pct == pytest.approx(4)
+    assert datos.meneos[0].dinero == pytest.approx(40)
+
+
 def test_panel_con_el_limite_del_mes(config):
     database.guardar_limite_compras(config.database_path, 300.0)
 

@@ -1391,6 +1391,38 @@ def _equilibrio(p: Panel) -> str:
     return _tarjeta("Para dejar de perder", cuerpo, 2, clave="equilibrio")
 
 
+# Por debajo de esto, que se mueva algo más o menos que antes es el baile normal.
+CAMBIO_MENEO = 20
+
+
+def _meneo(p: Panel) -> str:
+    if not p.meneos:
+        return ""
+    mas = p.meneos[0].pct
+    filas = []
+    for m in p.meneos:
+        antes = ""
+        if m.cambio is not None and abs(m.cambio) >= CAMBIO_MENEO:
+            antes = (
+                " · más que hace dos semanas"
+                if m.cambio > 0
+                else " · menos que hace dos semanas"
+            )
+        filas.append(
+            f'<li class="meneo__fila" style="--hecho:{m.pct / mas * 100:.1f}">'
+            f"<b>{_nombre(m.coin_id)}</b>"
+            f'<span class="meneo__dice num">± {_pct(m.pct, signo=False)} al día</span>'
+            f"<small>unos {_dinero(m.dinero, p.moneda)} de lo tuyo{antes}</small>"
+            '<span class="meneo__barra" aria-hidden="true"><span></span></span></li>'
+        )
+    cuerpo = f"""
+<ol class="meneo">{"".join(filas)}</ol>
+<p class="nota">Lo que se mueve en un día normal, como <code>/atr</code>: la media de
+  14 días de lo que va de lo más alto a lo más bajo. La barra es contra la que más se
+  mueve.</p>"""
+    return _tarjeta("Cuánto se mueve cada una", cuerpo, 2, clave="meneo")
+
+
 # Más trozos no se distinguen en la barra: el resto va junto al final.
 TROZOS_LOTES = 8
 
@@ -3825,6 +3857,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _histograma(p),
             _abanico(p),
             _riesgo(p),
+            _meneo(p),
             _banco(p),
             _equilibrio(p),
             _lotes(p),
@@ -6532,6 +6565,49 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 .equilibrio__fila--neutro .equilibrio__barra span { background: var(--suave); }
 .recargado .equilibrio__fila, .recargado .equilibrio__barra span { animation: none; }
 
+.meneo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.meneo__fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  align-items: baseline;
+  animation: pieza var(--lento) var(--muelle) both;
+}
+.meneo__fila:nth-child(2) { animation-delay: 60ms; }
+.meneo__fila:nth-child(3) { animation-delay: 120ms; }
+.meneo__fila:nth-child(n + 4) { animation-delay: 180ms; }
+.meneo__fila small {
+  grid-column: 1 / -1;
+  margin-bottom: 4px;
+  font-size: 12.5px;
+  color: var(--suave);
+}
+.meneo__dice { font-size: 13.5px; font-weight: 600; text-align: right; }
+.meneo__barra {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: var(--radio-chico);
+  background: var(--linea-fila);
+  overflow: hidden;
+}
+.meneo__barra span {
+  display: block;
+  height: 100%;
+  width: calc(var(--hecho) * 1%);
+  border-radius: inherit;
+  background: var(--acento);
+  transform-origin: left;
+  animation: crece var(--lento) var(--suave-curva) both 200ms;
+}
+.recargado .meneo__fila, .recargado .meneo__barra span { animation: none; }
+
 .lotes {
   display: flex;
   flex-direction: column;
@@ -7498,6 +7574,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   .metes__arriba span, .metes__abajo span,
   .aporte__barra span, .limite__barra span, .peso__barra span,
   .record__barra span, .riesgo__barra span, .equilibrio__barra span,
+  .meneo__barra span,
   .tesis__plazo span, .emociones__barra span, .lotes__trozo,
   .plan__trozo, .compras__regla,
   .bajo__peor, .mov, .animo__punto, .estado__punto,
@@ -7686,6 +7763,7 @@ PLEGABLES = (
     "dominio",
     "miedo",
     "riesgo",
+    "meneo",
     "bajo",
     "apilada",
     "cascada",

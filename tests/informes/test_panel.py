@@ -2366,3 +2366,48 @@ def test_el_dia_mas_cerca_de_hace_un_año():
         {"bitcoin": 95000.0, "solana": 120.0},
     )
     assert panel.dia_de_hace_un_año(cierres[3:], hoy) is None
+
+
+def _serie_meneo(mecha, dias=30):
+    # Tres precios al día alrededor de 100: lo que se mueve es la mecha.
+    inicio = datetime(2026, 11, 1, 12, tzinfo=timezone.utc)
+    serie = []
+    for d in range(dias):
+        dia = inicio + timedelta(days=d)
+        serie += [
+            (dia - timedelta(hours=4), 100 - mecha),
+            (dia, 100 + mecha),
+            (dia + timedelta(hours=4), 100.0),
+        ]
+    return serie
+
+
+def test_meneos_de_la_que_mas_se_mueve_a_la_que_menos():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 10.0), Posicion("solana", 30.0)],
+        {"bitcoin": 100.0, "solana": 100.0},
+        {},
+        {},
+    )
+
+    m = panel.meneos({"bitcoin": _serie_meneo(2), "solana": _serie_meneo(5)}, filas)
+
+    # Cada día va de 100 - mecha a 100 + mecha: el doble de la mecha.
+    assert [x.coin_id for x in m] == ["solana", "bitcoin"]
+    assert m[0].pct == pytest.approx(10)
+    assert m[0].dinero == pytest.approx(300)
+    assert m[1].pct == pytest.approx(4)
+    assert m[1].cambio == pytest.approx(0)
+
+
+def test_sin_dias_bastantes_no_sale_en_meneos():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 1.0), Posicion("pepe", 10.0)],
+        {"bitcoin": 100.0, "pepe": 1.0},
+        {},
+        {},
+    )
+
+    m = panel.meneos({"bitcoin": _serie_meneo(1), "pepe": _serie_meneo(1, 5)}, filas)
+
+    assert [x.coin_id for x in m] == ["bitcoin"]

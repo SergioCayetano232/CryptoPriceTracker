@@ -3100,6 +3100,7 @@ def datos_panel(
         **mapa_panel(config),
         comparadas=comparar_panel(config, horas, series),
         stops_atr=stops_atr_panel(config, posiciones),
+        meneos=meneos_panel(config, filas),
         niveles=niveles_panel(config, con_detalle),
         volumenes=volumenes_panel(config, horas, tramos, cada),
         rsi_cartera=panel.rsis_detalle(
@@ -3159,6 +3160,17 @@ def stops_atr_panel(config: Config, posiciones: list) -> dict[str, float]:
         if stop is not None:
             stops[p.coin_id] = stop
     return stops
+
+
+def meneos_panel(config: Config, filas: list) -> list[panel.Meneo]:
+    """Lo que se mueve al día cada una que tienes, como /atr."""
+    series = {
+        f.coin_id: database.get_serie(
+            config.database_path, f.coin_id, atr.HORAS, config.vs_currency
+        )
+        for f in filas
+    }
+    return panel.meneos(series, filas)
 
 
 def volumenes_panel(

@@ -404,6 +404,16 @@ class Banco:
 
 
 @dataclass(frozen=True)
+class Meneo:
+    """Lo que se mueve en un día normal una que tienes, con el ATR de /atr."""
+
+    coin_id: str
+    pct: float
+    dinero: float  # eso mismo en lo que vale lo tuyo
+    cambio: float | None  # contra el de hace 14 días, en %
+
+
+@dataclass(frozen=True)
 class Panel:
     moneda: str
     filas: list[Fila]
@@ -492,6 +502,8 @@ class Panel:
     )
     # El stop a dos veces lo que se mueve al día, de cada una que tienes.
     stops_atr: dict[str, float] = field(default_factory=dict)
+    # Lo que se mueve en un día normal cada una que tienes, como /atr.
+    meneos: list[Meneo] = field(default_factory=list)
     niveles: dict[str, Niveles] = field(default_factory=dict)
     volumenes: dict[str, Volumenes] = field(default_factory=dict)
     # El RSI de cada día de las que tienes, para su detalle.
@@ -1140,6 +1152,26 @@ def stop_atr(serie: list[tuple[datetime, float]]) -> float | None:
     if medida is None or medida.stop(VECES_ATR) <= 0:
         return None
     return float(f"{medida.stop(VECES_ATR):.4g}")
+
+
+def meneos(
+    series: dict[str, list[tuple[datetime, float]]], filas: list[Fila]
+) -> list[Meneo]:
+    """De la que más se mueve a la que menos. Sin días bastantes, no sale."""
+    lista = []
+    for f in filas:
+        medida = atr_.calcular(estocastico.velas(series.get(f.coin_id, [])))
+        if medida is None or not medida.ahora:
+            continue
+        lista.append(
+            Meneo(
+                f.coin_id,
+                medida.porcentaje,
+                f.valor * medida.porcentaje / 100,
+                medida.cambio,
+            )
+        )
+    return sorted(lista, key=lambda m: -m.pct)
 
 
 def raya_atr(stop: float | None, escala: tuple[float, float]) -> Raya | None:
