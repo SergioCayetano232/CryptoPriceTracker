@@ -75,6 +75,7 @@ from ..indicadores import (
     supertrend,
     trix,
     ulcer,
+    ultimate,
     velas,
     verdes,
     volatilidad,
@@ -1404,6 +1405,31 @@ def _trix(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} bajo los que faltan"
         )
     return alerts.formatear_trix(coin_id, resultado)
+
+
+def _ultimate(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /ultimate bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /ultimate bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, ultimate.HORAS, config.vs_currency
+    )
+    resultado = ultimate.calcular(estocastico.velas(serie))
+    if resultado is None:
+        return (
+            f"Necesito {ultimate.MINIMO} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b>, con varios cada día para saber "
+            "lo más alto y lo más bajo, y no los tengo. Con /rellenar "
+            f"{telegram.escape(coin_id)} 30d bajo uno por hora"
+        )
+    return alerts.formatear_ultimate(coin_id, resultado)
 
 
 def _cci(config: Config, argumento: str) -> str:

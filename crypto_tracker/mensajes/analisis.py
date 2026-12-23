@@ -115,6 +115,9 @@ from ..indicadores.trix import Trix
 from ..indicadores.ulcer import DURA as DURA_ULCER
 from ..indicadores.ulcer import TRANQUILA as TRANQUILA_ULCER
 from ..indicadores.ulcer import Ulcer
+from ..indicadores.ultimate import SOBRECOMPRA as SOBRECOMPRA_UO
+from ..indicadores.ultimate import SOBREVENTA as SOBREVENTA_UO
+from ..indicadores.ultimate import Ultimate
 from ..indicadores.verdes import Verdes
 from ..indicadores.vortex import PERIODO as PERIODO_VORTEX
 from ..indicadores.vortex import Vortex
@@ -2076,6 +2079,37 @@ def formatear_trix(coin_id: str, t: Trix) -> str:
         "que los tirones sueltos casi no cuentan. Por encima de su señal coge "
         "fuerza. Sale de lo guardado y no es un consejo</i>"
     )
+    return "\n".join(texto)
+
+
+LECTURAS_ULTIMATE = {
+    "alta": "🔥 <b>Sobrecompra</b>: lleva días cerrando cerca de lo más alto",
+    "baja": "🧊 <b>Sobreventa</b>: lleva días cerrando cerca de lo más bajo",
+    "media": "😐 <b>En la zona normal</b>: ni muy arriba ni muy abajo",
+}
+
+
+def formatear_ultimate(coin_id: str, u: Ultimate) -> str:
+    """Respuesta de /ultimate."""
+
+    def pct(x: float) -> str:
+        return f"{x * 100:.0f}"
+
+    flecha = "↗️" if u.valor > u.ayer else "↘️" if u.valor < u.ayer else "➡️"
+    siete, catorce, mes = u.medias
+    texto = [
+        f"🎚️ <b>{_nombre(coin_id)}</b>: Ultimate <b>{u.valor:.0f}</b> {flecha}  "
+        f"<i>(ayer {u.ayer:.0f})</i>",
+        "",
+        f"7 días <b>{pct(siete)}</b> · 14 días <b>{pct(catorce)}</b> · "
+        f"28 días <b>{pct(mes)}</b>",
+        "",
+        LECTURAS_ULTIMATE[u.zona],
+        f"<i>Mira dónde cierra cada día dentro de lo que se mueve, en tres tramos a "
+        f"la vez; la semana pesa cuatro veces y el mes, una. Por encima de "
+        f"{SOBRECOMPRA_UO} está en sobrecompra y por debajo de {SOBREVENTA_UO}, en "
+        "sobreventa. Sale de lo guardado y no es un consejo</i>",
+    ]
     return "\n".join(texto)
 
 

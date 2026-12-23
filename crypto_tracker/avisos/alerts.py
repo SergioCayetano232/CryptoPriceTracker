@@ -102,6 +102,7 @@ from ..mensajes.analisis import (
     formatear_tarjeta,
     formatear_trix,
     formatear_ulcer,
+    formatear_ultimate,
     formatear_verdes,
     formatear_vortex,
     formatear_vuelta,

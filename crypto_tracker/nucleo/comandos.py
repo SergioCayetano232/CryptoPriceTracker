@@ -139,6 +139,7 @@ COMANDOS = {
     "lateral": "Si va de lado o con tendencia (ej: /lateral btc)",
     "elder": "La fuerza de los que compran y los que venden (ej: /elder btc)",
     "trix": "Hacia dónde va, sin el ruido de cada día (ej: /trix btc)",
+    "ultimate": "El oscilador de Williams con 7, 14 y 28 días (ej: /ultimate btc)",
     "hurst": "Si suele seguir la tendencia o volver atrás (ej: /hurst btc)",
     "donchian": "El canal de 20 días y si lo rompe (ej: /donchian btc)",
     "aroon": "Cuánto hace del último máximo y del último mínimo (ej: /aroon btc)",
@@ -625,6 +626,8 @@ ALIAS = {
     "ulcera": "ulcer",
     "velocidad": "roc",
     "cmf": "chaikin",
+    "uo": "ultimate",
+    "definitivo": "ultimate",
     "elderray": "elder",
     "chop": "lateral",
     "choppiness": "lateral",
@@ -1336,6 +1339,13 @@ EJEMPLOS = {
             "si la media triple de 15 días sube o baja y si cruza su señal",
         ),
         ("/trix", "a secas, la primera que vigilo"),
+    ],
+    "ultimate": [
+        (
+            "/ultimate bitcoin",
+            "si está en sobrecompra o sobreventa mirando la semana, dos y el mes",
+        ),
+        ("/ultimate", "a secas, la primera que vigilo"),
     ],
     "vortex": [
         ("/vortex bitcoin", "qué lado empuja más en 14 días y si acaban de cruzarse"),

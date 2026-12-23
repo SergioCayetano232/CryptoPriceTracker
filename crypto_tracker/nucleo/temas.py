@@ -193,6 +193,7 @@ TEMAS = [
             "lateral",
             "elder",
             "trix",
+            "ultimate",
             "hurst",
             "donchian",
             "aroon",
