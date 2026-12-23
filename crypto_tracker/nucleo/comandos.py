@@ -140,6 +140,7 @@ COMANDOS = {
     "elder": "La fuerza de los que compran y los que venden (ej: /elder btc)",
     "trix": "Hacia dónde va, sin el ruido de cada día (ej: /trix btc)",
     "ultimate": "El oscilador de Williams con 7, 14 y 28 días (ej: /ultimate btc)",
+    "fuerza": "Cuánto empuja el precio, contando lo negociado (ej: /fuerza btc)",
     "hurst": "Si suele seguir la tendencia o volver atrás (ej: /hurst btc)",
     "donchian": "El canal de 20 días y si lo rompe (ej: /donchian btc)",
     "aroon": "Cuánto hace del último máximo y del último mínimo (ej: /aroon btc)",
@@ -626,6 +627,8 @@ ALIAS = {
     "ulcera": "ulcer",
     "velocidad": "roc",
     "cmf": "chaikin",
+    "force": "fuerza",
+    "efi": "fuerza",
     "uo": "ultimate",
     "definitivo": "ultimate",
     "elderray": "elder",
@@ -1346,6 +1349,13 @@ EJEMPLOS = {
             "si está en sobrecompra o sobreventa mirando la semana, dos y el mes",
         ),
         ("/ultimate", "a secas, la primera que vigilo"),
+    ],
+    "fuerza": [
+        (
+            "/fuerza bitcoin",
+            "si empujan los que compran o los que venden, en 13 días y en 2",
+        ),
+        ("/fuerza", "a secas, la primera que vigilo"),
     ],
     "vortex": [
         ("/vortex bitcoin", "qué lado empuja más en 14 días y si acaban de cruzarse"),

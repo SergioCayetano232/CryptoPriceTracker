@@ -194,6 +194,7 @@ TEMAS = [
             "elder",
             "trix",
             "ultimate",
+            "fuerza",
             "hurst",
             "donchian",
             "aroon",

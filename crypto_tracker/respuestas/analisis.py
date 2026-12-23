@@ -40,6 +40,7 @@ from ..indicadores import (
     estacional,
     estocastico,
     fibonacci,
+    fuerza,
     funding,
     hashribbons,
     horas,
@@ -1430,6 +1431,32 @@ def _ultimate(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} 30d bajo uno por hora"
         )
     return alerts.formatear_ultimate(coin_id, resultado)
+
+
+def _fuerza(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /fuerza bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /fuerza bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    ruta, moneda = config.database_path, config.vs_currency
+    dias = mfi.dias(
+        database.get_serie(ruta, coin_id, fuerza.HORAS, moneda),
+        database.get_volumenes(ruta, coin_id, fuerza.HORAS, moneda),
+    )
+    resultado = fuerza.calcular(dias)
+    if resultado is None:
+        return (
+            f"Necesito {fuerza.MINIMO} días seguidos con precio y volumen de "
+            f"<b>{telegram.escape(coin_id)}</b>, y no los tengo. El volumen lo "
+            "guardo al consultar los precios, así que se va llenando solo"
+        )
+    return alerts.formatear_fuerza(coin_id, resultado)
 
 
 def _cci(config: Config, argumento: str) -> str:

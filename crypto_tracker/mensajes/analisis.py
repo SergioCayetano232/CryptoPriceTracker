@@ -56,6 +56,9 @@ from ..indicadores.estocastico import BAJO as BAJO_ESTOCASTICO
 from ..indicadores.estocastico import PERIODO as PERIODO_ESTOCASTICO
 from ..indicadores.estocastico import Estocastico
 from ..indicadores.fibonacci import Fibonacci
+from ..indicadores.fuerza import CORTA as CORTA_FUERZA
+from ..indicadores.fuerza import LARGA as LARGA_FUERZA
+from ..indicadores.fuerza import Fuerza
 from ..indicadores.funding import Funding
 from ..indicadores.horas import Horas
 from ..indicadores.hurst import RETARDOS as RETARDOS_HURST
@@ -2109,6 +2112,36 @@ def formatear_ultimate(coin_id: str, u: Ultimate) -> str:
         f"la vez; la semana pesa cuatro veces y el mes, una. Por encima de "
         f"{SOBRECOMPRA_UO} está en sobrecompra y por debajo de {SOBREVENTA_UO}, en "
         "sobreventa. Sale de lo guardado y no es un consejo</i>",
+    ]
+    return "\n".join(texto)
+
+
+LECTURAS_FUERZA = {
+    "sube": "💪 <b>Empujan los que compran</b>, de fondo y estos días",
+    "baja": "🪫 <b>Empujan los que venden</b>, de fondo y estos días",
+    "respiro": "⏸️ <b>Un respiro en la subida</b>: de fondo compran, pero estos "
+    "días venden. Es lo que Elder esperaba para comprar",
+    "rebote": "⏸️ <b>Un rebote en la bajada</b>: de fondo venden, pero estos días "
+    "compran. Es lo que Elder esperaba para vender",
+}
+
+
+def formatear_fuerza(coin_id: str, f: Fuerza) -> str:
+    """Respuesta de /fuerza."""
+
+    def pct(x: float) -> str:
+        return f"{x:+.2f} %".replace(".", ",")
+
+    texto = [
+        f"🏋️ <b>{_nombre(coin_id)}</b>: índice de fuerza",
+        "",
+        f"De fondo ({LARGA_FUERZA} días) <b>{pct(f.larga)}</b> al día",
+        f"Lo último ({CORTA_FUERZA} días) <b>{pct(f.corta)}</b> al día",
+        "",
+        LECTURAS_FUERZA[f.lectura],
+        "<i>Es lo que cambia el precio cada día, pesando más los días en que se "
+        "negocia más: un 1 % con mucho volumen empuja más que un 1 % en un día "
+        "flojo. Sale de lo guardado y no es un consejo</i>",
     ]
     return "\n".join(texto)
 
