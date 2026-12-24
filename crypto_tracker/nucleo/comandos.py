@@ -143,6 +143,7 @@ COMANDOS = {
     "ppo": "El MACD en %, para comparar varias (ej: /ppo btc eth)",
     "awesome": "El oscilador de Bill Williams, en barras (ej: /awesome btc)",
     "regresion": "Su recta y su canal, y si se sale (ej: /regresion btc 90d)",
+    "dpo": "Cada cuánto sube y baja, sin la tendencia (ej: /dpo btc)",
     "ultimate": "El oscilador de Williams con 7, 14 y 28 días (ej: /ultimate btc)",
     "fuerza": "Cuánto empuja el precio, contando lo negociado (ej: /fuerza btc)",
     "masa": "Si el rango se ensancha y puede girar (ej: /masa btc)",
@@ -1351,6 +1352,10 @@ EJEMPLOS = {
             "cuánto empujan compradores y vendedores contra la media de 13",
         ),
         ("/elder", "a secas, la primera que vigilo"),
+    ],
+    "dpo": [
+        ("/dpo bitcoin", "cuánto duran sus ciclos cortos y cuándo tocaría otro"),
+        ("/dpo", "a secas, la primera que vigilo"),
     ],
     "regresion": [
         ("/regresion bitcoin", "su recta de los últimos 30 días y su canal"),

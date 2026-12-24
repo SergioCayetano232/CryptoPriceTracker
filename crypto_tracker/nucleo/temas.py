@@ -197,6 +197,7 @@ TEMAS = [
             "ppo",
             "awesome",
             "regresion",
+            "dpo",
             "ultimate",
             "fuerza",
             "masa",

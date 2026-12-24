@@ -52,6 +52,9 @@ from ..indicadores.divergencia import Divergencia
 from ..indicadores.dominancia import Dominancia
 from ..indicadores.donchian import DIAS as DIAS_DONCHIAN
 from ..indicadores.donchian import Donchian
+from ..indicadores.dpo import PERIODO as PERIODO_DPO
+from ..indicadores.dpo import RETRASO as RETRASO_DPO
+from ..indicadores.dpo import Dpo
 from ..indicadores.dvol import Dvol
 from ..indicadores.elder import PERIODO as PERIODO_ELDER
 from ..indicadores.elder import Elder
@@ -2254,6 +2257,45 @@ def formatear_regresion(
         f"{ANCHO_REGRESION} desviaciones a cada lado, donde caen casi todos los días. "
         "Por debajo de 50 la recta dice poco: el precio va a tirones. Sale de lo "
         "guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+def formatear_dpo(coin_id: str, d: Dpo) -> str:
+    """Respuesta de /dpo."""
+    lado = "por encima" if d.valor > 0 else "por debajo"
+    cuanto = f"{abs(d.valor):.2f}".replace(".", ",")
+    texto = [
+        f"🎢 <b>{_nombre(coin_id)}</b>: DPO de {PERIODO_DPO} días",
+        "",
+        f"El {d.dia:%d/%m} estaba un {cuanto} % {lado} de la media de su alrededor",
+    ]
+    if d.ciclo is None:
+        texto.append(
+            "🤷 No le veo ciclos: en lo que tengo no ha subido y bajado de su media "
+            "las veces bastantes para medirlos"
+        )
+    else:
+        texto.append(
+            f"🔁 Sus ciclos cortos duran unos <b>{round(d.ciclo)} días</b> "
+            f"<i>({d.ciclos} arranques)</i>"
+        )
+        if d.proximo is not None and d.proximo > 0:
+            texto.append(
+                f"El último arrancó hace {_veces(d.desde_arranque, 'día', 'días')}: "
+                "si se repite, el siguiente sería en unos "
+                f"{_veces(round(d.proximo), 'día', 'días')}"
+            )
+        else:
+            texto.append(
+                f"El último arrancó hace {_veces(d.desde_arranque, 'día', 'días')}, "
+                "más de lo que suele: este ciclo se está alargando"
+            )
+    texto.append(
+        "<i>Compara cada día con la media de los diez de antes y los diez de "
+        f"después, así que llega con {RETRASO_DPO} días de retraso: no dice hacia "
+        "dónde va, sino cada cuánto suele subir y bajar. Sale de lo guardado y no "
+        "es un consejo</i>"
     )
     return "\n".join(texto)
 

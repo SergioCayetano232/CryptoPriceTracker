@@ -47,6 +47,7 @@ from ..mensajes.analisis import (
     formatear_doble,
     formatear_dominancia,
     formatear_donchian,
+    formatear_dpo,
     formatear_dvol,
     formatear_elder,
     formatear_equilibrio,

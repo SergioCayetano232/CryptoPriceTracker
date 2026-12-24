@@ -14249,6 +14249,25 @@ def test_regresion_sin_precios(config, enviados):
     assert "Escríbelo así" in main.responder(config, "regresion", "btc eth")
 
 
+# --- /dpo ---
+
+
+def test_dpo_con_olas(config):
+    import math
+
+    _dias_seguidos(config, "bitcoin", lambda i: 1000 + 50 * math.sin(i * math.pi / 5))
+
+    texto = main.responder(config, "dpo", "btc")
+
+    assert texto.startswith("🎢 <b>Bitcoin</b>: DPO de 21 días")
+    assert "🔁 Sus ciclos cortos duran unos <b>10 días</b>" in texto
+
+
+def test_dpo_sin_precios(config):
+    assert "Necesito 40 días seguidos" in main.responder(config, "dpo", "btc")
+    assert "De una en una" in main.responder(config, "dpo", "btc eth")
+
+
 # --- /ultimate ---
 
 
