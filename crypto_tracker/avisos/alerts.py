@@ -103,6 +103,7 @@ from ..mensajes.analisis import (
     formatear_semaforos_puestos,
     formatear_sharpe,
     formatear_soporte,
+    formatear_stochrsi,
     formatear_sube,
     formatear_suelo,
     formatear_supertrend,

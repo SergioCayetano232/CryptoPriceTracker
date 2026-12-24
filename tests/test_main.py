@@ -14268,6 +14268,25 @@ def test_dpo_sin_precios(config):
     assert "De una en una" in main.responder(config, "dpo", "btc eth")
 
 
+# --- /stochrsi ---
+
+
+def test_stochrsi_subiendo_con_tirones(config):
+    _dias_seguidos(config, "bitcoin", lambda i: 1000 + 10 * i + (30 if i % 3 else 0))
+
+    texto = main.responder(config, "stochrsi", "btc")
+
+    assert texto.startswith("🎚️ <b>Bitcoin</b>: RSI estocástico <b>")
+    assert "%D " in texto and "· RSI " in texto
+
+
+def test_stochrsi_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/srsi"))
+
+    assert "Necesito 33 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "stochrsi", "btc eth")
+
+
 # --- /ultimate ---
 
 

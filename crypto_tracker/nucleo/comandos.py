@@ -127,6 +127,7 @@ COMANDOS = {
     "bollinger": "Si se ha salido de su banda normal (ej: /bollinger btc)",
     "macd": "Si coge o pierde empuje, con el MACD (ej: /macd bitcoin)",
     "estocastico": "Si está cerca del techo o del suelo de 14 días (ej: /stoch btc)",
+    "stochrsi": "El estocástico del RSI, que gira antes (ej: /stochrsi btc)",
     "atr": "Cuánto se mueve al día y dónde poner el stop (ej: /atr btc)",
     "adx": "Si hay tendencia de verdad o va de lado (ej: /adx btc)",
     "obv": "Si el volumen acompaña a lo que hace el precio (ej: /obv btc)",
@@ -639,6 +640,8 @@ ALIAS = {
     "cmo": "chande",
     "fuerzaverdadera": "tsi",
     "ao": "awesome",
+    "srsi": "stochrsi",
+    "rsiestocastico": "stochrsi",
     "regresión": "regresion",
     "recta": "regresion",
     "pring": "kst",
@@ -1452,6 +1455,10 @@ EJEMPLOS = {
     "atr": [
         ("/atr bitcoin", "lo que se mueve al día y a qué precios poner el stop"),
         ("/atr", "a secas, la primera que vigilo"),
+    ],
+    "stochrsi": [
+        ("/stochrsi bitcoin", "dónde está su RSI dentro de las dos últimas semanas"),
+        ("/stochrsi", "a secas, la primera que vigilo"),
     ],
     "estocastico": [
         (

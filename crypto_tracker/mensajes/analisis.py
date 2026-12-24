@@ -126,6 +126,9 @@ from ..indicadores.sar import TOPE as TOPE_SAR
 from ..indicadores.sar import Sar
 from ..indicadores.semaforo import AMBAR, VERDE, Voto
 from ..indicadores.soporte import Nivel, Soportes
+from ..indicadores.stochrsi import ALTO as ALTO_STOCHRSI
+from ..indicadores.stochrsi import BAJO as BAJO_STOCHRSI
+from ..indicadores.stochrsi import StochRsi
 from ..indicadores.sube import Subida
 from ..indicadores.suelo import Suelo
 from ..indicadores.supertrend import PERIODO as PERIODO_SUPERTREND
@@ -2296,6 +2299,35 @@ def formatear_dpo(coin_id: str, d: Dpo) -> str:
         f"después, así que llega con {RETRASO_DPO} días de retraso: no dice hacia "
         "dónde va, sino cada cuánto suele subir y bajar. Sale de lo guardado y no "
         "es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+LECTURAS_STOCHRSI = {
+    "alta": "🔥 <b>Arriba del todo</b>: el RSI roza lo más alto de dos semanas",
+    "baja": "🧊 <b>Abajo del todo</b>: el RSI roza lo más bajo de dos semanas",
+    "media": "😐 <b>En medio</b>: el RSI no está en ningún extremo de dos semanas",
+}
+
+
+def formatear_stochrsi(coin_id: str, s: StochRsi) -> str:
+    """Respuesta de /stochrsi."""
+    flecha = "↗️" if s.k > s.ayer_k else "↘️" if s.k < s.ayer_k else "➡️"
+    texto = [
+        f"🎚️ <b>{_nombre(coin_id)}</b>: RSI estocástico <b>{s.k:.0f}</b> {flecha}",
+        f"<i>%D {s.d:.0f} · ayer {s.ayer_k:.0f} · RSI {s.rsi:.0f}</i>",
+        "",
+        LECTURAS_STOCHRSI[s.zona],
+    ]
+    if s.cruce == "sube":
+        texto.append("🔀 Hoy %K ha cruzado %D hacia arriba: gira al alza")
+    elif s.cruce == "baja":
+        texto.append("🔀 Hoy %K ha cruzado %D hacia abajo: gira a la baja")
+    texto.append(
+        "<i>Es el estocástico aplicado al RSI de 14 días, suavizado a 3: va de 0 a "
+        f"100 y por encima de {ALTO_STOCHRSI} o por debajo de {BAJO_STOCHRSI} está en "
+        "un extremo. Gira antes que el RSI, pero también da más falsas alarmas. "
+        "Sale de lo guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

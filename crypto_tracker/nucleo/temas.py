@@ -181,6 +181,7 @@ TEMAS = [
             "bollinger",
             "macd",
             "estocastico",
+            "stochrsi",
             "atr",
             "adx",
             "supertrend",
