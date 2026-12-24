@@ -91,6 +91,7 @@ from ..mensajes.analisis import (
     formatear_rango,
     formatear_ratio,
     formatear_rebalanceo,
+    formatear_regresion,
     formatear_reparto,
     formatear_roc,
     formatear_rsi,

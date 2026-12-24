@@ -72,6 +72,7 @@ from ..indicadores import (
     racha,
     rango,
     ratio,
+    regresion,
     roc,
     rsi,
     sar,
@@ -1491,6 +1492,31 @@ def _awesome(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} bajo los que faltan"
         )
     return alerts.formatear_awesome(coin_id, resultado, config.vs_currency)
+
+
+def _regresion(config: Config, argumento: str) -> str:
+    try:
+        coin_id, horas = regresion.interpretar(argumento)
+    except periodo.PeriodoError as e:
+        return telegram.escape(str(e))
+    if not coin_id:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return f"¿De cuál? Por ejemplo: {regresion.EJEMPLO}"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(config.database_path, coin_id, horas, config.vs_currency)
+    resultado = regresion.calcular(volatilidad.por_dias(serie))
+    if resultado is None:
+        return (
+            f"Necesito {regresion.MINIMO} días con precio de "
+            f"<b>{telegram.escape(coin_id)}</b> en los {periodo.nombre(horas)} y no "
+            f"los tengo. Con /rellenar {telegram.escape(coin_id)} bajo los que faltan"
+        )
+    falta = periodo.falta_principio(serie[0][0], datetime.now(timezone.utc), horas)
+    return alerts.formatear_regresion(
+        coin_id, resultado, horas, config.vs_currency, falta
+    )
 
 
 def _ultimate(config: Config, argumento: str) -> str:

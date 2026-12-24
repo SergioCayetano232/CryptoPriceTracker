@@ -196,6 +196,7 @@ TEMAS = [
             "tsi",
             "ppo",
             "awesome",
+            "regresion",
             "ultimate",
             "fuerza",
             "masa",

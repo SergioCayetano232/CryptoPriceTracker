@@ -14227,6 +14227,28 @@ def test_awesome_sin_precios(config, enviados):
     assert "De una en una" in main.responder(config, "awesome", "btc eth")
 
 
+# --- /regresion ---
+
+
+def test_regresion_subiendo(config):
+    _dias_seguidos(config, "bitcoin", lambda i: 1000 * 1.01**i)
+
+    texto = main.responder(config, "regresion", "btc")
+
+    assert "📏 <b>Bitcoin</b>: su recta de los últimos 30 días" in texto
+    assert "La recta sube un 1,00 % al día" in texto
+    assert "🎯 <b>Pegada a su recta</b>" in texto
+    assert "Lo bien que sigue la recta: 100 de 100" in texto
+
+
+def test_regresion_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/recta btc 90d"))
+
+    assert "Necesito 10 días con precio" in enviados[0]
+    assert "últimos 90 días" in enviados[0]
+    assert "Escríbelo así" in main.responder(config, "regresion", "btc eth")
+
+
 # --- /ultimate ---
 
 

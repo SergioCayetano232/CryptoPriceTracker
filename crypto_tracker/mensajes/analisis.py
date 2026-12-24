@@ -114,6 +114,8 @@ from ..indicadores.profundidad import Profundidad
 from ..indicadores.racha import Racha
 from ..indicadores.rango import Rango, barra
 from ..indicadores.ratio import Ratio
+from ..indicadores.regresion import ANCHO as ANCHO_REGRESION
+from ..indicadores.regresion import Regresion
 from ..indicadores.roc import Roc
 from ..indicadores.rsi import PERIODO, SOBRECOMPRA, SOBREVENTA, Rsi, hasta_zona
 from ..indicadores.sar import PASO as PASO_SAR
@@ -2207,6 +2209,51 @@ def formatear_awesome(coin_id: str, a: Awesome, currency: str) -> str:
         "<i>Con el centro de cada vela, entre el máximo y el mínimo del día. Verde si "
         "la barra crece, roja si mengua: tres verdes seguidas por debajo de cero "
         "suelen anunciar el giro. Sale de lo guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+LECTURAS_REGRESION = {
+    "encima": "🚀 <b>Por encima del canal</b>: se ha escapado de su tendencia hacia "
+    "arriba, cosa que pasa pocas veces",
+    "debajo": "🕳️ <b>Por debajo del canal</b>: se ha caído de su tendencia, cosa que "
+    "pasa pocas veces",
+    "alta": "⬆️ <b>Por la parte alta del canal</b>: algo por encima de su recta",
+    "baja": "⬇️ <b>Por la parte baja del canal</b>: algo por debajo de su recta",
+    "recta": "🎯 <b>Pegada a su recta</b>: va donde marca su tendencia",
+}
+
+
+def formatear_regresion(
+    coin_id: str, r: Regresion, horas: float, currency: str, incompleto: bool = False
+) -> str:
+    """Respuesta de /regresion."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+
+    def pct(x: float) -> str:
+        return f"{x:+.2f} %".replace(".", ",")
+
+    rumbo = "sube" if r.al_dia > 0 else "baja"
+    texto = [
+        f"📏 <b>{_nombre(coin_id)}</b>: su recta de los {nombre_periodo(horas)}",
+        "",
+        f"La recta {rumbo} un {pct(abs(r.al_dia))[1:]} al día "
+        f"(un {pct(abs(r.al_mes))[1:]} al mes)",
+        f"Hoy marca {simbolo}{_num(r.recta)} y está a {simbolo}{_num(r.ahora)}",
+        f"Canal: de {simbolo}{_num(r.suelo)} a {simbolo}{_num(r.techo)}",
+        "",
+        LECTURAS_REGRESION[r.zona],
+        f"Lo bien que sigue la recta: {round(r.r2 * 100)} de 100",
+    ]
+    if incompleto:
+        texto.append(
+            f"<i>Solo tengo desde el {r.desde:%d/%m}: va con {r.dias} días</i>"
+        )
+    texto.append(
+        "<i>La recta que mejor sigue el precio en el tramo, y el canal a "
+        f"{ANCHO_REGRESION} desviaciones a cada lado, donde caen casi todos los días. "
+        "Por debajo de 50 la recta dice poco: el precio va a tirones. Sale de lo "
+        "guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 
