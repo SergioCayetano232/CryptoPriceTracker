@@ -19,6 +19,7 @@ from ..indicadores import (
     arcoiris,
     aroon,
     atr,
+    awesome,
     backtest,
     beta,
     bollinger,
@@ -1466,6 +1467,30 @@ def _ppo(config: Config, argumento: str) -> str:
     if len(ids) == 1:
         return alerts.formatear_ppo(*lista[0])
     return alerts.formatear_ppos(ppo.ordenar(lista), faltan)
+
+
+def _awesome(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /awesome bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /awesome bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, awesome.HORAS, config.vs_currency
+    )
+    resultado = awesome.calcular(estocastico.velas(serie))
+    if resultado is None:
+        return (
+            f"Necesito {awesome.MINIMO} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. Con /rellenar "
+            f"{telegram.escape(coin_id)} bajo los que faltan"
+        )
+    return alerts.formatear_awesome(coin_id, resultado, config.vs_currency)
 
 
 def _ultimate(config: Config, argumento: str) -> str:

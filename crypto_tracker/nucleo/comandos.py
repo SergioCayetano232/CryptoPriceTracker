@@ -141,6 +141,7 @@ COMANDOS = {
     "trix": "Hacia dónde va, sin el ruido de cada día (ej: /trix btc)",
     "tsi": "La fuerza del precio suavizada dos veces (ej: /tsi btc)",
     "ppo": "El MACD en %, para comparar varias (ej: /ppo btc eth)",
+    "awesome": "El oscilador de Bill Williams, en barras (ej: /awesome btc)",
     "ultimate": "El oscilador de Williams con 7, 14 y 28 días (ej: /ultimate btc)",
     "fuerza": "Cuánto empuja el precio, contando lo negociado (ej: /fuerza btc)",
     "masa": "Si el rango se ensancha y puede girar (ej: /masa btc)",
@@ -635,6 +636,7 @@ ALIAS = {
     "cmf": "chaikin",
     "cmo": "chande",
     "fuerzaverdadera": "tsi",
+    "ao": "awesome",
     "pring": "kst",
     "hma": "hull",
     "mass": "masa",
@@ -1346,6 +1348,10 @@ EJEMPLOS = {
             "cuánto empujan compradores y vendedores contra la media de 13",
         ),
         ("/elder", "a secas, la primera que vigilo"),
+    ],
+    "awesome": [
+        ("/awesome bitcoin", "si va por encima de cero y de qué color son las barras"),
+        ("/awesome", "a secas, la primera que vigilo"),
     ],
     "ppo": [
         ("/ppo bitcoin", "lo que se separan sus medias de 12 y 26 días, en %"),

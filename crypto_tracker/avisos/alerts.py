@@ -22,6 +22,7 @@ from ..mensajes.analisis import (
     formatear_aviso_longshort,
     formatear_aviso_patron,
     formatear_avisos_patron,
+    formatear_awesome,
     formatear_backtest,
     formatear_beta,
     formatear_betas,

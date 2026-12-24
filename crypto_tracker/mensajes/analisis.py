@@ -23,6 +23,9 @@ from ..indicadores.aroon import Aroon
 from ..indicadores.atr import PERIODO as PERIODO_ATR
 from ..indicadores.atr import VECES as VECES_ATR
 from ..indicadores.atr import Atr
+from ..indicadores.awesome import LENTA as LENTA_AWESOME
+from ..indicadores.awesome import RAPIDA as RAPIDA_AWESOME
+from ..indicadores.awesome import Awesome
 from ..indicadores.backtest import INICIAL as INICIAL_BACKTEST
 from ..indicadores.backtest import Backtest
 from ..indicadores.beta import POCO_JUNTAS, Beta
@@ -2174,6 +2177,37 @@ def formatear_ppos(lista: list[tuple[str, Ppo]], faltan: list[str]) -> str:
         "arriba, más empuja hacia arriba. ✂️ si hoy ha cruzado su señal. No es un "
         "consejo</i>",
     ]
+    return "\n".join(texto)
+
+
+def formatear_awesome(coin_id: str, a: Awesome, currency: str) -> str:
+    """Respuesta de /awesome."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    signo = "-" if a.valor < 0 else "+"
+    pct = f"{a.pct:+.2f} %".replace(".", ",")
+    barras = "".join("🟩" if v else "🟥" for v in a.verdes)
+    lado = "por encima" if a.valor > 0 else "por debajo"
+    texto = [
+        f"🌊 <b>{_nombre(coin_id)}</b>: Awesome <b>{signo}{simbolo}"
+        f"{_num(abs(a.valor))}</b> <i>({pct} del precio)</i>",
+        barras,
+        "",
+        f"Va {lado} de cero: la media de {RAPIDA_AWESOME} días está "
+        f"{'más alta' if a.valor > 0 else 'más baja'} que la de {LENTA_AWESOME}",
+    ]
+    if a.cruce == "sube":
+        texto.append("🔀 Hoy ha cruzado el cero hacia arriba: cambia a subida")
+    elif a.cruce == "baja":
+        texto.append("🔀 Hoy ha cruzado el cero hacia abajo: cambia a bajada")
+    color = "verde" if a.verdes[-1] else "roja"
+    texto.append(
+        f"La barra de hoy es {color}, y lleva {_veces(a.seguidas, 'día', 'días')} así"
+    )
+    texto.append(
+        "<i>Con el centro de cada vela, entre el máximo y el mínimo del día. Verde si "
+        "la barra crece, roja si mengua: tres verdes seguidas por debajo de cero "
+        "suelen anunciar el giro. Sale de lo guardado y no es un consejo</i>"
+    )
     return "\n".join(texto)
 
 

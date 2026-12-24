@@ -195,6 +195,7 @@ TEMAS = [
             "trix",
             "tsi",
             "ppo",
+            "awesome",
             "ultimate",
             "fuerza",
             "masa",

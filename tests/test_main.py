@@ -14207,6 +14207,26 @@ def test_ppo_sin_precios(config):
     assert "Necesito 35 días seguidos" in main.responder(config, "ppo", "btc")
 
 
+# --- /awesome ---
+
+
+def test_awesome_subiendo(config):
+    _dias_seguidos(config, "bitcoin", lambda i: 1000 + 10 * i)
+
+    texto = main.responder(config, "awesome", "btc")
+
+    assert texto.startswith("🌊 <b>Bitcoin</b>: Awesome <b>+€")
+    assert "Va por encima de cero" in texto
+    assert "🟥" in texto or "🟩" in texto
+
+
+def test_awesome_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/ao"))
+
+    assert "Necesito 35 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "awesome", "btc eth")
+
+
 # --- /ultimate ---
 
 
