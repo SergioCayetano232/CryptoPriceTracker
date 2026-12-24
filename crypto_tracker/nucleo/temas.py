@@ -193,6 +193,7 @@ TEMAS = [
             "lateral",
             "elder",
             "trix",
+            "tsi",
             "ultimate",
             "fuerza",
             "masa",

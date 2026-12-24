@@ -106,6 +106,7 @@ from ..mensajes.analisis import (
     formatear_supertrends_puestos,
     formatear_tarjeta,
     formatear_trix,
+    formatear_tsi,
     formatear_ulcer,
     formatear_ultimate,
     formatear_verdes,

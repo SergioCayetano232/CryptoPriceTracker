@@ -79,6 +79,7 @@ from ..indicadores import (
     suelo,
     supertrend,
     trix,
+    tsi,
     ulcer,
     ultimate,
     velas,
@@ -1410,6 +1411,30 @@ def _trix(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} bajo los que faltan"
         )
     return alerts.formatear_trix(coin_id, resultado)
+
+
+def _tsi(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /tsi bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /tsi bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, tsi.HORAS, config.vs_currency
+    )
+    resultado = tsi.calcular(volatilidad.por_dias(serie))
+    if resultado is None:
+        return (
+            f"Necesito {tsi.MINIMO} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. Con /rellenar "
+            f"{telegram.escape(coin_id)} bajo los que faltan"
+        )
+    return alerts.formatear_tsi(coin_id, resultado)
 
 
 def _ultimate(config: Config, argumento: str) -> str:

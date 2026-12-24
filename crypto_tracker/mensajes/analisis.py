@@ -124,6 +124,10 @@ from ..indicadores.supertrend import VECES as VECES_SUPERTREND
 from ..indicadores.supertrend import Supertrend
 from ..indicadores.trix import PERIODO as PERIODO_TRIX
 from ..indicadores.trix import Trix
+from ..indicadores.tsi import CORTO as CORTO_TSI
+from ..indicadores.tsi import LARGO as LARGO_TSI
+from ..indicadores.tsi import SOBRECOMPRA as SOBRECOMPRA_TSI
+from ..indicadores.tsi import Tsi
 from ..indicadores.ulcer import DURA as DURA_ULCER
 from ..indicadores.ulcer import TRANQUILA as TRANQUILA_ULCER
 from ..indicadores.ulcer import Ulcer
@@ -2090,6 +2094,37 @@ def formatear_trix(coin_id: str, t: Trix) -> str:
         "<i>Es lo que cambia al día una media de 15 días suavizada tres veces, así "
         "que los tirones sueltos casi no cuentan. Por encima de su señal coge "
         "fuerza. Sale de lo guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+LECTURAS_TSI = {
+    "alta": "🔥 <b>Mucha fuerza al alza</b>: casi todo lo que se mueve es al alza",
+    "baja": "🧊 <b>Mucha fuerza a la baja</b>: casi todo lo que se mueve es a la baja",
+    "media": "😐 <b>Sin un lado claro</b>: sube y baja parecido",
+}
+
+
+def formatear_tsi(coin_id: str, t: Tsi) -> str:
+    """Respuesta de /tsi."""
+
+    def n(x: float) -> str:
+        return f"{x:+.1f}".replace(".", ",")
+
+    flecha = "↗️" if t.valor > t.ayer else "↘️" if t.valor < t.ayer else "➡️"
+    texto = [
+        f"💪 <b>{_nombre(coin_id)}</b>: TSI <b>{n(t.valor)}</b> {flecha}",
+        f"<i>Señal {n(t.señal)} · ayer {n(t.ayer)} (de -100 a +100)</i>",
+        "",
+        LECTURAS_TSI[t.zona],
+    ]
+    if t.cruce:
+        texto.append(CRUCES_TRIX[t.cruce])
+    texto.append(
+        f"<i>Coge lo que se mueve cada día, lo suaviza con medias de {LARGO_TSI} y "
+        f"{CORTO_TSI} días y lo compara con lo que se mueve sin mirar hacia dónde. "
+        f"Por encima de +{SOBRECOMPRA_TSI} manda la subida y por debajo de "
+        f"-{SOBRECOMPRA_TSI}, la bajada. Sale de lo guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

@@ -139,6 +139,7 @@ COMANDOS = {
     "lateral": "Si va de lado o con tendencia (ej: /lateral btc)",
     "elder": "La fuerza de los que compran y los que venden (ej: /elder btc)",
     "trix": "Hacia dónde va, sin el ruido de cada día (ej: /trix btc)",
+    "tsi": "La fuerza del precio suavizada dos veces (ej: /tsi btc)",
     "ultimate": "El oscilador de Williams con 7, 14 y 28 días (ej: /ultimate btc)",
     "fuerza": "Cuánto empuja el precio, contando lo negociado (ej: /fuerza btc)",
     "masa": "Si el rango se ensancha y puede girar (ej: /masa btc)",
@@ -632,6 +633,7 @@ ALIAS = {
     "velocidad": "roc",
     "cmf": "chaikin",
     "cmo": "chande",
+    "fuerzaverdadera": "tsi",
     "pring": "kst",
     "hma": "hull",
     "mass": "masa",
@@ -1343,6 +1345,10 @@ EJEMPLOS = {
             "cuánto empujan compradores y vendedores contra la media de 13",
         ),
         ("/elder", "a secas, la primera que vigilo"),
+    ],
+    "tsi": [
+        ("/tsi bitcoin", "hacia qué lado tira y si cruza su señal"),
+        ("/tsi", "a secas, la primera que vigilo"),
     ],
     "trix": [
         (

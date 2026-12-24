@@ -14128,6 +14128,40 @@ def test_trix_sin_precios(config):
     assert "De una en una" in main.responder(config, "trix", "btc eth")
 
 
+# --- /tsi ---
+
+
+def test_tsi_subiendo(config):
+    import sqlite3
+    from datetime import timedelta
+
+    ahora = datetime.now().astimezone()
+    mediodia = ahora.replace(hour=12, minute=0, second=0, microsecond=0)
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(50, 0, -1):
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", 1000 + 10 * (50 - dias), "eur", cuando),
+            )
+
+    texto = main.responder(config, "tsi", "btc")
+
+    assert "💪 <b>Bitcoin</b>: TSI <b>+100,0</b> ➡️" in texto
+    assert "<i>Señal +100,0 · ayer +100,0 (de -100 a +100)</i>" in texto
+    assert "🔥 <b>Mucha fuerza al alza</b>" in texto
+    assert "Hoy ha cruzado" not in texto
+
+
+def test_tsi_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/fuerzaverdadera"))
+
+    assert "Necesito 45 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "tsi", "btc eth")
+
+
 # --- /ultimate ---
 
 
