@@ -72,10 +72,12 @@ from crypto_tracker.indicadores import (
     halving,
     maximo,
     media,
+    mejoresdias,
     miedo,
     rsi,
     soporte,
     velas,
+    volatilidad,
 )
 from crypto_tracker.indicadores import dia as dia_
 from crypto_tracker.indicadores import horas as horas_
@@ -2917,6 +2919,14 @@ def _imprimir_resumen(precios: list[float], currency: str) -> None:
         print(f"  Variacion en el tramo mostrado: {variacion:+.2f}%")
 
 
+def salirse_panel(config: Config) -> panel.Salirse | None:
+    """Los mejores días de bitcoin en el último año guardado, como /mejoresdias."""
+    serie = database.get_serie(
+        config.database_path, "bitcoin", mejoresdias.POR_DEFECTO, config.vs_currency
+    )
+    return panel.salirse("bitcoin", volatilidad.por_dias(serie))
+
+
 def fantasma_panel(config: Config) -> panel.FantasmaPanel | None:
     """La cartera fantasma con los últimos precios guardados: el panel no consulta."""
     f = database.get_fantasma(config.database_path)
@@ -3118,6 +3128,7 @@ def datos_panel(
         equilibrio=panel.equilibrio(filas),
         gratis=panel.gratis(posiciones, todos, precios),
         fantasma=fantasma_panel(config),
+        salirse=salirse_panel(config),
         lotes=panel.lotes(
             filas, posiciones, todos, date.today().year, config.vs_currency
         ),

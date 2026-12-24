@@ -1508,6 +1508,41 @@ def _fantasma(p: Panel) -> str:
     return _tarjeta("Tu cartera fantasma", cuerpo, 2, clave="fantasma")
 
 
+def _salirse(p: Panel) -> str:
+    s = p.salirse
+    if s is None:
+        return ""
+    d = s.dias
+    filas = [
+        ("Aguantando", d.total),
+        (f"Sin sus {len(d.mejores)} mejores días", d.sin_mejores),
+        ("Sin los 5 peores", d.sin_peores),
+    ]
+    tope = max(abs(v) for _, v in filas) or 1
+    barras = "".join(
+        f'<div class="salirse__fila salirse__fila--{_tono(v)}" '
+        f'style="--hecho:{abs(v) / tope * 50:.1f}"><span>{nombre}</span>'
+        '<span class="salirse__eje" aria-hidden="true"><span></span></span>'
+        f'<b class="num num--{_tono(v)}">{_pct(v)}</b></div>'
+        for nombre, v in filas
+    )
+    dias = "".join(
+        f"<li><span>{m.dia:%d/%m/%y}</span>"
+        f'<b class="num num--sube">{_pct(m.cambio)}</b></li>'
+        for m in d.mejores
+    )
+    cuesta = d.total - d.sin_mejores
+    cuerpo = f"""
+<div class="salirse">{barras}</div>
+<p class="salirse__dice">Perderte solo {len(d.mejores)} días de {d.dias} te habría
+  costado <b class="num">{f"{cuesta:.1f}".replace(".", ",")}</b> puntos.</p>
+<ol class="salirse__dias">{dias}</ol>
+<p class="nota">Como <code>/mejoresdias</code>: {_nombre(s.coin_id)} desde el
+  {s.desde:%d/%m/%Y}, con lo guardado. Los mejores días suelen caer pegados a los
+  peores: quien se sale a esperar que pase el susto se los pierde.</p>"""
+    return _tarjeta("Lo que cuesta salirse", cuerpo, 2, clave="salirse")
+
+
 def _extremos(c, tono: str, moneda: str) -> str:
     """Debajo de la barra, a qué precio dobla y a cuál pierde la mitad."""
     if tono == "neutro":
@@ -4045,6 +4080,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _equilibrio(p),
             _gratis(p),
             _fantasma(p),
+            _salirse(p),
             _lotes(p),
             _ahorrar(p, ahora.astimezone().date()),
             _metido(p),
@@ -6802,6 +6838,72 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 .fantasma__fila small { font-size: 12.5px; color: var(--suave); }
 .fantasma__fila--caja { color: var(--suave); }
 .recargado .fantasma__fila, .recargado .fantasma__raya span { animation: none; }
+
+.salirse { display: flex; flex-direction: column; gap: 8px; }
+.salirse__fila {
+  display: grid;
+  grid-template-columns: 11em minmax(0, 1fr) 5.5em;
+  gap: 10px;
+  align-items: center;
+  font-size: 13.5px;
+}
+/* El cero en medio: lo que gana crece a la derecha y lo que pierde a la izquierda. */
+.salirse__eje {
+  position: relative;
+  height: 8px;
+  border-radius: var(--radio-chico);
+  background: var(--linea-fila);
+}
+.salirse__eje::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+  background: var(--suave);
+}
+.salirse__eje span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: calc(var(--hecho) * 1%);
+  border-radius: var(--radio-chico);
+  background: var(--sube);
+  transform-origin: left;
+  animation: crece var(--lento) var(--suave-curva) both 200ms;
+}
+.salirse__fila--baja .salirse__eje span {
+  left: auto;
+  right: 50%;
+  background: var(--baja);
+  transform-origin: right;
+}
+.salirse__dice { margin: 14px 0 8px; }
+.salirse__dias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.salirse__dias li {
+  display: flex;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radio-chico);
+  background: var(--linea-fila);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.salirse__dias li span { color: var(--suave); }
+.recargado .salirse__eje span { animation: none; }
+@media (max-width: 520px) {
+  .salirse__fila { grid-template-columns: 1fr 5.5em; }
+  .salirse__eje { grid-column: 1 / -1; grid-row: 2; }
+}
 .recargado .equilibrio__fila, .recargado .equilibrio__barra span { animation: none; }
 
 .meneo {
@@ -7860,7 +7962,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   .metes__arriba span, .metes__abajo span,
   .aporte__barra span, .limite__barra span, .peso__barra span,
   .record__barra span, .riesgo__barra span, .equilibrio__barra span,
-  .meneo__barra span, .fantasma__raya span,
+  .meneo__barra span, .fantasma__raya span, .salirse__eje span,
   .tesis__plazo span, .emociones__barra span, .lotes__trozo,
   .plan__trozo, .compras__regla,
   .bajo__peor, .mov, .animo__punto, .estado__punto,
@@ -8042,6 +8144,7 @@ PLEGABLES = (
     "equilibrio",
     "gratis",
     "fantasma",
+    "salirse",
     "lotes",
     "ahorrar",
     "plan",

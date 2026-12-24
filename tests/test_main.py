@@ -15630,6 +15630,15 @@ def test_el_panel_lleva_la_fantasma_sin_consultar(config, enviados, monkeypatch)
     assert f.valor == pytest.approx(1100)
 
 
+def test_el_panel_lleva_lo_que_cuesta_salirse(config):
+    assert main.datos_panel(config).salirse is None
+    _dias_seguidos(config, "bitcoin", lambda i: 50000 + (3000 if i > 20 else 0))
+
+    s = main.datos_panel(config).salirse
+    assert s.coin_id == "bitcoin"
+    assert s.dias.mejores[0].cambio == pytest.approx(6)
+
+
 def test_el_panel_lleva_tus_mejores_y_peores_compras(config, enviados, monkeypatch):
     _precio(monkeypatch, {"solana": 150.0})
     database.save_prices(config.database_path, {"solana": 150.0}, "eur")

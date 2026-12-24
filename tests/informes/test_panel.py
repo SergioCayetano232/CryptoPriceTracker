@@ -2495,3 +2495,19 @@ def test_fantasma_sin_un_precio_no_da_total():
     assert p.huecos[-1].vale is None
     assert p.contra_bitcoin is None
     assert panel.fantasma(None, {}) is None
+
+
+def test_salirse_con_un_mes_guardado():
+    inicio = date(2026, 10, 1)
+    # Un 0,1 % cada día y un 5 % el día 10.
+    dias, p = [], 100.0
+    for i in range(40):
+        p *= 1.05 if i == 10 else 1.001
+        dias.append((inicio + timedelta(days=i), p))
+
+    s = panel.salirse("bitcoin", dias)
+
+    assert s.desde == inicio
+    assert s.dias.mejores[0].dia == inicio + timedelta(days=10)
+    assert s.dias.sin_mejores < s.dias.total
+    assert panel.salirse("bitcoin", dias[:20]) is None

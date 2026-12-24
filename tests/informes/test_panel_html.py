@@ -860,6 +860,30 @@ def test_sin_fantasma_no_hay_tarjeta():
     assert 'id="t-fantasma"' not in pagina(_panel(), AHORA, parado=False)
 
 
+def test_la_tarjeta_lo_que_cuesta_salirse():
+    from datetime import date
+
+    inicio = date(2026, 10, 1)
+    dias, p = [], 100.0
+    for i in range(40):
+        p *= 1.10 if i in (5, 20) else 0.995
+        dias.append((inicio + timedelta(days=i), p))
+    s = panel.salirse("bitcoin", dias)
+    html = pagina(_panel(salirse=s), AHORA, parado=False)
+    plano = " ".join(html.split())
+
+    assert 'data-tarjeta="salirse"' in html
+    assert "Lo que cuesta salirse" in html
+    assert "Bitcoin desde el 01/10/2026" in plano
+    assert f"Perderte solo 2 días de {s.dias.dias} te habría costado" in plano
+    assert "<li><span>06/10/26</span>" in plano
+    assert 'salirse__fila--sube"' in plano and 'salirse__fila--baja"' in plano
+
+
+def test_sin_dias_no_hay_tarjeta_de_salirse():
+    assert 'id="t-salirse"' not in pagina(_panel(), AHORA, parado=False)
+
+
 def test_dejar_de_perder_cuando_ya_ganas_y_falta_una():
     e = _equilibrio(
         Posicion("bitcoin", 0.1, 5000.0),

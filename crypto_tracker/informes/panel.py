@@ -32,6 +32,7 @@ from ..indicadores import estocastico, halving, pivotes, soporte
 from ..indicadores import horas as horas_
 from ..indicadores import macd as macd_
 from ..indicadores import media as media_
+from ..indicadores import mejoresdias as mejoresdias_
 from ..indicadores import racha as racha_
 from ..indicadores import rsi as rsi_
 from ..indicadores import semaforo as semaforo_
@@ -501,6 +502,21 @@ def fantasma(
 
 
 @dataclass(frozen=True)
+class Salirse:
+    coin_id: str
+    dias: mejoresdias_.MejoresDias
+    desde: date
+
+
+def salirse(coin_id: str, dias: list[tuple[date, float]]) -> Salirse | None:
+    """Lo de /mejoresdias con lo guardado. None con menos de un mes."""
+    hecho = mejoresdias_.calcular(dias)
+    if hecho is None:
+        return None
+    return Salirse(coin_id, hecho, dias[0][0])
+
+
+@dataclass(frozen=True)
 class Panel:
     moneda: str
     filas: list[Fila]
@@ -578,6 +594,8 @@ class Panel:
     gratis: list[gratis_.Gratis] = field(default_factory=list)
     # La cartera de mentira de /fantasma; None si no la has empezado.
     fantasma: FantasmaPanel | None = None
+    # Lo que cuesta perderse los mejores días de bitcoin, como /mejoresdias.
+    salirse: Salirse | None = None
     # Lo que queda de cada compra y lo que pasaría vendiendo cada una hoy.
     lotes: list[LotesPanel] = field(default_factory=list)
     # Si compras más barato que la media y con qué humor, como /timing y /sesgo.
