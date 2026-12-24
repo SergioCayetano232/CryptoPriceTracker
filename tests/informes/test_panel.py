@@ -2438,3 +2438,31 @@ def test_podio_con_pocas_no_repite_ninguna():
     assert [j.compra.coste for j in p.mejores] == [50, 80]
     assert [j.compra.coste for j in p.peores] == [200]
     assert panel.podio(_compras_podio(50)) is None
+
+
+def test_gratis_como_el_comando_y_la_que_antes_sale_primero():
+    posiciones = [
+        Posicion("bitcoin", 0.1, 5000.0),
+        Posicion("solana", 10.0, 3000.0),
+        Posicion("pepe", 1000.0),
+    ]
+    precios = {"bitcoin": 60000.0, "solana": 150.0, "pepe": 0.01}
+
+    lista = panel.gratis(posiciones, [], precios)
+
+    # De pepe no sé lo que metí, así que no sale.
+    assert [g.coin_id for g in lista] == ["bitcoin", "solana"]
+    assert lista[0].parte == pytest.approx(5000 / 6000 * 100)
+    assert not lista[1].llega
+
+
+def test_gratis_cuenta_lo_que_ya_sacaste_vendiendo():
+    antes = Posicion("bitcoin", 0.2, 10000.0)
+    venta = Movimiento(1, "bitcoin", "venta", 0.1, 8000.0, antes, AHORA)
+
+    (g,) = panel.gratis(
+        [Posicion("bitcoin", 0.1, 5000.0)], [venta], {"bitcoin": 60000.0}
+    )
+
+    # Metió 10.000 y sacó 8.000: le quedan 2.000 por recuperar, no los 5.000.
+    assert g.metido == pytest.approx(2000)

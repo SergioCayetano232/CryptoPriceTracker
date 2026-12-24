@@ -1395,6 +1395,50 @@ def _equilibrio(p: Panel) -> str:
     return _tarjeta("Para dejar de perder", cuerpo, 2, clave="equilibrio")
 
 
+def _gratis(p: Panel) -> str:
+    if not p.gratis:
+        return ""
+    filas = []
+    for g in p.gratis:
+        if g.ya:
+            hecho, tono = 100, "sube"
+            dice = "ya te sale gratis"
+            debajo = "con lo que vendiste ya sacaste lo que metiste"
+        elif g.llega:
+            hecho, tono = g.parte, "sube"
+            dice = f"vende un {_pct(g.parte, signo=False)}"
+            queda = g.cantidad * g.precio - g.metido
+            debajo = (
+                f'<span class="dinero">{_cantidad(g.vender)}</span> para sacar '
+                f"{_dinero(g.metido, p.moneda)} y te quedan "
+                f"{_dinero(queda, p.moneda)} gratis"
+            )
+        else:
+            # No llega ni vendiéndola toda: la barra es lo que sacarías.
+            hecho, tono = g.cantidad * g.precio / g.metido * 100, "baja"
+            dice = f"aún no: le falta un {_pct(g.falta, signo=False)}"
+            debajo = (
+                f"toda junta da {_dinero(g.cantidad * g.precio, p.moneda)} de "
+                f"{_dinero(g.metido, p.moneda)}; a {_importe(g.objetivo, p.moneda)} "
+                "llegaría"
+            )
+        filas.append(
+            f'<li class="equilibrio__fila equilibrio__fila--{tono}" '
+            f'style="--hecho:{hecho:.1f}">'
+            f"<b>{_nombre(g.coin_id)}</b>"
+            f'<span class="equilibrio__dice num">{dice}</span>'
+            f"<small>{debajo}</small>"
+            '<span class="equilibrio__barra" aria-hidden="true"><span></span>'
+            "</span></li>"
+        )
+    cuerpo = f"""
+<ol class="equilibrio">{"".join(filas)}</ol>
+<p class="nota">Como <code>/gratis</code>: lo que vender para recuperar lo que
+  metiste, contando lo que ya sacaste vendiendo, y quedarte lo demás sin haber
+  puesto nada. Sin Hacienda: con <code>/gratis btc</code> te lo dice con ella.</p>"""
+    return _tarjeta("Salir gratis", cuerpo, 2, clave="gratis")
+
+
 def _extremos(c, tono: str, moneda: str) -> str:
     """Debajo de la barra, a qué precio dobla y a cuál pierde la mitad."""
     if tono == "neutro":
@@ -3930,6 +3974,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _meneo(p),
             _banco(p),
             _equilibrio(p),
+            _gratis(p),
             _lotes(p),
             _ahorrar(p, ahora.astimezone().date()),
             _metido(p),
@@ -7878,6 +7923,7 @@ PLEGABLES = (
     "banco",
     "anual",
     "equilibrio",
+    "gratis",
     "lotes",
     "ahorrar",
     "plan",

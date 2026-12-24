@@ -801,6 +801,41 @@ def test_dejar_de_perder_sin_doble_en_las_estables():
     assert "Para doblarlo todo, un 100,0 % más" in plano
 
 
+def test_la_tarjeta_salir_gratis():
+    posiciones = [Posicion("bitcoin", 0.1, 5000.0), Posicion("solana", 10.0, 3000.0)]
+    lista = panel.gratis(posiciones, [], {"bitcoin": 60000.0, "solana": 150.0})
+    html = pagina(_panel(gratis=lista), AHORA, parado=False)
+    plano = " ".join(html.split())
+
+    assert 'data-tarjeta="gratis"' in html
+    assert "Salir gratis" in html
+    # Vendiendo 0,0834 a 60.000 saca los 5.000 y le queda 1.000.
+    assert "vende un 83,3 %" in plano
+    assert (
+        '<span class="dinero">0,08333334</span> para sacar '
+        '<span class="dinero">€5.000,00</span> y te quedan '
+        '<span class="dinero">€1.000,00</span> gratis'
+    ) in plano
+    # Solana entera da 1.500 de 3.000: hace falta que se doble.
+    assert "aún no: le falta un 100,0 %" in plano
+    assert 'equilibrio__fila--baja" style="--hecho:50.0"><b>Solana</b>' in plano
+    assert "a €300,00 llegaría" in plano
+
+
+def test_salir_gratis_cuando_ya_lo_sacaste():
+    from crypto_tracker.inversion.gratis import Gratis
+
+    html = pagina(
+        _panel(gratis=[Gratis("bitcoin", 0.1, 60000.0, -200.0)]), AHORA, parado=False
+    )
+
+    assert "ya te sale gratis" in html
+
+
+def test_sin_lo_que_metiste_no_hay_tarjeta_gratis():
+    assert 'id="t-gratis"' not in pagina(_panel(), AHORA, parado=False)
+
+
 def test_dejar_de_perder_cuando_ya_ganas_y_falta_una():
     e = _equilibrio(
         Posicion("bitcoin", 0.1, 5000.0),

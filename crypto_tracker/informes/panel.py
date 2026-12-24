@@ -46,6 +46,7 @@ from ..inversion import equilibrio as equilibrio_
 from ..inversion import escenario as escenario_
 from ..inversion import futuro as futuro_
 from ..inversion import ganancias as ganancias_
+from ..inversion import gratis as gratis_
 from ..inversion import herencia as herencia_
 from ..inversion import hodl as hodl_
 from ..inversion import ideal as ideal_
@@ -507,6 +508,8 @@ class Panel:
     abanico: Abanico | None = None
     # A qué precio deja de perder cada una, como /equilibrio.
     equilibrio: equilibrio_.Cartera | None = None
+    # Cuánto vender de cada una para recuperar lo metido, como /gratis.
+    gratis: list[gratis_.Gratis] = field(default_factory=list)
     # Lo que queda de cada compra y lo que pasaría vendiendo cada una hoy.
     lotes: list[LotesPanel] = field(default_factory=list)
     # Si compras más barato que la media y con qué humor, como /timing y /sesgo.
@@ -1948,6 +1951,22 @@ def compras(
     if t is None and s is None:
         return None
     return Compras(t, s)
+
+
+def gratis(
+    posiciones: list[Posicion],
+    movimientos: list[Movimiento],
+    precios: dict[str, float],
+) -> list[gratis_.Gratis]:
+    """Lo de /gratis a secas: la que antes te sale gratis primero. Sin las que no
+    sé lo que metiste."""
+    lista = []
+    for p in posiciones:
+        suyos = [m for m in movimientos if m.coin_id == p.coin_id]
+        g = gratis_.calcular(p, precios.get(p.coin_id, 0.0), suyos)
+        if g is not None:
+            lista.append(g)
+    return gratis_.ordenar(lista)
 
 
 def lotes(
