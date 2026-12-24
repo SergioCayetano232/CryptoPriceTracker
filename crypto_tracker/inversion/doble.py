@@ -33,7 +33,12 @@ def calcular(valores: list[Valor]) -> Cartera:
     # Es el equilibrio con el doble de precio: el orden y las que faltan no cambian.
     base = equilibrio.calcular(valores)
     criptos = [Doble(e.coin_id, e.precio, e.medio) for e in base.criptos]
-    total = None
-    if base.total is not None:
-        total = ((base.total / 100 + 1) * 2 - 1) * 100
-    return Cartera(criptos, total, base.sin_coste)
+    return Cartera(criptos, junto(base.total), base.sin_coste)
+
+
+def junto(falta: float | None) -> float | None:
+    """Lo que tiene que subir todo para doblar, con lo que le falta para dejar
+    de perder (el total de /equilibrio)."""
+    if falta is None:
+        return None
+    return ((falta / 100 + 1) * 2 - 1) * 100

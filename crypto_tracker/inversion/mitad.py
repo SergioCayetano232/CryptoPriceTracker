@@ -33,7 +33,11 @@ def calcular(valores: list[Valor]) -> Cartera:
     # Sale del equilibrio: la que más lejos está de recuperar es la más cerca de aquí.
     base = equilibrio.calcular(valores)
     criptos = [Mitad(e.coin_id, e.precio, e.medio) for e in base.criptos]
-    total = None
-    if base.total is not None:
-        total = (1 - (base.total / 100 + 1) / 2) * 100
-    return Cartera(criptos, total, base.sin_coste)
+    return Cartera(criptos, junto(base.total), base.sin_coste)
+
+
+def junto(falta: float | None) -> float | None:
+    """Lo que puede bajar todo hasta perder la mitad, con el total de /equilibrio."""
+    if falta is None:
+        return None
+    return (1 - (falta / 100 + 1) / 2) * 100

@@ -4,7 +4,7 @@ import pytest
 
 from crypto_tracker.avisos.alerts import formatear_mitad
 from crypto_tracker.inversion.cartera import Valor
-from crypto_tracker.inversion.mitad import Cartera, Mitad, calcular
+from crypto_tracker.inversion.mitad import Cartera, Mitad, calcular, junto
 
 
 def test_cuanto_aguanta_cada_una():
@@ -67,3 +67,10 @@ def test_formatear_todo_por_debajo():
 
     assert "Todo junto ya vale menos de la mitad de lo que metiste" in texto
     assert "no sé" not in texto
+
+
+def test_junto_sale_del_equilibrio():
+    # Con un 25 % para no perder, la mitad queda a un 37,5 % de bajada.
+    assert junto(25.0) == pytest.approx(37.5)
+    assert junto(100.0) == pytest.approx(0.0)
+    assert junto(None) is None

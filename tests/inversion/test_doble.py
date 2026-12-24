@@ -4,7 +4,7 @@ import pytest
 
 from crypto_tracker.avisos.alerts import formatear_doble
 from crypto_tracker.inversion.cartera import Valor
-from crypto_tracker.inversion.doble import Cartera, Doble, calcular
+from crypto_tracker.inversion.doble import Cartera, Doble, calcular, junto
 
 
 def test_cuanto_le_falta_a_cada_una():
@@ -60,3 +60,10 @@ def test_formatear_todo_doblado():
 
     assert "Todo junto ya lo has doblado 🎉" in texto
     assert "no sé" not in texto
+
+
+def test_junto_sale_del_equilibrio():
+    # Si le falta un 25 % para no perder, para doblar le falta un 150 %.
+    assert junto(25.0) == pytest.approx(150.0)
+    assert junto(-50.0) == pytest.approx(0.0)
+    assert junto(None) is None

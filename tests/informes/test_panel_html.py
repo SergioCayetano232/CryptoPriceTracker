@@ -769,6 +769,38 @@ def test_la_tarjeta_para_dejar_de_perder():
     assert "Todo junto tendría que subir un 6,7 %" in plano
 
 
+def test_dejar_de_perder_dice_a_cuanto_dobla_y_la_mitad():
+    e = _equilibrio(
+        Posicion("bitcoin", 0.1, 5000.0),
+        Posicion("solana", 10.0, 3000.0),
+        precios={"bitcoin": 60000.0, "solana": 150.0},
+    )
+    plano = " ".join(pagina(_panel(equilibrio=e), AHORA, parado=False).split())
+
+    # Solana costó a 300: dobla a 600, un 300 % sobre los 150 de hoy.
+    assert (
+        "<span>dobla a €600,00 (+300,0 %)</span> · "
+        "<span>ya ha perdido más de la mitad</span>"
+    ) in plano
+    # Bitcoin a 60.000 y le salió a 50.000: ni doblado ni a la mitad.
+    assert (
+        "<span>dobla a €100.000,00 (+66,7 %)</span> · "
+        "<span>la mitad a €25.000,00 (−58,3 %)</span>"
+    ) in plano
+    # Metió 8.000 y vale 7.500: doblar es llegar a 16.000.
+    assert (
+        "Para doblarlo todo, un 113,3 % más; perderías la mitad si baja un 46,7 %."
+    ) in plano
+
+
+def test_dejar_de_perder_sin_doble_en_las_estables():
+    e = _equilibrio(Posicion("tether", 500.0, 500.0), precios={"tether": 1.0})
+    plano = " ".join(pagina(_panel(equilibrio=e), AHORA, parado=False).split())
+
+    assert "dobla a" not in plano
+    assert "Para doblarlo todo, un 100,0 % más" in plano
+
+
 def test_dejar_de_perder_cuando_ya_ganas_y_falta_una():
     e = _equilibrio(
         Posicion("bitcoin", 0.1, 5000.0),

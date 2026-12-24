@@ -18,6 +18,8 @@ from ..indicadores import rsi as rsi_
 from ..indicadores.mercado import grande
 from ..indicadores.velas import Vela
 from ..inversion import deposito as deposito_
+from ..inversion import doble as doble_
+from ..inversion import mitad as mitad_
 from ..inversion import plan as plan_
 from ..inversion import riesgo as riesgo_
 from ..inversion import sharpe as sharpe_
@@ -1365,7 +1367,7 @@ def _equilibrio(p: Panel) -> str:
             f"<small>sale sin perder a {_importe(c.medio, p.moneda)} · "
             f"hoy {_importe(c.precio, p.moneda)}</small>"
             '<span class="equilibrio__barra" aria-hidden="true"><span></span>'
-            "</span></li>"
+            f"</span>{_extremos(c, tono, p.moneda)}</li>"
         )
     if e.total is None:
         total = ""
@@ -1381,6 +1383,7 @@ def _equilibrio(p: Panel) -> str:
             f"Todo junto ya ganas: podría bajar un {_pct(-e.total, signo=False)} "
             "y seguirías sin perder."
         )
+    total += _extremos_juntos(e.total)
     sin = ""
     if e.sin_coste:
         nombres = ", ".join(_nombre(c) for c in e.sin_coste)
@@ -1390,6 +1393,43 @@ def _equilibrio(p: Panel) -> str:
 <p class="nota">{total}{sin} Como <code>/equilibrio</code>: con tu precio medio, de la
   que más lejos está a la que menos.</p>"""
     return _tarjeta("Para dejar de perder", cuerpo, 2, clave="equilibrio")
+
+
+def _extremos(c, tono: str, moneda: str) -> str:
+    """Debajo de la barra, a qué precio dobla y a cuál pierde la mitad."""
+    if tono == "neutro":
+        # Una estable no va a doblar nunca, sobra.
+        return ""
+    d = doble_.Doble(c.coin_id, c.precio, c.medio)
+    m = mitad_.Mitad(c.coin_id, c.precio, c.medio)
+    sube = (
+        "ya lo has doblado"
+        if d.falta <= 0
+        else f"dobla a {_importe(d.objetivo, moneda)} (+{_pct(d.falta, signo=False)})"
+    )
+    baja = (
+        "ya ha perdido más de la mitad"
+        if m.aguanta <= 0
+        else f"la mitad a {_importe(m.objetivo, moneda)} "
+        f"(−{_pct(m.aguanta, signo=False)})"
+    )
+    return (
+        f'<small class="equilibrio__extremos"><span>{sube}</span> · '
+        f"<span>{baja}</span></small>"
+    )
+
+
+def _extremos_juntos(falta: float | None) -> str:
+    sube, baja = doble_.junto(falta), mitad_.junto(falta)
+    if sube is None or baja is None:
+        return ""
+    if sube <= 0:
+        primero = " Ya has doblado lo que metiste"
+    else:
+        primero = f" Para doblarlo todo, un {_pct(sube, signo=False)} más"
+    if baja <= 0:
+        return f"{primero}, y ya has perdido más de la mitad."
+    return f"{primero}; perderías la mitad si baja un {_pct(baja, signo=False)}."
 
 
 def _jugada(j: Jugada, moneda: str) -> str:
@@ -6594,6 +6634,12 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 }
 .equilibrio__fila--sube .equilibrio__barra span { background: var(--sube); }
 .equilibrio__fila--neutro .equilibrio__barra span { background: var(--suave); }
+.equilibrio__fila .equilibrio__extremos {
+  margin: 2px 0 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.equilibrio__extremos span { white-space: nowrap; }
 .recargado .equilibrio__fila, .recargado .equilibrio__barra span { animation: none; }
 
 .meneo {
