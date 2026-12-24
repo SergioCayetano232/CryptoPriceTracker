@@ -76,6 +76,8 @@ from ..indicadores.hurst import RETARDOS as RETARDOS_HURST
 from ..indicadores.hurst import Hurst
 from ..indicadores.ichimoku import MEDIA as MEDIA_ICHIMOKU
 from ..indicadores.ichimoku import Ichimoku
+from ..indicadores.kama import RUIDO as RUIDO_KAMA
+from ..indicadores.kama import Kama
 from ..indicadores.keltner import PERIODO as PERIODO_KELTNER
 from ..indicadores.keltner import PERIODO_ATR as PERIODO_ATR_KELTNER
 from ..indicadores.keltner import VECES as VECES_KELTNER
@@ -2328,6 +2330,40 @@ def formatear_stochrsi(coin_id: str, s: StochRsi) -> str:
         f"100 y por encima de {ALTO_STOCHRSI} o por debajo de {BAJO_STOCHRSI} está en "
         "un extremo. Gira antes que el RSI, pero también da más falsas alarmas. "
         "Sale de lo guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+RUMBOS_KAMA = {
+    "sube": "↗️ La media sube",
+    "baja": "↘️ La media baja",
+    "quieta": "➡️ La media está quieta",
+}
+
+
+def formatear_kama(coin_id: str, k: Kama, currency: str) -> str:
+    """Respuesta de /kama."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    lado = "por encima" if k.separado > 0 else "por debajo"
+    cuanto = f"{abs(k.separado):.2f}".replace(".", ",")
+    eficiencia = round(k.eficiencia * 100)
+    texto = [
+        f"🦎 <b>{_nombre(coin_id)}</b>: media de Kaufman "
+        f"<b>{simbolo}{_num(k.valor)}</b>",
+        "",
+        f"{RUMBOS_KAMA[k.rumbo]} y el precio va un {cuanto} % {lado}",
+        f"Eficiencia de 10 días: <b>{eficiencia} de 100</b>",
+    ]
+    if k.eficiencia < RUIDO_KAMA:
+        texto.append(
+            "🌀 Va a tirones: la media apenas se mueve para no hacer caso del ruido"
+        )
+    else:
+        texto.append("🎯 Va bastante limpio hacia un lado: la media lo sigue de cerca")
+    texto.append(
+        "<i>Mira cuánto ha avanzado el precio en 10 días contra todo lo que ha "
+        "subido y bajado por el camino. Cuanto más recto va, más deprisa le sigue la "
+        "media; a tirones, se queda quieta. Sale de lo guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

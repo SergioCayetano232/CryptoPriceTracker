@@ -203,6 +203,7 @@ TEMAS = [
             "fuerza",
             "masa",
             "hull",
+            "kama",
             "kst",
             "chande",
             "hurst",

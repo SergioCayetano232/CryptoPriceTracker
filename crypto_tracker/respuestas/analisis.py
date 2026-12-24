@@ -50,6 +50,7 @@ from ..indicadores import (
     hull,
     hurst,
     ichimoku,
+    kama,
     keltner,
     kst,
     lateral,
@@ -1567,6 +1568,30 @@ def _stochrsi(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} bajo los que faltan"
         )
     return alerts.formatear_stochrsi(coin_id, resultado)
+
+
+def _kama(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /kama bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /kama bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, kama.HORAS, config.vs_currency
+    )
+    resultado = kama.calcular(volatilidad.por_dias(serie))
+    if resultado is None:
+        return (
+            f"Necesito {kama.MINIMO} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. Con /rellenar "
+            f"{telegram.escape(coin_id)} bajo los que faltan"
+        )
+    return alerts.formatear_kama(coin_id, resultado, config.vs_currency)
 
 
 def _ultimate(config: Config, argumento: str) -> str:

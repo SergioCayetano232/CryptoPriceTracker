@@ -62,6 +62,7 @@ from ..mensajes.analisis import (
     formatear_hull,
     formatear_hurst,
     formatear_ichimoku,
+    formatear_kama,
     formatear_keltner,
     formatear_kimchi,
     formatear_kst,

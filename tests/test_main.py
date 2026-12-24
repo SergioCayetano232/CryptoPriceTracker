@@ -14287,6 +14287,27 @@ def test_stochrsi_sin_precios(config, enviados):
     assert "De una en una" in main.responder(config, "stochrsi", "btc eth")
 
 
+# --- /kama ---
+
+
+def test_kama_subiendo_recto(config):
+    _dias_seguidos(config, "bitcoin", lambda i: 1000 + 10 * i)
+
+    texto = main.responder(config, "kama", "btc")
+
+    assert texto.startswith("🦎 <b>Bitcoin</b>: media de Kaufman <b>€")
+    assert "↗️ La media sube y el precio va un " in texto
+    assert "Eficiencia de 10 días: <b>100 de 100</b>" in texto
+    assert "🎯 Va bastante limpio" in texto
+
+
+def test_kama_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/kaufman"))
+
+    assert "Necesito 40 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "kama", "btc eth")
+
+
 # --- /ultimate ---
 
 

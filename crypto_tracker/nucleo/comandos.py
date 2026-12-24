@@ -149,6 +149,7 @@ COMANDOS = {
     "fuerza": "Cuánto empuja el precio, contando lo negociado (ej: /fuerza btc)",
     "masa": "Si el rango se ensancha y puede girar (ej: /masa btc)",
     "hull": "La media que gira antes que la normal (ej: /hull btc)",
+    "kama": "La media que se para cuando va a tirones (ej: /kama btc)",
     "kst": "Cuatro velocidades del precio en una (ej: /kst btc)",
     "chande": "Si pesa más lo que sube o lo que baja (ej: /chande btc)",
     "hurst": "Si suele seguir la tendencia o volver atrás (ej: /hurst btc)",
@@ -641,6 +642,7 @@ ALIAS = {
     "fuerzaverdadera": "tsi",
     "ao": "awesome",
     "srsi": "stochrsi",
+    "kaufman": "kama",
     "rsiestocastico": "stochrsi",
     "regresión": "regresion",
     "recta": "regresion",
@@ -1405,6 +1407,10 @@ EJEMPLOS = {
             "si se ha ensanchado lo que se mueve cada día y avisa de un giro",
         ),
         ("/masa", "a secas, la primera que vigilo"),
+    ],
+    "kama": [
+        ("/kama bitcoin", "su media de Kaufman y si va limpio o a tirones"),
+        ("/kama", "a secas, la primera que vigilo"),
     ],
     "hull": [
         (
