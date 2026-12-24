@@ -2511,3 +2511,14 @@ def test_salirse_con_un_mes_guardado():
     assert s.dias.mejores[0].dia == inicio + timedelta(days=10)
     assert s.dias.sin_mejores < s.dias.total
     assert panel.salirse("bitcoin", dias[:20]) is None
+
+
+def test_cuenta_atras_solo_en_nochevieja():
+    tarde = datetime(2026, 12, 31, 18, 30).astimezone()
+
+    hasta = panel.cuenta_atras(tarde)
+
+    assert hasta == datetime(2027, 1, 1).astimezone()
+    assert hasta - tarde == timedelta(hours=5, minutes=30)
+    assert panel.cuenta_atras(datetime(2026, 12, 30, 23, 59).astimezone()) is None
+    assert panel.cuenta_atras(datetime(2027, 1, 1, 0, 5).astimezone()) is None

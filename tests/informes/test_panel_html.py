@@ -884,6 +884,20 @@ def test_sin_dias_no_hay_tarjeta_de_salirse():
     assert 'id="t-salirse"' not in pagina(_panel(), AHORA, parado=False)
 
 
+def test_cuenta_atras_en_nochevieja():
+    tarde = datetime(2026, 12, 31, 21, 15, 30).astimezone()
+
+    html = pagina(_panel(), tarde, parado=False)
+
+    hasta = datetime(2027, 1, 1).astimezone().timestamp() * 1000
+    assert f'<p class="cuenta" data-hasta="{hasta:.0f}" data-nuevo="2027">' in html
+    assert '🎆 Faltan <b class="cuenta__reloj">02:44:30</b> para 2027' in html
+
+
+def test_sin_cuenta_atras_otros_dias():
+    assert 'class="cuenta"' not in pagina(_panel(), AHORA, parado=False)
+
+
 def test_dejar_de_perder_cuando_ya_ganas_y_falta_una():
     e = _equilibrio(
         Posicion("bitcoin", 0.1, 5000.0),

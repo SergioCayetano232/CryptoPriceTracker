@@ -1795,6 +1795,15 @@ def hay_fuegos(hoy: date) -> bool:
     return (hoy.month, hoy.day) in ((12, 31), (1, 1))
 
 
+def cuenta_atras(ahora: datetime) -> datetime | None:
+    """Las doce de la noche que vienen, en Nochevieja; None los demás días."""
+    local = ahora.astimezone()
+    if (local.month, local.day) != (12, 31):
+        return None
+    # La medianoche de aquí: en UTC a la mayoría le tocaría una hora antes.
+    return datetime(local.year + 1, 1, 1).astimezone()
+
+
 # De sobra para la línea del widget grande, que mide un palmo.
 PUNTOS_WIDGET = 60
 

@@ -66,6 +66,7 @@ from .panel import (
     cascada,
     cinta,
     colores_comparar,
+    cuenta_atras,
     en_bitcoin,
     escala_detalle,
     escala_grafica,
@@ -4050,6 +4051,20 @@ def _fuegos(hoy: date) -> str:
     return f'<div class="fuegos" aria-hidden="true">{"".join(tracas)}</div>'
 
 
+def _cuenta_atras(ahora: datetime) -> str:
+    hasta = cuenta_atras(ahora)
+    if hasta is None:
+        return ""
+    falta = int((hasta - ahora).total_seconds())
+    reloj = f"{falta // 3600:02d}:{falta % 3600 // 60:02d}:{falta % 60:02d}"
+    # El JS lo pone al segundo; esto es por si va sin JS o tarda en arrancar.
+    return (
+        f'<p class="cuenta" data-hasta="{hasta.timestamp() * 1000:.0f}" '
+        f'data-nuevo="{hasta.year}">🎆 Faltan <b class="cuenta__reloj">{reloj}</b> '
+        f"para {hasta.year}</p>"
+    )
+
+
 def _boton_nieve(hoy: date) -> str:
     if not nieva(hoy):
         return ""
@@ -4129,6 +4144,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
 {_nieve(ahora.astimezone().date())}
 {_fuegos(ahora.astimezone().date())}
 <footer class="pie">
+  {_cuenta_atras(ahora)}
   {_desde(p, ahora.astimezone().date())}
   CryptoPriceTracker {escape(version.numero() or "")} · se actualiza sola cada minuto ·
   <a href="https://www.coingecko.com">Price data by CoinGecko</a>
@@ -6029,6 +6045,24 @@ code {
 }
 
 .pie a { color: inherit; text-underline-offset: 3px; }
+.cuenta {
+  width: fit-content;
+  margin: 0 auto 14px;
+  padding: 8px 16px;
+  border-radius: var(--radio-chico);
+  background: var(--cristal);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: var(--sombra);
+  font-size: 14px;
+  color: var(--texto);
+}
+.cuenta__reloj {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+.cuenta--ya { font-weight: 700; animation: latido 1.2s var(--muelle) 3; }
 .colores, .quitar-nieve {
   padding: 0;
   border: 0;
@@ -9237,6 +9271,26 @@ JS = f"""
     if (boton) boton.setAttribute('aria-pressed', si);
   }}
   pintarNieve();
+  // La cuenta atrás de Nochevieja: va con el reloj del móvil, no con el del bot.
+  (function () {{
+    var cuenta = document.querySelector('.cuenta');
+    if (!cuenta) return;
+    var hasta = Number(cuenta.dataset.hasta);
+    var reloj = cuenta.querySelector('.cuenta__reloj');
+    function dos(n) {{ return (n < 10 ? '0' : '') + n; }}
+    function pasa() {{
+      var falta = Math.ceil((hasta - Date.now()) / 1000);
+      if (falta <= 0) {{
+        cuenta.textContent = '🥂 ¡Feliz ' + cuenta.dataset.nuevo + '!';
+        cuenta.classList.add('cuenta--ya');
+        return;
+      }}
+      reloj.textContent = dos(Math.floor(falta / 3600)) + ':' +
+        dos(Math.floor(falta % 3600 / 60)) + ':' + dos(falta % 60);
+      setTimeout(pasa, 1000 - Date.now() % 1000);
+    }}
+    pasa();
+  }})();
   // El anillo y su leyenda se señalan el uno al otro, y el % sale en el centro.
   function verTrozo(el) {{
     var anillo = el.closest('.anillo');
