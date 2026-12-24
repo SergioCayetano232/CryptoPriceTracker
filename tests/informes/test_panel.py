@@ -2466,3 +2466,32 @@ def test_gratis_cuenta_lo_que_ya_sacaste_vendiendo():
 
     # Metió 10.000 y sacó 8.000: le quedan 2.000 por recuperar, no los 5.000.
     assert g.metido == pytest.approx(2000)
+
+
+def _fantasma(**cambios):
+    from crypto_tracker.inversion import fantasma
+
+    f = fantasma.nueva(1000.0, AHORA, 50000.0)
+    f = fantasma.comprar(f, "solana", 400.0, 100.0)
+    f = fantasma.comprar(f, "bitcoin", 300.0, 50000.0)
+    return replace(f, **cambios)
+
+
+def test_fantasma_con_los_precios_guardados():
+    p = panel.fantasma(_fantasma(), {"solana": 150.0, "bitcoin": 60000.0})
+
+    # Solana 4 a 150 = 600, bitcoin 0,006 a 60.000 = 360, y 300 sin invertir.
+    assert p.valor == pytest.approx(1260)
+    assert p.cambio == pytest.approx(26)
+    assert [h.coin_id for h in p.huecos] == ["solana", "bitcoin"]
+    assert p.en_bitcoin == pytest.approx(1200)
+    assert p.contra_bitcoin == "gana"
+
+
+def test_fantasma_sin_un_precio_no_da_total():
+    p = panel.fantasma(_fantasma(), {"bitcoin": 60000.0})
+
+    assert p.valor is None
+    assert p.huecos[-1].vale is None
+    assert p.contra_bitcoin is None
+    assert panel.fantasma(None, {}) is None

@@ -1439,6 +1439,75 @@ def _gratis(p: Panel) -> str:
     return _tarjeta("Salir gratis", cuerpo, 2, clave="gratis")
 
 
+def _fantasma(p: Panel) -> str:
+    f = p.fantasma
+    if f is None:
+        return ""
+    m = p.moneda
+    filas = []
+    for h in f.huecos:
+        if h.vale is None:
+            dice, tono = "sin precio guardado", "neutro"
+        else:
+            cambio = (h.vale / h.invertido - 1) * 100 if h.invertido else None
+            dice = f"{_importe(h.vale, m)} · {_pct(cambio)}"
+            tono = _tono(cambio)
+        filas.append(
+            f'<li class="fantasma__fila"><b>{_nombre(h.coin_id)}</b>'
+            f'<span class="num num--{tono}">{dice}</span>'
+            f"<small>metiste {_importe(h.invertido, m)}</small></li>"
+        )
+    filas.append(
+        '<li class="fantasma__fila fantasma__fila--caja"><b>Sin invertir</b>'
+        f'<span class="num">{_importe(f.caja, m)}</span></li>'
+    )
+
+    if f.valor is None:
+        arriba = (
+            '<p class="fantasma__total">Me falta el precio de alguna: sin total.</p>'
+        )
+    else:
+        arriba = (
+            f'<p class="fantasma__total"><b class="num">{_importe(f.valor, m)}</b> '
+            f'<span class="num num--{_tono(f.cambio)}">{_pct(f.cambio)}</span> '
+            f"de {_importe(f.importe, m)}</p>"
+        )
+    comparacion = ""
+    if f.valor is not None and f.en_bitcoin is not None:
+        techo = max(f.valor, f.en_bitcoin, f.importe)
+        barras = [
+            ("Tu fantasma", f.valor, f.cambio, "tuya"),
+            ("Todo en bitcoin", f.en_bitcoin, f.cambio_bitcoin, "btc"),
+        ]
+        comparacion = (
+            '<div class="fantasma__barras">'
+            + "".join(
+                f'<div class="fantasma__barra fantasma__barra--{clase}" '
+                f'style="--hecho:{valor / techo * 100:.1f}"><span>{nombre}</span>'
+                '<span class="fantasma__raya" aria-hidden="true"><span></span></span>'
+                f'<b class="num num--{_tono(cambio)}">{_pct(cambio)}</b></div>'
+                for nombre, valor, cambio, clase in barras
+            )
+            + "</div>"
+        )
+        veredicto = {
+            "gana": "Le ganas a no hacer nada con bitcoin.",
+            "pierde": "No hacer nada con bitcoin te habría ido mejor.",
+            "igual": "Vas igual que si no hubieras hecho nada con bitcoin.",
+        }.get(f.contra_bitcoin or "", "")
+        if veredicto:
+            comparacion += f'<p class="fantasma__veredicto">{veredicto}</p>'
+    veces = "operación" if f.operaciones == 1 else "operaciones"
+    cuerpo = f"""
+{arriba}
+{comparacion}
+<ul class="fantasma">{"".join(filas)}</ul>
+<p class="nota">Como <code>/fantasma</code>: dinero de mentira desde el
+  {f.inicio.astimezone():%d/%m/%Y}, con {f.operaciones} {veces}. Con los últimos
+  precios guardados, sin consultar nada.</p>"""
+    return _tarjeta("Tu cartera fantasma", cuerpo, 2, clave="fantasma")
+
+
 def _extremos(c, tono: str, moneda: str) -> str:
     """Debajo de la barra, a qué precio dobla y a cuál pierde la mitad."""
     if tono == "neutro":
@@ -3975,6 +4044,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _banco(p),
             _equilibrio(p),
             _gratis(p),
+            _fantasma(p),
             _lotes(p),
             _ahorrar(p, ahora.astimezone().date()),
             _metido(p),
@@ -6685,6 +6755,53 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   font-variant-numeric: tabular-nums;
 }
 .equilibrio__extremos span { white-space: nowrap; }
+
+.fantasma__total { margin: 0 0 14px; color: var(--suave); }
+.fantasma__total b { font-size: 26px; color: var(--texto); margin-right: 6px; }
+.fantasma__barras { display: flex; flex-direction: column; gap: 8px; }
+.fantasma__barra {
+  display: grid;
+  grid-template-columns: 8.5em minmax(0, 1fr) 5.5em;
+  gap: 10px;
+  align-items: center;
+  font-size: 13.5px;
+}
+.fantasma__raya {
+  height: 8px;
+  border-radius: var(--radio-chico);
+  background: var(--linea-fila);
+  overflow: hidden;
+}
+.fantasma__raya span {
+  display: block;
+  height: 100%;
+  width: calc(var(--hecho) * 1%);
+  border-radius: inherit;
+  background: var(--acento);
+  transform-origin: left;
+  animation: crece var(--lento) var(--suave-curva) both 200ms;
+}
+.fantasma__barra--btc .fantasma__raya span { background: var(--suave); }
+.fantasma__veredicto { margin: 10px 0 0; font-weight: 600; }
+.fantasma {
+  display: flex;
+  flex-direction: column;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.fantasma__fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px;
+  align-items: baseline;
+  padding: 8px 0;
+  border-top: 1px solid var(--linea-fila);
+  animation: pieza var(--lento) var(--muelle) both;
+}
+.fantasma__fila small { font-size: 12.5px; color: var(--suave); }
+.fantasma__fila--caja { color: var(--suave); }
+.recargado .fantasma__fila, .recargado .fantasma__raya span { animation: none; }
 .recargado .equilibrio__fila, .recargado .equilibrio__barra span { animation: none; }
 
 .meneo {
@@ -7743,7 +7860,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   .metes__arriba span, .metes__abajo span,
   .aporte__barra span, .limite__barra span, .peso__barra span,
   .record__barra span, .riesgo__barra span, .equilibrio__barra span,
-  .meneo__barra span,
+  .meneo__barra span, .fantasma__raya span,
   .tesis__plazo span, .emociones__barra span, .lotes__trozo,
   .plan__trozo, .compras__regla,
   .bajo__peor, .mov, .animo__punto, .estado__punto,
@@ -7924,6 +8041,7 @@ PLEGABLES = (
     "anual",
     "equilibrio",
     "gratis",
+    "fantasma",
     "lotes",
     "ahorrar",
     "plan",

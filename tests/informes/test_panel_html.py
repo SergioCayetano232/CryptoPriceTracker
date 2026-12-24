@@ -836,6 +836,30 @@ def test_sin_lo_que_metiste_no_hay_tarjeta_gratis():
     assert 'id="t-gratis"' not in pagina(_panel(), AHORA, parado=False)
 
 
+def test_la_tarjeta_de_la_fantasma():
+    from crypto_tracker.inversion import fantasma
+
+    f = fantasma.nueva(1000.0, AHORA, 50000.0)
+    f = fantasma.comprar(f, "solana", 400.0, 100.0)
+    datos = panel.fantasma(f, {"solana": 150.0, "bitcoin": 45000.0})
+    html = pagina(_panel(fantasma=datos), AHORA, parado=False)
+    plano = " ".join(html.split())
+
+    assert 'data-tarjeta="fantasma"' in html
+    assert "Tu cartera fantasma" in html
+    assert (
+        '<b class="num">€1.200,00</b> <span class="num num--sube">+20,00 %</span>'
+        in (plano)
+    )
+    assert "Le ganas a no hacer nada con bitcoin." in plano
+    assert "€600,00 · +50,00 %" in plano
+    assert "con 1 operación" in plano
+
+
+def test_sin_fantasma_no_hay_tarjeta():
+    assert 'id="t-fantasma"' not in pagina(_panel(), AHORA, parado=False)
+
+
 def test_dejar_de_perder_cuando_ya_ganas_y_falta_una():
     e = _equilibrio(
         Posicion("bitcoin", 0.1, 5000.0),

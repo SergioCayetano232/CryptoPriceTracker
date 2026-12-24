@@ -92,6 +92,7 @@ from crypto_tracker.informes import (
 from crypto_tracker.inversion import (
     cartera,
     emocion,
+    fantasma,
     herencia,
     ideal,
     importar,
@@ -2916,6 +2917,19 @@ def _imprimir_resumen(precios: list[float], currency: str) -> None:
         print(f"  Variacion en el tramo mostrado: {variacion:+.2f}%")
 
 
+def fantasma_panel(config: Config) -> panel.FantasmaPanel | None:
+    """La cartera fantasma con los últimos precios guardados: el panel no consulta."""
+    f = database.get_fantasma(config.database_path)
+    if f is None:
+        return None
+    precios = {}
+    for coin_id in dict.fromkeys([*f.posiciones, fantasma.BITCOIN]):
+        precio = database.get_last_price(config.database_path, coin_id)
+        if precio:
+            precios[coin_id] = precio
+    return panel.fantasma(f, precios)
+
+
 def datos_panel(
     config: Config,
     tramo: str = panel.TRAMO,
@@ -3103,6 +3117,7 @@ def datos_panel(
         abanico=panel.abanico(calendario, valor) if valor else None,
         equilibrio=panel.equilibrio(filas),
         gratis=panel.gratis(posiciones, todos, precios),
+        fantasma=fantasma_panel(config),
         lotes=panel.lotes(
             filas, posiciones, todos, date.today().year, config.vs_currency
         ),

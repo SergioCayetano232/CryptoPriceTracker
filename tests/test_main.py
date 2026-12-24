@@ -15619,6 +15619,17 @@ def test_el_panel_lleva_cuanto_vender_para_salir_gratis(config, enviados, monkey
     assert g.parte == pytest.approx(200 / 300 * 100)
 
 
+def test_el_panel_lleva_la_fantasma_sin_consultar(config, enviados, monkeypatch):
+    assert main.datos_panel(config).fantasma is None
+    _precio(monkeypatch, {"solana": 100.0, "bitcoin": 50000.0})
+    main.atender(config, _mensaje("/fantasma compra sol 200"))
+    database.save_prices(config.database_path, {"solana": 150.0}, "eur")
+
+    f = main.datos_panel(config).fantasma
+    assert [(h.coin_id, h.vale) for h in f.huecos] == [("solana", pytest.approx(300))]
+    assert f.valor == pytest.approx(1100)
+
+
 def test_el_panel_lleva_tus_mejores_y_peores_compras(config, enviados, monkeypatch):
     _precio(monkeypatch, {"solana": 150.0})
     database.save_prices(config.database_path, {"solana": 150.0}, "eur")

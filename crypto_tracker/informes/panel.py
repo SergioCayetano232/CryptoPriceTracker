@@ -44,6 +44,7 @@ from ..inversion import deposito as deposito_
 from ..inversion import emocion as emocion_
 from ..inversion import equilibrio as equilibrio_
 from ..inversion import escenario as escenario_
+from ..inversion import fantasma as fantasma_
 from ..inversion import futuro as futuro_
 from ..inversion import ganancias as ganancias_
 from ..inversion import gratis as gratis_
@@ -435,6 +436,71 @@ def podio(jugadas: list[pelotazo_.Jugada]) -> Podio | None:
 
 
 @dataclass(frozen=True)
+class HuecoFantasma:
+    coin_id: str
+    invertido: float
+    vale: float | None  # None si no tengo su precio guardado
+
+
+@dataclass(frozen=True)
+class FantasmaPanel:
+    inicio: datetime
+    importe: float
+    caja: float
+    huecos: list[HuecoFantasma]  # de la que más vale a la que menos
+    valor: float | None  # None si falta el precio de alguna
+    en_bitcoin: float | None  # todo en bitcoin el primer día
+    operaciones: int
+
+    @property
+    def cambio(self) -> float | None:
+        return None if self.valor is None else (self.valor / self.importe - 1) * 100
+
+    @property
+    def cambio_bitcoin(self) -> float | None:
+        if self.en_bitcoin is None:
+            return None
+        return (self.en_bitcoin / self.importe - 1) * 100
+
+    @property
+    def contra_bitcoin(self) -> str | None:
+        """'gana', 'pierde' o 'igual' contra no hacer nada con bitcoin."""
+        if self.valor is None or not self.en_bitcoin or not self.operaciones:
+            return None
+        diferencia = (self.valor / self.en_bitcoin - 1) * 100
+        if abs(diferencia) < fantasma_.EMPATE:
+            return "igual"
+        return "gana" if diferencia > 0 else "pierde"
+
+
+def fantasma(
+    f: fantasma_.Fantasma | None, precios: dict[str, float]
+) -> FantasmaPanel | None:
+    """Lo de /fantasma a secas, con los precios guardados. None si no hay."""
+    if f is None:
+        return None
+    huecos = [
+        HuecoFantasma(
+            c,
+            h.invertido,
+            h.cantidad * precios[c] if c in precios else None,
+        )
+        for c, h in f.posiciones.items()
+    ]
+    huecos.sort(key=lambda h: h.vale if h.vale is not None else -1, reverse=True)
+    btc = precios.get(fantasma_.BITCOIN)
+    return FantasmaPanel(
+        f.inicio,
+        f.importe,
+        f.caja,
+        huecos,
+        f.valor(precios),
+        f.en_bitcoin(btc) if btc else None,
+        f.operaciones,
+    )
+
+
+@dataclass(frozen=True)
 class Panel:
     moneda: str
     filas: list[Fila]
@@ -510,6 +576,8 @@ class Panel:
     equilibrio: equilibrio_.Cartera | None = None
     # Cuánto vender de cada una para recuperar lo metido, como /gratis.
     gratis: list[gratis_.Gratis] = field(default_factory=list)
+    # La cartera de mentira de /fantasma; None si no la has empezado.
+    fantasma: FantasmaPanel | None = None
     # Lo que queda de cada compra y lo que pasaría vendiendo cada una hoy.
     lotes: list[LotesPanel] = field(default_factory=list)
     # Si compras más barato que la media y con qué humor, como /timing y /sesgo.
