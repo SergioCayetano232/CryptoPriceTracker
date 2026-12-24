@@ -105,6 +105,7 @@ from ..indicadores.paciencia import Paciencia
 from ..indicadores.patron import Patron, Patrones
 from ..indicadores.picycle import PiCycle
 from ..indicadores.pivotes import Pivotes
+from ..indicadores.ppo import Ppo
 from ..indicadores.premium import Premium
 from ..indicadores.profundidad import Profundidad
 from ..indicadores.racha import Racha
@@ -2126,6 +2127,53 @@ def formatear_tsi(coin_id: str, t: Tsi) -> str:
         f"Por encima de +{SOBRECOMPRA_TSI} manda la subida y por debajo de "
         f"-{SOBRECOMPRA_TSI}, la bajada. Sale de lo guardado y no es un consejo</i>"
     )
+    return "\n".join(texto)
+
+
+def _pct_ppo(x: float) -> str:
+    return f"{x:+.2f} %".replace(".", ",")
+
+
+def formatear_ppo(coin_id: str, p: Ppo) -> str:
+    """Respuesta de /ppo con una."""
+    lado = "por encima" if p.valor > 0 else "por debajo"
+    texto = [
+        f"📐 <b>{_nombre(coin_id)}</b>: PPO <b>{_pct_ppo(p.valor)}</b>",
+        f"<i>Señal {_pct_ppo(p.señal)} · ayer {_pct_ppo(p.ayer)}</i>",
+        "",
+        f"La media de {RAPIDA} días va un {abs(p.valor):.2f} % {lado} de la "
+        f"de {LENTA}".replace(".", ","),
+    ]
+    if p.cruce:
+        texto.append(CRUCES_TRIX[p.cruce])
+    elif p.histograma > 0:
+        texto.append("💪 Por encima de su señal: coge fuerza")
+    else:
+        texto.append("🫠 Por debajo de su señal: pierde fuerza")
+    texto.append(
+        "<i>Es el MACD en %: así se puede comparar una cripto de 0,1 con una de "
+        "90.000. Prueba con varias: /ppo btc eth sol. Sale de lo guardado y no es "
+        "un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+def formatear_ppos(lista: list[tuple[str, Ppo]], faltan: list[str]) -> str:
+    """Respuesta de /ppo con varias: de la que más empuja a la que menos."""
+    texto = [f"📐 <b>PPO de {RAPIDA} y {LENTA} días</b>", ""]
+    for cual, p in lista:
+        bola = "🟢" if p.valor > 0 else "🔴"
+        cruce = {"sube": " ✂️↗️", "baja": " ✂️↘️"}.get(p.cruce or "", "")
+        texto.append(f"{bola} <b>{_nombre(cual)}</b> {_pct_ppo(p.valor)}{cruce}")
+    if faltan:
+        nombres = ", ".join(_nombre(c) for c in faltan)
+        texto += ["", f"<i>De {nombres} no tengo días bastantes.</i>"]
+    texto += [
+        "",
+        "<i>Lo que la media de 12 días se separa de la de 26, en %. Cuanto más "
+        "arriba, más empuja hacia arriba. ✂️ si hoy ha cruzado su señal. No es un "
+        "consejo</i>",
+    ]
     return "\n".join(texto)
 
 

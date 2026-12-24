@@ -66,6 +66,7 @@ from ..indicadores import (
     patron,
     picycle,
     pivotes,
+    ppo,
     quieta,
     racha,
     rango,
@@ -1435,6 +1436,36 @@ def _tsi(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} bajo los que faltan"
         )
     return alerts.formatear_tsi(coin_id, resultado)
+
+
+def _ppo(config: Config, argumento: str) -> str:
+    if argumento:
+        ids = list(dict.fromkeys(simbolos.a_id(a) for a in argumento.split()))
+    else:
+        ids = [w.coin_id for w in _con_cambios(config).watchlist]
+        if not ids:
+            return "¿De cuál? Por ejemplo: /ppo bitcoin"
+    ids = ids[: ppo.TOPE]
+
+    lista, faltan = [], []
+    for coin_id in ids:
+        serie = database.get_serie(
+            config.database_path, coin_id, ppo.HORAS, config.vs_currency
+        )
+        resultado = ppo.calcular(volatilidad.por_dias(serie))
+        if resultado is None:
+            faltan.append(coin_id)
+        else:
+            lista.append((coin_id, resultado))
+    if not lista:
+        cual = telegram.escape(ids[0])
+        return (
+            f"Necesito {ppo.MINIMO} días seguidos de precios de <b>{cual}</b> y no "
+            f"los tengo. Con /rellenar {cual} bajo los que faltan"
+        )
+    if len(ids) == 1:
+        return alerts.formatear_ppo(*lista[0])
+    return alerts.formatear_ppos(ppo.ordenar(lista), faltan)
 
 
 def _ultimate(config: Config, argumento: str) -> str:

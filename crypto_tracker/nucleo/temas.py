@@ -194,6 +194,7 @@ TEMAS = [
             "elder",
             "trix",
             "tsi",
+            "ppo",
             "ultimate",
             "fuerza",
             "masa",

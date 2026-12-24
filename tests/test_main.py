@@ -14162,6 +14162,51 @@ def test_tsi_sin_precios(config, enviados):
     assert "De una en una" in main.responder(config, "tsi", "btc eth")
 
 
+# --- /ppo ---
+
+
+def _dias_seguidos(config, coin_id, precio):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(40, 0, -1):
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                (coin_id, precio(40 - dias), "eur", cuando),
+            )
+
+
+def test_ppo_de_una(config):
+    _dias_seguidos(config, "bitcoin", lambda i: 50000 + 500 * i)
+
+    texto = main.responder(config, "ppo", "btc")
+
+    assert texto.startswith("📐 <b>Bitcoin</b>: PPO <b>+")
+    assert "La media de 12 días va un " in texto
+    assert "por encima de la de 26" in texto
+
+
+def test_ppo_de_varias_ordenadas(config):
+    _dias_seguidos(config, "bitcoin", lambda i: 50000 - 500 * i)
+    _dias_seguidos(config, "ethereum", lambda i: 3000 + 30 * i)
+
+    texto = main.responder(config, "ppo", "btc eth sol")
+
+    assert texto.index("🟢 <b>Ethereum</b>") < texto.index("🔴 <b>Bitcoin</b>")
+    assert "De Solana no tengo días bastantes." in texto
+
+
+def test_ppo_sin_precios(config):
+    assert "Necesito 35 días seguidos" in main.responder(config, "ppo", "btc")
+
+
 # --- /ultimate ---
 
 

@@ -140,6 +140,7 @@ COMANDOS = {
     "elder": "La fuerza de los que compran y los que venden (ej: /elder btc)",
     "trix": "Hacia dónde va, sin el ruido de cada día (ej: /trix btc)",
     "tsi": "La fuerza del precio suavizada dos veces (ej: /tsi btc)",
+    "ppo": "El MACD en %, para comparar varias (ej: /ppo btc eth)",
     "ultimate": "El oscilador de Williams con 7, 14 y 28 días (ej: /ultimate btc)",
     "fuerza": "Cuánto empuja el precio, contando lo negociado (ej: /fuerza btc)",
     "masa": "Si el rango se ensancha y puede girar (ej: /masa btc)",
@@ -1345,6 +1346,11 @@ EJEMPLOS = {
             "cuánto empujan compradores y vendedores contra la media de 13",
         ),
         ("/elder", "a secas, la primera que vigilo"),
+    ],
+    "ppo": [
+        ("/ppo bitcoin", "lo que se separan sus medias de 12 y 26 días, en %"),
+        ("/ppo btc eth sol", "varias, de la que más empuja a la que menos"),
+        ("/ppo", "a secas, todas las que vigilo"),
     ],
     "tsi": [
         ("/tsi bitcoin", "hacia qué lado tira y si cruza su señal"),
