@@ -898,6 +898,16 @@ def test_sin_cuenta_atras_otros_dias():
     assert 'class="cuenta"' not in pagina(_panel(), AHORA, parado=False)
 
 
+def test_raya_de_lo_leido_y_volver_arriba():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert '<div class="leido" aria-hidden="true"><span></span></div>' in html
+    assert 'class="arriba" type="button" aria-label="Volver arriba"' in html
+    # Fuera de la tele y del papel.
+    assert ".en-tele .leido, .en-tele .arriba," in html
+    assert ".leido, .arriba { display: none; }" in html
+
+
 def test_dejar_de_perder_cuando_ya_ganas_y_falta_una():
     e = _equilibrio(
         Posicion("bitcoin", 0.1, 5000.0),

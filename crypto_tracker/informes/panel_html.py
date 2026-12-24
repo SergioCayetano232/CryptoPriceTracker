@@ -4140,6 +4140,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
 </head>
 <body{_fondo(p)}>
 <a class="saltar" href="#t-grafica">Saltar a las tarjetas</a>
+<div class="leido" aria-hidden="true"><span></span></div>
 <main class="panel">{contenido}</main>
 {_nieve(ahora.astimezone().date())}
 {_fuegos(ahora.astimezone().date())}
@@ -4162,6 +4163,8 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
 {BUSCADOR}
 <button class="salir-tele" type="button" title="Salir (Esc)">✕ Salir</button>
 <div class="tirar" aria-hidden="true"><span>↻</span></div>
+<button class="arriba" type="button" aria-label="Volver arriba" title="Volver arriba"
+        tabindex="-1">↑</button>
 {_saltos(p)}
 <script>{JS}</script>
 </body>
@@ -7518,6 +7521,54 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 .fija { display: none; }
 .saltos { display: none; }
 
+/* Lo que llevas leído del panel, en una raya arriba del todo. */
+.leido {
+  position: fixed;
+  z-index: 7;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  pointer-events: none;
+}
+.leido span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--acento), var(--sube));
+  transform: scaleX(var(--leido, 0));
+  transform-origin: left;
+}
+.arriba {
+  position: fixed;
+  z-index: 5;
+  right: calc(20px + env(safe-area-inset-right));
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-chico);
+  background: var(--cristal);
+  box-shadow: var(--sombra);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  color: var(--texto);
+  font-size: 18px;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px) scale(0.9);
+  transition: opacity var(--rapido) ease, transform var(--lento) var(--muelle),
+    visibility 0s linear var(--lento);
+}
+.arriba--ver {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity var(--rapido) ease, transform var(--lento) var(--muelle);
+}
+.arriba:hover { color: var(--acento); }
+.arriba:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+
 .cinta {
   grid-column: 1 / -1;
   border-radius: var(--radio-chico);
@@ -7590,6 +7641,8 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 
 @media screen and (max-width: 760px) {
   .vacia { flex-direction: column; align-items: flex-start; gap: 14px; }
+  /* Encima de la barra de abajo, que la taparía. */
+  .arriba { right: 16px; bottom: calc(78px + env(safe-area-inset-bottom)); }
   .vacia__dibujo { width: 90px; }
   /* Con lo de /ideal la leyenda lleva una columna más y no cabe al lado. */
   .anillo--ideal svg { width: 84px; height: 84px; }
@@ -7762,6 +7815,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   .cinta { display: none; }
   .saltar { display: none; }
   .paletas { display: none; }
+  .leido, .arriba { display: none; }
   .tarjeta, .cabecera {
     box-shadow: none;
     -webkit-backdrop-filter: none;
@@ -7866,6 +7920,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 .salir-tele { display: none; }
 .en-tele body { overflow: hidden; }
 .en-tele .pie, .en-tele .saltos, .en-tele .fija, .en-tele .tirar,
+.en-tele .leido, .en-tele .arriba,
 .en-tele .panel > :not(.cinta, .cabecera, .tarjeta--grafica),
 .en-tele .panel .botones, .en-tele .panel .marca, .en-tele .panel .asa,
 .en-tele .panel .grafica__botones,
@@ -9858,6 +9913,25 @@ JS = f"""
     fija.classList.toggle('fija--ver', cabecera.getBoundingClientRect().bottom < 0);
   }}
   addEventListener('scroll', verFija, {{ passive: true }});
+  // La raya de lo leído y el botón de volver. Es poca cuenta: va en cada scroll.
+  function verLeido() {{
+    var alto = document.documentElement.scrollHeight - innerHeight;
+    var hecho = alto > 0 ? Math.min(1, scrollY / alto) : 0;
+    document.documentElement.style.setProperty('--leido', hecho.toFixed(4));
+    var arriba = document.querySelector('.arriba');
+    var ver = scrollY > innerHeight * 1.5;
+    arriba.classList.toggle('arriba--ver', ver);
+    arriba.tabIndex = ver ? 0 : -1;
+  }}
+  addEventListener('scroll', verLeido, {{ passive: true }});
+  addEventListener('resize', verLeido);
+  verLeido();
+  document.querySelector('.arriba').addEventListener('click', function () {{
+    var quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    scrollTo({{ top: 0, behavior: quieto ? 'auto' : 'smooth' }});
+    // Que el foco no se quede en un botón que desaparece.
+    document.querySelector('.saltar').focus({{ preventScroll: true }});
+  }});
   // El refresco rehace la cinta y volvería a empezar: la pongo donde toca por la hora.
   function seguirCinta() {{
     var pista = document.querySelector('.cinta__pista');
