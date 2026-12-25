@@ -14489,6 +14489,40 @@ def test_qstick_sin_precios(config, enviados):
     assert "De una en una" in main.responder(config, "qstick", "btc eth")
 
 
+# --- /stc ---
+
+
+def test_stc_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/schaff"))
+
+    assert "Necesito 71 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "stc", "btc eth")
+
+
+def test_stc_subiendo(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(80, 0, -1):
+            i = 80 - dias
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", 50000 + 200 * i + 5 * i * i, "eur", cuando),
+            )
+
+    texto = main.responder(config, "stc", "btc")
+
+    assert texto.startswith("🌀 <b>Bitcoin</b>: ciclo de Schaff <b>100</b>")
+    assert "🔥 <b>Arriba del todo</b>" in texto
+
+
 # --- /ultimate ---
 
 

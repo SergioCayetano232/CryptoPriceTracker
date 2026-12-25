@@ -85,6 +85,7 @@ from ..indicadores import (
     sar,
     semaforo,
     soporte,
+    stc,
     stochrsi,
     sube,
     suelo,
@@ -1758,6 +1759,30 @@ def _qstick(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} bajo los que faltan"
         )
     return alerts.formatear_qstick(coin_id, resultado)
+
+
+def _stc(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /stc bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /stc bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, stc.HORAS, config.vs_currency
+    )
+    resultado = stc.calcular(volatilidad.por_dias(serie))
+    if resultado is None:
+        return (
+            f"Necesito {stc.MINIMO} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. Con /rellenar "
+            f"{telegram.escape(coin_id)} bajo los que faltan"
+        )
+    return alerts.formatear_stc(coin_id, resultado)
 
 
 def _ultimate(config: Config, argumento: str) -> str:

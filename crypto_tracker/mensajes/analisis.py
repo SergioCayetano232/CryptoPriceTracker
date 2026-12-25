@@ -136,6 +136,9 @@ from ..indicadores.sar import TOPE as TOPE_SAR
 from ..indicadores.sar import Sar
 from ..indicadores.semaforo import AMBAR, VERDE, Voto
 from ..indicadores.soporte import Nivel, Soportes
+from ..indicadores.stc import ALTO as ALTO_STC
+from ..indicadores.stc import BAJO as BAJO_STC
+from ..indicadores.stc import Stc
 from ..indicadores.stochrsi import ALTO as ALTO_STOCHRSI
 from ..indicadores.stochrsi import BAJO as BAJO_STOCHRSI
 from ..indicadores.stochrsi import StochRsi
@@ -2629,6 +2632,40 @@ def formatear_qstick(coin_id: str, q: Qstick) -> str:
         f"<i>La media de {PERIODO_QSTICK} días de lo que va de la apertura al cierre "
         "de cada día: no cuenta cuántas verdes hay, sino cuánto pesan. La de hoy va "
         "hasta ahora. Sale de lo guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+LECTURAS_STC = {
+    "alta": "🔥 <b>Arriba del todo</b>: el ciclo va de subida",
+    "baja": "🧊 <b>Abajo del todo</b>: el ciclo va de bajada",
+    "media": "🔄 <b>Cambiando de lado</b>: va de un extremo al otro",
+}
+SEÑALES_STC = {
+    "compra": f"🟢 Hoy ha salido de abajo (pasa de {BAJO_STC}): el ciclo gira a subir",
+    "venta": f"🔴 Hoy ha salido de arriba (baja de {ALTO_STC}): el ciclo gira a bajar",
+}
+
+
+def formatear_stc(coin_id: str, s: Stc) -> str:
+    """Respuesta de /stc."""
+    # Con los redondeados: «100 ↗️, ayer 100» parece un fallo.
+    hoy, ayer = round(s.valor), round(s.ayer)
+    flecha = "↗️" if hoy > ayer else "↘️" if hoy < ayer else "➡️"
+    texto = [
+        f"🌀 <b>{_nombre(coin_id)}</b>: ciclo de Schaff <b>{s.valor:.0f}</b> {flecha}  "
+        f"<i>(de 0 a 100; ayer {s.ayer:.0f})</i>",
+        "",
+        LECTURAS_STC[s.zona],
+    ]
+    if s.señal:
+        texto.append(SEÑALES_STC[s.señal])
+    texto.append(
+        "<i>El MACD de 23 y 50 días pasado dos veces por un estocástico de 10: va de "
+        "0 a 100 y gira antes que el MACD. Por encima de "
+        f"{ALTO_STC} va de subida y por debajo de {BAJO_STC}, de bajada; la señal es "
+        "salir de ahí. Pasa mucho tiempo en los extremos, eso es normal. Sale de lo "
+        "guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

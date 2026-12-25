@@ -210,6 +210,7 @@ TEMAS = [
             "klinger",
             "mcginley",
             "qstick",
+            "stc",
             "kst",
             "chande",
             "hurst",
