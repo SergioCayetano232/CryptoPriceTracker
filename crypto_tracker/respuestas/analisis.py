@@ -41,6 +41,7 @@ from ..indicadores import (
     dpo,
     dvol,
     elder,
+    eom,
     estacional,
     estocastico,
     fibonacci,
@@ -1810,6 +1811,32 @@ def _pvt(config: Config, argumento: str) -> str:
             "guardo al consultar los precios, así que se va llenando solo"
         )
     return alerts.formatear_pvt(coin_id, resultado)
+
+
+def _eom(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /eom bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /eom bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    ruta, moneda = config.database_path, config.vs_currency
+    dias = mfi.dias(
+        database.get_serie(ruta, coin_id, eom.HORAS, moneda),
+        database.get_volumenes(ruta, coin_id, eom.HORAS, moneda),
+    )
+    resultado = eom.calcular(dias)
+    if resultado is None:
+        return (
+            f"Necesito {eom.MINIMO} días seguidos con precio y volumen de "
+            f"<b>{telegram.escape(coin_id)}</b>, y no los tengo. El volumen lo "
+            "guardo al consultar los precios, así que se va llenando solo"
+        )
+    return alerts.formatear_eom(coin_id, resultado)
 
 
 def _ultimate(config: Config, argumento: str) -> str:

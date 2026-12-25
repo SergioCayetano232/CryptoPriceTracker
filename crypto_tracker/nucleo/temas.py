@@ -212,6 +212,7 @@ TEMAS = [
             "qstick",
             "stc",
             "pvt",
+            "eom",
             "kst",
             "chande",
             "hurst",

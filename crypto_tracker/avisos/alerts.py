@@ -51,6 +51,7 @@ from ..mensajes.analisis import (
     formatear_dpo,
     formatear_dvol,
     formatear_elder,
+    formatear_eom,
     formatear_equilibrio,
     formatear_estacional,
     formatear_estocastico,

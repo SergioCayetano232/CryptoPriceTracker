@@ -59,6 +59,8 @@ from ..indicadores.dpo import Dpo
 from ..indicadores.dvol import Dvol
 from ..indicadores.elder import PERIODO as PERIODO_ELDER
 from ..indicadores.elder import Elder
+from ..indicadores.eom import PERIODO as PERIODO_EOM
+from ..indicadores.eom import Eom
 from ..indicadores.estacional import MESES as MESES_ESTACIONAL
 from ..indicadores.estacional import POCOS_AÑOS, Estacional
 from ..indicadores.estocastico import ALTO as ALTO_ESTOCASTICO
@@ -2692,6 +2694,40 @@ def formatear_pvt(coin_id: str, p: Pvt) -> str:
         "las bajadas. Como /obv, pero cuenta cuánto se mueve cada día y no solo hacia "
         "dónde. Sale de lo guardado y no es un consejo</i>",
     ]
+    return "\n".join(texto)
+
+
+def formatear_eom(coin_id: str, e: Eom) -> str:
+    """Respuesta de /eom."""
+
+    def dos(x: float) -> str:
+        return f"{x:+.2f}".replace(".", ",")
+
+    flecha = "↗️" if e.valor > e.ayer else "↘️" if e.valor < e.ayer else "➡️"
+    hacia = "subir" if e.lado == "sube" else "bajar"
+    lectura = {
+        "facil": f"🪶 <b>Le cuesta poco {hacia}</b>: se mueve mucho con poco volumen",
+        "cuesta": f"🧱 <b>Le cuesta {hacia}</b>: necesita mucho volumen para moverse",
+        "normal": f"🚶 <b>Tira a {hacia}</b>, con la soltura de siempre",
+    }[e.soltura]
+    texto = [
+        f"🛝 <b>{_nombre(coin_id)}</b>: facilidad de movimiento <b>{dos(e.valor)}</b> "
+        f"{flecha}",
+        f"<i>Ayer {dos(e.ayer)} · lo normal estos días, ±{dos(e.normal)[1:]}</i>",
+        "",
+        lectura,
+    ]
+    if e.cruce:
+        texto.append(
+            "🔀 Hoy ha pasado a positivo: ahora le cuesta menos subir"
+            if e.cruce == "sube"
+            else "🔀 Hoy ha pasado a negativo: ahora le cuesta menos bajar"
+        )
+    texto.append(
+        f"<i>La media de {PERIODO_EOM} días de lo que se mueve el centro de cada día, "
+        "por lo ancho que fue y entre lo que se negoció. Mucho movimiento con poco "
+        "volumen es que nadie le pone freno. Sale de lo guardado y no es un consejo</i>"
+    )
     return "\n".join(texto)
 
 

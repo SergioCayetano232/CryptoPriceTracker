@@ -14559,6 +14559,40 @@ def test_pvt_sin_volumen(config, enviados):
     assert "De una en una" in main.responder(config, "pvt", "btc eth")
 
 
+# --- /eom ---
+
+
+def test_eom_subiendo(config):
+    import sqlite3
+    from datetime import timedelta
+
+    hoy = datetime.now().astimezone().replace(minute=0, second=0, microsecond=0)
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(20, 0, -1):
+            p = 1000 * 1.01 ** (20 - dias)
+            for hora, k in ((8, 0.99), (16, 1.01)):
+                cuando = (hoy.replace(hour=hora) - timedelta(days=dias)).isoformat(
+                    timespec="seconds"
+                )
+                conn.execute(
+                    "INSERT INTO prices (coin_id, price, currency, created_at, volume)"
+                    " VALUES (?, ?, ?, ?, ?)",
+                    ("bitcoin", p * k, "eur", cuando, 100),
+                )
+
+    texto = main.responder(config, "eom", "btc")
+
+    assert texto.startswith("🛝 <b>Bitcoin</b>: facilidad de movimiento <b>+2,00</b>")
+
+
+def test_eom_sin_volumen(config, enviados):
+    main.atender(config, _mensaje("/emv"))
+
+    assert "Necesito 16 días seguidos con precio y volumen" in enviados[0]
+    assert "De una en una" in main.responder(config, "eom", "btc eth")
+
+
 # --- /ultimate ---
 
 
