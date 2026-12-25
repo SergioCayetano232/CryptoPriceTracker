@@ -1242,7 +1242,116 @@ def _anual(p: Panel) -> str:
 <div class="riesgo">{"".join(fichas)}</div>
 <p class="nota">Como <code>/anual tarjeta</code>, que te la da en imagen para
   enseñarla. Sale en diciembre y en enero.</p>"""
-    return _tarjeta(f"Tu {t.año}", cuerpo, 1, "ancha anual", clave="anual")
+    boton = (
+        '<button class="anual__historias descargar" type="button" '
+        'aria-haspopup="dialog">▶ Verlo en historias</button>'
+    )
+    return _tarjeta(f"Tu {t.año}", cuerpo, 1, "ancha anual", junto=boton, clave="anual")
+
+
+def _historia(tipo: str, cuerpo: str) -> str:
+    return f'<section class="historia historia--{tipo}">{cuerpo}</section>'
+
+
+def _historias(p: Panel, hoy: date) -> str:
+    """«Tu año» a pantalla completa, por pasos, como las historias del móvil. Solo
+    porcentajes y cuentas: se puede enseñar sin tapar nada."""
+    t = p.anual
+    if t is None:
+        return ""
+    pasos = [
+        _historia(
+            "portada",
+            '<p class="historia__antes">Tu año en cripto</p>'
+            f'<p class="historia__enorme">{t.año}</p>'
+            '<p class="historia__pie">Toca para seguir</p>',
+        )
+    ]
+    if t.total is not None:
+        cuando = "hasta hoy" if t.hasta else "el año entero"
+        if t.desde:
+            cuando = f"desde el {t.desde:%d/%m}"
+        dice = (
+            "Un año en verde." if t.total > 0 else "No fue tu año. El que viene, más."
+        )
+        pasos.append(
+            _historia(
+                "total",
+                f'<p class="historia__antes">Tu cartera, {cuando}</p>'
+                f'<p class="historia__enorme num--{_tono(t.total)}">'
+                f"{_pct(t.total)}</p>"
+                f'<p class="historia__pie">{dice}</p>',
+            )
+        )
+    if t.meses:
+        mejor = ""
+        if t.mejor_mes:
+            mes, v = t.mejor_mes
+            mejor = (
+                f'<p class="historia__pie">El mejor, <b>{MESES[mes - 1]}</b>: '
+                f'<b class="num--{_tono(v)}">{_pct(v)}</b></p>'
+            )
+        pasos.append(
+            _historia(
+                "meses",
+                '<p class="historia__antes">Mes a mes</p>'
+                f"{_meses_del_año(t.meses)}{mejor}",
+            )
+        )
+    if t.mejor:
+        coin_id, v = t.mejor
+        pasos.append(
+            _historia(
+                "mejor",
+                '<p class="historia__antes">La que mejor fue</p>'
+                f'<p class="historia__grande">{_nombre(coin_id)}</p>'
+                f'<p class="historia__enorme num--{_tono(v)}">{_pct(v)}</p>',
+            )
+        )
+    if t.compras or t.ventas:
+        pasos.append(
+            _historia(
+                "movimientos",
+                '<p class="historia__antes">Este año apuntaste</p>'
+                '<div class="historia__cuentas">'
+                f'<p><b class="historia__enorme">{t.compras}</b>'
+                f"<span>compra{'' if t.compras == 1 else 's'}</span></p>"
+                f'<p><b class="historia__enorme">{t.ventas}</b>'
+                f"<span>venta{'' if t.ventas == 1 else 's'}</span></p></div>",
+            )
+        )
+    if t.mejor_compra:
+        coin_id, v = t.mejor_compra
+        pasos.append(
+            _historia(
+                "compra",
+                '<p class="historia__antes">Tu mejor compra</p>'
+                f'<p class="historia__grande">{_nombre(coin_id)}</p>'
+                f'<p class="historia__enorme num--{_tono(v)}">{_pct(v)}</p>'
+                f'<p class="historia__pie">{t.verdes} de {t.juzgadas} de tus compras '
+                "del año van en verde</p>",
+            )
+        )
+    # En diciembre el año aún no ha acabado; en enero ya es el pasado.
+    adios = f"¡Feliz {t.año + 1}!" if hoy.year == t.año else f"Así fue tu {t.año}"
+    pasos.append(
+        _historia(
+            "fin",
+            f'<p class="historia__grande">{adios}</p>'
+            '<p class="historia__pie">Nos vemos el año que viene.</p>'
+            '<p class="historia__botones"><button class="historias__otra descargar" '
+            'type="button">↺ Otra vez</button><button class="historias__fin '
+            'descargar" type="button">Cerrar</button></p>',
+        )
+    )
+    barras = "<span><i></i></span>" * len(pasos)
+    return f"""
+<dialog class="historias" aria-label="Tu {t.año} en historias" tabindex="-1">
+  <div class="historias__barras" aria-hidden="true">{barras}</div>
+  <button class="historias__cerrar" type="button" aria-label="Cerrar">✕</button>
+  {"".join(pasos)}
+  <p class="historias__ayuda">← → para moverte · espacio para parar</p>
+</dialog>"""
 
 
 def datos_banco(p: Panel) -> dict:
@@ -4217,6 +4326,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
 {ATAJOS}
 {ELEGIR}
 {TODOS}
+{_historias(p, ahora.astimezone().date())}
 {BUSCADOR}
 <button class="salir-tele" type="button" title="Salir (Esc)">✕ Salir</button>
 <div class="tirar" aria-hidden="true"><span>↻</span></div>
@@ -6236,6 +6346,163 @@ kbd {
 }
 .atajos dd { margin: 0; color: var(--suave); }
 .atajos dt { text-align: right; }
+
+/* Las historias van siempre de noche, en el claro también: son para verlas a
+   pantalla completa, como las del móvil. El color, del acento de la paleta. */
+.historias {
+  --dura: 5s;
+  --historia-texto: #f6f3ff;
+  --historia-suave: rgba(246, 243, 255, 0.72);
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  color: var(--historia-texto);
+  background:
+    radial-gradient(60% 45% at 15% 10%,
+      color-mix(in srgb, var(--acento) 75%, transparent), transparent 70%),
+    radial-gradient(55% 40% at 90% 85%,
+      color-mix(in srgb, var(--acento) 45%, #ff7a59 30%), transparent 70%),
+    #0d0a1c;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.historias::backdrop { background: rgba(5, 3, 12, 0.7); }
+.historias:focus { outline: none; }
+/* En el ordenador, del tamaño de un móvil de pie. */
+@media (min-width: 640px) {
+  .historias {
+    --alto: min(86dvh, 780px);
+    width: calc(var(--alto) * 9 / 16);
+    height: var(--alto);
+    margin: auto;
+    border-radius: 28px;
+    box-shadow: 0 30px 90px -20px rgba(0, 0, 0, 0.7);
+  }
+}
+.historias::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("__GRANO__");
+  opacity: 0.06;
+  pointer-events: none;
+}
+.historias__barras {
+  position: absolute;
+  z-index: 2;
+  top: calc(12px + env(safe-area-inset-top));
+  left: 14px;
+  right: 14px;
+  display: flex;
+  gap: 4px;
+}
+.historias__barras span {
+  flex: 1;
+  height: 3px;
+  overflow: hidden;
+  border-radius: var(--radio-chico);
+  background: rgba(255, 255, 255, 0.28);
+}
+.historias__barras i { display: block; width: 0; height: 100%; background: #fff; }
+.historias__barras .hecha i { width: 100%; }
+.historias__barras .actual i { animation: llenar var(--dura) linear forwards; }
+.historias--parada .historias__barras .actual i { animation-play-state: paused; }
+@keyframes llenar { to { width: 100%; } }
+.historias__cerrar {
+  position: absolute;
+  z-index: 2;
+  top: calc(24px + env(safe-area-inset-top));
+  right: 10px;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--historia-texto);
+  font-size: 18px;
+  cursor: pointer;
+}
+.historia {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding: 80px 28px 60px;
+  text-align: center;
+}
+.historia.actual { display: flex; animation: historia 600ms var(--suave-curva) both; }
+@keyframes historia {
+  from { opacity: 0; transform: scale(0.96) translateY(14px); filter: blur(6px); }
+}
+.historia p { margin: 0; }
+.historia__antes {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--historia-suave);
+}
+.historia__enorme {
+  font-size: clamp(56px, 17vw, 96px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.historia.actual .historia__enorme {
+  animation: historia-cifra 900ms var(--muelle) both 150ms;
+}
+@keyframes historia-cifra { from { opacity: 0; transform: scale(0.7); } }
+.historia__grande { font-size: clamp(30px, 9vw, 44px); font-weight: 800; }
+.historia__pie { font-size: 16px; color: var(--historia-suave); }
+.historia__pie b { color: var(--historia-texto); }
+/* Sobre el fondo de noche, el verde y el rojo de día no se leen. */
+.historias .num--sube { color: #4ee3a8; }
+.historias .num--baja { color: #ff7d90; }
+.historias .num--neutro { color: var(--historia-suave); }
+:root[data-colores="daltonico"] .historias .num--sube { color: #5fa8ff; }
+:root[data-colores="daltonico"] .historias .num--baja { color: #ffa24d; }
+.historia--portada .historia__enorme { font-size: clamp(80px, 26vw, 140px); }
+.historia__cuentas { display: flex; justify-content: center; gap: 36px; }
+.historia__cuentas p { display: flex; flex-direction: column; gap: 6px; }
+.historia__cuentas span { color: var(--historia-suave); }
+.historia .anual__meses { --suave: var(--historia-suave); margin: 18px 0 8px; }
+.historia .anual__caja { height: 160px; }
+.historia .anual__caja::before { background: rgba(255, 255, 255, 0.3); }
+.historia .anual__barra--sube { background: #4ee3a8; }
+.historia .anual__barra--baja { background: #ff7d90; }
+.historia__botones {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 18px !important;
+}
+.historias .descargar {
+  color: var(--historia-texto);
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+.historias__ayuda {
+  position: absolute;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  margin: 0;
+  font-size: 12px;
+  text-align: center;
+  color: var(--historia-suave);
+}
+@media (hover: none) { .historias__ayuda { display: none; } }
 .elige { max-height: min(640px, calc(100dvh - 40px)); flex-direction: column; }
 .elige[open] { display: flex; }
 .elige__lista {
@@ -8190,6 +8457,8 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
     animation: none !important;
     transition: none !important;
   }
+  /* Sin animación la barra no se llenaría: la de ahora, entera. */
+  .historias__barras .actual i { width: 100%; }
   /* Quieta: se pasa con el dedo, y sobran la copia y el fundido de los bordes. */
   .cinta__ventana {
     overflow-x: auto;
@@ -9304,6 +9573,8 @@ JS = f"""
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
     // Escribiendo «tron» en el buscador, la t no puede cambiar el tema.
     if (e.target === caja || e.target.closest('.todos__filtros')) return;
+    // En las historias las teclas son suyas: la t no cambia el tema por detrás.
+    if (e.target.closest('.historias')) return;
     if (e.key === '/') {{
       // Si no, Firefox abre su búsqueda rápida.
       e.preventDefault();
@@ -10412,6 +10683,77 @@ JS = f"""
       pintarVisita();
     }}
   }});
+  // «Tu año» en historias. Pasa sola al llenarse la barra, así que con menos
+  // movimiento (sin animaciones) no pasa sola: se va tocando.
+  var hist = document.querySelector('.historias');
+  if (hist) {{
+    var pasos = [].slice.call(hist.querySelectorAll('.historia'));
+    var rayas = [].slice.call(hist.querySelectorAll('.historias__barras span'));
+    var paso = 0, apretado = 0;
+    var irHistoria = function (n) {{
+      if (n < 0) n = 0;
+      if (n >= pasos.length) {{ hist.close(); return; }}
+      paso = n;
+      pasos.forEach(function (h, i) {{ h.classList.toggle('actual', i === n); }});
+      rayas.forEach(function (r, i) {{
+        r.classList.remove('actual');
+        r.classList.toggle('hecha', i < n);
+      }});
+      // Quitar y poner en el mismo frame no reinicia la animación: sin el
+      // offsetWidth, volver a la misma historia dejaría la barra llena.
+      void rayas[n].offsetWidth;
+      rayas[n].classList.add('actual');
+      hist.classList.remove('historias--parada');
+    }};
+    var verHistorias = function () {{
+      hist.showModal();
+      // Si no, Chrome enfoca la ✕ y sale con su anillo, como si fueras a cerrar.
+      hist.focus();
+      irHistoria(0);
+    }};
+    document.addEventListener('click', function (e) {{
+      if (e.target.closest('.anual__historias')) verHistorias();
+    }});
+    hist.addEventListener('animationend', function (e) {{
+      // La última se queda: tiene los botones.
+      if (e.animationName === 'llenar' && paso < pasos.length - 1) irHistoria(paso + 1);
+    }});
+    hist.addEventListener('pointerdown', function (e) {{
+      if (e.target.closest('button')) return;
+      apretado = Date.now();
+      hist.classList.add('historias--parada');
+    }});
+    hist.addEventListener('pointerup', function (e) {{
+      if (!apretado) return;
+      var largo = Date.now() - apretado;
+      apretado = 0;
+      hist.classList.remove('historias--parada');
+      // Dejar el dedo es para leer con calma, no para pasar.
+      if (largo > 300) return;
+      var caja = hist.getBoundingClientRect();
+      irHistoria(paso + (e.clientX - caja.left < caja.width / 3 ? -1 : 1));
+    }});
+    hist.addEventListener('pointercancel', function () {{
+      apretado = 0;
+      hist.classList.remove('historias--parada');
+    }});
+    hist.addEventListener('click', function (e) {{
+      if (e.target.closest('.historias__cerrar, .historias__fin')) hist.close();
+      else if (e.target.closest('.historias__otra')) irHistoria(0);
+    }});
+    hist.addEventListener('keydown', function (e) {{
+      if (e.key === 'ArrowRight') irHistoria(paso + 1);
+      else if (e.key === 'ArrowLeft') irHistoria(paso - 1);
+      else if (e.key === ' ') {{
+        e.preventDefault();
+        hist.classList.toggle('historias--parada');
+      }}
+    }});
+    hist.addEventListener('close', function () {{
+      pasos.forEach(function (h) {{ h.classList.remove('actual'); }});
+      rayas.forEach(function (r) {{ r.classList.remove('actual', 'hecha'); }});
+    }});
+  }}
   entrarPorAtajo();
   // Con la pestaña de fondo no pido nada (salvo con los avisos puestos); al volver,
   // si toca, refresco al momento.

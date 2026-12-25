@@ -3357,6 +3357,56 @@ def _tu_año(**cambios):
     return TarjetaAnual(**datos)
 
 
+def test_tu_año_en_historias():
+    html = pagina(_panel(anual=_tu_año()), AHORA, parado=False)
+    plano = " ".join(html.split())
+
+    assert '<button class="anual__historias descargar"' in html
+    # Fuera de <main>: el refresco de cada minuto lo cerraría a medias.
+    assert html.index('<dialog class="historias"') > html.index("</main>")
+    # Portada, total, meses, la mejor, movimientos, la mejor compra y el final.
+    assert html.count('<section class="historia ') == 7
+    assert plano.count("<span><i></i></span>") == 7
+    assert '<p class="historia__enorme num--sube">+34,50 %</p>' in plano
+    assert "El mejor, <b>enero</b>" in plano
+    assert '<b class="historia__enorme">12</b><span>compras</span>' in plano
+    assert '<b class="historia__enorme">1</b><span>venta</span>' in plano
+    assert "9 de 12 de tus compras del año van en verde" in plano
+    assert "¡Feliz 2027!" in plano
+
+
+def test_historias_sin_lo_que_falta_y_en_enero():
+    from datetime import datetime as dt
+
+    año = _tu_año(
+        hasta=None,
+        total=None,
+        meses={},
+        mejor=None,
+        mejor_mes=None,
+        compras=0,
+        ventas=0,
+        mejor_compra=("bitcoin", -10.0),
+    )
+    enero = dt(2027, 1, 5, 12, tzinfo=timezone.utc)
+    html = pagina(_panel(anual=año), enero, parado=False)
+
+    # Solo la portada, la mejor compra y el final.
+    assert html.count('<section class="historia ') == 3
+    assert "Así fue tu 2026" in html
+    assert 'num--baja">-10,00 %' in html
+    assert '<dialog class="historias"' not in pagina(_panel(), AHORA, parado=False)
+
+
+def test_las_historias_se_quedan_quietas_sin_movimiento():
+    html = pagina(_panel(anual=_tu_año()), AHORA, parado=False)
+
+    quieto = html[html.index("@media (prefers-reduced-motion: reduce)") :]
+    assert ".historias__barras .actual i { width: 100%; }" in quieto
+    # Las teclas del panel no valen con ellas abiertas.
+    assert "if (e.target.closest('.historias')) return;" in html
+
+
 def test_tu_año_en_el_panel():
     html = pagina(_panel(anual=_tu_año()), AHORA, parado=False)
 
