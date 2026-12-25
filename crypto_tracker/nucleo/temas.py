@@ -213,6 +213,7 @@ TEMAS = [
             "stc",
             "pvt",
             "eom",
+            "rvi",
             "kst",
             "chande",
             "hurst",

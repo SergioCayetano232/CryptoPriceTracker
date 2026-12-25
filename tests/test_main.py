@@ -14593,6 +14593,42 @@ def test_eom_sin_volumen(config, enviados):
     assert "De una en una" in main.responder(config, "eom", "btc eth")
 
 
+# --- /rvi ---
+
+
+def test_rvi_cerrando_arriba(config):
+    import sqlite3
+    from datetime import timedelta
+
+    hoy = datetime.now().astimezone().replace(minute=0, second=0, microsecond=0)
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(20, 0, -1):
+            # Abre en 1000, baja a 990, sube a 1010 y cierra en 1005.
+            for hora, precio in ((6, 1000.0), (10, 990.0), (14, 1010.0), (18, 1005.0)):
+                cuando = (hoy.replace(hour=hora) - timedelta(days=dias)).isoformat(
+                    timespec="seconds"
+                )
+                conn.execute(
+                    "INSERT INTO prices (coin_id, price, currency, created_at)"
+                    " VALUES (?, ?, ?, ?)",
+                    ("bitcoin", precio, "eur", cuando),
+                )
+
+    texto = main.responder(config, "rvi", "btc")
+
+    assert texto.startswith("⚡ <b>Bitcoin</b>: vigor <b>+0,25</b>")
+    assert "💪 <b>Con vigor hacia arriba</b>" in texto
+    assert "el 25 % acaba en subida" in texto
+
+
+def test_rvi_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/vigor"))
+
+    assert "Necesito 17 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "rvi", "btc eth")
+
+
 # --- /ultimate ---
 
 

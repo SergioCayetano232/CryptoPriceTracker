@@ -135,6 +135,8 @@ from ..indicadores.regresion import ANCHO as ANCHO_REGRESION
 from ..indicadores.regresion import Regresion
 from ..indicadores.roc import Roc
 from ..indicadores.rsi import PERIODO, SOBRECOMPRA, SOBREVENTA, Rsi, hasta_zona
+from ..indicadores.rvi import PERIODO as PERIODO_RVI
+from ..indicadores.rvi import Rvi
 from ..indicadores.sar import PASO as PASO_SAR
 from ..indicadores.sar import TOPE as TOPE_SAR
 from ..indicadores.sar import Sar
@@ -2727,6 +2729,43 @@ def formatear_eom(coin_id: str, e: Eom) -> str:
         f"<i>La media de {PERIODO_EOM} días de lo que se mueve el centro de cada día, "
         "por lo ancho que fue y entre lo que se negoció. Mucho movimiento con poco "
         "volumen es que nadie le pone freno. Sale de lo guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+LECTURAS_RVI = {
+    "sube": "💪 <b>Con vigor hacia arriba</b>: suele cerrar más alto de como abre",
+    "baja": "🥀 <b>Sin vigor</b>: suele cerrar más bajo de como abre",
+}
+CRUCES_RVI = {
+    "sube": "🔀 Hoy ha cruzado su señal hacia arriba: coge fuerza",
+    "baja": "🔀 Hoy ha cruzado su señal hacia abajo: pierde fuerza",
+}
+
+
+def formatear_rvi(coin_id: str, r: Rvi) -> str:
+    """Respuesta de /rvi."""
+
+    def dos(x: float) -> str:
+        return f"{x:+.2f}".replace(".", ",")
+
+    flecha = "↗️" if r.valor > r.ayer else "↘️" if r.valor < r.ayer else "➡️"
+    parte = round(abs(r.valor) * 100)
+    hacia = "subida" if r.lado == "sube" else "bajada"
+    texto = [
+        f"⚡ <b>{_nombre(coin_id)}</b>: vigor <b>{dos(r.valor)}</b> {flecha}",
+        f"<i>Señal {dos(r.señal)} · ayer {dos(r.ayer)}</i>",
+        "",
+        LECTURAS_RVI[r.lado],
+        f"De lo que recorre cada día, el {parte} % acaba en {hacia}",
+    ]
+    if r.cruce:
+        texto.append(CRUCES_RVI[r.cruce])
+    texto.append(
+        f"<i>Compara lo que va de la apertura al cierre con lo que va de lo más bajo a "
+        f"lo más alto, en {PERIODO_RVI} días. En las subidas sanas cierra arriba; si "
+        "deja de hacerlo, se cansa. La señal es su media de cuatro días. Sale de lo "
+        "guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

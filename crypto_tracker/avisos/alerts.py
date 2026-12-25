@@ -104,6 +104,7 @@ from ..mensajes.analisis import (
     formatear_reparto,
     formatear_roc,
     formatear_rsi,
+    formatear_rvi,
     formatear_sar,
     formatear_semaforo,
     formatear_semaforo_cambia,

@@ -84,6 +84,7 @@ from ..indicadores import (
     regresion,
     roc,
     rsi,
+    rvi,
     sar,
     semaforo,
     soporte,
@@ -1837,6 +1838,29 @@ def _eom(config: Config, argumento: str) -> str:
             "guardo al consultar los precios, así que se va llenando solo"
         )
     return alerts.formatear_eom(coin_id, resultado)
+
+
+def _rvi(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /rvi bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /rvi bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, rvi.HORAS, config.vs_currency
+    )
+    resultado = rvi.calcular(velas.agrupar(serie, 24))
+    if resultado is None:
+        return (
+            f"Necesito {rvi.MINIMO} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b>, con varios cada día, y no los tengo"
+        )
+    return alerts.formatear_rvi(coin_id, resultado)
 
 
 def _ultimate(config: Config, argumento: str) -> str:
