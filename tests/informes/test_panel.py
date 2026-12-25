@@ -2522,3 +2522,25 @@ def test_cuenta_atras_solo_en_nochevieja():
     assert hasta - tarde == timedelta(hours=5, minutes=30)
     assert panel.cuenta_atras(datetime(2026, 12, 30, 23, 59).astimezone()) is None
     assert panel.cuenta_atras(datetime(2027, 1, 1, 0, 5).astimezone()) is None
+
+
+def test_vendido_compara_lo_cobrado_con_hoy():
+    lista = [
+        _venta(0.05, 3000, Posicion("bitcoin", 0.1, 5000.0)),
+        _venta(5, 400, Posicion("solana", 10, 1000.0), "solana"),
+        _venta(1, None, Posicion("ethereum", 2, 4000.0), "ethereum"),
+        _movido(4, 10, 600),
+    ]
+
+    v = panel.vendido(lista, {"bitcoin": 80000.0, "solana": 60.0, "ethereum": 3000.0})
+
+    # Bitcoin hoy daría 4.000 por lo que te pagaron 3.000; solana, 300 por 400.
+    assert [x.coin_id for x in v.vendidas] == ["bitcoin", "solana"]
+    assert v.total == pytest.approx(900)
+    assert v.sin_datos == 1
+
+
+def test_sin_ventas_con_precio_no_hay_vendido():
+    assert panel.vendido([_movido(1, 10, 600)], {"bitcoin": 80000.0}) is None
+    venta = _venta(0.05, 3000, Posicion("bitcoin", 0.1, 5000.0))
+    assert panel.vendido([venta], {}) is None

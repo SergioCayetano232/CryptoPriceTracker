@@ -15692,6 +15692,20 @@ def test_el_panel_lleva_tus_mejores_y_peores_compras(config, enviados, monkeypat
     assert [j.cambio for j in p.peores] == [pytest.approx(-50)]
 
 
+def test_el_panel_lleva_lo_que_vendiste(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"solana": 150.0})
+    database.save_prices(config.database_path, {"solana": 150.0}, "eur")
+    main.atender(config, _mensaje("/compra sol 2 200"))
+    assert main.datos_panel(config).vendido is None
+
+    main.atender(config, _mensaje("/venta sol 2 400"))
+
+    v = main.datos_panel(config).vendido
+    # Ya no la tienes, pero su último precio guardado vale.
+    assert v.vendidas[0].hoy == pytest.approx(300)
+    assert v.total == pytest.approx(-100)
+
+
 def test_emociones_sin_nada(config, enviados):
     main.atender(config, _mensaje("/emociones"))
 

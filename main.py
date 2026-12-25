@@ -3008,6 +3008,7 @@ def datos_panel(
     # Una que ya vendiste entera no está en precios, pero puede salir aquí. Y la
     # rentabilidad necesita las de /compra aunque no estén en la cartera del .env.
     sueltas = [m.coin_id for m in ultimos] + list(rentabilidad.contables(todos)[1])
+    sueltas += [m.coin_id for m in todos if m.tipo == "venta"]
     for coin_id in dict.fromkeys(sueltas):
         if coin_id not in precios:
             precio = database.get_last_price(config.database_path, coin_id)
@@ -3141,6 +3142,7 @@ def datos_panel(
         ),
         compras=compras_panel(config, todos, precios, time.time()),
         podio=panel.podio(pelotazo.jugadas(todos, precios)),
+        vendido=panel.vendido(todos, precios),
         emociones=emociones_panel(config, todos, precios),
         **mapa_panel(config),
         comparadas=comparar_panel(config, horas, series),

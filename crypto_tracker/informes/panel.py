@@ -39,6 +39,7 @@ from ..indicadores import semaforo as semaforo_
 from ..indicadores import velas as velas_
 from ..indicadores.miedo import Indice
 from ..indicadores.velas import Vela
+from ..inversion import arrepentido as arrepentido_
 from ..inversion import comisiones as comisiones_
 from ..inversion import contribucion as contribucion_
 from ..inversion import deposito as deposito_
@@ -436,6 +437,14 @@ def podio(jugadas: list[pelotazo_.Jugada]) -> Podio | None:
     return Podio(jugadas[:arriba], jugadas[::-1][:abajo])
 
 
+def vendido(
+    todos: list[Movimiento], precios: dict[str, float]
+) -> arrepentido_.Arrepentido | None:
+    """Lo de /arrepentido con los precios guardados. None sin ventas que contar."""
+    hecho = arrepentido_.calcular([m for m in todos if m.tipo == "venta"], precios)
+    return hecho if hecho.vendidas else None
+
+
 @dataclass(frozen=True)
 class HuecoFantasma:
     coin_id: str
@@ -615,6 +624,8 @@ class Panel:
     meneos: list[Meneo] = field(default_factory=list)
     # Las mejores y las peores compras, como /pelotazo; None con menos de dos.
     podio: Podio | None = None
+    # Lo que valdría hoy lo que vendiste, como /arrepentido; None sin ventas con precio.
+    vendido: arrepentido_.Arrepentido | None = None
     niveles: dict[str, Niveles] = field(default_factory=dict)
     volumenes: dict[str, Volumenes] = field(default_factory=dict)
     # El RSI de cada día de las que tienes, para su detalle.

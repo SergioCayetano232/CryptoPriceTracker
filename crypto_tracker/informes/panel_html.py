@@ -1610,6 +1610,44 @@ def _podio(p: Panel) -> str:
     return _tarjeta("Tus mejores y peores compras", cuerpo, 2, clave="podio")
 
 
+def _vendido(p: Panel) -> str:
+    a = p.vendido
+    if a is None:
+        return ""
+    tope = max(max(v.cobrado, v.hoy) for v in a.vendidas) or 1
+    filas = []
+    for v in a.vendidas:
+        # Al revés que en el resto: que hoy te den más es lo que duele.
+        tono = _tono(-v.diferencia)
+        filas.append(
+            f'<li class="vendido__fila"><b>{_nombre(v.coin_id)}</b>'
+            f'<span class="vendido__dif num num--{tono}">'
+            f"{'+' if v.diferencia > 0 else ''}{_dinero(v.diferencia, p.moneda)}</span>"
+            f'<span class="vendido__barra" style="--hecho:{v.cobrado / tope * 100:.1f}'
+            f'"><span></span><small>Te dieron {_dinero(v.cobrado, p.moneda)}</small>'
+            "</span>"
+            f'<span class="vendido__barra vendido__barra--hoy" '
+            f'style="--hecho:{v.hoy / tope * 100:.1f}"><span></span>'
+            f"<small>Hoy, {_dinero(v.hoy, p.moneda)} por "
+            f"{_cantidad(v.cantidad)}</small></span></li>"
+        )
+    total = _dinero(abs(a.total), p.moneda)
+    if a.total > 0:
+        dice = f"Si no hubieras vendido, hoy tendrías <b>{total} más</b>."
+    else:
+        dice = f"Bien vendido: hoy te darían <b>{total} menos</b>."
+    fuera = ""
+    if a.sin_datos:
+        cuantas = "una venta" if a.sin_datos == 1 else f"{a.sin_datos} ventas"
+        fuera = f" No cuento {cuantas}: sin lo que te dieron o sin precio guardado."
+    cuerpo = f"""
+<p class="vendido__dice">{dice}</p>
+<ol class="vendido">{"".join(filas)}</ol>
+<p class="nota">Como <code>/arrepentido</code>: lo vendido de cada una junto, con el
+  último precio guardado.{fuera}</p>"""
+    return _tarjeta("Lo que vendiste", cuerpo, 2, clave="vendido")
+
+
 # Por debajo de esto, que se mueva algo más o menos que antes es el baile normal.
 CAMBIO_MENEO = 20
 
@@ -4101,6 +4139,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _metido(p),
             _compras(p),
             _podio(p),
+            _vendido(p),
             _emociones(p),
             _bajo_record(p, ahora.astimezone().date()),
             _apilada(p),
@@ -7033,6 +7072,48 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 }
 .recargado .podio__fila { animation: none; }
 
+.vendido__dice { margin: 0 0 14px; }
+.vendido {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vendido__fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+  align-items: baseline;
+  animation: pieza var(--lento) var(--muelle) both;
+}
+.vendido__fila:nth-child(2) { animation-delay: 60ms; }
+.vendido__fila:nth-child(3) { animation-delay: 120ms; }
+.vendido__dif { font-weight: 700; white-space: nowrap; }
+.vendido__barra {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 3px;
+}
+.vendido__barra > span {
+  display: block;
+  height: 6px;
+  width: calc(var(--hecho) * 1%);
+  border-radius: var(--radio-chico);
+  background: var(--suave);
+  opacity: 0.45;
+  transform-origin: left;
+  animation: crece var(--lento) var(--suave-curva) both 200ms;
+}
+.vendido__barra--hoy > span { background: var(--acento); opacity: 1; }
+.vendido__barra small {
+  font-size: 12.5px;
+  color: var(--suave);
+  font-variant-numeric: tabular-nums;
+}
+.recargado .vendido__fila, .recargado .vendido__barra > span { animation: none; }
+
 .lotes {
   display: flex;
   flex-direction: column;
@@ -8052,6 +8133,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   .aporte__barra span, .limite__barra span, .peso__barra span,
   .record__barra span, .riesgo__barra span, .equilibrio__barra span,
   .meneo__barra span, .fantasma__raya span, .salirse__eje span,
+  .vendido__barra > span,
   .tesis__plazo span, .emociones__barra span, .lotes__trozo,
   .plan__trozo, .compras__regla,
   .bajo__peor, .mov, .animo__punto, .estado__punto,
@@ -8239,6 +8321,7 @@ PLEGABLES = (
     "plan",
     "compras",
     "podio",
+    "vendido",
     "emociones",
     "metido",
     "dominio",

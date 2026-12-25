@@ -3598,6 +3598,44 @@ def test_sin_dias_no_sale_cuanto_se_mueve():
     assert 'id="t-meneo"' not in pagina(_panel(), AHORA, parado=False)
 
 
+def test_la_tarjeta_lo_que_vendiste():
+    from crypto_tracker.inversion.movimientos import Movimiento
+
+    movs = [
+        Movimiento(1, "bitcoin", "venta", 0.05, 3000.0, None, AHORA),
+        Movimiento(2, "solana", "venta", 5.0, 400.0, None, AHORA),
+    ]
+    v = panel.vendido(movs, {"bitcoin": 80000.0, "solana": 60.0})
+    plano = " ".join(pagina(_panel(vendido=v), AHORA, parado=False).split())
+
+    assert 'data-tarjeta="vendido"' in plano
+    assert (
+        'Si no hubieras vendido, hoy tendrías <b><span class="dinero">€900,00' in plano
+    )
+    # Bitcoin te daría hoy más: en rojo. Solana menos: en verde.
+    assert (
+        '<b>Bitcoin</b><span class="vendido__dif num num--baja">'
+        '+<span class="dinero">€1.000,00</span>'
+    ) in plano
+    assert (
+        '<span class="vendido__dif num num--sube"><span class="dinero">-€100,00'
+        in plano
+    )
+    assert 'Hoy, <span class="dinero">€4.000,00</span> por 0,05' in plano
+    assert plano.index("<b>Bitcoin</b>") < plano.index("<b>Solana</b>")
+
+
+def test_bien_vendido_y_sin_ventas():
+    from crypto_tracker.inversion.movimientos import Movimiento
+
+    movs = [Movimiento(1, "solana", "venta", 5.0, 400.0, None, AHORA)]
+    v = panel.vendido(movs, {"solana": 60.0})
+    plano = " ".join(pagina(_panel(vendido=v), AHORA, parado=False).split())
+
+    assert 'Bien vendido: hoy te darían <b><span class="dinero">€100,00' in plano
+    assert 'id="t-vendido"' not in pagina(_panel(), AHORA, parado=False)
+
+
 def test_tus_mejores_y_peores_compras():
     from crypto_tracker.inversion import pelotazo
     from crypto_tracker.inversion.movimientos import Movimiento
