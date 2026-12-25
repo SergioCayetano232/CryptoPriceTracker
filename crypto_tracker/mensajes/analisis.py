@@ -122,6 +122,8 @@ from ..indicadores.pivotes import Pivotes
 from ..indicadores.ppo import Ppo
 from ..indicadores.premium import Premium
 from ..indicadores.profundidad import Profundidad
+from ..indicadores.qstick import PERIODO as PERIODO_QSTICK
+from ..indicadores.qstick import Qstick
 from ..indicadores.racha import Racha
 from ..indicadores.rango import Rango, barra
 from ..indicadores.ratio import Ratio
@@ -2592,6 +2594,41 @@ def formatear_mcginley(coin_id: str, m: McGinley, currency: str) -> str:
         "precio por encima frena, para no salirse con cada tirón, y con el precio por "
         "debajo corre, para no quedarse atrás en las caídas. Sale de lo guardado y no "
         "es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+LECTURAS_QSTICK = {
+    "verdes": "🟩 <b>Mandan las verdes</b>: de media cierra por encima de como abre",
+    "rojas": "🟥 <b>Mandan las rojas</b>: de media cierra por debajo de como abre",
+    "nadie": "⬜ <b>Empate</b>: ni las verdes ni las rojas se imponen",
+}
+CRUCES_QSTICK = {
+    "sube": "🔀 Hoy ha pasado de rojo a verde",
+    "baja": "🔀 Hoy ha pasado de verde a rojo",
+}
+
+
+def formatear_qstick(coin_id: str, q: Qstick) -> str:
+    """Respuesta de /qstick."""
+
+    def pct(x: float) -> str:
+        return f"{x:+.2f} %".replace(".", ",")
+
+    flecha = "↗️" if q.valor > q.ayer else "↘️" if q.valor < q.ayer else "➡️"
+    texto = [
+        f"🕯️ <b>{_nombre(coin_id)}</b>: Qstick <b>{pct(q.valor)}</b> al día {flecha}",
+        f"<i>Ayer {pct(q.ayer)}</i>",
+        "",
+        LECTURAS_QSTICK[q.manda],
+        f"En {PERIODO_QSTICK} días: {q.verdes} 🟩 y {q.rojas} 🟥",
+    ]
+    if q.cruce:
+        texto.append(CRUCES_QSTICK[q.cruce])
+    texto.append(
+        f"<i>La media de {PERIODO_QSTICK} días de lo que va de la apertura al cierre "
+        "de cada día: no cuenta cuántas verdes hay, sino cuánto pesan. La de hoy va "
+        "hasta ahora. Sale de lo guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

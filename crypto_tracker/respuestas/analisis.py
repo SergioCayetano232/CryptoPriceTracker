@@ -74,6 +74,7 @@ from ..indicadores import (
     picycle,
     pivotes,
     ppo,
+    qstick,
     quieta,
     racha,
     rango,
@@ -1733,6 +1734,30 @@ def _mcginley(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} bajo los que faltan"
         )
     return alerts.formatear_mcginley(coin_id, resultado, config.vs_currency)
+
+
+def _qstick(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /qstick bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /qstick bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, qstick.HORAS, config.vs_currency
+    )
+    resultado = qstick.calcular(velas.agrupar(serie, 24))
+    if resultado is None:
+        return (
+            f"Necesito {qstick.MINIMO} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. Con /rellenar "
+            f"{telegram.escape(coin_id)} bajo los que faltan"
+        )
+    return alerts.formatear_qstick(coin_id, resultado)
 
 
 def _ultimate(config: Config, argumento: str) -> str:

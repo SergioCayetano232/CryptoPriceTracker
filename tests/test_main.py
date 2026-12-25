@@ -14453,6 +14453,42 @@ def test_mcginley_sin_precios(config, enviados):
     assert "De una en una" in main.responder(config, "mcginley", "btc eth")
 
 
+# --- /qstick ---
+
+
+def test_qstick_con_velas_verdes(config):
+    import sqlite3
+    from datetime import timedelta
+
+    hoy = datetime.now().astimezone().replace(minute=0, second=0, microsecond=0)
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(20, 0, -1):
+            # Cada día abre en 1000 y cierra un 1 % más arriba.
+            for hora, precio in ((8, 1000.0), (16, 1010.0)):
+                cuando = (hoy.replace(hour=hora) - timedelta(days=dias)).isoformat(
+                    timespec="seconds"
+                )
+                conn.execute(
+                    "INSERT INTO prices (coin_id, price, currency, created_at)"
+                    " VALUES (?, ?, ?, ?)",
+                    ("bitcoin", precio, "eur", cuando),
+                )
+
+    texto = main.responder(config, "qstick", "btc")
+
+    assert texto.startswith("🕯️ <b>Bitcoin</b>: Qstick <b>+1,00 %</b> al día")
+    assert "🟩 <b>Mandan las verdes</b>" in texto
+    assert "En 14 días: 14 🟩 y 0 🟥" in texto
+
+
+def test_qstick_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/velasverdes"))
+
+    assert "Necesito 15 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "qstick", "btc eth")
+
+
 # --- /ultimate ---
 
 

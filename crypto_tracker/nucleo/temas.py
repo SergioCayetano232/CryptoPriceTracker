@@ -209,6 +209,7 @@ TEMAS = [
             "fisher",
             "klinger",
             "mcginley",
+            "qstick",
             "kst",
             "chande",
             "hurst",

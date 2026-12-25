@@ -155,6 +155,7 @@ COMANDOS = {
     "fisher": "Los giros del precio, estirados para verlos claros (ej: /fisher btc)",
     "klinger": "Si lo negociado acompaña a la tendencia (ej: /klinger btc)",
     "mcginley": "La media que frena al subir y corre al caer (ej: /mcginley btc)",
+    "qstick": "Si mandan las velas verdes o las rojas (ej: /qstick btc)",
     "kst": "Cuatro velocidades del precio en una (ej: /kst btc)",
     "chande": "Si pesa más lo que sube o lo que baja (ej: /chande btc)",
     "hurst": "Si suele seguir la tendencia o volver atrás (ej: /hurst btc)",
@@ -648,6 +649,7 @@ ALIAS = {
     "ao": "awesome",
     "srsi": "stochrsi",
     "kaufman": "kama",
+    "velasverdes": "qstick",
     "mgd": "mcginley",
     "kvo": "klinger",
     "ehlers": "fisher",
@@ -1439,6 +1441,10 @@ EJEMPLOS = {
     "mcginley": [
         ("/mcginley bitcoin", "su media de McGinley junto a la normal"),
         ("/mcginley", "a secas, la primera que vigilo"),
+    ],
+    "qstick": [
+        ("/qstick bitcoin", "si mandan las verdes o las rojas en 14 días"),
+        ("/qstick", "a secas, la primera que vigilo"),
     ],
     "kama": [
         ("/kama bitcoin", "su media de Kaufman y si va limpio o a tirones"),
