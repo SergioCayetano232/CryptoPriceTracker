@@ -154,6 +154,7 @@ COMANDOS = {
     "coppock": "Si una bajada larga está acabando (ej: /coppock btc)",
     "fisher": "Los giros del precio, estirados para verlos claros (ej: /fisher btc)",
     "klinger": "Si lo negociado acompaña a la tendencia (ej: /klinger btc)",
+    "mcginley": "La media que frena al subir y corre al caer (ej: /mcginley btc)",
     "kst": "Cuatro velocidades del precio en una (ej: /kst btc)",
     "chande": "Si pesa más lo que sube o lo que baja (ej: /chande btc)",
     "hurst": "Si suele seguir la tendencia o volver atrás (ej: /hurst btc)",
@@ -647,6 +648,7 @@ ALIAS = {
     "ao": "awesome",
     "srsi": "stochrsi",
     "kaufman": "kama",
+    "mgd": "mcginley",
     "kvo": "klinger",
     "ehlers": "fisher",
     "copock": "coppock",
@@ -1433,6 +1435,10 @@ EJEMPLOS = {
     "klinger": [
         ("/klinger bitcoin", "su oscilador de volumen y si cruza su señal"),
         ("/klinger", "a secas, la primera que vigilo"),
+    ],
+    "mcginley": [
+        ("/mcginley bitcoin", "su media de McGinley junto a la normal"),
+        ("/mcginley", "a secas, la primera que vigilo"),
     ],
     "kama": [
         ("/kama bitcoin", "su media de Kaufman y si va limpio o a tirones"),

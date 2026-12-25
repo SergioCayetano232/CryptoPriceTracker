@@ -208,6 +208,7 @@ TEMAS = [
             "coppock",
             "fisher",
             "klinger",
+            "mcginley",
             "kst",
             "chande",
             "hurst",

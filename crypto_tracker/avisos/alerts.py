@@ -75,6 +75,7 @@ from ..mensajes.analisis import (
     formatear_masa,
     formatear_maxpain,
     formatear_mayer,
+    formatear_mcginley,
     formatear_media,
     formatear_mejores_dias,
     formatear_mfi,

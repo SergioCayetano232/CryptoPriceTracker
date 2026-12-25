@@ -102,6 +102,8 @@ from ..indicadores.masa import Masa
 from ..indicadores.maximo import hace
 from ..indicadores.maxpain import MaxPain, Vencimiento
 from ..indicadores.mayer import BURBUJA, Mayer
+from ..indicadores.mcginley import PERIODO as PERIODO_MCGINLEY
+from ..indicadores.mcginley import McGinley
 from ..indicadores.media import lado_de_todas
 from ..indicadores.mejor import Extremo
 from ..indicadores.mejoresdias import MejoresDias
@@ -2561,6 +2563,35 @@ def formatear_klinger(coin_id: str, k: Klinger) -> str:
         "compara la media de 34 días con la de 55. La señal es su media de 13. Va "
         "dividido por el volumen normal, para que se lea igual en todas. Sale de lo "
         "guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+CRUCES_MCGINLEY = {
+    "sube": "🔀 Hoy el precio la ha pasado hacia arriba",
+    "baja": "🔀 Hoy el precio ha caído por debajo",
+}
+
+
+def formatear_mcginley(coin_id: str, m: McGinley, currency: str) -> str:
+    """Respuesta de /mcginley."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    lado = "por encima" if m.separado > 0 else "por debajo"
+    cuanto = f"{abs(m.separado):.2f}".replace(".", ",")
+    texto = [
+        f"🧭 <b>{_nombre(coin_id)}</b>: media de McGinley "
+        f"<b>{simbolo}{_num(m.valor)}</b>",
+        f"<i>La normal de {PERIODO_MCGINLEY} días, {simbolo}{_num(m.media)}</i>",
+        "",
+        f"{RUMBOS_KAMA[m.rumbo]} y el precio va un {cuanto} % {lado}",
+    ]
+    if m.cruce:
+        texto.append(CRUCES_MCGINLEY[m.cruce])
+    texto.append(
+        f"<i>Una media de {PERIODO_MCGINLEY} días que cambia de velocidad sola: con el "
+        "precio por encima frena, para no salirse con cada tirón, y con el precio por "
+        "debajo corre, para no quedarse atrás en las caídas. Sale de lo guardado y no "
+        "es un consejo</i>"
     )
     return "\n".join(texto)
 

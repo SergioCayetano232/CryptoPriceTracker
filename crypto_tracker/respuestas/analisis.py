@@ -61,6 +61,7 @@ from ..indicadores import (
     masa,
     maxpain,
     mayer,
+    mcginley,
     media,
     mejor,
     mejoresdias,
@@ -1708,6 +1709,30 @@ def _klinger(config: Config, argumento: str) -> str:
             "guardo al consultar los precios, así que se va llenando solo"
         )
     return alerts.formatear_klinger(coin_id, resultado)
+
+
+def _mcginley(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /mcginley bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /mcginley bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, mcginley.HORAS, config.vs_currency
+    )
+    resultado = mcginley.calcular(volatilidad.por_dias(serie))
+    if resultado is None:
+        return (
+            f"Necesito {mcginley.MINIMO} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. Con /rellenar "
+            f"{telegram.escape(coin_id)} bajo los que faltan"
+        )
+    return alerts.formatear_mcginley(coin_id, resultado, config.vs_currency)
 
 
 def _ultimate(config: Config, argumento: str) -> str:

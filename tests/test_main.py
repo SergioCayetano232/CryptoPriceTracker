@@ -14432,6 +14432,27 @@ def test_klinger_sin_volumen(config, enviados):
     assert "De una en una" in main.responder(config, "klinger", "btc eth")
 
 
+# --- /mcginley ---
+
+
+def test_mcginley_subiendo(config):
+    _dias_seguidos(config, "bitcoin", lambda i: 50000 * 1.01**i)
+
+    texto = main.responder(config, "mcginley", "btc")
+
+    assert texto.startswith("🧭 <b>Bitcoin</b>: media de McGinley <b>€")
+    assert "<i>La normal de 14 días, €" in texto
+    assert "↗️ La media sube y el precio va un " in texto
+    assert "% por encima" in texto
+
+
+def test_mcginley_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/mgd"))
+
+    assert "Necesito 40 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "mcginley", "btc eth")
+
+
 # --- /ultimate ---
 
 
