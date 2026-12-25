@@ -14362,6 +14362,38 @@ def test_coppock_sin_precios(config, enviados):
     assert "De una en una" in main.responder(config, "coppock", "btc eth")
 
 
+# --- /fisher ---
+
+
+def test_fisher_subiendo(config):
+    _dias_seguidos(config, "bitcoin", lambda i: 50000 * 1.01**i)
+
+    texto = main.responder(config, "fisher", "btc")
+
+    assert texto.startswith("🎣 <b>Bitcoin</b>: Fisher <b>+")
+    assert "🔥 <b>Estirada por arriba</b>" in texto
+    assert "más allá de ±1,5 está estirado" in texto
+
+
+def test_fisher_al_rebotar_desde_abajo(config):
+    _dias_seguidos(
+        config,
+        "bitcoin",
+        lambda i: 50000 * 0.98**i if i < 39 else 50000 * 0.98**38 * 1.05,
+    )
+
+    texto = main.responder(config, "fisher", "btc")
+
+    assert "↩️ Hoy se ha dado la vuelta hacia arriba desde muy abajo" in texto
+
+
+def test_fisher_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/ehlers"))
+
+    assert "Necesito 30 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "fisher", "btc eth")
+
+
 # --- /ultimate ---
 
 

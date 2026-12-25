@@ -206,6 +206,7 @@ TEMAS = [
             "kama",
             "zigzag",
             "coppock",
+            "fisher",
             "kst",
             "chande",
             "hurst",

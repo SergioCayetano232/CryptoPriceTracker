@@ -44,6 +44,7 @@ from ..indicadores import (
     estacional,
     estocastico,
     fibonacci,
+    fisher,
     fuerza,
     funding,
     hashribbons,
@@ -1656,6 +1657,30 @@ def _coppock(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} bajo los que faltan"
         )
     return alerts.formatear_coppock(coin_id, resultado)
+
+
+def _fisher(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /fisher bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /fisher bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, fisher.HORAS, config.vs_currency
+    )
+    resultado = fisher.calcular(estocastico.velas(serie))
+    if resultado is None:
+        return (
+            f"Necesito {fisher.MINIMO} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. Con /rellenar "
+            f"{telegram.escape(coin_id)} bajo los que faltan"
+        )
+    return alerts.formatear_fisher(coin_id, resultado)
 
 
 def _ultimate(config: Config, argumento: str) -> str:

@@ -66,6 +66,8 @@ from ..indicadores.estocastico import BAJO as BAJO_ESTOCASTICO
 from ..indicadores.estocastico import PERIODO as PERIODO_ESTOCASTICO
 from ..indicadores.estocastico import Estocastico
 from ..indicadores.fibonacci import Fibonacci
+from ..indicadores.fisher import EXTREMO as EXTREMO_FISHER
+from ..indicadores.fisher import Fisher
 from ..indicadores.fuerza import CORTA as CORTA_FUERZA
 from ..indicadores.fuerza import LARGA as LARGA_FUERZA
 from ..indicadores.fuerza import Fuerza
@@ -2476,6 +2478,52 @@ def formatear_coppock(coin_id: str, c: Coppock) -> str:
         "pesando más los últimos. La señal es el giro hacia arriba cuando aún está "
         "por debajo de cero. Coppock la hizo con meses; aquí va con días. Sale de lo "
         "guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+LECTURAS_FISHER = {
+    "alta": "🔥 <b>Estirada por arriba</b>: ha subido mucho para lo que suele en diez "
+    "días y suele darse la vuelta pronto",
+    "baja": "🧊 <b>Estirada por abajo</b>: ha bajado mucho para lo que suele en diez "
+    "días y suele rebotar pronto",
+    "media": "😐 <b>En la zona normal</b>",
+}
+
+
+def formatear_fisher(coin_id: str, f: Fisher) -> str:
+    """Respuesta de /fisher."""
+
+    def dos(x: float) -> str:
+        return f"{x:+.2f}".replace(".", ",")
+
+    flecha = "↗️" if f.valor > f.ayer else "↘️" if f.valor < f.ayer else "➡️"
+    texto = [
+        f"🎣 <b>{_nombre(coin_id)}</b>: Fisher <b>{dos(f.valor)}</b> {flecha}",
+        f"<i>Ayer {dos(f.ayer)} · anteayer {dos(f.anteayer)}</i>",
+        "",
+        LECTURAS_FISHER[f.zona],
+    ]
+    if f.giro == "sube":
+        fuerte = (
+            " desde muy abajo: es el giro que más cuenta"
+            if f.ayer <= -EXTREMO_FISHER
+            else ""
+        )
+        texto.append(f"↩️ Hoy se ha dado la vuelta hacia arriba{fuerte}")
+    elif f.giro == "baja":
+        fuerte = (
+            " desde muy arriba: es el giro que más cuenta"
+            if f.ayer >= EXTREMO_FISHER
+            else ""
+        )
+        texto.append(f"↪️ Hoy se ha dado la vuelta hacia abajo{fuerte}")
+    extremo = f"{EXTREMO_FISHER:g}".replace(".", ",")
+    texto.append(
+        "<i>Mira dónde cae el precio entre lo más alto y lo más bajo de 10 días y lo "
+        f"estira para que los extremos se vean claros: más allá de ±{extremo} está "
+        "estirado. La señal es darse la vuelta (cruzar la de ayer), mejor cuanto más "
+        "lejos de cero. Sale de lo guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 
