@@ -74,6 +74,7 @@ from ..indicadores import (
     picycle,
     pivotes,
     ppo,
+    pvt,
     qstick,
     quieta,
     racha,
@@ -1783,6 +1784,32 @@ def _stc(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} bajo los que faltan"
         )
     return alerts.formatear_stc(coin_id, resultado)
+
+
+def _pvt(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /pvt bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /pvt bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    ruta, moneda = config.database_path, config.vs_currency
+    dias = obv.dias(
+        database.get_serie(ruta, coin_id, pvt.HORAS, moneda),
+        database.get_volumenes(ruta, coin_id, pvt.HORAS, moneda),
+    )
+    resultado = pvt.calcular(dias)
+    if resultado is None:
+        return (
+            f"Necesito {pvt.DIAS + 1} días seguidos con precio y volumen de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. El volumen lo "
+            "guardo al consultar los precios, así que se va llenando solo"
+        )
+    return alerts.formatear_pvt(coin_id, resultado)
 
 
 def _ultimate(config: Config, argumento: str) -> str:

@@ -157,6 +157,7 @@ COMANDOS = {
     "mcginley": "La media que frena al subir y corre al caer (ej: /mcginley btc)",
     "qstick": "Si mandan las velas verdes o las rojas (ej: /qstick btc)",
     "stc": "Un MACD más rápido, de 0 a 100 (ej: /stc btc)",
+    "pvt": "Si las subidas llevan más volumen que las bajadas (ej: /pvt btc)",
     "kst": "Cuatro velocidades del precio en una (ej: /kst btc)",
     "chande": "Si pesa más lo que sube o lo que baja (ej: /chande btc)",
     "hurst": "Si suele seguir la tendencia o volver atrás (ej: /hurst btc)",
@@ -650,6 +651,7 @@ ALIAS = {
     "ao": "awesome",
     "srsi": "stochrsi",
     "kaufman": "kama",
+    "preciovolumen": "pvt",
     "schaff": "stc",
     "velasverdes": "qstick",
     "mgd": "mcginley",
@@ -1451,6 +1453,10 @@ EJEMPLOS = {
     "stc": [
         ("/stc bitcoin", "su ciclo de Schaff y si sale de un extremo"),
         ("/stc", "a secas, la primera que vigilo"),
+    ],
+    "pvt": [
+        ("/pvt bitcoin", "lo que cambia en 30 días pesando el volumen"),
+        ("/pvt", "a secas, la primera que vigilo"),
     ],
     "kama": [
         ("/kama bitcoin", "su media de Kaufman y si va limpio o a tirones"),

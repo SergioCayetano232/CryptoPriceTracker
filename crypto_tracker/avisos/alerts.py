@@ -93,6 +93,7 @@ from ..mensajes.analisis import (
     formatear_ppos,
     formatear_premium,
     formatear_profundidad,
+    formatear_pvt,
     formatear_qstick,
     formatear_racha,
     formatear_rango,

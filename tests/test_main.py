@@ -14523,6 +14523,42 @@ def test_stc_subiendo(config):
     assert "🔥 <b>Arriba del todo</b>" in texto
 
 
+# --- /pvt ---
+
+
+def test_pvt_sube_con_volumen(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    p = 1000.0
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(35, 0, -1):
+            sube = dias % 2 == 0
+            p *= 1.03 if sube else 0.99
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at, volume)"
+                " VALUES (?, ?, ?, ?, ?)",
+                ("bitcoin", p, "eur", cuando, 300 if sube else 50),
+            )
+
+    texto = main.responder(config, "pvt", "btc")
+
+    assert texto.startswith("📊 <b>Bitcoin</b>: precio por volumen en 30 días")
+    assert "✅ <b>El volumen acompaña</b>" in texto
+
+
+def test_pvt_sin_volumen(config, enviados):
+    main.atender(config, _mensaje("/pvt"))
+
+    assert "Necesito 31 días seguidos con precio y volumen" in enviados[0]
+    assert "De una en una" in main.responder(config, "pvt", "btc eth")
+
+
 # --- /ultimate ---
 
 

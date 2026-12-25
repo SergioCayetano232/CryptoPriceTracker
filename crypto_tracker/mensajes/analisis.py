@@ -122,6 +122,8 @@ from ..indicadores.pivotes import Pivotes
 from ..indicadores.ppo import Ppo
 from ..indicadores.premium import Premium
 from ..indicadores.profundidad import Profundidad
+from ..indicadores.pvt import DIAS as DIAS_PVT
+from ..indicadores.pvt import Pvt
 from ..indicadores.qstick import PERIODO as PERIODO_QSTICK
 from ..indicadores.qstick import Qstick
 from ..indicadores.racha import Racha
@@ -2667,6 +2669,29 @@ def formatear_stc(coin_id: str, s: Stc) -> str:
         "salir de ahí. Pasa mucho tiempo en los extremos, eso es normal. Sale de lo "
         "guardado y no es un consejo</i>"
     )
+    return "\n".join(texto)
+
+
+def formatear_pvt(coin_id: str, p: Pvt) -> str:
+    """Respuesta de /pvt."""
+
+    def uno(x: float) -> str:
+        return f"{x:+.1f}".replace(".", ",")
+
+    texto = [
+        f"📊 <b>{_nombre(coin_id)}</b>: precio por volumen en {DIAS_PVT} días",
+        "",
+        f"Precio {_flecha(p.cambio)} {uno(p.cambio)} %",
+        f"Sumando cada día: {uno(p.suma)} % · pesando el volumen: "
+        f"<b>{uno(p.pesado)} %</b>",
+        f"<code>{sparkline(p.serie)}</code>  PVT",
+        "",
+        LECTURAS_OBV[p.lectura],
+        "<i>Suma lo que cambia el precio cada día, pesando más los días de más "
+        "volumen. Si pesando da más que sin pesar, las subidas llevan más dinero que "
+        "las bajadas. Como /obv, pero cuenta cuánto se mueve cada día y no solo hacia "
+        "dónde. Sale de lo guardado y no es un consejo</i>",
+    ]
     return "\n".join(texto)
 
 

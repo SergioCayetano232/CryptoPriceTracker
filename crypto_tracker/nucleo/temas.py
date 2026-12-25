@@ -211,6 +211,7 @@ TEMAS = [
             "mcginley",
             "qstick",
             "stc",
+            "pvt",
             "kst",
             "chande",
             "hurst",
