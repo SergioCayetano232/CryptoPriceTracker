@@ -151,6 +151,7 @@ COMANDOS = {
     "hull": "La media que gira antes que la normal (ej: /hull btc)",
     "kama": "La media que se para cuando va a tirones (ej: /kama btc)",
     "zigzag": "Los giros de verdad, sin los tirones (ej: /zigzag btc 90d 5%)",
+    "coppock": "Si una bajada larga está acabando (ej: /coppock btc)",
     "kst": "Cuatro velocidades del precio en una (ej: /kst btc)",
     "chande": "Si pesa más lo que sube o lo que baja (ej: /chande btc)",
     "hurst": "Si suele seguir la tendencia o volver atrás (ej: /hurst btc)",
@@ -644,6 +645,7 @@ ALIAS = {
     "ao": "awesome",
     "srsi": "stochrsi",
     "kaufman": "kama",
+    "copock": "coppock",
     "zz": "zigzag",
     "giros": "zigzag",
     "rsiestocastico": "stochrsi",
@@ -1415,6 +1417,10 @@ EJEMPLOS = {
         ("/zigzag bitcoin", "sus giros de más del 5 % en 90 días, con la gráfica"),
         ("/zigzag eth 30d 3%", "los de más del 3 % en el último mes"),
         ("/zigzag", "a secas, la primera que vigilo"),
+    ],
+    "coppock": [
+        ("/coppock bitcoin", "su curva de Coppock y si hoy da la señal"),
+        ("/coppock", "a secas, la primera que vigilo"),
     ],
     "kama": [
         ("/kama bitcoin", "su media de Kaufman y si va limpio o a tirones"),

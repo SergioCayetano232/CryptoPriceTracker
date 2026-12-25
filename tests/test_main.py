@@ -14343,6 +14343,25 @@ def test_zigzag_sin_giros_o_sin_precios(config, enviados):
     assert "entre un 1 % y un 50 %" in main.responder(config, "zigzag", "btc 90%")
 
 
+# --- /coppock ---
+
+
+def test_coppock_subiendo(config):
+    _dias_seguidos(config, "bitcoin", lambda i: 50000 * 1.01**i)
+
+    texto = main.responder(config, "coppock", "btc")
+
+    assert texto.startswith("📐 <b>Bitcoin</b>: curva de Coppock <b>+26,5</b>")
+    assert "🔺 Va por encima de cero y subiendo: la subida de fondo sigue" in texto
+
+
+def test_coppock_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/copock"))
+
+    assert "Necesito 26 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "coppock", "btc eth")
+
+
 # --- /ultimate ---
 
 

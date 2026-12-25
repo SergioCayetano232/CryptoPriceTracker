@@ -36,6 +36,7 @@ from ..mensajes.analisis import (
     formatear_cme,
     formatear_conversion,
     formatear_copia,
+    formatear_coppock,
     formatear_correlacion,
     formatear_correlaciones,
     formatear_cuando,

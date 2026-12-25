@@ -31,6 +31,7 @@ from ..indicadores import (
     ciclo,
     cme,
     comparar,
+    coppock,
     correlacion,
     cuando,
     diames,
@@ -1631,6 +1632,30 @@ def _kama(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} bajo los que faltan"
         )
     return alerts.formatear_kama(coin_id, resultado, config.vs_currency)
+
+
+def _coppock(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /coppock bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /coppock bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, coppock.HORAS, config.vs_currency
+    )
+    resultado = coppock.calcular(volatilidad.por_dias(serie))
+    if resultado is None:
+        return (
+            f"Necesito {coppock.MINIMO} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. Con /rellenar "
+            f"{telegram.escape(coin_id)} bajo los que faltan"
+        )
+    return alerts.formatear_coppock(coin_id, resultado)
 
 
 def _ultimate(config: Config, argumento: str) -> str:

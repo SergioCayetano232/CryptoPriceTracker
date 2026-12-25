@@ -205,6 +205,7 @@ TEMAS = [
             "hull",
             "kama",
             "zigzag",
+            "coppock",
             "kst",
             "chande",
             "hurst",

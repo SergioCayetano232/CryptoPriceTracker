@@ -43,6 +43,7 @@ from ..indicadores.chande import SOBRECOMPRA as SOBRECOMPRA_CHANDE
 from ..indicadores.chande import Chande
 from ..indicadores.ciclo import FONDO, TECHO
 from ..indicadores.cme import Cme
+from ..indicadores.coppock import Coppock
 from ..indicadores.correlacion import Correlacion, Matriz
 from ..indicadores.cuando import Cuando
 from ..indicadores.diames import POCOS_MESES as POCOS_MESES_DIAMES
@@ -2432,6 +2433,49 @@ def formatear_zigzag(
         f"se da la vuelta más de un {umbral} %. El último tramo aún puede alargarse. "
         "Cambia el % al final, como /zigzag btc 90d 10%. Sale de lo guardado y no "
         "es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+SEÑALES_COPPOCK = {
+    "compra": "🟢 <b>Hoy gira hacia arriba por debajo de cero</b>: es la señal de "
+    "Coppock, la de que una bajada larga puede estar acabando",
+    "cuidado": "🟠 <b>Hoy gira hacia abajo por encima de cero</b>: la subida pierde "
+    "fuerza. Coppock no la usaba para vender, pero es para estar atento",
+}
+
+
+def formatear_coppock(coin_id: str, c: Coppock) -> str:
+    """Respuesta de /coppock."""
+
+    def uno(x: float) -> str:
+        return f"{x:+.1f}".replace(".", ",")
+
+    flecha = "↗️" if c.valor > c.ayer else "↘️" if c.valor < c.ayer else "➡️"
+    lado = "por encima de cero" if c.valor > 0 else "por debajo de cero"
+    texto = [
+        f"📐 <b>{_nombre(coin_id)}</b>: curva de Coppock "
+        f"<b>{uno(c.valor)}</b> {flecha}",
+        f"<i>Ayer {uno(c.ayer)} · anteayer {uno(c.anteayer)}</i>",
+        "",
+    ]
+    if c.señal:
+        texto.append(SEÑALES_COPPOCK[c.señal])
+    elif c.valor < 0:
+        sube = c.valor > c.ayer
+        texto.append(
+            f"🔻 Va {lado} y "
+            + ("ya está subiendo" if sube else "sigue bajando: aún no hay señal")
+        )
+    elif c.valor >= c.ayer:
+        texto.append(f"🔺 Va {lado} y subiendo: la subida de fondo sigue")
+    else:
+        texto.append(f"🔺 Va {lado}, pero bajando: la subida pierde empuje")
+    texto.append(
+        "<i>Suma lo que ha cambiado el precio en 14 y en 11 días y lo suaviza en 10, "
+        "pesando más los últimos. La señal es el giro hacia arriba cuando aún está "
+        "por debajo de cero. Coppock la hizo con meses; aquí va con días. Sale de lo "
+        "guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 
