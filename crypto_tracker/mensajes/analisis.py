@@ -86,6 +86,7 @@ from ..indicadores.keltner import PERIODO_ATR as PERIODO_ATR_KELTNER
 from ..indicadores.keltner import VECES as VECES_KELTNER
 from ..indicadores.keltner import VECES_SQUEEZE, Keltner
 from ..indicadores.kimchi import Kimchi
+from ..indicadores.klinger import Klinger
 from ..indicadores.kst import Kst
 from ..indicadores.lateral import LADO as LADO_LATERAL
 from ..indicadores.lateral import PERIODO as PERIODO_LATERAL
@@ -2524,6 +2525,42 @@ def formatear_fisher(coin_id: str, f: Fisher) -> str:
         f"estira para que los extremos se vean claros: más allá de ±{extremo} está "
         "estirado. La señal es darse la vuelta (cruzar la de ayer), mejor cuanto más "
         "lejos de cero. Sale de lo guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+LECTURAS_KLINGER = {
+    "sube": "📈 <b>Por encima de cero</b>: lo negociado va más en los días de subida",
+    "baja": "📉 <b>Por debajo de cero</b>: lo negociado va más en los días de bajada",
+}
+CRUCES_KLINGER = {
+    "sube": "🔀 Hoy ha cruzado su señal hacia arriba: entra volumen comprando",
+    "baja": "🔀 Hoy ha cruzado su señal hacia abajo: entra volumen vendiendo",
+}
+
+
+def formatear_klinger(coin_id: str, k: Klinger) -> str:
+    """Respuesta de /klinger."""
+
+    def dos(x: float) -> str:
+        return f"{x:+.2f}".replace(".", ",")
+
+    flecha = "↗️" if k.valor > k.ayer else "↘️" if k.valor < k.ayer else "➡️"
+    texto = [
+        f"🌊 <b>{_nombre(coin_id)}</b>: Klinger <b>{dos(k.valor)}</b> {flecha}",
+        f"<i>Señal {dos(k.señal)} · ayer {dos(k.ayer)}</i>",
+        "",
+        LECTURAS_KLINGER[k.lado],
+    ]
+    if k.cruce:
+        texto.append(CRUCES_KLINGER[k.cruce])
+    elif (k.valor > k.señal) != (k.lado == "sube"):
+        texto.append("⚠️ Pero va por el otro lado de su señal: el empuje se acaba")
+    texto.append(
+        "<i>Pesa lo negociado cada día por lo que se mueve el precio y hacia dónde, y "
+        "compara la media de 34 días con la de 55. La señal es su media de 13. Va "
+        "dividido por el volumen normal, para que se lea igual en todas. Sale de lo "
+        "guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

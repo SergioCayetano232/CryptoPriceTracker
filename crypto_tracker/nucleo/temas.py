@@ -207,6 +207,7 @@ TEMAS = [
             "zigzag",
             "coppock",
             "fisher",
+            "klinger",
             "kst",
             "chande",
             "hurst",

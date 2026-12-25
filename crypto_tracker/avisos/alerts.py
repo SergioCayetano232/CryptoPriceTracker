@@ -67,6 +67,7 @@ from ..mensajes.analisis import (
     formatear_kama,
     formatear_keltner,
     formatear_kimchi,
+    formatear_klinger,
     formatear_kst,
     formatear_lateral,
     formatear_longshort,
