@@ -156,6 +156,7 @@ from ..indicadores.williams import PERIODO as PERIODO_WILLIAMS
 from ..indicadores.williams import SOBRECOMPRA as SOBRECOMPRA_WILLIAMS
 from ..indicadores.williams import SOBREVENTA as SOBREVENTA_WILLIAMS
 from ..indicadores.williams import Williams
+from ..indicadores.zigzag import ZigZag
 from ..informes.mes import MESES as NOMBRES_MESES
 from ..informes.tarjeta import Tarjeta
 from ..inversion.doble import Cartera as CarteraDoble
@@ -2364,6 +2365,73 @@ def formatear_kama(coin_id: str, k: Kama, currency: str) -> str:
         "<i>Mira cuánto ha avanzado el precio en 10 días contra todo lo que ha "
         "subido y bajado por el camino. Cuanto más recto va, más deprisa le sigue la "
         "media; a tirones, se queda quieta. Sale de lo guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+def formatear_zigzag(
+    coin_id: str, z: ZigZag, horas: float, currency: str, incompleto: bool = False
+) -> str:
+    """Respuesta de /zigzag."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+
+    def pct(x: float) -> str:
+        return f"{x:+.2f} %".replace(".", ",")
+
+    umbral = f"{z.umbral:g}".replace(".", ",")
+    texto = [
+        f"〰️ <b>{_nombre(coin_id)}</b>: sus giros de más del {umbral} % en los "
+        f"{nombre_periodo(horas)}",
+        "",
+    ]
+    for sube, icono, nombre in ((True, "📈", "Subidas"), (False, "📉", "Bajadas")):
+        media = z.media(sube)
+        if media is None:
+            texto.append(f"{icono} {nombre}: ninguna")
+            continue
+        cuantas = sum(1 for t in z.tramos if (t.pct > 0) == sube)
+        texto.append(
+            f"{icono} {nombre}: {cuantas}, de media <b>{pct(media[0])}</b> "
+            f"en {round(media[1])} días"
+        )
+    texto += ["", "Últimos giros:"]
+    for g in z.giros[-4:]:
+        icono = "🔺 Techo" if g.tipo == "techo" else "🔻 Suelo"
+        texto.append(f"{icono} el {g.dia:%d/%m} a {simbolo}{_num(g.precio)}")
+
+    e = z.extremo
+    girar = f"{simbolo}{_num(z.para_girar)}"
+    texto.append("")
+    if e.tipo == "techo":
+        if e.dia == z.hoy:
+            texto.append(
+                f"🔺 Hoy marca lo más alto de la subida. Si cae a {girar}, "
+                "ahí habrá un techo"
+            )
+        else:
+            texto.append(
+                f"🔺 Lo más alto de esta subida, {simbolo}{_num(e.precio)} el "
+                f"{e.dia:%d/%m}; va un {pct(z.desde_extremo)}. Si cae a {girar}, "
+                "será un techo y empezará una bajada"
+            )
+    elif e.dia == z.hoy:
+        texto.append(
+            f"🔻 Hoy marca lo más bajo de la bajada. Si sube a {girar}, "
+            "ahí habrá un suelo"
+        )
+    else:
+        texto.append(
+            f"🔻 Lo más bajo de esta bajada, {simbolo}{_num(e.precio)} el "
+            f"{e.dia:%d/%m}; va un {pct(z.desde_extremo)}. Si sube a {girar}, "
+            "será un suelo y empezará una subida"
+        )
+    if incompleto:
+        texto.append(f"<i>Solo tengo desde el {z.desde:%d/%m}</i>")
+    texto.append(
+        "<i>Une los techos y los suelos de verdad: un giro cuenta cuando el precio "
+        f"se da la vuelta más de un {umbral} %. El último tramo aún puede alargarse. "
+        "Cambia el % al final, como /zigzag btc 90d 10%. Sale de lo guardado y no "
+        "es un consejo</i>"
     )
     return "\n".join(texto)
 

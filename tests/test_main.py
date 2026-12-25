@@ -14308,6 +14308,41 @@ def test_kama_sin_precios(config, enviados):
     assert "De una en una" in main.responder(config, "kama", "btc eth")
 
 
+# --- /zigzag ---
+
+
+def test_zigzag_con_su_grafica(config, enviados, sin_fotos_de_verdad):
+    # Sube 20 días hasta 59.500 y luego baja 20, hasta 47.500.
+    _dias_seguidos(
+        config,
+        "bitcoin",
+        lambda i: 50000 + 500 * i if i < 20 else 59500 - 600 * (i - 19),
+    )
+
+    main.atender(config, _mensaje("/zigzag btc"))
+
+    [(png, pie)] = sin_fotos_de_verdad
+    assert png.startswith(b"\x89PNG")
+    assert pie.startswith(
+        "〰️ <b>Bitcoin</b>: sus giros de más del 5 % en los últimos 90 días"
+    )
+    assert "📈 Subidas: 1, de media <b>+19,00 %</b> en 19 días" in pie
+    assert "📉 Bajadas: 1, de media <b>-20,17 %</b> en 20 días" in pie
+    assert "🔺 Techo el " in pie and "a €59.500" in pie
+    assert "🔻 Hoy marca lo más bajo de la bajada. Si sube a €49.875" in pie
+    assert enviados == []
+
+
+def test_zigzag_sin_giros_o_sin_precios(config, enviados):
+    assert "Necesito 10 días" in main.responder(config, "zigzag", "btc")
+    _dias_seguidos(config, "bitcoin", lambda i: 50000 + 10 * i)
+
+    main.atender(config, _mensaje("/zz btc 20%"))
+
+    assert "no se ha dado la vuelta más de un 20 %" in enviados[0]
+    assert "entre un 1 % y un 50 %" in main.responder(config, "zigzag", "btc 90%")
+
+
 # --- /ultimate ---
 
 

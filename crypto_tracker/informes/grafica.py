@@ -19,6 +19,7 @@ from ..indicadores.miedo import nombre as nombre_miedo
 from ..indicadores.ratio import Ratio
 from ..indicadores.velas import Vela
 from ..indicadores.velas import donde as donde_vela
+from ..indicadores.zigzag import ZigZag
 from ..inversion.reparto import OTRAS, Trozo
 from ..nucleo.periodo import nombre as nombre_periodo
 from ..nucleo.simbolos import de_id
@@ -1207,6 +1208,99 @@ def dibujar_ratio(
         nombre_periodo(horas),
         _num(r.ahora),
         f"{r.cambio:+.2f}%".replace(".", ","),
+        color,
+        tinta,
+    )
+    salida = io.BytesIO()
+    fig.savefig(salida, format="png", facecolor=tinta.fondo)
+    return salida.getvalue()
+
+
+def dibujar_zigzag(
+    coin_id: str, z: ZigZag, horas: float, tinta: Tinta = CLARA
+) -> bytes:
+    """/zigzag: el precio de fondo y, encima, la línea que une techos y suelos."""
+    try:
+        from matplotlib import dates as mdates
+        from matplotlib.figure import Figure
+        from matplotlib.ticker import FuncFormatter
+    except ImportError as e:
+        raise GraficaError(
+            "Falta matplotlib. Ejecuta: pip install -r requirements.txt"
+        ) from e
+
+    fig = Figure(figsize=(8, 4.5), dpi=150, facecolor=tinta.fondo)
+    ax = fig.add_axes((_margen_eje(max(p for _, p in z.dias)), 0.1, 0.86, 0.67))
+    ax.set_facecolor(tinta.fondo)
+    ax.plot(
+        [d for d, _ in z.dias],
+        [p for _, p in z.dias],
+        color=tinta.suave,
+        linewidth=1,
+        alpha=0.6,
+    )
+    puntos = z.giros + [z.extremo]
+    ax.plot(
+        [g.dia for g in puntos],
+        [g.precio for g in puntos],
+        color=tinta.alerta,
+        linewidth=2,
+        solid_joinstyle="round",
+    )
+    # Del último extremo a hoy, a rayas: ese tramo todavía no es un giro.
+    if z.extremo.dia != z.hoy:
+        ax.plot(
+            [z.extremo.dia, z.hoy],
+            [z.extremo.precio, z.ahora],
+            color=tinta.alerta,
+            linewidth=1.5,
+            linestyle=(0, (4, 3)),
+        )
+    for tipo, color, marca in (("suelo", tinta.verde, "^"), ("techo", tinta.rojo, "v")):
+        estos = [g for g in z.giros if g.tipo == tipo]
+        ax.scatter(
+            [g.dia for g in estos],
+            [g.precio for g in estos],
+            s=42,
+            marker=marca,
+            color=color,
+            edgecolors=tinta.fondo,
+            zorder=4,
+        )
+    ax.scatter(
+        [z.extremo.dia],
+        [z.extremo.precio],
+        s=42,
+        facecolors=tinta.fondo,
+        edgecolors=tinta.alerta,
+        linewidths=1.5,
+        zorder=4,
+    )
+
+    for lado in ("top", "right", "left"):
+        ax.spines[lado].set_visible(False)
+    ax.spines["bottom"].set_color(tinta.rejilla)
+    ax.grid(axis="y", color=tinta.rejilla, linewidth=0.8)
+    ax.set_axisbelow(True)
+    ax.tick_params(colors=tinta.suave, labelsize=8, length=0, pad=6)
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: _eje(v)))
+    ax.xaxis.set_major_locator(mdates.AutoDateLocator(minticks=4, maxticks=7))
+    ax.xaxis.set_major_formatter(mdates.DateFormatter(_formato_eje(horas)))
+    ax.margins(x=0.02)
+
+    umbral = f"{z.umbral:g}".replace(".", ",")
+    color = tinta.verde if z.desde_extremo >= 0 else tinta.rojo
+    detalle = f"{z.desde_extremo:+.2f}% desde el último {z.extremo.tipo}"
+    if z.extremo.dia == z.hoy:
+        alto = z.extremo.tipo == "techo"
+        detalle = "en lo más alto del tramo" if alto else "en lo más bajo del tramo"
+        color = tinta.verde if alto else tinta.rojo
+    _cabecera(
+        fig,
+        _corto(coin_id),
+        f"{nombre_periodo(horas)} · giros de más del {umbral} %",
+        _num(z.ahora),
+        detalle.replace(".", ","),
         color,
         tinta,
     )

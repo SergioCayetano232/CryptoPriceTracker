@@ -94,6 +94,7 @@ from ..indicadores import (
     vortex,
     vwap,
     williams,
+    zigzag,
 )
 from ..informes import grafica, mes
 from ..inversion import cartera, dca, futuro, hubiera, sharpe
@@ -1520,6 +1521,44 @@ def _regresion(config: Config, argumento: str) -> str:
     return alerts.formatear_regresion(
         coin_id, resultado, horas, config.vs_currency, falta
     )
+
+
+def _zigzag(config: Config, argumento: str) -> str | comandos.Foto:
+    try:
+        coin_id, horas, umbral = zigzag.interpretar(argumento)
+    except periodo.PeriodoError as e:
+        return telegram.escape(str(e))
+    if not coin_id:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return f"¿De cuál? Por ejemplo: {zigzag.EJEMPLO}"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(config.database_path, coin_id, horas, config.vs_currency)
+    resultado = zigzag.calcular(volatilidad.por_dias(serie), umbral)
+    nombre = telegram.escape(coin_id)
+    if resultado is None:
+        if len(volatilidad.por_dias(serie)) >= zigzag.MINIMO:
+            cuanto = f"{umbral:g}".replace(".", ",")
+            return (
+                f"<b>{nombre}</b> no se ha dado la vuelta más de un {cuanto} % en "
+                f"los {periodo.nombre(horas)}. Prueba con menos: /zigzag {nombre} 2%"
+            )
+        return (
+            f"Necesito {zigzag.MINIMO} días con precio de <b>{nombre}</b> en los "
+            f"{periodo.nombre(horas)} y no los tengo. Con /rellenar {nombre} bajo "
+            "los que faltan"
+        )
+    falta = periodo.falta_principio(serie[0][0], datetime.now(timezone.utc), horas)
+    texto = alerts.formatear_zigzag(
+        coin_id, resultado, horas, config.vs_currency, falta
+    )
+    try:
+        png = grafica.dibujar_zigzag(coin_id, resultado, horas, tinta=_tinta(config))
+    except grafica.GraficaError as e:
+        logger.error("No se pudo dibujar el zigzag: %s", e)
+        return texto
+    return comandos.Foto(png, texto, texto)
 
 
 def _dpo(config: Config, argumento: str) -> str:

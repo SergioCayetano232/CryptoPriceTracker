@@ -388,3 +388,20 @@ def test_dominancia_sale_en_png():
     t = tramo([Foto(ahora - timedelta(days=d), 60 - d, None, None) for d in range(9)])
     assert dibujar_dominancia(t).startswith(b"\x89PNG")
     assert dibujar_dominancia(t, OSCURA).startswith(b"\x89PNG")
+
+
+def test_zigzag_sale_en_png():
+    from datetime import date, timedelta
+
+    from crypto_tracker.indicadores import zigzag
+    from crypto_tracker.informes.grafica import OSCURA, dibujar_zigzag
+
+    hoy = date(2026, 12, 20)
+    precios = [100, 110, 120, 105, 95, 100, 115, 125, 118, 110, 112]
+    dias = [
+        (hoy - timedelta(days=len(precios) - 1 - i), p) for i, p in enumerate(precios)
+    ]
+    z = zigzag.calcular(dias)
+
+    assert dibujar_zigzag("bitcoin", z, 90 * 24).startswith(b"\x89PNG")
+    assert dibujar_zigzag("bitcoin", z, 90 * 24, OSCURA).startswith(b"\x89PNG")

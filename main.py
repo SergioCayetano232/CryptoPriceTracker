@@ -230,6 +230,7 @@ from crypto_tracker.respuestas.analisis import (
     _voto,
     _vwap,
     _williams,
+    _zigzag,
 )
 from crypto_tracker.respuestas.base import (
     SIN_CARTERA,
@@ -2222,6 +2223,7 @@ COMANDOS: dict[str, Callable[[Config, str], Respuesta]] = {
     "dpo": lambda c, a: _dpo(c, a),
     "stochrsi": lambda c, a: _stochrsi(c, a),
     "kama": lambda c, a: _kama(c, a),
+    "zigzag": lambda c, a: _zigzag(c, a),
     "ultimate": lambda c, a: _ultimate(c, a),
     "fuerza": lambda c, a: _fuerza(c, a),
     "masa": lambda c, a: _masa(c, a),

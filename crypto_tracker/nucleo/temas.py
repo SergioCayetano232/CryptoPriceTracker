@@ -204,6 +204,7 @@ TEMAS = [
             "masa",
             "hull",
             "kama",
+            "zigzag",
             "kst",
             "chande",
             "hurst",

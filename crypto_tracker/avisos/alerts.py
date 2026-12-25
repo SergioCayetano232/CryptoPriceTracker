@@ -121,6 +121,7 @@ from ..mensajes.analisis import (
     formatear_vuelta,
     formatear_vwap,
     formatear_williams,
+    formatear_zigzag,
 )
 from ..mensajes.avisos import (
     Alert,
