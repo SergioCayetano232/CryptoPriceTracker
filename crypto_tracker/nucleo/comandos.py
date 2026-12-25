@@ -160,6 +160,7 @@ COMANDOS = {
     "pvt": "Si las subidas llevan más volumen que las bajadas (ej: /pvt btc)",
     "eom": "Lo que le cuesta moverse al precio (ej: /eom btc)",
     "rvi": "Si cierra arriba o abajo de cada día (ej: /rvi btc)",
+    "tema": "La media que casi no se queda atrás (ej: /tema btc)",
     "kst": "Cuatro velocidades del precio en una (ej: /kst btc)",
     "chande": "Si pesa más lo que sube o lo que baja (ej: /chande btc)",
     "hurst": "Si suele seguir la tendencia o volver atrás (ej: /hurst btc)",
@@ -653,6 +654,8 @@ ALIAS = {
     "ao": "awesome",
     "srsi": "stochrsi",
     "kaufman": "kama",
+    "triple": "tema",
+    "mulloy": "tema",
     "vigor": "rvi",
     "emv": "eom",
     "facilidad": "eom",
@@ -1470,6 +1473,10 @@ EJEMPLOS = {
     "rvi": [
         ("/rvi bitcoin", "su índice de vigor y si cruza su señal"),
         ("/rvi", "a secas, la primera que vigilo"),
+    ],
+    "tema": [
+        ("/tema bitcoin", "su media triple junto a la exponencial normal"),
+        ("/tema", "a secas, la primera que vigilo"),
     ],
     "kama": [
         ("/kama bitcoin", "su media de Kaufman y si va limpio o a tirones"),

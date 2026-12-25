@@ -214,6 +214,7 @@ TEMAS = [
             "pvt",
             "eom",
             "rvi",
+            "tema",
             "kst",
             "chande",
             "hurst",

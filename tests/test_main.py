@@ -14629,6 +14629,39 @@ def test_rvi_sin_precios(config, enviados):
     assert "De una en una" in main.responder(config, "rvi", "btc eth")
 
 
+# --- /tema ---
+
+
+def test_tema_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/triple"))
+
+    assert "Necesito 59 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "tema", "btc eth")
+
+
+def test_tema_subiendo_recto(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(70, 0, -1):
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", 50000 + 100 * (70 - dias), "eur", cuando),
+            )
+
+    texto = main.responder(config, "tema", "btc")
+
+    assert texto.startswith("🎯 <b>Bitcoin</b>: media triple de 20 días <b>€56.900")
+    assert "📈 Sube y el precio va un +0,00 % de ella" in texto
+
+
 # --- /ultimate ---
 
 

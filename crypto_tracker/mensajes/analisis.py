@@ -153,6 +153,8 @@ from ..indicadores.suelo import Suelo
 from ..indicadores.supertrend import PERIODO as PERIODO_SUPERTREND
 from ..indicadores.supertrend import VECES as VECES_SUPERTREND
 from ..indicadores.supertrend import Supertrend
+from ..indicadores.tema import PERIODO as PERIODO_TEMA
+from ..indicadores.tema import Tema
 from ..indicadores.trix import PERIODO as PERIODO_TRIX
 from ..indicadores.trix import Trix
 from ..indicadores.tsi import CORTO as CORTO_TSI
@@ -2765,6 +2767,39 @@ def formatear_rvi(coin_id: str, r: Rvi) -> str:
         f"<i>Compara lo que va de la apertura al cierre con lo que va de lo más bajo a "
         f"lo más alto, en {PERIODO_RVI} días. En las subidas sanas cierra arriba; si "
         "deja de hacerlo, se cansa. La señal es su media de cuatro días. Sale de lo "
+        "guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+CRUCES_TEMA = {
+    "sube": "🔀 Hoy el precio la ha pasado hacia arriba",
+    "baja": "🔀 Hoy el precio ha caído por debajo",
+}
+
+
+def formatear_tema(coin_id: str, t: Tema, currency: str) -> str:
+    """Respuesta de /tema."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+
+    def pct(x: float) -> str:
+        return f"{x:+.2f} %".replace(".", ",")
+
+    texto = [
+        f"🎯 <b>{_nombre(coin_id)}</b>: media triple de {PERIODO_TEMA} días "
+        f"<b>{simbolo}{_num(t.valor)}</b>",
+        f"<i>La exponencial normal, {simbolo}{_num(t.normal)}</i>",
+        "",
+        ("📈 Sube" if t.lado == "sube" else "📉 Baja")
+        + f" y el precio va un {pct(t.separado)} de ella (de la normal, "
+        f"{pct(t.separado_normal)})",
+    ]
+    if t.cruce:
+        texto.append(CRUCES_TEMA[t.cruce])
+    texto.append(
+        "<i>Tres medias exponenciales una encima de otra, combinadas para quitarles "
+        "el retraso: en línea recta va justo en el precio, y la normal, unos días "
+        "detrás. Gira antes, pero se deja engañar más por un tirón. Sale de lo "
         "guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
