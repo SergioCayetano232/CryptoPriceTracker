@@ -507,6 +507,23 @@ def _simbolo(coin_id: str) -> str:
 FLECHAS_CINTA = {"sube": "▲", "baja": "▼", "neutro": "•"}
 
 
+CINTA_ANCHO, CINTA_ALTO = 44, 14
+
+
+def _mini_cinta(linea: list[float], tono: str) -> str:
+    """Las últimas 24 h en una rayita, entre el precio y el %."""
+    d = trazo(linea, CINTA_ANCHO, CINTA_ALTO)
+    if not d:
+        return ""
+    return (
+        f'<svg class="cinta__mini cinta__mini--{tono}" '
+        f'viewBox="0 0 {CINTA_ANCHO} {CINTA_ALTO}" preserveAspectRatio="none" '
+        f'aria-hidden="true"><path class="cinta__area" '
+        f'd="{d} L{CINTA_ANCHO},{CINTA_ALTO} L0,{CINTA_ALTO} Z"/>'
+        f'<path d="{d}" vector-effect="non-scaling-stroke"/></svg>'
+    )
+
+
 def _cinta(p: Panel) -> str:
     """Lo que vigilas pasando arriba, como en la tele."""
     salen = cinta(p.vigiladas)
@@ -520,6 +537,7 @@ def _cinta(p: Panel) -> str:
         return (
             f"<li{marca}><b>{escape(_simbolo(v.coin_id))}</b>"
             f"<span>{_importe(v.precio, p.moneda)}</span>"
+            f"{_mini_cinta(v.linea, tono)}"
             f'<span class="num--{tono}">{FLECHAS_CINTA[tono]} '
             f"{_pct(v.cambio_24h)}</span></li>"
         )
@@ -7691,6 +7709,23 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 .cinta__tramo .num--sube { color: var(--sube); }
 .cinta__tramo .num--baja { color: var(--baja); }
 .cinta__tramo .num--neutro { color: var(--suave); }
+.cinta__mini {
+  align-self: center;
+  width: 3.4em;
+  height: 1.1em;
+  overflow: visible;
+  --tinta: var(--acento);
+}
+.cinta__mini--sube { --tinta: var(--sube); }
+.cinta__mini--baja { --tinta: var(--baja); }
+.cinta__mini path {
+  fill: none;
+  stroke: var(--tinta);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.cinta__mini .cinta__area { fill: var(--tinta); stroke: none; opacity: 0.14; }
 @keyframes cinta { to { transform: translateX(-50%); } }
 
 .tirar {

@@ -1313,6 +1313,25 @@ def test_la_cinta_de_arriba_con_lo_que_vigilo():
     assert "<b>MI &lt;MONEDA&gt;</b>" in html
 
 
+def test_la_cinta_lleva_la_rayita_de_24_h():
+    vigiladas = [
+        panel.Vigilada(
+            "bitcoin", Watch("bitcoin", percent=5), 60000.0, 1.94, [59000.0, 60000.0]
+        ),
+        panel.Vigilada("solana", Watch("solana", percent=5), 150.0, -1.5),
+    ]
+
+    html = pagina(_panel(vigiladas=vigiladas), AHORA, parado=False)
+
+    # Entre el precio y el %, y la que no tiene histórico va sin ella.
+    assert (
+        '<span>€60.000,00</span><svg class="cinta__mini cinta__mini--sube" '
+        'viewBox="0 0 44 14"'
+    ) in html
+    assert '<span>€150,00</span><span class="num--baja">' in html
+    assert html.count('class="cinta__area"') == html.count("<b>BTC</b>")
+
+
 def test_con_una_sola_no_hay_cinta():
     vigiladas = [panel.Vigilada("bitcoin", Watch("bitcoin", percent=5), 6.0, 1.0)]
 
