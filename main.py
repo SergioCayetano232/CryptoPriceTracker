@@ -149,6 +149,7 @@ from crypto_tracker.respuestas.alertas import (
     _stop,
 )
 from crypto_tracker.respuestas.analisis import (
+    _acelerador,
     _adx,
     _ahr999,
     _alligator,
@@ -2257,6 +2258,7 @@ COMANDOS: dict[str, Callable[[Config, str], Respuesta]] = {
     "tema": lambda c, a: _tema(c, a),
     "zlema": lambda c, a: _zlema(c, a),
     "guppy": lambda c, a: _guppy(c, a),
+    "acelerador": lambda c, a: _acelerador(c, a),
     "laguerre": lambda c, a: _laguerre(c, a),
     "nvi": lambda c, a: _nvi(c, a),
     "pmo": lambda c, a: _pmo(c, a),

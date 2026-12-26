@@ -15035,6 +15035,43 @@ def test_guppy_subiendo_recto(config):
     assert "Hoy las rápidas" not in texto
 
 
+# --- /acelerador ---
+
+
+def test_acelerador_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/ac"))
+
+    assert "Necesito 39 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "acelerador", "btc eth")
+
+
+def test_acelerador_cuando_sube_cada_vez_mas_deprisa(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    precios = [50000.0] * 45 + [50000 + 200 * i * i for i in range(1, 8)]
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for atras, precio in enumerate(reversed(precios), start=1):
+            cuando = (mediodia - timedelta(days=atras)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", precio, "eur", cuando),
+            )
+
+    texto = main.responder(config, "acelerador", "btc")
+
+    assert texto.startswith("🏎️ <b>Bitcoin</b>: acelerador <b>+€")
+    assert "📈 El impulso coge fuerza" in texto
+    assert (
+        "🟢 Lo que buscaba Williams para entrar al alza: al menos dos verdes" in texto
+    )
+
+
 # --- /ultimate ---
 
 

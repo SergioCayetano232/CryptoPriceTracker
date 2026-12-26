@@ -13,6 +13,8 @@ from ..avisos.direccion import Saldo, Vigilada, a_moneda, coin_id, es_eth, ver
 from ..avisos.perdido import Perdido
 from ..avisos.puntuales import CARTERA
 from ..avisos.recordar import DIAS as DIAS_SEMANA
+from ..indicadores.acelerador import SUAVE as SUAVE_ACELERADOR
+from ..indicadores.acelerador import Acelerador
 from ..indicadores.adx import ATRAS as ATRAS_ADX
 from ..indicadores.adx import PERIODO as PERIODO_ADX
 from ..indicadores.adx import Adx
@@ -3210,6 +3212,49 @@ def formatear_guppy(coin_id: str, g: Guppy, currency: str) -> str:
         "entra y sale, y seis lentas, las de quien aguanta. Si las rápidas se "
         "despegan de las lentas hay tendencia; si se enredan, no. Sale de lo "
         "guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+SENALES_ACELERADOR = {
+    "sube": "🟢 Lo que buscaba Williams para entrar al alza",
+    "baja": "🔴 Lo que buscaba Williams para entrar a la baja",
+}
+
+
+def formatear_acelerador(coin_id: str, a: Acelerador, currency: str) -> str:
+    """Respuesta de /acelerador."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    signo = "-" if a.valor < 0 else "+"
+    pct = f"{a.pct:+.2f} %".replace(".", ",")
+    verde = a.verdes[-1]
+    texto = [
+        f"🏎️ <b>{_nombre(coin_id)}</b>: acelerador <b>{signo}{simbolo}"
+        f"{_num(abs(a.valor))}</b> <i>({pct} del precio)</i>",
+        "".join("🟩" if v else "🟥" for v in a.verdes),
+        "",
+        ("📈 El impulso coge fuerza" if verde else "📉 El impulso pierde fuerza")
+        + (
+            ", desde hoy"
+            if a.seguidas == 1
+            else f": {a.seguidas} {'verdes' if verde else 'rojas'} seguidas"
+        ),
+    ]
+    if a.cruce == "sube":
+        texto.append("🔀 Hoy ha cruzado el cero hacia arriba")
+    elif a.cruce == "baja":
+        texto.append("🔀 Hoy ha cruzado el cero hacia abajo")
+    if a.senal:
+        cuantas = "dos" if (a.valor > 0) == verde else "tres"
+        lado = "por encima" if a.valor > 0 else "por debajo"
+        texto.append(
+            f"{SENALES_ACELERADOR[a.senal]}: al menos {cuantas} "
+            f"{'verdes' if verde else 'rojas'} {lado} de cero"
+        )
+    texto.append(
+        f"<i>El de Bill Williams: el oscilador de /awesome menos su media de "
+        f"{SUAVE_ACELERADOR} días. Cambia antes que el impulso, y el impulso antes "
+        "que el precio. Sale de lo guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

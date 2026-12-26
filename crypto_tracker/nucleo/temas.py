@@ -217,6 +217,7 @@ TEMAS = [
             "tema",
             "zlema",
             "guppy",
+            "acelerador",
             "laguerre",
             "nvi",
             "pmo",
