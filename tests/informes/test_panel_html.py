@@ -1434,6 +1434,35 @@ def test_lo_que_vigilo_con_su_impulso():
     assert html.count("Como /impulso") == 2
 
 
+def test_lo_que_vigilo_con_su_supertrend():
+    from crypto_tracker.indicadores.supertrend import Supertrend
+
+    vigiladas = [
+        panel.Vigilada(
+            "bitcoin",
+            Watch("bitcoin", percent=5),
+            60000.0,
+            1.0,
+            supertrend=Supertrend(57000.0, True, 60000.0, None, date(2026, 11, 1), 40),
+        ),
+        panel.Vigilada(
+            "solana",
+            Watch("solana", percent=5),
+            150.0,
+            1.0,
+            supertrend=Supertrend(165.0, False, 150.0, None, date(2026, 11, 1), 40),
+        ),
+        panel.Vigilada("ethereum", Watch("ethereum", percent=5), 3000.0, 1.0),
+    ]
+
+    html = pagina(_panel(vigiladas=vigiladas), AHORA, parado=False)
+
+    assert 'pastilla--sube pastilla--rsi" title="Como /supertrend: se daría la ' in html
+    assert ', a un 5,0 %">↗ supertrend</span>' in html
+    assert ', a un 10,0 %">↘ supertrend</span>' in html
+    assert html.count("Como /supertrend") == 2
+
+
 def test_la_cartera_se_ordena_con_botones():
     filas, _ = panel.filas_cartera(
         [Posicion("bitcoin", 0.1, 5000.0), Posicion("solana", 10, 500.0)],

@@ -841,6 +841,19 @@ def test_impulso_de_cada_una():
     assert "ethereum" not in sale
 
 
+def test_supertrend_de_cada_una():
+    inicio = datetime(2026, 11, 1, 12, tzinfo=timezone.utc)
+    # Un precio cada día: en la vela, alto, bajo y cierre son el mismo.
+    sube = [(inicio + timedelta(days=i), 100.0 + 2 * i) for i in range(30)]
+    baja = [(inicio + timedelta(days=i), 200.0 - 3 * i) for i in range(30)]
+
+    sale = panel.supertrends({"bitcoin": sube, "solana": baja, "ethereum": sube[:5]})
+
+    assert sale["bitcoin"].sube
+    assert not sale["solana"].sube
+    assert "ethereum" not in sale
+
+
 def test_comprimir_solo_lo_que_gana_algo():
     import gzip
 

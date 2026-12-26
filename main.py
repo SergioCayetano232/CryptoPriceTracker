@@ -76,6 +76,7 @@ from crypto_tracker.indicadores import (
     miedo,
     rsi,
     soporte,
+    supertrend,
     velas,
     volatilidad,
 )
@@ -3067,6 +3068,14 @@ def datos_panel(
     rachas = panel.rachas_criptos(cierres)
     luces = panel.semaforos(cierres, miedo_panel(time.time()))
     impulsos = panel.impulsos(cierres)
+    giros = panel.supertrends(
+        {
+            w.coin_id: database.get_serie(
+                config.database_path, w.coin_id, supertrend.HORAS, config.vs_currency
+            )
+            for w in config.watchlist
+        }
+    )
     try:
         estado = database.load_state(config.database_path)
     except database.DatabaseError as e:
@@ -3084,6 +3093,7 @@ def datos_panel(
             racha=rachas.get(w.coin_id),
             semaforo=luces.get(w.coin_id),
             impulso=impulsos.get(w.coin_id),
+            supertrend=giros.get(w.coin_id),
         )
         for w in config.watchlist
     ]

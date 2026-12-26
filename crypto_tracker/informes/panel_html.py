@@ -3099,8 +3099,27 @@ def _impulso(v: Vigilada) -> str:
     )
 
 
-def _insignias(v: Vigilada) -> str:
-    dentro = _semaforo(v) + _impulso(v) + _rsi(v.rsi) + _racha_cripto(v)
+def _supertrend(v: Vigilada, moneda: str) -> str:
+    s = v.supertrend
+    if s is None:
+        return ""
+    flecha, lado = ("↗", "sube") if s.sube else ("↘", "baja")
+    # La distancia sale con signo: por debajo del precio es negativa.
+    return (
+        f'<span class="pastilla pastilla--{lado} pastilla--rsi" '
+        f'title="Como /supertrend: se daría la vuelta a {_importe(s.linea, moneda)}'
+        f', a un {_pct(abs(s.distancia), signo=False)}">{flecha} supertrend</span>'
+    )
+
+
+def _insignias(v: Vigilada, moneda: str) -> str:
+    dentro = (
+        _semaforo(v)
+        + _impulso(v)
+        + _supertrend(v, moneda)
+        + _rsi(v.rsi)
+        + _racha_cripto(v)
+    )
     return f'<span class="fila__pastillas">{dentro}</span>' if dentro else ""
 
 
@@ -3136,7 +3155,7 @@ def _vigilada(v: Vigilada, moneda: str, marca: str = "", abre: bool = False) -> 
     <strong>{_enlace(v.coin_id)}{boton}{marca}</strong>
     <small>{escape(describir(v.watch, moneda))}</small>
     {_proximo(v, moneda)}
-    {_insignias(v)}
+    {_insignias(v, moneda)}
   </div>
   {_mini(v.linea, tono)}
   <span class="num" data-k="p-{escape(v.coin_id)}">{_importe(v.precio, moneda)}

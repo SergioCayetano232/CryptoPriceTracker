@@ -37,6 +37,7 @@ from ..indicadores import mejoresdias as mejoresdias_
 from ..indicadores import racha as racha_
 from ..indicadores import rsi as rsi_
 from ..indicadores import semaforo as semaforo_
+from ..indicadores import supertrend as supertrend_
 from ..indicadores import velas as velas_
 from ..indicadores.miedo import Indice
 from ..indicadores.velas import Vela
@@ -174,6 +175,7 @@ class Vigilada:
     racha: racha_.Racha | None = None  # de tres días seguidos o más
     semaforo: Semaforo | None = None
     impulso: impulso_.Impulso | None = None
+    supertrend: supertrend_.Supertrend | None = None
 
 
 @dataclass(frozen=True)
@@ -1515,6 +1517,18 @@ def impulsos(cierres: list[tuple[date, str, float]]) -> dict[str, impulso_.Impul
     salen = {}
     for coin_id, dias in por_cripto.items():
         resultado = impulso_.calcular(sorted(dias))
+        if resultado is not None:
+            salen[coin_id] = resultado
+    return salen
+
+
+def supertrends(
+    series: dict[str, list[tuple[datetime, float]]],
+) -> dict[str, supertrend_.Supertrend]:
+    """Hacia dónde va cada una con /supertrend. Sin días bastantes, no sale."""
+    salen = {}
+    for coin_id, serie in series.items():
+        resultado = supertrend_.calcular(estocastico.velas(serie))
         if resultado is not None:
             salen[coin_id] = resultado
     return salen
