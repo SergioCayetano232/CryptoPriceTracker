@@ -203,6 +203,9 @@ from ..indicadores.ultimate import SOBRECOMPRA as SOBRECOMPRA_UO
 from ..indicadores.ultimate import SOBREVENTA as SOBREVENTA_UO
 from ..indicadores.ultimate import Ultimate
 from ..indicadores.verdes import Verdes
+from ..indicadores.vhf import ANTES as ANTES_VHF
+from ..indicadores.vhf import PERIODO as PERIODO_VHF
+from ..indicadores.vhf import Vhf
 from ..indicadores.vidya import IMPULSO as IMPULSO_VIDYA
 from ..indicadores.vidya import PERIODO as PERIODO_VIDYA
 from ..indicadores.vidya import Vidya
@@ -3496,6 +3499,38 @@ def formatear_sobres(coin_id: str, s: Sobres, currency: str) -> str:
         "<i>Fuera de las rayas, el precio se ha ido más lejos de su media de lo que "
         "suele. Sale de lo guardado y no es un consejo</i>"
     )
+    return "\n".join(texto)
+
+
+LECTURAS_VHF = {
+    "mas": "📈 <b>La tendencia va a más</b>: cada vez se mueve más en una dirección",
+    "menos": "📉 <b>La tendencia se apaga</b>: cada vez es más ir y volver",
+    "igual": "➡️ <b>Igual que hace una semana</b>",
+}
+
+
+def formatear_vhf(coin_id: str, v: Vhf) -> str:
+    """Respuesta de /vhf."""
+
+    def dos(x: float) -> str:
+        return f"{x:.2f}".replace(".", ",")
+
+    flecha = {"mas": "↗️", "menos": "↘️", "igual": "➡️"}[v.va]
+    movido = f"{abs(v.cambio):.2f} %".replace(".", ",")
+    texto = [
+        f"📐 <b>{_nombre(coin_id)}</b>: filtro vertical horizontal "
+        f"<b>{dos(v.valor)}</b> {flecha}",
+        f"<i>Hace {ANTES_VHF} días, {dos(v.antes)}</i>",
+        "",
+        LECTURAS_VHF[v.va],
+        f"El {v.valor * 100:.0f} % de lo que ha ido y venido en {PERIODO_VHF} días le "
+        f"ha servido para alejarse, y ha {'subido' if v.hacia == 'sube' else 'bajado'}"
+        f" un {movido}",
+        "<i>El de Adam White: lo que va del cierre más bajo al más alto entre todo lo "
+        "que ha subido y bajado cada día. 1 es en línea recta; cerca de 0, ida y "
+        "vuelta. Para ver si va de lado ahora mismo, /lateral. Sale de lo guardado y "
+        "no es un consejo</i>",
+    ]
     return "\n".join(texto)
 
 

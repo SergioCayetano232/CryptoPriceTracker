@@ -169,6 +169,7 @@ COMANDOS = {
     "t3": "La media suave y con poco retraso de Tillson (ej: /t3 btc)",
     "rwi": "Si lo que se mueve es tendencia o azar (ej: /rwi btc)",
     "sobres": "Dos rayas a un % de la media, y si se sale (ej: /sobres btc)",
+    "vhf": "Si la tendencia va a más o se apaga (ej: /vhf btc)",
     "laguerre": "Un RSI rápido y con poco ruido (ej: /laguerre btc)",
     "nvi": "Lo que hace el precio los días de poco volumen (ej: /nvi btc)",
     "pmo": "El cambio de cada día suavizado dos veces (ej: /pmo btc)",
@@ -684,6 +685,8 @@ ALIAS = {
     "poulos": "rwi",
     "envolventes": "sobres",
     "envelopes": "sobres",
+    "white": "vhf",
+    "filtrovh": "vhf",
     "lrsi": "laguerre",
     "ehlersrsi": "laguerre",
     "pvi": "nvi",
@@ -1589,6 +1592,10 @@ EJEMPLOS = {
         ("/sobres bitcoin", "las rayas a un 5 % de su media de 20 días"),
         ("/sobres bitcoin 3", "con las rayas a un 3 %"),
         ("/sobres", "a secas, la primera que vigilo"),
+    ],
+    "vhf": [
+        ("/vhf bitcoin", "si su tendencia va a más que hace una semana"),
+        ("/vhf", "a secas, la primera que vigilo"),
     ],
     "kama": [
         ("/kama bitcoin", "su media de Kaufman y si va limpio o a tirones"),

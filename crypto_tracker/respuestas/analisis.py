@@ -114,6 +114,7 @@ from ..indicadores import (
     ultimate,
     velas,
     verdes,
+    vhf,
     vidya,
     volatilidad,
     vortex,
@@ -2299,6 +2300,30 @@ def _sobres(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} bajo los que faltan"
         )
     return alerts.formatear_sobres(coin_id, resultado, config.vs_currency)
+
+
+def _vhf(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /vhf bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /vhf bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, vhf.HORAS, config.vs_currency
+    )
+    resultado = vhf.calcular(volatilidad.por_dias(serie))
+    if resultado is None:
+        return (
+            f"Necesito {vhf.MINIMO} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. Con /rellenar "
+            f"{telegram.escape(coin_id)} bajo los que faltan"
+        )
+    return alerts.formatear_vhf(coin_id, resultado)
 
 
 def _ultimate(config: Config, argumento: str) -> str:

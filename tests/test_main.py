@@ -15258,6 +15258,42 @@ def test_sobres_saliendose_por_arriba(config):
     assert "No se ha salido ni una vez: sobra. Prueba con /sobres bitcoin 10" in ancho
 
 
+# --- /vhf ---
+
+
+def test_vhf_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/white"))
+
+    assert "Necesito 36 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "vhf", "btc eth")
+
+
+def test_vhf_subiendo_recto(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(50, 0, -1):
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", 50000 + 100 * (50 - dias), "eur", cuando),
+            )
+
+    texto = main.responder(config, "vhf", "btc")
+
+    assert texto.startswith("📐 <b>Bitcoin</b>: filtro vertical horizontal <b>1,00</b>")
+    assert "➡️ <b>Igual que hace una semana</b>" in texto
+    # De 52.100 a 54.900 en 28 días.
+    assert "El 100 % de lo que ha ido y venido en 28 días" in texto
+    assert "ha subido un 5,37 %" in texto
+
+
 # --- /ultimate ---
 
 
