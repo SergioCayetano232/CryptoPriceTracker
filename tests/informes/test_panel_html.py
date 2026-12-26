@@ -2277,6 +2277,15 @@ def test_los_numeros_cambian_el_tramo_de_la_grafica():
     assert "donde.closest('input, select, textarea, dialog')" in html
 
 
+def test_j_y_k_van_de_tarjeta_en_tarjeta():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert "<dt><kbd>J</kbd> <kbd>K</kbd></dt>" in html
+    assert "tarjetaConTecla(tecla === 'j' ? 1 : -1);" in html
+    # Solo las que se ven: las quitadas con 🧩 no cuentan.
+    assert "var lista = tarjetas().filter(seVe);" in html
+
+
 def test_con_movimientos_se_puede_bajar_el_csv():
     r = panel.Reciente("bitcoin", "compra", 0.1, 50000.0, AHORA, 2.0)
 

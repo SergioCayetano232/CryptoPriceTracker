@@ -4171,6 +4171,7 @@ ATAJOS = """
     <dt><kbd>P</kbd></dt><dd>Modo tele: el total y la gráfica en grande</dd>
     <dt><kbd>1</kbd> a <kbd>4</kbd></dt><dd>La gráfica de 24 h, 7, 30 o 90 días
       (con <kbd>5</kbd>, la del año, si la hay)</dd>
+    <dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>La tarjeta siguiente o la anterior</dd>
     <dt><kbd>/</kbd></dt><dd>Buscar una cripto o una tarjeta</dd>
     <dt><kbd>?</kbd></dt><dd>Esta ayuda</dd>
     <dt>↔</dt><dd>Arrastrar por la gráfica: lo que cambió entre dos puntos</dd>
@@ -9732,7 +9733,42 @@ JS = f"""
     else if (tecla === 'p') enTele() ? quitarTele() : ponerTele();
     else if (tecla === '?') atajos();
     else if (/^[1-5]$/.test(tecla)) tramoConTecla(+tecla);
+    else if (tecla === 'j' || tecla === 'k') tarjetaConTecla(tecla === 'j' ? 1 : -1);
   }});
+  // J y K, como en Gmail: la siguiente y la anterior de las que se ven.
+  function tarjetaConTecla(paso) {{
+    var donde = document.activeElement;
+    if (donde && donde.closest('input, select, textarea, dialog')) return;
+    var lista = tarjetas().filter(seVe);
+    // Si vienes de una, desde ella: las del final no llegan arriba al bajar.
+    var actual = lista.indexOf(donde && donde.closest('[data-tarjeta]'));
+    if (actual < 0) {{
+      lista.forEach(function (t, i) {{
+        var margen = parseFloat(getComputedStyle(t).scrollMarginTop) || 0;
+        if (t.getBoundingClientRect().top <= margen + 8) actual = i;
+      }});
+    }}
+    var otra = lista[actual + paso];
+    if (!otra) return;
+    var quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Como «Saltar a las tarjetas»: con el foco en ella, el Tab sigue desde ahí.
+    otra.setAttribute('tabindex', '-1');
+    otra.focus({{ preventScroll: true }});
+    otra.scrollIntoView({{ behavior: quieto ? 'auto' : 'smooth' }});
+    if (quieto) return;
+    // Con animate y no con una clase: las tarjetas ya llevan su animación de
+    // entrada, y al quitar la clase volverían a entrar.
+    var raiz = getComputedStyle(document.documentElement);
+    var sombra = ', ' + raiz.getPropertyValue('--sombra');
+    var acento = raiz.getPropertyValue('--acento');
+    otra.animate(
+      [
+        {{ boxShadow: '0 0 0 3px ' + acento + sombra }},
+        {{ boxShadow: '0 0 0 3px transparent' + sombra }}
+      ],
+      {{ duration: 900, easing: raiz.getPropertyValue('--suave-curva') }}
+    );
+  }}
   // En los números del plan o del depósito, el 3 es un 3 y no la gráfica de 30 días.
   function tramoConTecla(n) {{
     var donde = document.activeElement;
