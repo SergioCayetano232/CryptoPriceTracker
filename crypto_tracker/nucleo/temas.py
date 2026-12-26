@@ -215,6 +215,7 @@ TEMAS = [
             "eom",
             "rvi",
             "tema",
+            "nvi",
             "pmo",
             "fractales",
             "connors",

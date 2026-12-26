@@ -14892,6 +14892,43 @@ def test_pmo_subiendo(config):
     assert "📈 Por encima de cero" in texto
 
 
+# --- /nvi ---
+
+
+def test_nvi_sin_volumen(config, enviados):
+    main.atender(config, _mensaje("/pvi"))
+
+    assert "Necesito 61 días seguidos con precio y volumen" in enviados[0]
+    assert "De una en una" in main.responder(config, "nvi", "btc eth")
+
+
+def test_nvi_sube_los_dias_tranquilos(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    p = 1000.0
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(65, 0, -1):
+            tranquilo = dias % 2 == 0
+            p *= 1.02 if tranquilo else 0.99
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at, volume)"
+                " VALUES (?, ?, ?, ?, ?)",
+                ("bitcoin", p, "eur", cuando, 50 if tranquilo else 300),
+            )
+
+    texto = main.responder(config, "nvi", "btc")
+
+    assert texto.startswith("🤫 <b>Bitcoin</b>: volumen negativo en 60 días")
+    assert "🌙 Los 30 días de menos volumen que el anterior: +81,1 %" in texto
+    assert "🟢 <b>Por encima de su media de 30 días</b>" in texto
+
+
 # --- /ultimate ---
 
 

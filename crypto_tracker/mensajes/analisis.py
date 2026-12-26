@@ -126,6 +126,9 @@ from ..indicadores.mfi import PERIODO as PERIODO_MFI
 from ..indicadores.mfi import SOBRECOMPRA as SOBRECOMPRA_MFI
 from ..indicadores.mfi import SOBREVENTA as SOBREVENTA_MFI
 from ..indicadores.mfi import Mfi
+from ..indicadores.nvi import DIAS as DIAS_NVI
+from ..indicadores.nvi import MEDIA as MEDIA_NVI
+from ..indicadores.nvi import Nvi
 from ..indicadores.obv import DIAS as DIAS_OBV
 from ..indicadores.obv import Obv
 from ..indicadores.oi import Interes, lectura
@@ -3036,6 +3039,39 @@ def formatear_pmo(coin_id: str, p: Pmo) -> str:
         "Cuenta más el cruce con su señal que el número, y cada cripto tiene sus "
         "propios extremos. Sale de lo guardado y no es un consejo</i>"
     )
+    return "\n".join(texto)
+
+
+def formatear_nvi(coin_id: str, n: Nvi) -> str:
+    """Respuesta de /nvi."""
+
+    def pct(x: float) -> str:
+        return f"{x:+.1f} %".replace(".", ",")
+
+    if n.encima:
+        lectura = (
+            f"🟢 <b>Por encima de su media de {MEDIA_NVI} días</b>: los días "
+            "tranquilos van a más, que para Fosback es buena señal"
+        )
+    else:
+        lectura = (
+            f"🔴 <b>Por debajo de su media de {MEDIA_NVI} días</b>: los días "
+            "tranquilos van a menos"
+        )
+    texto = [
+        f"🤫 <b>{_nombre(coin_id)}</b>: volumen negativo en {DIAS_NVI} días",
+        "",
+        f"🌙 Los {n.dias_tranquilos} días de menos volumen que el anterior: "
+        f"{pct(n.tranquilos)}",
+        f"📣 Los de más volumen: {pct(n.movidos)}",
+        f"<i>Todo el tramo, {pct(n.cambio)}</i>",
+        "",
+        lectura,
+        "<i>Se dice que los días tranquilos los mueve quien sabe lo que hace y los "
+        "movidos, la gente que entra en tropel. El índice solo suma los primeros. "
+        "Fosback lo compara con la media de un año; aquí, con la de 30 días, que es "
+        "lo que da lo guardado. Sale de lo guardado y no es un consejo</i>",
+    ]
     return "\n".join(texto)
 
 
