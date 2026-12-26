@@ -968,6 +968,7 @@ def _grafica(p: Panel) -> str:
     <span>{_dia_del_punto(desde, _es_largo(desde, hasta))}</span>
     <span class="grafica__botones">
       <button class="repetir" type="button">▶ Ver cómo fue</button>{png}
+      <button class="entera" type="button" hidden>⤢ Entera</button>
     </span>
     <span>{_dia_del_punto(hasta, _es_largo(desde, hasta))}</span>
   </div>
@@ -4115,6 +4116,8 @@ ATAJOS = """
     <dt><kbd>/</kbd></dt><dd>Buscar una cripto o una tarjeta</dd>
     <dt><kbd>?</kbd></dt><dd>Esta ayuda</dd>
     <dt>↔</dt><dd>Arrastrar por la gráfica: lo que cambió entre dos puntos</dd>
+    <dt><kbd>Ctrl</kbd> + rueda</dt><dd>Acercar la gráfica (en el móvil, pellizcando);
+      con doble clic, entera</dd>
     <dt><kbd>Esc</kbd></dt><dd>Cerrarla, dejar de buscar o salir del modo tele</dd>
   </dl>
 </dialog>"""
@@ -5350,7 +5353,7 @@ p, li, dd, small { text-wrap: pretty; }
 @media (max-width: 480px) {
   .png__texto { display: none; }
 }
-.repetir, .png {
+.repetir, .png, .entera {
   padding: 4px 12px;
   border: 1px solid var(--borde);
   border-radius: var(--radio-chico);
@@ -5362,8 +5365,11 @@ p, li, dd, small { text-wrap: pretty; }
   cursor: pointer;
   transition: transform var(--rapido) var(--muelle);
 }
-.repetir:hover, .png:hover { color: var(--acento); transform: scale(1.04); }
-.repetir:focus-visible, .png:focus-visible {
+.repetir:hover, .png:hover, .entera:hover {
+  color: var(--acento);
+  transform: scale(1.04);
+}
+.repetir:focus-visible, .png:focus-visible, .entera:focus-visible {
   outline: 2px solid var(--acento);
   outline-offset: 2px;
 }
@@ -5432,6 +5438,20 @@ p, li, dd, small { text-wrap: pretty; }
 .repitiendo .metido { opacity: 0; }
 
 .grafica__zona { touch-action: pan-y; }
+/* Acercada, las capas se ensanchan y se corren a la izquierda: lo que va en %
+   dentro de ellas (picos, cursor, compras) sigue en su sitio sin tocarlo. */
+.grafica__zona.acercada { overflow-x: clip; }
+.acercada > svg {
+  width: calc(var(--zoom) * 100%);
+  margin-left: calc(var(--desde) * var(--zoom) * -100%);
+}
+.acercada > .grafica__picos {
+  right: auto;
+  left: calc(var(--desde) * var(--zoom) * -100%);
+  width: calc(var(--zoom) * 100%);
+}
+/* El de lo metido va pegado a la derecha de la capa, que ya no se ve. */
+.acercada .metido { display: none; }
 .grafica__zona[data-medir] {
   cursor: crosshair;
   -webkit-user-select: none;
@@ -9584,6 +9604,10 @@ JS = f"""
     if (e.key === 'Escape') {{
       medida = null;
       pintarMedida();
+      var entera = document.querySelector('.entera');
+      if (entera && !entera.hidden && !document.querySelector('dialog[open]')) {{
+        entera.click();
+      }}
       if (!buscador.hidden) dejarDeBuscar();
       // Con la ayuda abierta, Esc la cierra a ella.
       else if (enTele() && !document.querySelector('dialog[open]')) quitarTele();
@@ -10104,7 +10128,17 @@ JS = f"""
     cuanto.textContent = trozos.join(' · ');
     texto.replaceChildren(cuanto, ' ' + puntos[a][0] + ' → ' + puntos[b][0]);
     // Pegado a un borde, el texto crece hacia dentro.
-    texto.style.setProperty('--x', (a + b) / 2 / n * 100 + '%');
+    texto.style.setProperty('--x', aLaVista((a + b) / 2 / n) * 100 + '%');
+  }}
+  // [desde, hasta, tramo], de 0 a 1. Fuera, como la medida, para el refresco.
+  var acerca = null;
+  function vista() {{
+    return acerca && acerca[2] === tramoPuesto() ? acerca : [0, 1];
+  }}
+  // De un sitio de la gráfica entera a lo que es en lo que se ve, de 0 a 1.
+  function aLaVista(g) {{
+    var v = vista();
+    return Math.min(1, Math.max(0, (g - v[0]) / (v[1] - v[0])));
   }}
   tapar();
   // La gráfica se cambia entera en cada refresco: hay que volver a engancharla.
@@ -10122,7 +10156,7 @@ JS = f"""
       var p = puntos[i];
       var x = (i / (puntos.length - 1) * 100) + '%';
       linea.style.left = punto.style.left = texto.style.left = x;
-      texto.style.setProperty('--x', x);
+      texto.style.setProperty('--x', aLaVista(i / (puntos.length - 1)) * 100 + '%');
       punto.style.top = p[2] + '%';
       var btc = p[3] ? ' · en bitcoin ' + (oculto() ? '•••' : p[3]) : '';
       // La compra va debajo: en una línea, en el móvil no cabe.
@@ -10164,13 +10198,18 @@ JS = f"""
         }}
       }})();
     }}
-    function cual(e) {{
+    function enLaZona(x) {{
       var caja = zona.getBoundingClientRect();
-      var f = Math.min(1, Math.max(0, (e.clientX - caja.left) / caja.width));
-      return Math.round(f * (puntos.length - 1));
+      return Math.min(1, Math.max(0, (x - caja.left) / caja.width));
+    }}
+    function cual(e) {{
+      var v = vista();
+      var g = v[0] + enLaZona(e.clientX) * (v[1] - v[0]);
+      return Math.round(g * (puntos.length - 1));
     }}
     var midiendo = false;
     function mirar(e) {{
+      if (pinza) return;
       if (paso !== null) parar();
       var i = cual(e);
       ponerEn(i);
@@ -10201,6 +10240,81 @@ JS = f"""
     zona.addEventListener('pointerleave', function () {{
       if (paso === null) zona.classList.remove('viendo');
     }});
+
+    // Acercar: con menos de ocho puntos ya no se ve la forma.
+    var fechas = zona.parentNode.querySelector('.grafica__fechas');
+    var bordes = [fechas.firstElementChild, fechas.lastElementChild];
+    var deSiempre = bordes.map(function (b) {{ return b.textContent; }});
+    var entera = zona.parentNode.querySelector('.entera');
+    var MENOS = Math.min(1, 8 / (puntos.length - 1));
+    function pintarAcerca() {{
+      var v = vista(), n = puntos.length - 1;
+      var dentro = v[1] - v[0] < 1;
+      zona.classList.toggle('acercada', dentro);
+      zona.style.setProperty('--zoom', 1 / (v[1] - v[0]));
+      zona.style.setProperty('--desde', v[0]);
+      entera.hidden = !dentro;
+      bordes[0].textContent = dentro ? puntos[Math.round(v[0] * n)][0] : deSiempre[0];
+      bordes[1].textContent = dentro ? puntos[Math.round(v[1] * n)][0] : deSiempre[1];
+    }}
+    function acercar(a, ancho) {{
+      ancho = Math.min(1, Math.max(MENOS, ancho));
+      a = Math.min(1 - ancho, Math.max(0, a));
+      acerca = ancho > 0.999 ? null : [a, a + ancho, tramoPuesto()];
+      pintarAcerca();
+      zona.classList.remove('viendo');
+    }}
+    // Ctrl + rueda, que es también lo que manda pellizcar en el trackpad del Mac.
+    // La rueda sola sigue bajando por la página; de lado, mueve lo acercado.
+    zona.addEventListener('wheel', function (e) {{
+      var v = vista(), ancho = v[1] - v[0];
+      if (e.ctrlKey) {{
+        e.preventDefault();
+        var f = enLaZona(e.clientX), g = v[0] + f * ancho;
+        var nuevo = ancho * Math.exp(Math.max(-1, Math.min(1, e.deltaY * 0.01)));
+        acercar(g - f * Math.min(1, Math.max(MENOS, nuevo)), nuevo);
+      }} else if (ancho < 1 && Math.abs(e.deltaX) > Math.abs(e.deltaY)) {{
+        e.preventDefault();
+        acercar(v[0] + e.deltaX / zona.clientWidth * ancho, ancho);
+      }}
+    }}, {{ passive: false }});
+    // Con dos dedos: el sitio de la gráfica que queda entre ellos se queda ahí.
+    var pinza = null;
+    function dedos(e) {{
+      var a = e.touches[0].clientX, b = e.touches[1].clientX;
+      return {{ medio: enLaZona((a + b) / 2), separados: Math.abs(a - b) }};
+    }}
+    zona.addEventListener('touchstart', function (e) {{
+      if (e.touches.length !== 2) return;
+      // El primer dedo ya había empezado a medir: no era eso.
+      midiendo = false;
+      medida = null;
+      pintarMedida();
+      zona.classList.remove('viendo');
+      var d = dedos(e), v = vista();
+      pinza = {{
+        g: v[0] + d.medio * (v[1] - v[0]),
+        ancho: v[1] - v[0],
+        separados: Math.max(1, d.separados),
+      }};
+    }}, {{ passive: true }});
+    zona.addEventListener('touchmove', function (e) {{
+      if (!pinza || e.touches.length !== 2) return;
+      // Si no, el navegador se pone a bajar por la página y la corta.
+      e.preventDefault();
+      var d = dedos(e);
+      var ancho = Math.min(1, Math.max(MENOS,
+        pinza.ancho * pinza.separados / Math.max(1, d.separados)));
+      acercar(pinza.g - d.medio * ancho, ancho);
+    }}, {{ passive: false }});
+    zona.addEventListener('touchend', function (e) {{
+      if (e.touches.length < 2) pinza = null;
+    }});
+    zona.addEventListener('dblclick', function () {{
+      if (acerca) acercar(0, 1);
+    }});
+    entera.addEventListener('click', function () {{ acercar(0, 1); }});
+    pintarAcerca();
     pintarMedida();
   }}
   enganchar();

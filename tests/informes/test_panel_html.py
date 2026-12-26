@@ -1990,6 +1990,19 @@ def test_la_grafica_se_puede_repetir():
     assert '<g clip-path="url(#corte)">' in html
 
 
+def test_la_grafica_se_puede_acercar():
+    serie = [(AHORA - timedelta(hours=h), 6000.0 + h) for h in range(10, 0, -1)]
+
+    html = pagina(_panel(serie=serie), AHORA, parado=False)
+
+    # Escondido hasta que acercas: con la gráfica entera no hace nada.
+    assert '<button class="entera" type="button" hidden>⤢ Entera</button>' in html
+    assert ".acercada > svg {" in html
+    assert "<dt><kbd>Ctrl</kbd> + rueda</dt>" in html
+    # Sin la pasiva a false, el navegador no deja parar la página.
+    assert "{ passive: false }" in html
+
+
 def test_grafica_plana_marca_un_solo_punto():
     serie = [(AHORA - timedelta(hours=h), 6000.0) for h in range(5, 0, -1)]
 
