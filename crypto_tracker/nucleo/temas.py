@@ -220,6 +220,7 @@ TEMAS = [
             "acelerador",
             "bop",
             "vidya",
+            "t3",
             "laguerre",
             "nvi",
             "pmo",

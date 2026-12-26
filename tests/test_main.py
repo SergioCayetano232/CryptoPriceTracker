@@ -15145,6 +15145,41 @@ def test_vidya_subiendo_recto(config):
     assert "🏃 Hoy corre al 100 % de la normal: el precio va con decisión" in texto
 
 
+# --- /t3 ---
+
+
+def test_t3_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/tillson"))
+
+    assert "Necesito 27 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "t3", "btc eth")
+
+
+def test_t3_subiendo_recto(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(70, 0, -1):
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", 50000 + 100 * (70 - dias), "eur", cuando),
+            )
+
+    texto = main.responder(config, "t3", "btc")
+
+    # 1,8 días por detrás del último, 56.900; la exponencial de 5, dos.
+    assert texto.startswith("🧵 <b>Bitcoin</b>: media T3 <b>€56.720,00</b>")
+    assert "<i>La exponencial de 5 días, €56.700,00</i>" in texto
+    assert "📈 Sube" in texto
+
+
 # --- /ultimate ---
 
 

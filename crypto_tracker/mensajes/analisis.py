@@ -180,6 +180,9 @@ from ..indicadores.suelo import Suelo
 from ..indicadores.supertrend import PERIODO as PERIODO_SUPERTREND
 from ..indicadores.supertrend import VECES as VECES_SUPERTREND
 from ..indicadores.supertrend import Supertrend
+from ..indicadores.t3 import FACTOR as FACTOR_T3
+from ..indicadores.t3 import PERIODO as PERIODO_T3
+from ..indicadores.t3 import T3
 from ..indicadores.tema import PERIODO as PERIODO_TEMA
 from ..indicadores.tema import Tema
 from ..indicadores.trix import PERIODO as PERIODO_TRIX
@@ -3346,6 +3349,45 @@ def formatear_vidya(coin_id: str, v: Vidya, currency: str) -> str:
         f"precio según su oscilador de {IMPULSO_VIDYA} días. Con tendencia corre; "
         "de lado se queda quieta y no te hace caso de cada tirón. Sale de lo guardado "
         "y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+LADOS_T3 = {"sube": "📈 Sube", "baja": "📉 Baja", "quieta": "⏸️ Quieta"}
+GIROS_T3 = {
+    "sube": "🔄 Hoy ha girado hacia arriba",
+    "baja": "🔄 Hoy ha girado hacia abajo",
+}
+CRUCES_T3 = {
+    "sube": "🔀 Hoy el precio la ha pasado hacia arriba",
+    "baja": "🔀 Hoy el precio ha caído por debajo",
+}
+
+
+def formatear_t3(coin_id: str, m: T3, currency: str) -> str:
+    """Respuesta de /t3."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+
+    def pct(x: float) -> str:
+        return f"{x:+.2f} %".replace(".", ",")
+
+    texto = [
+        f"🧵 <b>{_nombre(coin_id)}</b>: media T3 <b>{simbolo}{_num(m.valor)}</b>",
+        f"<i>La exponencial de {PERIODO_T3} días, {simbolo}{_num(m.normal)}</i>",
+        "",
+        f"{LADOS_T3[m.lado]} y el precio va un {pct(m.separado)} de ella (de la "
+        f"exponencial, {pct(m.separado_normal)})",
+    ]
+    if m.giro:
+        texto.append(GIROS_T3[m.giro])
+    if m.cruce:
+        texto.append(CRUCES_T3[m.cruce])
+    factor = f"{FACTOR_T3:.1f}".replace(".", ",")
+    texto.append(
+        f"<i>La de Tim Tillson: seis exponenciales de {PERIODO_T3} días encadenadas "
+        f"y mezcladas con un factor de {factor}, para que salga suave sin quedarse "
+        "atrás. Se mira sobre todo cuándo gira. Sale de lo guardado y no es un "
+        "consejo</i>"
     )
     return "\n".join(texto)
 

@@ -132,6 +132,7 @@ from ..mensajes.analisis import (
     formatear_supertrend_cambia,
     formatear_supertrend_puesto,
     formatear_supertrends_puestos,
+    formatear_t3,
     formatear_tarjeta,
     formatear_tema,
     formatear_trix,
