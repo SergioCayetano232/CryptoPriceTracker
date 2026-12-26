@@ -36,6 +36,7 @@ from ..mensajes.analisis import (
     formatear_chandelier,
     formatear_ciclo,
     formatear_cme,
+    formatear_connors,
     formatear_conversion,
     formatear_copia,
     formatear_coppock,

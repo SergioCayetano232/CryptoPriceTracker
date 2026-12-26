@@ -14764,6 +14764,42 @@ def test_alligator_subiendo(config):
     assert "Lleva 30 días así" in texto
 
 
+# --- /connors ---
+
+
+def test_connors_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/crsi"))
+
+    assert "Necesito 63 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "connors", "btc eth")
+
+
+def test_connors_tras_un_desplome(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    precios = [50000 + 500 * (i % 2) for i in range(70)] + [49000, 48000, 44000]
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for atras, precio in zip(range(len(precios), 0, -1), precios, strict=True):
+            cuando = (mediodia - timedelta(days=atras)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", precio, "eur", cuando),
+            )
+
+    texto = main.responder(config, "connors", "btc")
+
+    assert texto.startswith("🎯 <b>Bitcoin</b>: RSI de Connors <b>")
+    assert "🧊 <b>Sobreventa</b>" in texto
+    assert "La racha (3 días bajando)" in texto
+    assert "mejor que al 0 % de los últimos 60 días" in texto
+
+
 # --- /ultimate ---
 
 

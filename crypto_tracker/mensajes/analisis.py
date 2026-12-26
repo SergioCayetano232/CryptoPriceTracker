@@ -47,6 +47,10 @@ from ..indicadores.chandelier import VECES as VECES_CHANDELIER
 from ..indicadores.chandelier import Chandelier
 from ..indicadores.ciclo import FONDO, TECHO
 from ..indicadores.cme import Cme
+from ..indicadores.connors import ALTO as ALTO_CONNORS
+from ..indicadores.connors import BAJO as BAJO_CONNORS
+from ..indicadores.connors import RANGO as RANGO_CONNORS
+from ..indicadores.connors import Connors
 from ..indicadores.coppock import Coppock
 from ..indicadores.correlacion import Correlacion, Matriz
 from ..indicadores.cuando import Cuando
@@ -2912,6 +2916,43 @@ def formatear_alligator(coin_id: str, a: Alligator, currency: str) -> str:
         "adelantada 3). Enredadas, el mercado duerme y es mejor no hacer nada; "
         "cuando se abren en orden, come. Sale de lo guardado y no es un consejo</i>"
     )
+    return "\n".join(texto)
+
+
+LECTURAS_CONNORS = {
+    "alto": "🔥 <b>Sobrecompra</b>: ha corrido mucho en pocos días, suele aflojar",
+    "bajo": "🧊 <b>Sobreventa</b>: ha caído mucho en pocos días, suele rebotar",
+    "medio": "😐 En medio: nada fuera de lo normal",
+}
+
+
+def formatear_connors(coin_id: str, c: Connors) -> str:
+    """Respuesta de /connors."""
+
+    def num(x: float) -> str:
+        return f"{x:.0f}"
+
+    if c.racha > 0:
+        racha = f"{c.racha} {'día' if c.racha == 1 else 'días'} subiendo"
+    elif c.racha < 0:
+        racha = f"{-c.racha} {'día' if c.racha == -1 else 'días'} bajando"
+    else:
+        racha = "hoy igual que ayer"
+    texto = [
+        f"🎯 <b>{_nombre(coin_id)}</b>: RSI de Connors <b>{num(c.valor)}</b> "
+        f"<i>(ayer {num(c.ayer)})</i>",
+        LECTURAS_CONNORS[c.zona],
+        "",
+        f"• RSI de 3 días: {num(c.rsi)}",
+        f"• La racha ({racha}): {num(c.rsi_racha)}",
+        f"• Hoy le ha ido mejor que al {num(c.puesto)} % de los últimos "
+        f"{RANGO_CONNORS} días",
+        f"<i>La media de las tres, de 0 a 100. Por encima de {ALTO_CONNORS} suele "
+        f"aflojar y por debajo de {BAJO_CONNORS} rebotar, en cuestión de días: es "
+        "para movimientos cortos, no para la tendencia. Connors compara con 100 "
+        "días; aquí van 60, para que salga con los 90 que guarda el bot. Sale de lo "
+        "guardado y no es un consejo</i>",
+    ]
     return "\n".join(texto)
 
 
