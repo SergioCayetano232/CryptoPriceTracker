@@ -14998,6 +14998,43 @@ def test_zlema_subiendo_recto(config):
     assert "📈 Sube y el precio va un +0,09 % de ella" in texto
 
 
+# --- /guppy ---
+
+
+def test_guppy_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/gmma"))
+
+    assert "Necesito 61 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "guppy", "btc eth")
+
+
+def test_guppy_subiendo_recto(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(70, 0, -1):
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", 50000 + 100 * (70 - dias), "eur", cuando),
+            )
+
+    texto = main.responder(config, "guppy", "btc")
+
+    assert texto.startswith("🐟 <b>Bitcoin</b>: las medias de Guppy")
+    # Una exponencial de n días va (n - 1) / 2 por detrás: la de 3, un día, y la
+    # de 15, siete. El último precio es 56.900.
+    assert "Las rápidas, de 3 a 15 días: €56.200,00 a €56.800,00" in texto
+    assert "📈 <b>Al alza</b>" in texto
+    assert "Hoy las rápidas" not in texto
+
+
 # --- /ultimate ---
 
 

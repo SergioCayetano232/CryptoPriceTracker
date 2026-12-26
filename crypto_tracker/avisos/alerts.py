@@ -66,6 +66,7 @@ from ..mensajes.analisis import (
     formatear_fuerza,
     formatear_funding,
     formatear_futuro,
+    formatear_guppy,
     formatear_horas,
     formatear_hull,
     formatear_hurst,

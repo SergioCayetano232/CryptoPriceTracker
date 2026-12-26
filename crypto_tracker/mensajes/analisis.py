@@ -83,6 +83,9 @@ from ..indicadores.fuerza import CORTA as CORTA_FUERZA
 from ..indicadores.fuerza import LARGA as LARGA_FUERZA
 from ..indicadores.fuerza import Fuerza
 from ..indicadores.funding import Funding
+from ..indicadores.guppy import LENTAS as LENTAS_GUPPY
+from ..indicadores.guppy import RAPIDAS as RAPIDAS_GUPPY
+from ..indicadores.guppy import Guppy
 from ..indicadores.horas import Horas
 from ..indicadores.hull import PERIODO as PERIODO_HULL
 from ..indicadores.hull import Hull
@@ -3147,6 +3150,66 @@ def formatear_zlema(coin_id: str, z: Zlema, currency: str) -> str:
         f"que ha cambiado en {RETRASO_ZLEMA} días, que es lo que se queda atrás una "
         "exponencial normal. Gira casi a la vez que el precio, pero con un tirón "
         "se pasa de largo. Sale de lo guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+LADOS_GUPPY = {
+    "sube": "📈 <b>Al alza</b>: todas las rápidas van por encima de las lentas",
+    "baja": "📉 <b>A la baja</b>: todas las rápidas van por debajo de las lentas",
+    "cruzadas": "🔀 <b>Sin tendencia</b>: las rápidas se enredan con las lentas",
+}
+CRUCES_GUPPY = {
+    "sube": "🚀 Hoy las rápidas han pasado por encima de todas las lentas",
+    "baja": "🪂 Hoy las rápidas han caído por debajo de todas las lentas",
+}
+
+
+def formatear_guppy(coin_id: str, g: Guppy, currency: str) -> str:
+    """Respuesta de /guppy."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+
+    def entre(medias: list[float], dias: tuple[int, ...]) -> str:
+        return (
+            f"de {dias[0]} a {dias[-1]} días: {simbolo}{_num(min(medias))} a "
+            f"{simbolo}{_num(max(medias))}"
+        )
+
+    def pct(x: float) -> str:
+        return f"{x:+.2f} %".replace(".", ",")
+
+    texto = [
+        f"🐟 <b>{_nombre(coin_id)}</b>: las medias de Guppy",
+        f"Las rápidas, {entre(g.rapidas, RAPIDAS_GUPPY)}",
+        f"Las lentas, {entre(g.lentas, LENTAS_GUPPY)}",
+        "",
+        LADOS_GUPPY[g.lado],
+    ]
+    if g.cruce:
+        texto.append(CRUCES_GUPPY[g.cruce])
+    # A dos decimales, lo que no se ve no es separarse ni acercarse.
+    cambio = round(abs(g.hueco), 2) - round(abs(g.hueco_ayer), 2)
+    if g.lado != "cruzadas" and cambio:
+        van = "se separan" if cambio > 0 else "se acercan"
+        texto.append(
+            f"↔ Entre unas y otras, un {pct(g.hueco)}, y {van} "
+            f"(ayer, {pct(g.hueco_ayer)})"
+        )
+    abiertas = round(g.ancho_lentas, 2) - round(g.ancho_lentas_ayer, 2)
+    if abiertas:
+        ancho = f"{g.ancho_lentas:.2f} %".replace(".", ",")
+        texto.append(
+            f"Las lentas ocupan un {ancho} y están más abiertas que ayer: quien "
+            "aguanta lo tiene claro"
+            if abiertas > 0
+            else f"Las lentas ocupan un {ancho} y están más juntas que ayer: quien "
+            "aguanta empieza a dudar"
+        )
+    texto.append(
+        "<i>Las de Daryl Guppy: seis medias exponenciales rápidas, las de quien "
+        "entra y sale, y seis lentas, las de quien aguanta. Si las rápidas se "
+        "despegan de las lentas hay tendencia; si se enredan, no. Sale de lo "
+        "guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

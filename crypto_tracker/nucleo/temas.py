@@ -216,6 +216,7 @@ TEMAS = [
             "rvi",
             "tema",
             "zlema",
+            "guppy",
             "laguerre",
             "nvi",
             "pmo",

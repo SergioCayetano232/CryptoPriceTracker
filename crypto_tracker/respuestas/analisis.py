@@ -52,6 +52,7 @@ from ..indicadores import (
     fractales,
     fuerza,
     funding,
+    guppy,
     hashribbons,
     horas,
     hull,
@@ -2123,6 +2124,30 @@ def _zlema(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} bajo los que faltan"
         )
     return alerts.formatear_zlema(coin_id, resultado, config.vs_currency)
+
+
+def _guppy(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /guppy bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /guppy bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, guppy.HORAS, config.vs_currency
+    )
+    resultado = guppy.calcular(volatilidad.por_dias(serie))
+    if resultado is None:
+        return (
+            f"Necesito {guppy.MINIMO} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. Con /rellenar "
+            f"{telegram.escape(coin_id)} bajo los que faltan"
+        )
+    return alerts.formatear_guppy(coin_id, resultado, config.vs_currency)
 
 
 def _ultimate(config: Config, argumento: str) -> str:

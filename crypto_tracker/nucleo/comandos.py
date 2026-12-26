@@ -162,6 +162,7 @@ COMANDOS = {
     "rvi": "Si cierra arriba o abajo de cada día (ej: /rvi btc)",
     "tema": "La media que casi no se queda atrás (ej: /tema btc)",
     "zlema": "La media que casi no va con retraso (ej: /zlema btc)",
+    "guppy": "Si las medias rápidas se despegan de las lentas (ej: /guppy btc)",
     "laguerre": "Un RSI rápido y con poco ruido (ej: /laguerre btc)",
     "nvi": "Lo que hace el precio los días de poco volumen (ej: /nvi btc)",
     "pmo": "El cambio de cada día suavizado dos veces (ej: /pmo btc)",
@@ -667,6 +668,7 @@ ALIAS = {
     "mulloy": "tema",
     "sinretraso": "zlema",
     "zerolag": "zlema",
+    "gmma": "guppy",
     "lrsi": "laguerre",
     "ehlersrsi": "laguerre",
     "pvi": "nvi",
@@ -1540,6 +1542,10 @@ EJEMPLOS = {
     "zlema": [
         ("/zlema bitcoin", "su media sin retraso junto a la exponencial normal"),
         ("/zlema", "a secas, la primera que vigilo"),
+    ],
+    "guppy": [
+        ("/guppy bitcoin", "sus doce medias y si hay tendencia"),
+        ("/guppy", "a secas, la primera que vigilo"),
     ],
     "kama": [
         ("/kama bitcoin", "su media de Kaufman y si va limpio o a tirones"),
