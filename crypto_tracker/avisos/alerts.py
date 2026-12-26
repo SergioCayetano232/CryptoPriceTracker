@@ -29,6 +29,7 @@ from ..mensajes.analisis import (
     formatear_betas,
     formatear_bollinger,
     formatear_caida,
+    formatear_camarilla,
     formatear_cambio,
     formatear_cci,
     formatear_chaikin,

@@ -13709,6 +13709,30 @@ def test_pivotes_sin_lo_de_ayer_y_con_otro_nombre(config, enviados):
     assert "No tengo los precios de ayer" in enviados[0]
 
 
+def test_pivotes_camarilla(config):
+    from datetime import timedelta
+
+    # Ayer de 90 a 110 y cerró en 100: los niveles van de 22 en 22 partidos.
+    ahora = datetime.now().astimezone()
+    ayer = (ahora - timedelta(days=1)).replace(hour=0, minute=0, second=0)
+    for horas, precio in ((2, 95.0), (8, 110.0), (14, 90.0), (22, 100.0)):
+        cuando = ayer + timedelta(hours=horas)
+        _precio_de(config, "bitcoin", precio, (ahora - cuando).total_seconds() / 60)
+    _precio_de(config, "bitcoin", 107.0, 1)
+
+    texto = main.responder(config, "pivotes", "camarilla btc")
+
+    assert "📐 <b>Bitcoin</b>: pivotes Camarilla de hoy" in texto
+    assert "<b>R4</b>  €111,00" in texto and "<b>S3</b>  €94,50" in texto
+    # Va entre R4 y R3.
+    assert texto.index("<b>R4</b>") < texto.index("▶️ <b>Ahora €107,00</b>")
+    assert texto.index("▶️ <b>Ahora") < texto.index("<b>R3</b>")
+    assert "⚠️ Entre la 3 y la 4" in texto
+    assert "No tengo los precios de ayer" in main.responder(
+        config, "pivotes", "eth camarilla"
+    )
+
+
 # --- /adx ---
 
 

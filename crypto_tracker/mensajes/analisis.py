@@ -132,7 +132,7 @@ from ..indicadores.oi import Interes, lectura
 from ..indicadores.paciencia import Paciencia
 from ..indicadores.patron import Patron, Patrones
 from ..indicadores.picycle import PiCycle
-from ..indicadores.pivotes import Pivotes
+from ..indicadores.pivotes import Camarilla, Pivotes
 from ..indicadores.ppo import Ppo
 from ..indicadores.premium import Premium
 from ..indicadores.profundidad import Profundidad
@@ -3332,6 +3332,46 @@ def formatear_pivotes(coin_id: str, v: Pivotes, currency: str) -> str:
         "Se recalculan "
         "cada día. Sale de lo guardado y no es un consejo</i>"
     )
+    return "\n".join(texto)
+
+
+ZONAS_CAMARILLA = {
+    "rango": "↔️ Entre S3 y R3: en un día de lado, de aquí suele volver al centro",
+    "borde": "⚠️ Entre la 3 y la 4: es donde suele darse la vuelta, o coger carrerilla",
+    "fuera-arriba": "🚀 Por encima de R4: hoy está rompiendo por arriba",
+    "fuera-abajo": "🧨 Por debajo de S4: hoy está rompiendo por abajo",
+}
+
+
+def formatear_camarilla(coin_id: str, c: Camarilla, currency: str) -> str:
+    """Respuesta de /pivotes camarilla, como la normal pero con sus ocho niveles."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    texto = [
+        f"📐 <b>{_nombre(coin_id)}</b>: pivotes Camarilla de hoy",
+        f"<i>Con el rango y el cierre de ayer, {c.ayer:%d/%m}: "
+        f"{simbolo}{_num(c.cierre)}</i>",
+        "",
+    ]
+    puesto = False
+    for nombre, valor in c.niveles:
+        if not puesto and c.ahora >= valor:
+            texto.append(f"▶️ <b>Ahora {simbolo}{_num(c.ahora)}</b>")
+            puesto = True
+        lejos = _signo((valor / c.ahora - 1) * 100)
+        negrita = ("<b>", "</b>") if nombre[1] in "34" else ("", "")
+        texto.append(
+            f"{negrita[0]}{nombre}{negrita[1]}  {simbolo}{_num(valor)}  <i>{lejos}</i>"
+        )
+    if not puesto:
+        texto.append(f"▶️ <b>Ahora {simbolo}{_num(c.ahora)}</b>")
+    texto += [
+        "",
+        ZONAS_CAMARILLA[c.zona],
+        "<i>Los de Nick Scott: salen del cierre de ayer y van mucho más juntos que "
+        "los clásicos, para el día. Los que cuentan son el 3, donde se suele dar "
+        "la vuelta, y el 4, que si se pasa es que va en serio. Sale de lo guardado "
+        "y no es un consejo</i>",
+    ]
     return "\n".join(texto)
 
 

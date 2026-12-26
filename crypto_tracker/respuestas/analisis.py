@@ -924,6 +924,7 @@ def _macd(config: Config, argumento: str) -> str:
 
 
 def _pivotes(config: Config, argumento: str) -> str:
+    con_camarilla, argumento = pivotes.camarilla_pedida(argumento)
     if len(argumento.split()) > 1:
         return "De una en una. Por ejemplo: /pivotes bitcoin"
     if argumento:
@@ -937,16 +938,25 @@ def _pivotes(config: Config, argumento: str) -> str:
     serie = database.get_serie(
         config.database_path, coin_id, pivotes.HORAS, config.vs_currency
     )
+    hoy = datetime.now().astimezone().date()
+    falta = (
+        f"No tengo los precios de ayer de <b>{telegram.escape(coin_id)}</b>. "
+        f"Con /rellenar {telegram.escape(coin_id)} 3d los bajo"
+    )
+    if con_camarilla:
+        c = (
+            pivotes.camarilla(estocastico.velas(serie), serie[-1][1], hoy)
+            if serie
+            else None
+        )
+        if c is None:
+            return falta
+        return alerts.formatear_camarilla(coin_id, c, config.vs_currency)
     resultado = None
     if serie:
-        resultado = pivotes.calcular(
-            estocastico.velas(serie), serie[-1][1], datetime.now().astimezone().date()
-        )
+        resultado = pivotes.calcular(estocastico.velas(serie), serie[-1][1], hoy)
     if resultado is None:
-        return (
-            f"No tengo los precios de ayer de <b>{telegram.escape(coin_id)}</b>. "
-            f"Con /rellenar {telegram.escape(coin_id)} 3d los bajo"
-        )
+        return falta
     return alerts.formatear_pivotes(coin_id, resultado, config.vs_currency)
 
 

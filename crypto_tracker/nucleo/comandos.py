@@ -1238,6 +1238,7 @@ EJEMPLOS = {
     ],
     "pivotes": [
         ("/pivotes bitcoin", "el pivote, las resistencias y los soportes de hoy"),
+        ("/pivotes bitcoin camarilla", "los de Camarilla, más juntos, para el día"),
         ("/pivotes", "a secas, la primera que vigilo"),
     ],
     "soporte": [

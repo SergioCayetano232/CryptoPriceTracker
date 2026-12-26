@@ -66,3 +66,54 @@ def calcular(velas: list[Vela], ahora: float, hoy: date) -> Pivotes | None:
         s3=bajo - 2 * (alto - p),
         ahora=ahora,
     )
+
+
+CAMARILLA = "camarilla"
+# Los de Nick Scott: el rango de ayer por 1,1, partido entre estos.
+PARTES = (12, 6, 4, 2)
+
+
+@dataclass(frozen=True)
+class Camarilla:
+    ayer: date
+    cierre: float  # el de ayer, que es el centro
+    r: tuple[float, float, float, float]  # de R1 a R4
+    s: tuple[float, float, float, float]
+    ahora: float
+
+    @property
+    def niveles(self) -> list[tuple[str, float]]:
+        """De arriba abajo."""
+        arriba = [(f"R{i}", v) for i, v in reversed(list(enumerate(self.r, 1)))]
+        abajo = [(f"S{i}", v) for i, v in enumerate(self.s, 1)]
+        return arriba + abajo
+
+    @property
+    def zona(self) -> str:
+        """'fuera-arriba' pasado R4, 'fuera-abajo' pasado S4, 'rango' entre S3 y R3
+        y 'borde' en medio."""
+        if self.ahora > self.r[3]:
+            return "fuera-arriba"
+        if self.ahora < self.s[3]:
+            return "fuera-abajo"
+        if self.s[2] <= self.ahora <= self.r[2]:
+            return "rango"
+        return "borde"
+
+
+def camarilla_pedida(argumento: str) -> tuple[bool, str]:
+    """'btc camarilla' -> (True, 'btc'). Da igual dónde vaya la palabra."""
+    partes = argumento.split()
+    resto = [p for p in partes if p.lower() != CAMARILLA]
+    return len(resto) < len(partes), " ".join(resto)
+
+
+def camarilla(velas: list[Vela], ahora: float, hoy: date) -> Camarilla | None:
+    """Como calcular, pero los niveles salen del cierre y van mucho más juntos."""
+    ayer = hoy - timedelta(days=1)
+    vela = next((v for v in velas if v.dia == ayer), None)
+    if vela is None or vela.alto == vela.bajo:
+        return None
+    r1, r2, r3, r4 = (vela.cierre + (vela.alto - vela.bajo) * 1.1 / k for k in PARTES)
+    s1, s2, s3, s4 = (vela.cierre - (vela.alto - vela.bajo) * 1.1 / k for k in PARTES)
+    return Camarilla(ayer, vela.cierre, (r1, r2, r3, r4), (s1, s2, s3, s4), ahora)
