@@ -51,6 +51,8 @@ from ..indicadores.chandelier import VECES as VECES_CHANDELIER
 from ..indicadores.chandelier import Chandelier
 from ..indicadores.ciclo import FONDO, TECHO
 from ..indicadores.cme import Cme
+from ..indicadores.cog import PERIODO as PERIODO_COG
+from ..indicadores.cog import Cog
 from ..indicadores.connors import ALTO as ALTO_CONNORS
 from ..indicadores.connors import BAJO as BAJO_CONNORS
 from ..indicadores.connors import RANGO as RANGO_CONNORS
@@ -3531,6 +3533,42 @@ def formatear_vhf(coin_id: str, v: Vhf) -> str:
         "vuelta. Para ver si va de lado ahora mismo, /lateral. Sale de lo guardado y "
         "no es un consejo</i>",
     ]
+    return "\n".join(texto)
+
+
+LADOS_COG = {
+    "sube": "📈 Va por encima de su señal: hacia arriba",
+    "baja": "📉 Va por debajo de su señal: hacia abajo",
+    "quieto": "➡️ Pegado a su señal",
+}
+GIROS_COG = {
+    "sube": "🔄 Hoy ha girado hacia arriba",
+    "baja": "🔄 Hoy ha girado hacia abajo",
+}
+
+
+def formatear_cog(coin_id: str, c: Cog) -> str:
+    """Respuesta de /cog."""
+
+    def dos(x: float) -> str:
+        return f"{x:+.2f}".replace(".", ",")
+
+    texto = [
+        f"🎯 <b>{_nombre(coin_id)}</b>: centro de gravedad <b>{dos(c.valor)}</b>",
+        f"<i>Señal (el de ayer) {dos(c.señal)}</i>",
+        "",
+        LADOS_COG[c.lado],
+    ]
+    if c.giro:
+        texto.append(GIROS_COG[c.giro])
+    elif c.lado != "quieto":
+        texto.append(f"Lleva {_veces(c.dias, 'día', 'días')} así")
+    texto.append(
+        f"<i>El de John Ehlers: dónde cae el peso de los últimos {PERIODO_COG} "
+        "cierres, centrado en cero. Cruzar su señal es girar, casi sin retraso, pero "
+        "también gira con cada tirón: mejor junto a una media. Sale de lo guardado y "
+        "no es un consejo</i>"
+    )
     return "\n".join(texto)
 
 

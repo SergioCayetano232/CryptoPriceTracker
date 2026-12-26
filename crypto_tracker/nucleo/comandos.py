@@ -170,6 +170,7 @@ COMANDOS = {
     "rwi": "Si lo que se mueve es tendencia o azar (ej: /rwi btc)",
     "sobres": "Dos rayas a un % de la media, y si se sale (ej: /sobres btc)",
     "vhf": "Si la tendencia va a más o se apaga (ej: /vhf btc)",
+    "cog": "El centro de gravedad de Ehlers, para ver los giros (ej: /cog btc)",
     "laguerre": "Un RSI rápido y con poco ruido (ej: /laguerre btc)",
     "nvi": "Lo que hace el precio los días de poco volumen (ej: /nvi btc)",
     "pmo": "El cambio de cada día suavizado dos veces (ej: /pmo btc)",
@@ -687,6 +688,7 @@ ALIAS = {
     "envelopes": "sobres",
     "white": "vhf",
     "filtrovh": "vhf",
+    "gravedad": "cog",
     "lrsi": "laguerre",
     "ehlersrsi": "laguerre",
     "pvi": "nvi",
@@ -1596,6 +1598,10 @@ EJEMPLOS = {
     "vhf": [
         ("/vhf bitcoin", "si su tendencia va a más que hace una semana"),
         ("/vhf", "a secas, la primera que vigilo"),
+    ],
+    "cog": [
+        ("/cog bitcoin", "su centro de gravedad y si hoy ha girado"),
+        ("/cog", "a secas, la primera que vigilo"),
     ],
     "kama": [
         ("/kama bitcoin", "su media de Kaufman y si va limpio o a tirones"),

@@ -15294,6 +15294,41 @@ def test_vhf_subiendo_recto(config):
     assert "ha subido un 5,37 %" in texto
 
 
+# --- /cog ---
+
+
+def test_cog_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/gravedad"))
+
+    assert "Necesito 12 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "cog", "btc eth")
+
+
+def test_cog_cuando_se_da_la_vuelta(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    precios = [50000.0] * 15 + [50000.0 + 1000 * i for i in range(1, 8)] + [55000.0]
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for atras, precio in enumerate(reversed(precios), start=1):
+            cuando = (mediodia - timedelta(days=atras)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", precio, "eur", cuando),
+            )
+
+    texto = main.responder(config, "cog", "btc")
+
+    assert texto.startswith("🎯 <b>Bitcoin</b>: centro de gravedad <b>+")
+    assert "📉 Va por debajo de su señal" in texto
+    assert "🔄 Hoy ha girado hacia abajo" in texto
+
+
 # --- /ultimate ---
 
 

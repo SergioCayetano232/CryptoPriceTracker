@@ -224,6 +224,7 @@ TEMAS = [
             "rwi",
             "sobres",
             "vhf",
+            "cog",
             "laguerre",
             "nvi",
             "pmo",
