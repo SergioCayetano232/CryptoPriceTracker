@@ -161,6 +161,7 @@ COMANDOS = {
     "eom": "Lo que le cuesta moverse al precio (ej: /eom btc)",
     "rvi": "Si cierra arriba o abajo de cada día (ej: /rvi btc)",
     "tema": "La media que casi no se queda atrás (ej: /tema btc)",
+    "fractales": "Los últimos techos y suelos y si se han roto (ej: /fractales btc)",
     "connors": "Si va para un rebote de pocos días (ej: /connors btc)",
     "alligator": "Si el mercado duerme o está comiendo (ej: /alligator btc)",
     "chandelier": "Un stop que sube con el máximo del mes (ej: /chandelier btc)",
@@ -660,6 +661,8 @@ ALIAS = {
     "kaufman": "kama",
     "triple": "tema",
     "mulloy": "tema",
+    "fractal": "fractales",
+    "fractals": "fractales",
     "crsi": "connors",
     "rebote": "connors",
     "caiman": "alligator",
@@ -1504,6 +1507,10 @@ EJEMPLOS = {
     "connors": [
         ("/connors bitcoin", "su RSI de Connors y sus tres partes"),
         ("/connors", "a secas, la primera que vigilo"),
+    ],
+    "fractales": [
+        ("/fractales bitcoin", "su último techo, su último suelo y si los ha roto"),
+        ("/fractales", "a secas, la primera que vigilo"),
     ],
     "kama": [
         ("/kama bitcoin", "su media de Kaufman y si va limpio o a tirones"),

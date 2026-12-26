@@ -215,6 +215,7 @@ TEMAS = [
             "eom",
             "rvi",
             "tema",
+            "fractales",
             "connors",
             "alligator",
             "chandelier",

@@ -78,6 +78,7 @@ from ..indicadores.estocastico import Estocastico
 from ..indicadores.fibonacci import Fibonacci
 from ..indicadores.fisher import EXTREMO as EXTREMO_FISHER
 from ..indicadores.fisher import Fisher
+from ..indicadores.fractales import Fractales
 from ..indicadores.fuerza import CORTA as CORTA_FUERZA
 from ..indicadores.fuerza import LARGA as LARGA_FUERZA
 from ..indicadores.fuerza import Fuerza
@@ -2953,6 +2954,47 @@ def formatear_connors(coin_id: str, c: Connors) -> str:
         "días; aquí van 60, para que salga con los 90 que guarda el bot. Sale de lo "
         "guardado y no es un consejo</i>",
     ]
+    return "\n".join(texto)
+
+
+ROTURAS_FRACTALES = {
+    "sube": "🚀 <b>Ha roto el último techo</b>: para Williams, señal de compra",
+    "baja": "🕳️ <b>Ha perdido el último suelo</b>: para Williams, señal de venta",
+}
+
+
+def formatear_fractales(coin_id: str, f: Fractales, currency: str) -> str:
+    """Respuesta de /fractales."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+
+    def lejos(precio: float) -> str:
+        return f"{(precio / f.ahora - 1) * 100:+.1f} %".replace(".", ",")
+
+    texto = [f"🔱 <b>{_nombre(coin_id)}</b>: fractales de Williams", ""]
+    if f.techo:
+        texto.append(
+            f"🔺 Último techo {simbolo}{_num(f.techo.precio)}, "
+            f"{_hace_dias((f.hoy - f.techo.dia).days)} <i>({lejos(f.techo.precio)})</i>"
+        )
+    else:
+        texto.append("🔺 Sin techos en lo guardado")
+    if f.suelo:
+        texto.append(
+            f"🔻 Último suelo {simbolo}{_num(f.suelo.precio)}, "
+            f"{_hace_dias((f.hoy - f.suelo.dia).days)} <i>({lejos(f.suelo.precio)})</i>"
+        )
+    else:
+        texto.append("🔻 Sin suelos en lo guardado")
+    texto += [f"<i>Ahora {simbolo}{_num(f.ahora)}</i>", ""]
+    if f.rotura:
+        texto.append(ROTURAS_FRACTALES[f.rotura])
+    elif f.techo and f.suelo:
+        texto.append("↔️ Sigue entre los dos")
+    texto.append(
+        "<i>Un techo es el día más alto entre los dos de antes y los dos de "
+        "después, y un suelo, el más bajo. Por eso no se sabe hasta dos días "
+        "después. Sale de lo guardado y no es un consejo</i>"
+    )
     return "\n".join(texto)
 
 

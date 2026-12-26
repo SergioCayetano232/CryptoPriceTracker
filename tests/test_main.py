@@ -14800,6 +14800,41 @@ def test_connors_tras_un_desplome(config):
     assert "mejor que al 0 % de los últimos 60 días" in texto
 
 
+# --- /fractales ---
+
+
+def test_fractales_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/fractal"))
+
+    assert "Necesito 5 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "fractales", "btc eth")
+
+
+def test_fractales_rompe_el_techo(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    precios = [50000, 51000, 54000, 52000, 50000, 48000, 49000, 55000]
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for atras, precio in zip(range(len(precios), 0, -1), precios, strict=True):
+            cuando = (mediodia - timedelta(days=atras)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", precio, "eur", cuando),
+            )
+
+    texto = main.responder(config, "fractales", "btc")
+
+    assert "🔺 Último techo €54.000,00, hace 5 días" in texto
+    assert "🔻 Último suelo €48.000,00, hace 2 días" in texto
+    assert "🚀 <b>Ha roto el último techo</b>" in texto
+
+
 # --- /ultimate ---
 
 
