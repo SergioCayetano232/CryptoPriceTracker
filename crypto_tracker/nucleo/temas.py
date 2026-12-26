@@ -215,6 +215,7 @@ TEMAS = [
             "eom",
             "rvi",
             "tema",
+            "impulso",
             "kst",
             "chande",
             "hurst",

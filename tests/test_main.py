@@ -14662,6 +14662,40 @@ def test_tema_subiendo_recto(config):
     assert "📈 Sube y el precio va un +0,00 % de ella" in texto
 
 
+# --- /impulso ---
+
+
+def test_impulso_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/impulse"))
+
+    assert "Necesito 35 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "impulso", "btc eth")
+
+
+def test_impulso_subiendo_cada_vez_mas(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(60, 0, -1):
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", 50000 * 1.01 ** (60 - dias), "eur", cuando),
+            )
+
+    texto = main.responder(config, "impulso", "btc")
+
+    assert texto.startswith("🟩 <b>Bitcoin</b>: impulso <b>verde</b>")
+    assert "<code>🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩</code>" in texto
+    assert "Lleva " in texto
+
+
 # --- /ultimate ---
 
 

@@ -81,6 +81,9 @@ from ..indicadores.hurst import RETARDOS as RETARDOS_HURST
 from ..indicadores.hurst import Hurst
 from ..indicadores.ichimoku import MEDIA as MEDIA_ICHIMOKU
 from ..indicadores.ichimoku import Ichimoku
+from ..indicadores.impulso import MEDIA as MEDIA_IMPULSO
+from ..indicadores.impulso import TIRA as TIRA_IMPULSO
+from ..indicadores.impulso import Impulso
 from ..indicadores.kama import RUIDO as RUIDO_KAMA
 from ..indicadores.kama import Kama
 from ..indicadores.keltner import PERIODO as PERIODO_KELTNER
@@ -2801,6 +2804,37 @@ def formatear_tema(coin_id: str, t: Tema, currency: str) -> str:
         "el retraso: en línea recta va justo en el precio, y la normal, unos días "
         "detrás. Gira antes, pero se deja engañar más por un tirón. Sale de lo "
         "guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+COLORES_IMPULSO = {"verde": "🟩", "rojo": "🟥", "azul": "🟦"}
+LECTURAS_IMPULSO = {
+    "verde": "Suben la media y el empuje a la vez: para Elder, no es día de vender",
+    "rojo": "Bajan la media y el empuje a la vez: para Elder, no es día de comprar",
+    "azul": "La media y el empuje no van juntos: ni una cosa ni otra",
+}
+
+
+def formatear_impulso(coin_id: str, i: Impulso) -> str:
+    """Respuesta de /impulso."""
+    tira = "".join(COLORES_IMPULSO[c] for c in i.colores[-TIRA_IMPULSO:])
+    dias = "1 día" if i.racha == 1 else f"{i.racha} días"
+    texto = [
+        f"{COLORES_IMPULSO[i.hoy]} <b>{_nombre(coin_id)}</b>: impulso <b>{i.hoy}</b>",
+        f"<code>{tira}</code> <i>(hoy, a la derecha)</i>",
+        "",
+        LECTURAS_IMPULSO[i.hoy],
+    ]
+    if len(i.colores) > 1 and i.ayer != i.hoy:
+        texto.append(f"🔀 Hoy ha cambiado: ayer era {i.ayer}")
+    else:
+        texto.append(f"Lleva {dias} así")
+    texto.append(
+        f"<i>El sistema de Elder: verde si suben la media de {MEDIA_IMPULSO} días y "
+        "el histograma del MACD, rojo si bajan las dos y azul si no se ponen de "
+        "acuerdo. No dice cuándo entrar, sino cuándo no ir contra corriente. Sale "
+        "de lo guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 
