@@ -150,6 +150,7 @@ from crypto_tracker.respuestas.alertas import (
 from crypto_tracker.respuestas.analisis import (
     _adx,
     _ahr999,
+    _alligator,
     _arcoiris,
     _aroon,
     _atr,
@@ -2246,6 +2247,7 @@ COMANDOS: dict[str, Callable[[Config, str], Respuesta]] = {
     "eom": lambda c, a: _eom(c, a),
     "rvi": lambda c, a: _rvi(c, a),
     "tema": lambda c, a: _tema(c, a),
+    "alligator": lambda c, a: _alligator(c, a),
     "chandelier": lambda c, a: _chandelier(c, a),
     "impulso": lambda c, a: _impulso(c, a),
     "ultimate": lambda c, a: _ultimate(c, a),

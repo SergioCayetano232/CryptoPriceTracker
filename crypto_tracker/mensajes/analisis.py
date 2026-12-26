@@ -17,6 +17,7 @@ from ..indicadores.adx import ATRAS as ATRAS_ADX
 from ..indicadores.adx import PERIODO as PERIODO_ADX
 from ..indicadores.adx import Adx
 from ..indicadores.ahr999 import COMPRAR, ESPERAR, Ahr999
+from ..indicadores.alligator import Alligator
 from ..indicadores.arcoiris import FRANJAS, Arcoiris
 from ..indicadores.aroon import PERIODO as PERIODO_AROON
 from ..indicadores.aroon import Aroon
@@ -2874,6 +2875,42 @@ def formatear_chandelier(coin_id: str, c: Chandelier, currency: str) -> str:
         f"{VECES_CHANDELIER} veces lo que se mueve en un día normal (el ATR). Sube "
         "cuando el precio marca máximos y así no te saca el meneo de cada día. Si "
         "baja, quédate con el que tenías. Sale de lo guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+LECTURAS_ALLIGATOR = {
+    "arriba": "📈 <b>Come hacia arriba</b>: los labios encima de los dientes y "
+    "estos de la mandíbula",
+    "abajo": "📉 <b>Come hacia abajo</b>: los labios debajo de los dientes y "
+    "estos de la mandíbula",
+    "duerme": "😴 <b>Duerme</b>: las tres líneas enredadas, sin tendencia",
+}
+
+
+def formatear_alligator(coin_id: str, a: Alligator, currency: str) -> str:
+    """Respuesta de /alligator."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    dias = "1 día" if a.dias == 1 else f"{a.dias} días"
+    texto = [
+        f"🐊 <b>{_nombre(coin_id)}</b>: {LECTURAS_ALLIGATOR[a.estado]}",
+        "",
+        f"Labios {simbolo}{_num(a.labios)} · dientes {simbolo}{_num(a.dientes)} · "
+        f"mandíbula {simbolo}{_num(a.mandibula)}",
+        f"<i>Ahora {simbolo}{_num(a.ahora)}</i>",
+    ]
+    if a.despierta:
+        texto.append("⏰ Hoy se ha despertado")
+    else:
+        texto.append(f"Lleva {dias} así")
+    if a.estado != "duerme":
+        abierta = f"{a.abierta:.1f}".replace(".", ",")
+        texto.append(f"Con la boca abierta un {abierta} % del precio")
+    texto.append(
+        "<i>Tres medias de Bill Williams del centro de cada día: la mandíbula (13 "
+        "días, adelantada 8), los dientes (8, adelantada 5) y los labios (5, "
+        "adelantada 3). Enredadas, el mercado duerme y es mejor no hacer nada; "
+        "cuando se abren en orden, come. Sale de lo guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

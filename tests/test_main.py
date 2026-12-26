@@ -14731,6 +14731,39 @@ def test_chandelier_subiendo(config):
     assert "Ha subido desde ayer" in texto
 
 
+# --- /alligator ---
+
+
+def test_alligator_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/caiman"))
+
+    assert "Necesito 21 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "alligator", "btc eth")
+
+
+def test_alligator_subiendo(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(50, 0, -1):
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", 50000 * 1.02 ** (50 - dias), "eur", cuando),
+            )
+
+    texto = main.responder(config, "alligator", "btc")
+
+    assert texto.startswith("🐊 <b>Bitcoin</b>: 📈 <b>Come hacia arriba</b>")
+    assert "Lleva 30 días así" in texto
+
+
 # --- /ultimate ---
 
 
