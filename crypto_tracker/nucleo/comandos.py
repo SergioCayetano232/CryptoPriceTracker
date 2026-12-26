@@ -161,6 +161,7 @@ COMANDOS = {
     "eom": "Lo que le cuesta moverse al precio (ej: /eom btc)",
     "rvi": "Si cierra arriba o abajo de cada día (ej: /rvi btc)",
     "tema": "La media que casi no se queda atrás (ej: /tema btc)",
+    "laguerre": "Un RSI rápido y con poco ruido (ej: /laguerre btc)",
     "nvi": "Lo que hace el precio los días de poco volumen (ej: /nvi btc)",
     "pmo": "El cambio de cada día suavizado dos veces (ej: /pmo btc)",
     "fractales": "Los últimos techos y suelos y si se han roto (ej: /fractales btc)",
@@ -663,6 +664,8 @@ ALIAS = {
     "kaufman": "kama",
     "triple": "tema",
     "mulloy": "tema",
+    "lrsi": "laguerre",
+    "ehlersrsi": "laguerre",
     "pvi": "nvi",
     "fosback": "nvi",
     "decisionpoint": "pmo",
@@ -1526,6 +1529,10 @@ EJEMPLOS = {
     "nvi": [
         ("/nvi bitcoin", "cómo va los días tranquilos y los movidos"),
         ("/nvi", "a secas, la primera que vigilo"),
+    ],
+    "laguerre": [
+        ("/laguerre bitcoin", "su RSI de Laguerre y las dos últimas semanas"),
+        ("/laguerre", "a secas, la primera que vigilo"),
     ],
     "kama": [
         ("/kama bitcoin", "su media de Kaufman y si va limpio o a tirones"),

@@ -102,6 +102,10 @@ from ..indicadores.keltner import VECES_SQUEEZE, Keltner
 from ..indicadores.kimchi import Kimchi
 from ..indicadores.klinger import Klinger
 from ..indicadores.kst import Kst
+from ..indicadores.laguerre import ALTO as ALTO_LAGUERRE
+from ..indicadores.laguerre import BAJO as BAJO_LAGUERRE
+from ..indicadores.laguerre import GAMMA as GAMMA_LAGUERRE
+from ..indicadores.laguerre import Laguerre
 from ..indicadores.lateral import LADO as LADO_LATERAL
 from ..indicadores.lateral import PERIODO as PERIODO_LATERAL
 from ..indicadores.lateral import TENDENCIA as TENDENCIA_LATERAL
@@ -3072,6 +3076,42 @@ def formatear_nvi(coin_id: str, n: Nvi) -> str:
         "Fosback lo compara con la media de un año; aquí, con la de 30 días, que es "
         "lo que da lo guardado. Sale de lo guardado y no es un consejo</i>",
     ]
+    return "\n".join(texto)
+
+
+LECTURAS_LAGUERRE = {
+    "alto": "🔥 <b>Sobrecompra</b>: lleva días empujando arriba",
+    "bajo": "🧊 <b>Sobreventa</b>: lleva días empujando abajo",
+    "medio": "😐 En medio",
+}
+CRUCES_LAGUERRE = {
+    "sube": "🔀 Hoy ha salido de la sobreventa: para Ehlers, señal de compra",
+    "baja": "🔀 Hoy ha salido de la sobrecompra: para Ehlers, señal de venta",
+}
+
+
+def formatear_laguerre(coin_id: str, r: Laguerre) -> str:
+    """Respuesta de /laguerre."""
+    # Con el 0 y el 100 al final y quitados después: así la altura es la de
+    # verdad y no la de esos días, que un 10 saldría como barra llena.
+    rayita = sparkline([*r.dias, 0, 100])[:-2]
+    texto = [
+        f"🌀 <b>{_nombre(coin_id)}</b>: RSI de Laguerre <b>{r.valor:.0f}</b> "
+        f"<i>(ayer {r.ayer:.0f})</i>",
+        LECTURAS_LAGUERRE[r.zona],
+        f"<code>{rayita}</code> <i>(dos semanas)</i>",
+    ]
+    if r.cruce:
+        texto.append(CRUCES_LAGUERRE[r.cruce])
+    gamma = f"{GAMMA_LAGUERRE:g}".replace(".", ",")
+    texto.append(
+        f"<i>El de John Ehlers, con un filtro de Laguerre (gamma {gamma}) en vez de "
+        f"medias: reacciona casi tan rápido como el precio y apenas tiembla. Por "
+        f"encima de {ALTO_LAGUERRE} está en sobrecompra y por debajo de "
+        f"{BAJO_LAGUERRE} en sobreventa, y se pega a 100 o a 0 en cuanto hay "
+        "tendencia: lo que cuenta es cuando sale. Sale de lo guardado y no es un "
+        "consejo</i>"
+    )
     return "\n".join(texto)
 
 

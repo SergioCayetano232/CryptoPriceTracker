@@ -14929,6 +14929,39 @@ def test_nvi_sube_los_dias_tranquilos(config):
     assert "🟢 <b>Por encima de su media de 30 días</b>" in texto
 
 
+# --- /laguerre ---
+
+
+def test_laguerre_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/lrsi"))
+
+    assert "Necesito 20 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "laguerre", "btc eth")
+
+
+def test_laguerre_subiendo(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(30, 0, -1):
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", 50000 + 100 * (30 - dias), "eur", cuando),
+            )
+
+    texto = main.responder(config, "laguerre", "btc")
+
+    assert texto.startswith("🌀 <b>Bitcoin</b>: RSI de Laguerre <b>100</b>")
+    assert "🔥 <b>Sobrecompra</b>" in texto
+
+
 # --- /ultimate ---
 
 

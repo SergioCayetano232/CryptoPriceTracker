@@ -62,6 +62,7 @@ from ..indicadores import (
     keltner,
     klinger,
     kst,
+    laguerre,
     lateral,
     macd,
     masa,
@@ -2073,6 +2074,30 @@ def _nvi(config: Config, argumento: str) -> str:
             "guardo al consultar los precios, así que se va llenando solo"
         )
     return alerts.formatear_nvi(coin_id, resultado)
+
+
+def _laguerre(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /laguerre bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /laguerre bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, laguerre.HORAS, config.vs_currency
+    )
+    resultado = laguerre.calcular(volatilidad.por_dias(serie))
+    if resultado is None:
+        return (
+            f"Necesito {laguerre.MINIMO} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. Con /rellenar "
+            f"{telegram.escape(coin_id)} bajo los que faltan"
+        )
+    return alerts.formatear_laguerre(coin_id, resultado)
 
 
 def _ultimate(config: Config, argumento: str) -> str:
