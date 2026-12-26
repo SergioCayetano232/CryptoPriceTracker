@@ -219,6 +219,7 @@ TEMAS = [
             "guppy",
             "acelerador",
             "bop",
+            "vidya",
             "laguerre",
             "nvi",
             "pmo",

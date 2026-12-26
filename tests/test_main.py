@@ -15109,6 +15109,42 @@ def test_bop_cerrando_arriba(config):
     assert "En 14 días, 14 días para los compradores y 0 para los vendedores" in texto
 
 
+# --- /vidya ---
+
+
+def test_vidya_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/vidya"))
+
+    assert "Necesito 31 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "vidya", "btc eth")
+
+
+def test_vidya_subiendo_recto(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(70, 0, -1):
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", 50000 + 100 * (70 - dias), "eur", cuando),
+            )
+
+    texto = main.responder(config, "vidya", "btc")
+
+    # Todo subidas: va como la normal, que se queda 9,5 días atrás (por el arranque,
+    # con un par de euros de diferencia).
+    assert texto.startswith("🦎 <b>Bitcoin</b>: media de Chande de 20 días <b>€55.95")
+    assert "<i>La exponencial normal, €55.950,00</i>" in texto
+    assert "🏃 Hoy corre al 100 % de la normal: el precio va con decisión" in texto
+
+
 # --- /ultimate ---
 
 

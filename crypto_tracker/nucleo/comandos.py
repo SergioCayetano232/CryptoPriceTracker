@@ -165,6 +165,7 @@ COMANDOS = {
     "guppy": "Si las medias rápidas se despegan de las lentas (ej: /guppy btc)",
     "acelerador": "Si el impulso coge o pierde fuerza (ej: /acelerador btc)",
     "bop": "Quién manda cada día, compradores o vendedores (ej: /bop btc)",
+    "vidya": "La media que corre con impulso y frena sin él (ej: /vidya btc)",
     "laguerre": "Un RSI rápido y con poco ruido (ej: /laguerre btc)",
     "nvi": "Lo que hace el precio los días de poco volumen (ej: /nvi btc)",
     "pmo": "El cambio de cada día suavizado dos veces (ej: /pmo btc)",
@@ -675,6 +676,7 @@ ALIAS = {
     "accelerator": "acelerador",
     "balance": "bop",
     "livshin": "bop",
+    "chandemedia": "vidya",
     "lrsi": "laguerre",
     "ehlersrsi": "laguerre",
     "pvi": "nvi",
@@ -1563,6 +1565,10 @@ EJEMPLOS = {
     "bop": [
         ("/bop bitcoin", "quién gana sus días, de media en dos semanas"),
         ("/bop", "a secas, la primera que vigilo"),
+    ],
+    "vidya": [
+        ("/vidya bitcoin", "su media de Chande junto a la exponencial normal"),
+        ("/vidya", "a secas, la primera que vigilo"),
     ],
     "kama": [
         ("/kama bitcoin", "su media de Kaufman y si va limpio o a tirones"),

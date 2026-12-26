@@ -195,6 +195,9 @@ from ..indicadores.ultimate import SOBRECOMPRA as SOBRECOMPRA_UO
 from ..indicadores.ultimate import SOBREVENTA as SOBREVENTA_UO
 from ..indicadores.ultimate import Ultimate
 from ..indicadores.verdes import Verdes
+from ..indicadores.vidya import IMPULSO as IMPULSO_VIDYA
+from ..indicadores.vidya import PERIODO as PERIODO_VIDYA
+from ..indicadores.vidya import Vidya
 from ..indicadores.vortex import PERIODO as PERIODO_VORTEX
 from ..indicadores.vortex import Vortex
 from ..indicadores.vwap import Vwap
@@ -3302,6 +3305,47 @@ def formatear_bop(coin_id: str, b: Bop) -> str:
         "<i>El de Igor Livshin: lo que va de la apertura al cierre de cada día entre "
         "lo que va de lo más bajo a lo más alto, de -1 a +1. Con los días de aquí, de "
         "medianoche a medianoche. Sale de lo guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+LADOS_VIDYA = {"sube": "📈 Sube", "baja": "📉 Baja", "quieta": "⏸️ Quieta"}
+CRUCES_VIDYA = {
+    "sube": "🔀 Hoy el precio la ha pasado hacia arriba",
+    "baja": "🔀 Hoy el precio ha caído por debajo",
+}
+
+
+def formatear_vidya(coin_id: str, v: Vidya, currency: str) -> str:
+    """Respuesta de /vidya."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+
+    def pct(x: float) -> str:
+        return f"{x:+.2f} %".replace(".", ",")
+
+    # Los cortes son míos, Chande no da ninguno: por debajo de 20 apenas avanza.
+    if v.impulso >= 60:
+        ritmo = "va con decisión y la media le sigue de cerca"
+    elif v.impulso <= 20:
+        ritmo = "va a tirones, así que la media casi no se mueve"
+    else:
+        ritmo = "va a medias"
+    texto = [
+        f"🦎 <b>{_nombre(coin_id)}</b>: media de Chande de {PERIODO_VIDYA} días "
+        f"<b>{simbolo}{_num(v.valor)}</b>",
+        f"<i>La exponencial normal, {simbolo}{_num(v.normal)}</i>",
+        "",
+        f"{LADOS_VIDYA[v.lado]} y el precio va un {pct(v.separado)} de ella (de la "
+        f"normal, {pct(v.separado_normal)})",
+        f"🏃 Hoy corre al {v.impulso:.0f} % de la normal: el precio {ritmo}",
+    ]
+    if v.cruce:
+        texto.append(CRUCES_VIDYA[v.cruce])
+    texto.append(
+        f"<i>La de Tushar Chande: una exponencial que cada día da más o menos paso al "
+        f"precio según su oscilador de {IMPULSO_VIDYA} días. Con tendencia corre; "
+        "de lado se queda quieta y no te hace caso de cada tirón. Sale de lo guardado "
+        "y no es un consejo</i>"
     )
     return "\n".join(texto)
 

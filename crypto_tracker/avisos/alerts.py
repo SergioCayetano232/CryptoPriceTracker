@@ -139,6 +139,7 @@ from ..mensajes.analisis import (
     formatear_ulcer,
     formatear_ultimate,
     formatear_verdes,
+    formatear_vidya,
     formatear_vortex,
     formatear_vuelta,
     formatear_vwap,
