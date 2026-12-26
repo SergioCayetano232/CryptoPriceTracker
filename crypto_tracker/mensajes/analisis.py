@@ -41,6 +41,9 @@ from ..indicadores.chaikin import Chaikin
 from ..indicadores.chande import PERIODO as PERIODO_CHANDE
 from ..indicadores.chande import SOBRECOMPRA as SOBRECOMPRA_CHANDE
 from ..indicadores.chande import Chande
+from ..indicadores.chandelier import PERIODO as PERIODO_CHANDELIER
+from ..indicadores.chandelier import VECES as VECES_CHANDELIER
+from ..indicadores.chandelier import Chandelier
 from ..indicadores.ciclo import FONDO, TECHO
 from ..indicadores.cme import Cme
 from ..indicadores.coppock import Coppock
@@ -2835,6 +2838,42 @@ def formatear_impulso(coin_id: str, i: Impulso) -> str:
         "el histograma del MACD, rojo si bajan las dos y azul si no se ponen de "
         "acuerdo. No dice cuándo entrar, sino cuándo no ir contra corriente. Sale "
         "de lo guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+SALTOS_CHANDELIER = {
+    "baja": "🚨 Hoy ha perdido el stop: para LeBeau, toca salir",
+    "sube": "🔀 Hoy ha pasado el stop de quien apostaba a la baja",
+}
+
+
+def formatear_chandelier(coin_id: str, c: Chandelier, currency: str) -> str:
+    """Respuesta de /chandelier."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    texto = [
+        f"🕯️ <b>{_nombre(coin_id)}</b>: stop en <b>{simbolo}{_num(c.largo)}</b>",
+        f"<i>Ahora {simbolo}{_num(c.ahora)} · se mueve unos {simbolo}{_num(c.atr)} "
+        "al día</i>",
+        "",
+    ]
+    if c.lado == "sube":
+        caida = f"{c.distancia:.1f}".replace(".", ",")
+        texto.append(f"🛡️ Le queda un {caida} % de caída para tocarlo")
+        if c.largo > c.ayer_largo:
+            texto.append(f"Ha subido desde ayer ({simbolo}{_num(c.ayer_largo)})")
+    else:
+        texto.append(
+            f"📉 Va por debajo. El de quien apuesta a la baja está en "
+            f"{simbolo}{_num(c.corto)}"
+        )
+    if c.salto:
+        texto.append(SALTOS_CHANDELIER[c.salto])
+    texto.append(
+        f"<i>La salida de LeBeau: lo más alto de {PERIODO_CHANDELIER} días menos "
+        f"{VECES_CHANDELIER} veces lo que se mueve en un día normal (el ATR). Sube "
+        "cuando el precio marca máximos y así no te saca el meneo de cada día. Si "
+        "baja, quédate con el que tenías. Sale de lo guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

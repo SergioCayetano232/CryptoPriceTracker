@@ -14696,6 +14696,41 @@ def test_impulso_subiendo_cada_vez_mas(config):
     assert "Lleva " in texto
 
 
+# --- /chandelier ---
+
+
+def test_chandelier_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/candelabro"))
+
+    assert "Necesito 24 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "chandelier", "btc eth")
+
+
+def test_chandelier_subiendo(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(40, 0, -1):
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", 50000 + 100 * (40 - dias), "eur", cuando),
+            )
+
+    texto = main.responder(config, "chandelier", "btc")
+
+    # Un precio al día: el rango es solo el salto de 100, y el stop, 300 por debajo.
+    assert texto.startswith("🕯️ <b>Bitcoin</b>: stop en <b>€53.600")
+    assert "Le queda un 0,6 % de caída" in texto
+    assert "Ha subido desde ayer" in texto
+
+
 # --- /ultimate ---
 
 

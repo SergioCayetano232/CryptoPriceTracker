@@ -28,6 +28,7 @@ from ..indicadores import (
     cci,
     chaikin,
     chande,
+    chandelier,
     ciclo,
     cme,
     comparar,
@@ -1911,6 +1912,30 @@ def _impulso(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} bajo los que faltan"
         )
     return alerts.formatear_impulso(coin_id, resultado)
+
+
+def _chandelier(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /chandelier bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /chandelier bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, chandelier.HORAS, config.vs_currency
+    )
+    resultado = chandelier.calcular(estocastico.velas(serie))
+    if resultado is None:
+        return (
+            f"Necesito {chandelier.MINIMO} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. Con /rellenar "
+            f"{telegram.escape(coin_id)} bajo los que faltan"
+        )
+    return alerts.formatear_chandelier(coin_id, resultado, config.vs_currency)
 
 
 def _ultimate(config: Config, argumento: str) -> str:

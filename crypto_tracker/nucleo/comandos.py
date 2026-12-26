@@ -161,6 +161,7 @@ COMANDOS = {
     "eom": "Lo que le cuesta moverse al precio (ej: /eom btc)",
     "rvi": "Si cierra arriba o abajo de cada día (ej: /rvi btc)",
     "tema": "La media que casi no se queda atrás (ej: /tema btc)",
+    "chandelier": "Un stop que sube con el máximo del mes (ej: /chandelier btc)",
     "impulso": "Si el día es verde, rojo o azul para Elder (ej: /impulso btc)",
     "kst": "Cuatro velocidades del precio en una (ej: /kst btc)",
     "chande": "Si pesa más lo que sube o lo que baja (ej: /chande btc)",
@@ -657,6 +658,8 @@ ALIAS = {
     "kaufman": "kama",
     "triple": "tema",
     "mulloy": "tema",
+    "candelabro": "chandelier",
+    "lebeau": "chandelier",
     "impulse": "impulso",
     "vigor": "rvi",
     "emv": "eom",
@@ -1483,6 +1486,10 @@ EJEMPLOS = {
     "impulso": [
         ("/impulso bitcoin", "el color de hoy y los de los últimos 10 días"),
         ("/impulso", "a secas, la primera que vigilo"),
+    ],
+    "chandelier": [
+        ("/chandelier bitcoin", "dónde dejar el stop y lo que le falta para tocarlo"),
+        ("/chandelier", "a secas, la primera que vigilo"),
     ],
     "kama": [
         ("/kama bitcoin", "su media de Kaufman y si va limpio o a tirones"),
