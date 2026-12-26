@@ -133,6 +133,7 @@ from ..indicadores.paciencia import Paciencia
 from ..indicadores.patron import Patron, Patrones
 from ..indicadores.picycle import PiCycle
 from ..indicadores.pivotes import Camarilla, Pivotes
+from ..indicadores.pmo import Pmo
 from ..indicadores.ppo import Ppo
 from ..indicadores.premium import Premium
 from ..indicadores.profundidad import Profundidad
@@ -2994,6 +2995,46 @@ def formatear_fractales(coin_id: str, f: Fractales, currency: str) -> str:
         "<i>Un techo es el día más alto entre los dos de antes y los dos de "
         "después, y un suelo, el más bajo. Por eso no se sabe hasta dos días "
         "después. Sale de lo guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+CRUCES_PMO = {
+    "sube": "🔀 Hoy ha cruzado su señal hacia arriba",
+    "baja": "🔀 Hoy ha cruzado su señal hacia abajo",
+}
+
+
+def formatear_pmo(coin_id: str, p: Pmo) -> str:
+    """Respuesta de /pmo."""
+
+    def num(x: float) -> str:
+        return f"{x:+.2f}".replace(".", ",")
+
+    if p.lado == "sube":
+        lado = "📈 Por encima de cero: el empuje es de subida"
+    elif p.lado == "baja":
+        lado = "📉 Por debajo de cero: el empuje es de bajada"
+    else:
+        lado = "😐 En cero: ni sube ni baja"
+    gira = {
+        "sube": "y va a más",
+        "baja": "y va a menos",
+        "igual": "y no se mueve",
+    }[p.gira]
+    texto = [
+        f"🧲 <b>{_nombre(coin_id)}</b>: PMO <b>{num(p.valor)}</b> "
+        f"<i>(señal {num(p.señal)})</i>",
+        "",
+        f"{lado}, {gira} <i>(ayer {num(p.ayer)})</i>",
+    ]
+    if p.cruce:
+        texto.append(CRUCES_PMO[p.cruce])
+    texto.append(
+        "<i>El oscilador de DecisionPoint: lo que cambia el precio cada día, en %, "
+        "suavizado dos veces y por 10. Subiendo un 1 % al día se queda en 10. "
+        "Cuenta más el cruce con su señal que el número, y cada cripto tiene sus "
+        "propios extremos. Sale de lo guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

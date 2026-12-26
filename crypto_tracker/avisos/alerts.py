@@ -96,6 +96,7 @@ from ..mensajes.analisis import (
     formatear_perdido,
     formatear_picycle,
     formatear_pivotes,
+    formatear_pmo,
     formatear_ppo,
     formatear_ppos,
     formatear_premium,

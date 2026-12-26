@@ -79,6 +79,7 @@ from ..indicadores import (
     patron,
     picycle,
     pivotes,
+    pmo,
     ppo,
     pvt,
     qstick,
@@ -2021,6 +2022,30 @@ def _fractales(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} bajo los que faltan"
         )
     return alerts.formatear_fractales(coin_id, resultado, config.vs_currency)
+
+
+def _pmo(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /pmo bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /pmo bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, pmo.HORAS, config.vs_currency
+    )
+    resultado = pmo.calcular(volatilidad.por_dias(serie))
+    if resultado is None:
+        return (
+            f"Necesito {pmo.MINIMO} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. Con /rellenar "
+            f"{telegram.escape(coin_id)} bajo los que faltan"
+        )
+    return alerts.formatear_pmo(coin_id, resultado)
 
 
 def _ultimate(config: Config, argumento: str) -> str:
