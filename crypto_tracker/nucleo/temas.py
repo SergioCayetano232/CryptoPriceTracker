@@ -218,6 +218,7 @@ TEMAS = [
             "zlema",
             "guppy",
             "acelerador",
+            "bop",
             "laguerre",
             "nvi",
             "pmo",

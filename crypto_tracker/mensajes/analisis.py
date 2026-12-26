@@ -34,6 +34,8 @@ from ..indicadores.backtest import Backtest
 from ..indicadores.beta import POCO_JUNTAS, Beta
 from ..indicadores.bollinger import PERIODO as PERIODO_BOLLINGER
 from ..indicadores.bollinger import Bandas
+from ..indicadores.bop import PERIODO as PERIODO_BOP
+from ..indicadores.bop import Bop
 from ..indicadores.caida import Caida
 from ..indicadores.cci import EXTREMO as EXTREMO_CCI
 from ..indicadores.cci import FUERTE as FUERTE_CCI
@@ -3255,6 +3257,51 @@ def formatear_acelerador(coin_id: str, a: Acelerador, currency: str) -> str:
         f"<i>El de Bill Williams: el oscilador de /awesome menos su media de "
         f"{SUAVE_ACELERADOR} días. Cambia antes que el impulso, y el impulso antes "
         "que el precio. Sale de lo guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+LADOS_BOP = {
+    "compradores": "🐂 <b>Mandan los compradores</b>: de media, cada día cierra por "
+    "encima de donde abre",
+    "vendedores": "🐻 <b>Mandan los vendedores</b>: de media, cada día cierra por "
+    "debajo de donde abre",
+    "empate": "🤝 <b>Igualados</b>: lo que ganan unos días lo pierden otros",
+}
+CRUCES_BOP = {
+    "compradores": "🔀 Hoy pasan a mandar los compradores",
+    "vendedores": "🔀 Hoy pasan a mandar los vendedores",
+}
+
+
+def formatear_bop(coin_id: str, b: Bop) -> str:
+    """Respuesta de /bop."""
+
+    def dos(x: float) -> str:
+        return f"{x:+.2f}".replace(".", ",")
+
+    flecha = "↗️" if b.media > b.ayer else "↘️" if b.media < b.ayer else "➡️"
+    if b.hoy > 0:
+        hoy = "va cerrando por encima de donde abrió"
+    elif b.hoy < 0:
+        hoy = "va cerrando por debajo de donde abrió"
+    else:
+        hoy = "va donde abrió"
+    texto = [
+        f"⚖️ <b>{_nombre(coin_id)}</b>: balance de poder <b>{dos(b.media)}</b> {flecha}",
+        f"<i>Media de {PERIODO_BOP} días · ayer {dos(b.ayer)}</i>",
+        "",
+        LADOS_BOP[b.lado],
+        f"Hoy, {dos(b.hoy)}: {hoy}",
+        f"En {PERIODO_BOP} días, {_veces(b.compradores, 'día', 'días')} para los "
+        f"compradores y {b.vendedores} para los vendedores",
+    ]
+    if b.cruce:
+        texto.append(CRUCES_BOP[b.cruce])
+    texto.append(
+        "<i>El de Igor Livshin: lo que va de la apertura al cierre de cada día entre "
+        "lo que va de lo más bajo a lo más alto, de -1 a +1. Con los días de aquí, de "
+        "medianoche a medianoche. Sale de lo guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

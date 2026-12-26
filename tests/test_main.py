@@ -15072,6 +15072,43 @@ def test_acelerador_cuando_sube_cada_vez_mas_deprisa(config):
     )
 
 
+# --- /bop ---
+
+
+def test_bop_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/balance"))
+
+    assert "Necesito 15 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "bop", "btc eth")
+
+
+def test_bop_cerrando_arriba(config):
+    import sqlite3
+    from datetime import timedelta
+
+    medianoche = (
+        datetime.now().astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(20, 0, -1):
+            dia = medianoche - timedelta(days=dias)
+            # Abre en 100, toca 110 y 90 y cierra en 105: +0,25.
+            for hora, precio in ((1, 100), (6, 110), (12, 90), (23, 105)):
+                cuando = (dia + timedelta(hours=hora)).isoformat(timespec="seconds")
+                conn.execute(
+                    "INSERT INTO prices (coin_id, price, currency, created_at)"
+                    " VALUES (?, ?, ?, ?)",
+                    ("bitcoin", precio, "eur", cuando),
+                )
+
+    texto = main.responder(config, "bop", "btc")
+
+    assert texto.startswith("⚖️ <b>Bitcoin</b>: balance de poder <b>+0,25</b> ➡️")
+    assert "🐂 <b>Mandan los compradores</b>" in texto
+    assert "En 14 días, 14 días para los compradores y 0 para los vendedores" in texto
+
+
 # --- /ultimate ---
 
 
