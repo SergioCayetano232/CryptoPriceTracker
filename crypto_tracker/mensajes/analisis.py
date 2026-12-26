@@ -196,6 +196,9 @@ from ..indicadores.williams import SOBRECOMPRA as SOBRECOMPRA_WILLIAMS
 from ..indicadores.williams import SOBREVENTA as SOBREVENTA_WILLIAMS
 from ..indicadores.williams import Williams
 from ..indicadores.zigzag import ZigZag
+from ..indicadores.zlema import PERIODO as PERIODO_ZLEMA
+from ..indicadores.zlema import RETRASO as RETRASO_ZLEMA
+from ..indicadores.zlema import Zlema
 from ..informes.mes import MESES as NOMBRES_MESES
 from ..informes.tarjeta import Tarjeta
 from ..inversion.doble import Cartera as CarteraDoble
@@ -3111,6 +3114,39 @@ def formatear_laguerre(coin_id: str, r: Laguerre) -> str:
         f"{BAJO_LAGUERRE} en sobreventa, y se pega a 100 o a 0 en cuanto hay "
         "tendencia: lo que cuenta es cuando sale. Sale de lo guardado y no es un "
         "consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+CRUCES_ZLEMA = {
+    "sube": "🔀 Hoy el precio la ha pasado hacia arriba",
+    "baja": "🔀 Hoy el precio ha caído por debajo",
+}
+
+
+def formatear_zlema(coin_id: str, z: Zlema, currency: str) -> str:
+    """Respuesta de /zlema."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+
+    def pct(x: float) -> str:
+        return f"{x:+.2f} %".replace(".", ",")
+
+    texto = [
+        f"⚡ <b>{_nombre(coin_id)}</b>: media sin retraso de {PERIODO_ZLEMA} días "
+        f"<b>{simbolo}{_num(z.valor)}</b>",
+        f"<i>La exponencial normal, {simbolo}{_num(z.normal)}</i>",
+        "",
+        ("📈 Sube" if z.lado == "sube" else "📉 Baja")
+        + f" y el precio va un {pct(z.separado)} de ella (de la normal, "
+        f"{pct(z.separado_normal)})",
+    ]
+    if z.cruce:
+        texto.append(CRUCES_ZLEMA[z.cruce])
+    texto.append(
+        f"<i>La de Ehlers y Way: antes de hacer la media, a cada precio le suma lo "
+        f"que ha cambiado en {RETRASO_ZLEMA} días, que es lo que se queda atrás una "
+        "exponencial normal. Gira casi a la vez que el precio, pero con un tirón "
+        "se pasa de largo. Sale de lo guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

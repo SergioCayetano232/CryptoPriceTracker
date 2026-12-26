@@ -14962,6 +14962,42 @@ def test_laguerre_subiendo(config):
     assert "🔥 <b>Sobrecompra</b>" in texto
 
 
+# --- /zlema ---
+
+
+def test_zlema_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/sinretraso"))
+
+    assert "Necesito 30 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "zlema", "btc eth")
+
+
+def test_zlema_subiendo_recto(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(70, 0, -1):
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", 50000 + 100 * (70 - dias), "eur", cuando),
+            )
+
+    texto = main.responder(config, "zlema", "btc")
+
+    # Medio día por detrás: 50 por debajo del último, 56.900.
+    assert texto.startswith(
+        "⚡ <b>Bitcoin</b>: media sin retraso de 20 días <b>€56.850"
+    )
+    assert "📈 Sube y el precio va un +0,09 % de ella" in texto
+
+
 # --- /ultimate ---
 
 

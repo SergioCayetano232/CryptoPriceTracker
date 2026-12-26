@@ -215,6 +215,7 @@ TEMAS = [
             "eom",
             "rvi",
             "tema",
+            "zlema",
             "laguerre",
             "nvi",
             "pmo",

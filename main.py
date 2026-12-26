@@ -249,6 +249,7 @@ from crypto_tracker.respuestas.analisis import (
     _vwap,
     _williams,
     _zigzag,
+    _zlema,
 )
 from crypto_tracker.respuestas.base import (
     SIN_CARTERA,
@@ -2252,6 +2253,7 @@ COMANDOS: dict[str, Callable[[Config, str], Respuesta]] = {
     "eom": lambda c, a: _eom(c, a),
     "rvi": lambda c, a: _rvi(c, a),
     "tema": lambda c, a: _tema(c, a),
+    "zlema": lambda c, a: _zlema(c, a),
     "laguerre": lambda c, a: _laguerre(c, a),
     "nvi": lambda c, a: _nvi(c, a),
     "pmo": lambda c, a: _pmo(c, a),
