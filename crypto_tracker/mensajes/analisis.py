@@ -164,6 +164,8 @@ from ..indicadores.roc import Roc
 from ..indicadores.rsi import PERIODO, SOBRECOMPRA, SOBREVENTA, Rsi, hasta_zona
 from ..indicadores.rvi import PERIODO as PERIODO_RVI
 from ..indicadores.rvi import Rvi
+from ..indicadores.rwi import PERIODO as PERIODO_RWI
+from ..indicadores.rwi import Rwi
 from ..indicadores.sar import PASO as PASO_SAR
 from ..indicadores.sar import TOPE as TOPE_SAR
 from ..indicadores.sar import Sar
@@ -3388,6 +3390,49 @@ def formatear_t3(coin_id: str, m: T3, currency: str) -> str:
         f"y mezcladas con un factor de {factor}, para que salga suave sin quedarse "
         "atrás. Se mira sobre todo cuándo gira. Sale de lo guardado y no es un "
         "consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+LECTURAS_RWI = {
+    "sube": "📈 <b>Subida de verdad</b>: ha subido más de lo que daría el azar",
+    "baja": "📉 <b>Bajada de verdad</b>: ha bajado más de lo que daría el azar",
+    "azar": "🎲 <b>Al azar</b>: lo que se mueve no pasa de lo que daría tirar "
+    "una moneda",
+}
+CAMBIOS_RWI = {
+    "sube": "🔀 Desde hoy: ayer no lo era",
+    "baja": "🔀 Desde hoy: ayer no lo era",
+    "azar": "🔀 Desde hoy: ayer había tendencia",
+}
+
+
+def formatear_rwi(coin_id: str, r: Rwi) -> str:
+    """Respuesta de /rwi."""
+
+    def dos(x: float) -> str:
+        return f"{x:.2f}".replace(".", ",")
+
+    texto = [
+        f"🎲 <b>{_nombre(coin_id)}</b>: paseo aleatorio",
+        f"⬆️ Subida <b>{dos(r.arriba)}</b> <i>(ayer {dos(r.arriba_ayer)})</i>",
+        f"⬇️ Bajada <b>{dos(r.abajo)}</b> <i>(ayer {dos(r.abajo_ayer)})</i>",
+        "",
+        LECTURAS_RWI[r.lectura],
+    ]
+    if r.lectura != "azar":
+        veces = max(r.arriba, r.abajo)
+        texto.append(
+            f"Mirando {r.dias} días atrás, {dos(veces)} veces lo que se alejaría "
+            "al azar"
+        )
+    if r.cambio:
+        texto.append(CAMBIOS_RWI[r.cambio])
+    texto.append(
+        f"<i>El de Michael Poulos: lo que se ha alejado en 2 a {PERIODO_RWI} días "
+        "contra lo que se mueve al día por la raíz de esos días, que es lo que se "
+        "alejaría al azar. Por encima de 1, hay tendencia. Sale de lo guardado y no "
+        "es un consejo</i>"
     )
     return "\n".join(texto)
 

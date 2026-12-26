@@ -15180,6 +15180,41 @@ def test_t3_subiendo_recto(config):
     assert "📈 Sube" in texto
 
 
+# --- /rwi ---
+
+
+def test_rwi_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/poulos"))
+
+    assert "Necesito 16 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "rwi", "btc eth")
+
+
+def test_rwi_subiendo_recto(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(30, 0, -1):
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", 50000 + 100 * (30 - dias), "eur", cuando),
+            )
+
+    texto = main.responder(config, "rwi", "btc")
+
+    # Lo mismo cada día: raíz de 14 mirando 14 días atrás.
+    assert "⬆️ Subida <b>3,74</b>" in texto
+    assert "📈 <b>Subida de verdad</b>" in texto
+    assert "Mirando 14 días atrás, 3,74 veces" in texto
+
+
 # --- /ultimate ---
 
 

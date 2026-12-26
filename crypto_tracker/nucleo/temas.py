@@ -221,6 +221,7 @@ TEMAS = [
             "bop",
             "vidya",
             "t3",
+            "rwi",
             "laguerre",
             "nvi",
             "pmo",
