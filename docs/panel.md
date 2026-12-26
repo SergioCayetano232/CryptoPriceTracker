@@ -89,7 +89,7 @@ tu primera compra.
 *Las cifras son inventadas. Con 👁 o la tecla `O` se tapan las cantidades, y con
 📋 copias un resumen para mandarlo por WhatsApp (en el móvil se abre la hoja de compartir). Con 🌗 o la tecla `T` pasas a
 claro, a oscuro o al del sistema, y se acuerda la próxima vez. Con 🔍 o la tecla `/` buscas una cripto en la
-cartera, en lo que vigilas y en las alertas, o una tarjeta: escribes «riesgo» (o el comando, `/lotes`) y con Intro o tocándola vas a ella, aunque la tuvieras plegada o quitada. Con las bolitas del pie cambias el color del panel: morado, azul, turquesa, rosa o grafito, cada uno con su claro y su oscuro. La barra para bajar y el texto que seleccionas van del mismo color. Con el teclado, el primer Tab da «Saltar a las tarjetas», para no pasar por todos los botones de arriba. Con `?` ves todos
+cartera, en lo que vigilas y en las alertas, o una tarjeta: escribes «riesgo» (o el comando, `/lotes`) y con Intro o tocándola vas a ella, aunque la tuvieras plegada o quitada. Con las bolitas del pie cambias el color del panel: morado, azul, turquesa, rosa o grafito, cada uno con su claro y su oscuro. La barra para bajar y el texto que seleccionas van del mismo color. Con el teclado, el primer Tab da «Saltar a las tarjetas», para no pasar por todos los botones de arriba. Con las teclas del 1 al 4 cambias la gráfica a 24 h, 7, 30 o 90 días (con el 5, al año, si lo hay). Con `?` ves todos
 los atajos. Con la tecla `D` o desde el pie, colores para daltónicos: azul y naranja en vez de verde y rojo. Tocando el título de una tarjeta se pliega. El tramo de la
 gráfica, el orden de la cartera, los colores y las plegadas también se recuerdan: la app del móvil abre como la dejaste.*
 

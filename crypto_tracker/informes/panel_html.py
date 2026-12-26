@@ -4169,6 +4169,8 @@ ATAJOS = """
     <dt><kbd>C</kbd></dt><dd>Más junto, para verlo de un vistazo</dd>
     <dt><kbd>E</kbd></dt><dd>Elegir qué tarjetas salen</dd>
     <dt><kbd>P</kbd></dt><dd>Modo tele: el total y la gráfica en grande</dd>
+    <dt><kbd>1</kbd> a <kbd>4</kbd></dt><dd>La gráfica de 24 h, 7, 30 o 90 días
+      (con <kbd>5</kbd>, la del año, si la hay)</dd>
     <dt><kbd>/</kbd></dt><dd>Buscar una cripto o una tarjeta</dd>
     <dt><kbd>?</kbd></dt><dd>Esta ayuda</dd>
     <dt>↔</dt><dd>Arrastrar por la gráfica: lo que cambió entre dos puntos</dd>
@@ -9721,7 +9723,16 @@ JS = f"""
     else if (tecla === 'e') elegirTarjetas();
     else if (tecla === 'p') enTele() ? quitarTele() : ponerTele();
     else if (tecla === '?') atajos();
+    else if (/^[1-5]$/.test(tecla)) tramoConTecla(+tecla);
   }});
+  // En los números del plan o del depósito, el 3 es un 3 y no la gráfica de 30 días.
+  function tramoConTecla(n) {{
+    var donde = document.activeElement;
+    if (donde && donde.closest('input, select, textarea, dialog')) return;
+    // El 5 es el año, y si no hay año no hay quinto botón.
+    var boton = document.querySelectorAll('.tramos .tramo')[n - 1];
+    if (boton) elegir(boton, 'tramo');
+  }}
   function cambiarCompacto() {{
     var raiz = document.documentElement;
     if (raiz.dataset.compacto) {{

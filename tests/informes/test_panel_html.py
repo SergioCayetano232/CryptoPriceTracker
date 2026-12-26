@@ -2260,6 +2260,15 @@ def test_la_tecla_de_interrogacion_abre_los_atajos():
     assert html.index('<dialog class="atajos"') > html.index("</main>")
 
 
+def test_los_numeros_cambian_el_tramo_de_la_grafica():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert "<dt><kbd>1</kbd> a <kbd>4</kbd></dt>" in html
+    assert "else if (/^[1-5]$/.test(tecla)) tramoConTecla(+tecla);" in html
+    # Escribiendo en el plan, los números no pueden mover la gráfica.
+    assert "donde.closest('input, select, textarea, dialog')" in html
+
+
 def test_con_movimientos_se_puede_bajar_el_csv():
     r = panel.Reciente("bitcoin", "compra", 0.1, 50000.0, AHORA, 2.0)
 
