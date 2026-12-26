@@ -99,6 +99,7 @@ from ..indicadores import (
     rwi,
     sar,
     semaforo,
+    sobres,
     soporte,
     stc,
     stochrsi,
@@ -2274,6 +2275,30 @@ def _rwi(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} bajo los que faltan"
         )
     return alerts.formatear_rwi(coin_id, resultado)
+
+
+def _sobres(config: Config, argumento: str) -> str:
+    try:
+        coin_id, pct = sobres.interpretar(argumento)
+    except sobres.SobresError as e:
+        return telegram.escape(str(e))
+    if not coin_id:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return f"¿De cuál? Por ejemplo: {sobres.EJEMPLO}"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, sobres.HORAS, config.vs_currency
+    )
+    resultado = sobres.calcular(volatilidad.por_dias(serie), pct)
+    if resultado is None:
+        return (
+            f"Necesito {sobres.MINIMO} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. Con /rellenar "
+            f"{telegram.escape(coin_id)} bajo los que faltan"
+        )
+    return alerts.formatear_sobres(coin_id, resultado, config.vs_currency)
 
 
 def _ultimate(config: Config, argumento: str) -> str:

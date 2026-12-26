@@ -222,6 +222,7 @@ TEMAS = [
             "vidya",
             "t3",
             "rwi",
+            "sobres",
             "laguerre",
             "nvi",
             "pmo",

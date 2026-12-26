@@ -124,6 +124,7 @@ from ..mensajes.analisis import (
     formatear_semaforo_puesto,
     formatear_semaforos_puestos,
     formatear_sharpe,
+    formatear_sobres,
     formatear_soporte,
     formatear_stc,
     formatear_stochrsi,

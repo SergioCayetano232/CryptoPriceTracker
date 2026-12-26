@@ -168,6 +168,7 @@ COMANDOS = {
     "vidya": "La media que corre con impulso y frena sin él (ej: /vidya btc)",
     "t3": "La media suave y con poco retraso de Tillson (ej: /t3 btc)",
     "rwi": "Si lo que se mueve es tendencia o azar (ej: /rwi btc)",
+    "sobres": "Dos rayas a un % de la media, y si se sale (ej: /sobres btc)",
     "laguerre": "Un RSI rápido y con poco ruido (ej: /laguerre btc)",
     "nvi": "Lo que hace el precio los días de poco volumen (ej: /nvi btc)",
     "pmo": "El cambio de cada día suavizado dos veces (ej: /pmo btc)",
@@ -681,6 +682,8 @@ ALIAS = {
     "chandemedia": "vidya",
     "tillson": "t3",
     "poulos": "rwi",
+    "envolventes": "sobres",
+    "envelopes": "sobres",
     "lrsi": "laguerre",
     "ehlersrsi": "laguerre",
     "pvi": "nvi",
@@ -1581,6 +1584,11 @@ EJEMPLOS = {
     "rwi": [
         ("/rwi bitcoin", "si su subida o bajada es más de lo que daría el azar"),
         ("/rwi", "a secas, la primera que vigilo"),
+    ],
+    "sobres": [
+        ("/sobres bitcoin", "las rayas a un 5 % de su media de 20 días"),
+        ("/sobres bitcoin 3", "con las rayas a un 3 %"),
+        ("/sobres", "a secas, la primera que vigilo"),
     ],
     "kama": [
         ("/kama bitcoin", "su media de Kaufman y si va limpio o a tirones"),

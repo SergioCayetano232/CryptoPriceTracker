@@ -170,6 +170,9 @@ from ..indicadores.sar import PASO as PASO_SAR
 from ..indicadores.sar import TOPE as TOPE_SAR
 from ..indicadores.sar import Sar
 from ..indicadores.semaforo import AMBAR, VERDE, Voto
+from ..indicadores.sobres import MAXIMO as MAXIMO_SOBRES
+from ..indicadores.sobres import PERIODO as PERIODO_SOBRES
+from ..indicadores.sobres import Sobres
 from ..indicadores.soporte import Nivel, Soportes
 from ..indicadores.stc import ALTO as ALTO_STC
 from ..indicadores.stc import BAJO as BAJO_STC
@@ -3433,6 +3436,65 @@ def formatear_rwi(coin_id: str, r: Rwi) -> str:
         "contra lo que se mueve al día por la raíz de esos días, que es lo que se "
         "alejaría al azar. Por encima de 1, hay tendencia. Sale de lo guardado y no "
         "es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+ZONAS_SOBRES = {
+    "arriba": "🔺 <b>Por encima</b>: se ha escapado de la raya de arriba",
+    "abajo": "🔻 <b>Por debajo</b>: se ha caído de la raya de abajo",
+    "dentro": "✉️ <b>Dentro</b>: va entre las dos rayas",
+}
+CAMBIOS_SOBRES = {
+    "sale_arriba": "🔀 Hoy se ha salido por arriba",
+    "sale_abajo": "🔀 Hoy se ha salido por abajo",
+    "vuelve": "🔀 Hoy ha vuelto a entrar",
+}
+
+
+def formatear_sobres(coin_id: str, s: Sobres, currency: str) -> str:
+    """Respuesta de /sobres."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+
+    def pct(x: float) -> str:
+        return f"{x:+.2f} %".replace(".", ",")
+
+    ancho = _decimal(s.pct)
+    texto = [
+        f"✉️ <b>{_nombre(coin_id)}</b>: sobres a un {ancho} %",
+        f"Arriba {simbolo}{_num(s.arriba)}",
+        f"Media de {PERIODO_SOBRES} días {simbolo}{_num(s.media)}",
+        f"Abajo {simbolo}{_num(s.abajo)}",
+        "",
+        ZONAS_SOBRES[s.zona] + f", a un {pct(s.separado)} de la media",
+    ]
+    if s.zona == "dentro":
+        sube = (s.arriba / s.ahora - 1) * 100
+        baja = (s.abajo / s.ahora - 1) * 100
+        texto.append(
+            f"Para salirse: {pct(sube)} hacia arriba o {pct(baja)} hacia abajo"
+        )
+    if s.cambio:
+        texto.append(CAMBIOS_SOBRES[s.cambio])
+    fuera = s.fuera_arriba + s.fuera_abajo
+    texto.append(
+        f"En los últimos {s.contados} días cerró fuera {_veces(fuera, 'vez', 'veces')}"
+        + (f" ({s.fuera_arriba} arriba y {s.fuera_abajo} abajo)" if fuera else "")
+    )
+    # Un tercio de los días fuera ya es salirse por costumbre, no por algo raro.
+    if fuera * 3 > s.contados and s.pct * 2 <= MAXIMO_SOBRES:
+        texto.append(
+            "💡 Se sale mucho: para lo que se mueve, el % se queda corto. Prueba con "
+            f"/sobres {coin_id} {_decimal(s.pct * 2)}"
+        )
+    elif not fuera:
+        texto.append(
+            f"💡 No se ha salido ni una vez: sobra. Prueba con /sobres {coin_id} "
+            f"{_decimal(s.pct / 2)}"
+        )
+    texto.append(
+        "<i>Fuera de las rayas, el precio se ha ido más lejos de su media de lo que "
+        "suele. Sale de lo guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

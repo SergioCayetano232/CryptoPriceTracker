@@ -15215,6 +15215,49 @@ def test_rwi_subiendo_recto(config):
     assert "Mirando 14 días atrás, 3,74 veces" in texto
 
 
+# --- /sobres ---
+
+
+def test_sobres_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/envolventes"))
+
+    assert "Necesito 21 días seguidos" in enviados[0]
+    assert "Escríbelo así" in main.responder(config, "sobres", "btc eth")
+    assert "Entre un 0 y un 50" in main.responder(config, "sobres", "btc 90")
+
+
+def test_sobres_saliendose_por_arriba(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    precios = [50000.0] * 29 + [55000.0]
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for atras, precio in enumerate(reversed(precios), start=1):
+            cuando = (mediodia - timedelta(days=atras)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", precio, "eur", cuando),
+            )
+
+    texto = main.responder(config, "sobres", "btc 2,5")
+
+    # La media sube a 50.250 y la raya de arriba, un 2,5 % más: 51.506,25.
+    assert texto.startswith("✉️ <b>Bitcoin</b>: sobres a un 2,5 %")
+    assert "Arriba €51.506,25" in texto
+    assert "🔺 <b>Por encima</b>" in texto
+    assert "🔀 Hoy se ha salido por arriba" in texto
+    assert "En los últimos 11 días cerró fuera 1 vez (1 arriba y 0 abajo)" in texto
+    assert "💡" not in texto
+    # A un 20 % no se sale nunca: le propone la mitad.
+    ancho = main.responder(config, "sobres", "btc 20")
+    assert "No se ha salido ni una vez: sobra. Prueba con /sobres bitcoin 10" in ancho
+
+
 # --- /ultimate ---
 
 
