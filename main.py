@@ -3084,14 +3084,15 @@ def datos_panel(
     rachas = panel.rachas_criptos(cierres)
     luces = panel.semaforos(cierres, miedo_panel(time.time()))
     impulsos = panel.impulsos(cierres)
-    giros = panel.supertrends(
-        {
-            w.coin_id: database.get_serie(
-                config.database_path, w.coin_id, supertrend.HORAS, config.vs_currency
-            )
-            for w in config.watchlist
-        }
-    )
+    # De aquí salen el supertrend y /lateral, que se conforma con menos días.
+    series_vigiladas = {
+        w.coin_id: database.get_serie(
+            config.database_path, w.coin_id, supertrend.HORAS, config.vs_currency
+        )
+        for w in config.watchlist
+    }
+    giros = panel.supertrends(series_vigiladas)
+    de_lado = panel.laterales(series_vigiladas)
     try:
         estado = database.load_state(config.database_path)
     except database.DatabaseError as e:
@@ -3110,6 +3111,7 @@ def datos_panel(
             semaforo=luces.get(w.coin_id),
             impulso=impulsos.get(w.coin_id),
             supertrend=giros.get(w.coin_id),
+            lateral=de_lado.get(w.coin_id),
         )
         for w in config.watchlist
     ]

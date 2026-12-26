@@ -1463,6 +1463,37 @@ def test_lo_que_vigilo_con_su_supertrend():
     assert html.count("Como /supertrend") == 2
 
 
+def test_lo_que_vigilo_de_lado_o_con_tendencia():
+    from crypto_tracker.indicadores.lateral import Lateral
+
+    vigiladas = [
+        panel.Vigilada(
+            "bitcoin",
+            Watch("bitcoin", percent=5),
+            60000.0,
+            1.0,
+            lateral=Lateral(30.0, -4.0),
+        ),
+        panel.Vigilada(
+            "solana",
+            Watch("solana", percent=5),
+            150.0,
+            1.0,
+            lateral=Lateral(70.0, 1.0),
+        ),
+        panel.Vigilada("ethereum", Watch("ethereum", percent=5), 3000.0, 1.0),
+    ]
+
+    html = pagina(_panel(vigiladas=vigiladas), AHORA, parado=False)
+
+    assert (
+        '<span class="pastilla pastilla--baja pastilla--rsi" title="Como /lateral: '
+        'choppiness de 30 en 14 días">📏 con tendencia</span>' in html
+    )
+    assert 'choppiness de 70 en 14 días">↔ de lado</span>' in html
+    assert html.count("Como /lateral") == 2
+
+
 def test_la_cartera_se_ordena_con_botones():
     filas, _ = panel.filas_cartera(
         [Posicion("bitcoin", 0.1, 5000.0), Posicion("solana", 10, 500.0)],

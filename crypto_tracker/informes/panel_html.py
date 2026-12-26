@@ -13,6 +13,7 @@ from ..curiosidades.prediccion import EJEMPLO as EJEMPLO_PREDICCION
 from ..curiosidades.prediccion import EnJuego
 from ..hacienda import impuestos
 from ..indicadores import dominancia as dominancia_
+from ..indicadores import lateral as lateral_
 from ..indicadores import miedo
 from ..indicadores import rsi as rsi_
 from ..indicadores.mercado import grande
@@ -3112,11 +3113,29 @@ def _supertrend(v: Vigilada, moneda: str) -> str:
     )
 
 
+def _lateral(v: Vigilada) -> str:
+    lat = v.lateral
+    if lat is None:
+        return ""
+    if lat.zona == "lado":
+        clase, texto = "neutro", "↔ de lado"
+    else:
+        clase = "sube" if lat.hacia == "sube" else "baja"
+        texto = "📏 con tendencia"
+    return (
+        f'<span class="pastilla pastilla--{clase} pastilla--rsi" '
+        f'title="Como /lateral: choppiness de {lat.valor:.0f} en '
+        f'{lateral_.PERIODO} días">'
+        f"{texto}</span>"
+    )
+
+
 def _insignias(v: Vigilada, moneda: str) -> str:
     dentro = (
         _semaforo(v)
         + _impulso(v)
         + _supertrend(v, moneda)
+        + _lateral(v)
         + _rsi(v.rsi)
         + _racha_cripto(v)
     )

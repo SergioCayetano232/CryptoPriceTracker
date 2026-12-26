@@ -31,6 +31,7 @@ from ..indicadores import dominancia as dominancia_
 from ..indicadores import estocastico, halving, pivotes, soporte
 from ..indicadores import horas as horas_
 from ..indicadores import impulso as impulso_
+from ..indicadores import lateral as lateral_
 from ..indicadores import macd as macd_
 from ..indicadores import media as media_
 from ..indicadores import mejoresdias as mejoresdias_
@@ -176,6 +177,7 @@ class Vigilada:
     semaforo: Semaforo | None = None
     impulso: impulso_.Impulso | None = None
     supertrend: supertrend_.Supertrend | None = None
+    lateral: lateral_.Lateral | None = None
 
 
 @dataclass(frozen=True)
@@ -1530,6 +1532,19 @@ def supertrends(
     for coin_id, serie in series.items():
         resultado = supertrend_.calcular(estocastico.velas(serie))
         if resultado is not None:
+            salen[coin_id] = resultado
+    return salen
+
+
+def laterales(
+    series: dict[str, list[tuple[datetime, float]]],
+) -> dict[str, lateral_.Lateral]:
+    """Si va de lado o con tendencia, como /lateral. En medio de las dos no sale:
+    sería una pastilla más que no dice nada."""
+    salen = {}
+    for coin_id, serie in series.items():
+        resultado = lateral_.calcular(estocastico.velas(serie))
+        if resultado is not None and resultado.zona != "medio":
             salen[coin_id] = resultado
     return salen
 

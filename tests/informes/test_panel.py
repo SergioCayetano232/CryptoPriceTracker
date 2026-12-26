@@ -854,6 +854,28 @@ def test_supertrend_de_cada_una():
     assert "ethereum" not in sale
 
 
+def test_lateral_de_cada_una_sin_las_de_en_medio():
+    inicio = datetime(2026, 11, 1, tzinfo=timezone.utc)
+
+    def serie(cierres):
+        # Cuatro precios al día: abre, toca arriba y abajo y cierra.
+        puntos = []
+        for d, c in enumerate(cierres):
+            dia = inicio + timedelta(days=d)
+            for h, p in ((1, c - 1), (6, c + 2), (12, c - 2), (23, c)):
+                puntos.append((dia + timedelta(hours=h), p))
+        return puntos
+
+    recta = serie([100.0 + 10 * i for i in range(20)])
+    vaiven = serie([100.0, 110.0] * 10)
+
+    sale = panel.laterales({"bitcoin": recta, "solana": vaiven, "eth": recta[:8]})
+
+    assert sale["bitcoin"].zona == "tendencia"
+    assert sale["solana"].zona == "lado"
+    assert "eth" not in sale
+
+
 def test_comprimir_solo_lo_que_gana_algo():
     import gzip
 
