@@ -73,7 +73,10 @@ def test_la_pestana_sin_cartera():
 def test_las_cifras_van_marcadas_para_poder_ocultarlas():
     html = pagina(_panel(), AHORA, parado=False)
 
-    assert '<p class="total" data-k="total"><span class="dinero">€6.000,00' in html
+    assert (
+        '<p class="total" data-k="total"><span class="dinero">€6.000'
+        '<span class="total__cent">,00</span></span>' in html
+    )
     assert '<span class="dinero">0,1</span>' in html
     assert 'class="ojo"' in html
     # Los porcentajes no dicen cuánto tienes: se quedan a la vista.
@@ -3754,3 +3757,12 @@ def test_tus_mejores_y_peores_compras():
 
 def test_con_una_compra_no_hay_podio():
     assert 'id="t-podio"' not in pagina(_panel(), AHORA, parado=False)
+
+
+def test_los_centimos_del_total_van_aparte():
+    from crypto_tracker.informes.panel_html import partir_centimos
+
+    assert partir_centimos("€7.300,45") == ("€7.300", ",45")
+    assert partir_centimos("-$0,0123") == ("-$0", ",0123")
+    assert partir_centimos("€7.300") == ("€7.300", "")
+    assert partir_centimos("—") == ("—", "")

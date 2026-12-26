@@ -130,6 +130,23 @@ def _dinero(valor: float | None, moneda: str) -> str:
     return f'<span class="dinero">{_importe(valor, moneda)}</span>'
 
 
+def partir_centimos(texto: str) -> tuple[str, str]:
+    """'€7.300,45' -> ('€7.300', ',45'). Sin decimales, todo va en la primera."""
+    entero, coma, resto = texto.rpartition(",")
+    if not coma or not resto[:1].isdigit():
+        return texto, ""
+    return entero, coma + resto
+
+
+def _total(valor: float, moneda: str) -> str:
+    """Como _dinero, con los céntimos aparte para hacerlos pequeños. El JS los
+    vuelve a partir cada vez que escribe la cifra."""
+    entero, cent = partir_centimos(_importe(valor, moneda))
+    if cent:
+        cent = f'<span class="total__cent">{cent}</span>'
+    return f'<span class="dinero">{entero}{cent}</span>'
+
+
 def _pct(valor: float | None, signo: bool = True) -> str:
     if valor is None:
         return "—"
@@ -398,7 +415,7 @@ def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
             "<code>PORTFOLIO</code> del <code>.env</code>.</p>"
         )
     else:
-        grande = f'<p class="total" data-k="total">{_dinero(p.total, p.moneda)}</p>'
+        grande = f'<p class="total" data-k="total">{_total(p.total, p.moneda)}</p>'
         partes = []
         if p.ganancia is not None:
             t = _tono(p.ganancia)
@@ -4869,6 +4886,13 @@ p, li, dd, small { text-wrap: pretty; }
 }
 
 .total--vacio { color: var(--suave); }
+/* Los céntimos, pequeños y apagados: lo que se lee de un vistazo son los euros. */
+.total__cent {
+  font-size: 0.55em;
+  font-weight: 650;
+  letter-spacing: 0;
+  color: color-mix(in srgb, currentColor 55%, transparent);
+}
 
 .cabecera__cuerpo {
   display: flex;
@@ -8457,6 +8481,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
     --barra: var(--acento);
   }
   ::selection { background: var(--acento); color: var(--fondo); }
+  .total__cent { color: inherit; }
   /* Ni manchas ni grano detrás del texto: son justo lo que lo emborrona. */
   body { background-image: none; }
   body::after { display: none; }
@@ -9058,12 +9083,24 @@ JS = f"""
     }}
     simular();
   }});
+  // Lo que escribe el JS en el total va de corrido: le vuelvo a separar los
+  // céntimos, como los trae la página.
+  function partirTotal(el) {{
+    if (!el.closest('.total') || oculto()) return;
+    var m = /^(.*),(\\d+)(\\D*)$/.exec(el.textContent);
+    if (!m) return;
+    var cent = document.createElement('span');
+    cent.className = 'total__cent';
+    cent.textContent = ',' + m[2];
+    el.replaceChildren(m[1], cent, m[3]);
+  }}
   function tapar() {{
     var si = oculto();
     document.documentElement.classList.toggle('oculto', si);
     document.querySelectorAll('.dinero').forEach(function (el) {{
       if (!('v' in el.dataset)) el.dataset.v = el.textContent;
       el.textContent = si ? '•••' : el.dataset.v;
+      partirTotal(el);
     }});
     document.title = si ? '••• · CryptoPriceTracker' : titulo;
     var dia = document.querySelector('.cal__dia--elegido');
@@ -10535,6 +10572,7 @@ JS = f"""
       var x = Math.min(1, (Date.now() - inicio) / 700);
       var suave = 1 - Math.pow(1 - x, 3);
       el.textContent = x < 1 ? antes + cifra(fin * suave) + despues : texto;
+      partirTotal(el);
       if (x < 1) setTimeout(paso, 16);
     }}
     paso();
@@ -10647,6 +10685,7 @@ JS = f"""
         r.textContent = t < 1
           ? nuevo.antes + escribirCifra(n, nuevo.dec) + nuevo.despues
           : final;
+        partirTotal(r);
         if (t < 1) requestAnimationFrame(paso);
       }})(inicio);
     }});
