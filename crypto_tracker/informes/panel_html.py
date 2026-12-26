@@ -8379,7 +8379,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 /* Lo que no encaja con la búsqueda. Clase y no hidden: el detalle ya usa hidden. */
 .fuera { display: none !important; }
 
-/* El círculo lo pone cambiarTema(); sin esto, encima iría el fundido de serie. */
+/* El círculo lo pone enCirculo(); sin esto, encima iría el fundido de serie. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -9382,15 +9382,19 @@ JS = f"""
     }});
   }}
   function cambiarTema(boton) {{
-    var quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!document.startViewTransition || quieto) return ponerTema();
     // Con la T también sale del botón, aunque no lo hayas tocado.
-    var b = (boton || document.querySelector('.tema')).getBoundingClientRect();
+    enCirculo(boton || document.querySelector('.tema'), ponerTema);
+  }}
+  // El color nuevo se abre en un círculo desde el botón que lo cambia.
+  function enCirculo(boton, cambiar) {{
+    var quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!document.startViewTransition || quieto) return cambiar();
+    var b = boton.getBoundingClientRect();
     var x = b.left + b.width / 2;
     var y = b.top + b.height / 2;
     var r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
     var raiz = getComputedStyle(document.documentElement);
-    document.startViewTransition(ponerTema).ready.then(function () {{
+    document.startViewTransition(cambiar).ready.then(function () {{
       var en = 'px at ' + x + 'px ' + y + 'px)';
       document.documentElement.animate(
         {{ clipPath: ['circle(0' + en, 'circle(' + r + en] }},
@@ -9433,7 +9437,11 @@ JS = f"""
     if (e.target.closest('.colores')) return cambiarColores();
     if (e.target.closest('.quitar-nieve')) return cambiarNieve();
     var color = e.target.closest('.paletas button');
-    if (color) return cambiarPaleta(color.dataset.color);
+    // La que ya está puesta no cambia nada: sin círculo.
+    if (color && color.getAttribute('aria-pressed') === 'true') return;
+    if (color) {{
+      return enCirculo(color, function () {{ cambiarPaleta(color.dataset.color); }});
+    }}
     if (e.target.closest('.compacto')) return cambiarCompacto();
     if (e.target.closest('.elegir')) return elegirTarjetas();
     if (e.target.closest('.tele')) return ponerTele();

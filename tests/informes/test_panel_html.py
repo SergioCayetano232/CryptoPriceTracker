@@ -1599,11 +1599,19 @@ def test_el_tema_cambia_en_un_circulo_que_sale_del_boton():
 
     html = pagina(_panel(), AHORA, parado=False)
 
-    assert "document.startViewTransition(ponerTema)" in html
+    assert "enCirculo(boton || document.querySelector('.tema'), ponerTema);" in html
+    assert "document.startViewTransition(cambiar)" in html
     assert "pseudoElement: '::view-transition-new(root)'" in html
     # Sin la API o con el movimiento reducido, de golpe como antes.
-    assert "if (!document.startViewTransition || quieto) return ponerTema();" in html
+    assert "if (!document.startViewTransition || quieto) return cambiar();" in html
     assert "::view-transition-new(root) {\n  animation: none;" in CSS
+
+
+def test_el_color_del_panel_sale_en_un_circulo_de_su_bolita():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert "function () { cambiarPaleta(color.dataset.color); });" in html
+    assert "if (color && color.getAttribute('aria-pressed') === 'true') return;" in html
 
 
 def test_la_barra_de_la_meta_bajo_el_total():
