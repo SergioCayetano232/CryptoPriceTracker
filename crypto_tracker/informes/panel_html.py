@@ -3079,8 +3079,28 @@ def _semaforo(v: Vigilada) -> str:
     )
 
 
+# El azul de Elder es el "ni una cosa ni otra": va en gris, como lo neutro.
+IMPULSOS = {
+    "verde": ("sube", "🟩 impulso verde"),
+    "rojo": ("baja", "🟥 impulso rojo"),
+    "azul": ("neutro", "🟦 impulso azul"),
+}
+
+
+def _impulso(v: Vigilada) -> str:
+    i = v.impulso
+    if i is None:
+        return ""
+    clase, texto = IMPULSOS[i.hoy]
+    dias = "desde hoy" if i.racha == 1 else f"{i.racha} días así"
+    return (
+        f'<span class="pastilla pastilla--{clase} pastilla--rsi" '
+        f'title="Como /impulso: la media de 13 días y el MACD, {dias}">{texto}</span>'
+    )
+
+
 def _insignias(v: Vigilada) -> str:
-    dentro = _semaforo(v) + _rsi(v.rsi) + _racha_cripto(v)
+    dentro = _semaforo(v) + _impulso(v) + _rsi(v.rsi) + _racha_cripto(v)
     return f'<span class="fila__pastillas">{dentro}</span>' if dentro else ""
 
 

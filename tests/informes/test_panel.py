@@ -830,6 +830,17 @@ def _cierres_semaforo():
     return hoy, cierres
 
 
+def test_impulso_de_cada_una():
+    _, cierres = _cierres_semaforo()
+
+    sale = panel.impulsos(cierres[::-1])
+
+    assert sale["bitcoin"].hoy == "verde"
+    assert sale["solana"].hoy == "rojo"
+    # Con tres días no le da para el MACD.
+    assert "ethereum" not in sale
+
+
 def test_comprimir_solo_lo_que_gana_algo():
     import gzip
 

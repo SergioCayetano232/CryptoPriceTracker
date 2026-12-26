@@ -30,6 +30,7 @@ from ..indicadores import correlacion as correlacion_
 from ..indicadores import dominancia as dominancia_
 from ..indicadores import estocastico, halving, pivotes, soporte
 from ..indicadores import horas as horas_
+from ..indicadores import impulso as impulso_
 from ..indicadores import macd as macd_
 from ..indicadores import media as media_
 from ..indicadores import mejoresdias as mejoresdias_
@@ -172,6 +173,7 @@ class Vigilada:
     abajo: float | None = None
     racha: racha_.Racha | None = None  # de tres días seguidos o más
     semaforo: Semaforo | None = None
+    impulso: impulso_.Impulso | None = None
 
 
 @dataclass(frozen=True)
@@ -1502,6 +1504,19 @@ def semaforos(
         luz = semaforo_.luz(votos)
         if luz is not None:
             salen[coin_id] = Semaforo(luz, votos)
+    return salen
+
+
+def impulsos(cierres: list[tuple[date, str, float]]) -> dict[str, impulso_.Impulso]:
+    """El color de /impulso de cada una, con los mismos cierres que el semáforo."""
+    por_cripto: dict[str, list[tuple[date, float]]] = {}
+    for dia, coin_id, precio in cierres:
+        por_cripto.setdefault(coin_id, []).append((dia, precio))
+    salen = {}
+    for coin_id, dias in por_cripto.items():
+        resultado = impulso_.calcular(sorted(dias))
+        if resultado is not None:
+            salen[coin_id] = resultado
     return salen
 
 

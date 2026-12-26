@@ -1402,6 +1402,38 @@ def test_lo_que_vigilo_con_su_semaforo():
     assert html.count("Como /semaforo") == 2
 
 
+def test_lo_que_vigilo_con_su_impulso():
+    from crypto_tracker.indicadores.impulso import Impulso
+
+    vigiladas = [
+        panel.Vigilada(
+            "bitcoin",
+            Watch("bitcoin", percent=5),
+            60000.0,
+            1.0,
+            impulso=Impulso(["azul", "verde", "verde", "verde"], 59000.0, 60000.0),
+        ),
+        panel.Vigilada(
+            "solana",
+            Watch("solana", percent=5),
+            150.0,
+            1.0,
+            impulso=Impulso(["rojo", "azul"], 151.0, 150.0),
+        ),
+        panel.Vigilada("ethereum", Watch("ethereum", percent=5), 3000.0, 1.0),
+    ]
+
+    html = pagina(_panel(vigiladas=vigiladas), AHORA, parado=False)
+
+    assert (
+        '<span class="pastilla pastilla--sube pastilla--rsi" title="Como /impulso: '
+        'la media de 13 días y el MACD, 3 días así">🟩 impulso verde</span>' in html
+    )
+    assert 'pastilla--neutro pastilla--rsi" title="Como /impulso' in html
+    assert 'y el MACD, desde hoy">🟦 impulso azul</span>' in html
+    assert html.count("Como /impulso") == 2
+
+
 def test_la_cartera_se_ordena_con_botones():
     filas, _ = panel.filas_cartera(
         [Posicion("bitcoin", 0.1, 5000.0), Posicion("solana", 10, 500.0)],

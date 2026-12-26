@@ -3066,6 +3066,7 @@ def datos_panel(
     rsis = panel.rsis(cierres)
     rachas = panel.rachas_criptos(cierres)
     luces = panel.semaforos(cierres, miedo_panel(time.time()))
+    impulsos = panel.impulsos(cierres)
     try:
         estado = database.load_state(config.database_path)
     except database.DatabaseError as e:
@@ -3082,6 +3083,7 @@ def datos_panel(
             *panel.siguiente_aviso(w, estado.get(w.coin_id), precios.get(w.coin_id)),
             racha=rachas.get(w.coin_id),
             semaforo=luces.get(w.coin_id),
+            impulso=impulsos.get(w.coin_id),
         )
         for w in config.watchlist
     ]
