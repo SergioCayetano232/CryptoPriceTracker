@@ -4422,6 +4422,28 @@ __OSCURO__
 
 html { -webkit-text-size-adjust: 100%; }
 
+/* La barra de bajar y lo que seleccionas, del color del panel: la gris de
+   siempre era lo único que no cambiaba con las bolitas. Se hereda, así que
+   vale también para el calendario y lo demás que se desplaza por dentro. */
+html {
+  --barra: color-mix(in srgb, var(--acento) 45%, transparent);
+  scrollbar-color: var(--barra) transparent;
+  scrollbar-width: thin;
+}
+/* Safari no entiende lo de arriba. */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 10px;
+  background: var(--barra) padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background-color: var(--acento); }
+::selection {
+  background: color-mix(in srgb, var(--acento) 32%, transparent);
+  color: inherit;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -8432,7 +8454,9 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
     --cristal: color-mix(in srgb, var(--fondo) 96%, transparent);
     --neutro-fondo: color-mix(in srgb, var(--texto) 9%, var(--fondo));
     --luz: transparent;
+    --barra: var(--acento);
   }
+  ::selection { background: var(--acento); color: var(--fondo); }
   /* Ni manchas ni grano detrás del texto: son justo lo que lo emborrona. */
   body { background-image: none; }
   body::after { display: none; }

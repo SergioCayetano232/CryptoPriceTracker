@@ -290,6 +290,15 @@ def test_los_atajos_del_icono_van_a_tarjetas_que_existen():
         assert f'id="{atajo["url"].split("#")[1]}"' in html
 
 
+def test_la_barra_y_la_seleccion_van_con_el_color_del_panel():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert "scrollbar-color: var(--barra) transparent;" in html
+    assert "background: color-mix(in srgb, var(--acento) 32%, transparent);" in html
+    # La de Safari, que no entiende scrollbar-color.
+    assert "::-webkit-scrollbar-thumb {" in html
+
+
 def test_al_imprimir_quita_los_botones():
     html = pagina(_panel(), AHORA, parado=False)
 
