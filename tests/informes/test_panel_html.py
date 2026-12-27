@@ -3884,3 +3884,13 @@ def test_los_centimos_del_total_van_aparte():
     assert partir_centimos("-$0,0123") == ("-$0", ",0123")
     assert partir_centimos("€7.300") == ("€7.300", "")
     assert partir_centimos("—") == ("—", "")
+
+
+def test_los_title_salen_en_una_burbuja_propia():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert "burbuja.setAttribute('role', 'tooltip');" in html
+    assert "con.removeAttribute('title');" in html
+    # Con el dedo: la pastilla de una fila que se abre saca la burbuja y no la abre.
+    assert "e.stopPropagation();" in html
+    assert ".burbuja--sale { animation: burbuja" in html

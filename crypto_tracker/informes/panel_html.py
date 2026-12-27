@@ -8582,6 +8582,54 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   }
 }
 
+/* La burbuja que sustituye al title: la del navegador tarda, no sigue el tema y
+   en el móvil ni sale. */
+.burbuja {
+  position: fixed;
+  z-index: 40;
+  max-width: min(280px, calc(100vw - 16px));
+  padding: 7px 11px;
+  border-radius: var(--radio-medio);
+  background: color-mix(in srgb, var(--texto) 88%, transparent);
+  color: var(--fondo);
+  box-shadow: var(--sombra);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  backdrop-filter: blur(12px) saturate(180%);
+  font-size: 12.5px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  transform-origin: var(--flecha, 50%) 100%;
+}
+.burbuja--abajo { transform-origin: var(--flecha, 50%) 0; }
+.burbuja::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: var(--flecha, 50%);
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top-color: color-mix(in srgb, var(--texto) 88%, transparent);
+}
+.burbuja--abajo::after {
+  top: auto;
+  bottom: 100%;
+  border-top-color: transparent;
+  border-bottom-color: color-mix(in srgb, var(--texto) 88%, transparent);
+}
+.burbuja--sale { animation: burbuja var(--rapido) var(--muelle) both; }
+@keyframes burbuja {
+  from { opacity: 0; transform: scale(0.92) translateY(3px); }
+}
+.burbuja--abajo.burbuja--sale { animation-name: burbuja-abajo; }
+@keyframes burbuja-abajo {
+  from { opacity: 0; transform: scale(0.92) translateY(-3px); }
+}
+@media (forced-colors: active) {
+  .burbuja { background: Canvas; color: CanvasText; border: 1px solid CanvasText; }
+  .burbuja::after { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation: none !important;
@@ -11044,6 +11092,95 @@ JS = f"""
       rayas.forEach(function (r) {{ r.classList.remove('actual', 'hecha'); }});
     }});
   }}
+  // Los title salen en una burbuja propia. Con el dedo, se toca lo que la lleva y
+  // sale; tocando fuera, se va. Los botones hacen lo suyo, no la sacan.
+  var burbuja = document.createElement('div');
+  burbuja.className = 'burbuja';
+  burbuja.id = 'burbuja';
+  burbuja.setAttribute('role', 'tooltip');
+  burbuja.hidden = true;
+  document.body.appendChild(burbuja);
+  var conBurbuja = null;
+  var conDedo = false;
+  function deBurbuja(el) {{
+    var con = el && el.closest && el.closest('[title], [data-burbuja]');
+    if (!con || con === document.documentElement) return null;
+    // Se quita en cuanto pasas por encima, antes de que salga la del navegador.
+    // Lo que lo vuelve a poner por JS (el banco, el ojo) se pasa en la siguiente.
+    if (con.hasAttribute('title')) {{
+      var texto = con.getAttribute('title');
+      con.removeAttribute('title');
+      if (!texto) return null;
+      con.dataset.burbuja = texto;
+      // Los que solo llevan un emoji se quedarían sin nombre.
+      if (!con.hasAttribute('aria-label') && !con.textContent.trim()) {{
+        con.setAttribute('aria-label', texto);
+      }}
+      else con.setAttribute('aria-description', texto);
+    }}
+    return con.dataset.burbuja ? con : null;
+  }}
+  function ponerBurbuja(con) {{
+    conBurbuja = con;
+    burbuja.textContent = con.dataset.burbuja;
+    burbuja.hidden = false;
+    var r = con.getBoundingClientRect();
+    var b = burbuja.getBoundingClientRect();
+    var x = Math.min(Math.max(8, r.left + r.width / 2 - b.width / 2),
+                     innerWidth - b.width - 8);
+    var arriba = r.top - b.height - 9;
+    var abajo = arriba < 8;
+    burbuja.classList.toggle('burbuja--abajo', abajo);
+    burbuja.style.left = x + 'px';
+    burbuja.style.top = (abajo ? r.bottom + 9 : arriba) + 'px';
+    // La flecha apunta al centro de lo que la saca, aunque la burbuja se arrime.
+    var punta = Math.min(Math.max(12, r.left + r.width / 2 - x), b.width - 12);
+    burbuja.style.setProperty('--flecha', punta + 'px');
+    burbuja.classList.remove('burbuja--sale');
+    void burbuja.offsetWidth;
+    burbuja.classList.add('burbuja--sale');
+  }}
+  function quitarBurbuja() {{
+    conBurbuja = null;
+    burbuja.hidden = true;
+  }}
+  document.addEventListener('pointerdown', function (e) {{
+    conDedo = e.pointerType !== 'mouse';
+  }}, true);
+  document.addEventListener('pointerover', function (e) {{
+    if (e.pointerType !== 'mouse') return;
+    var con = deBurbuja(e.target);
+    if (con && con !== conBurbuja) ponerBurbuja(con);
+    else if (!con) quitarBurbuja();
+  }});
+  document.addEventListener('pointerout', function (e) {{
+    if (conBurbuja && !conBurbuja.contains(e.relatedTarget)) quitarBurbuja();
+  }});
+  document.addEventListener('focusin', function (e) {{
+    var con = e.target.matches && e.target.matches('[title], [data-burbuja]') ?
+      deBurbuja(e.target) : null;
+    if (con && e.target.matches(':focus-visible')) ponerBurbuja(con);
+  }});
+  document.addEventListener('focusout', quitarBurbuja);
+  // En captura: si toca una pastilla de una fila que se abre, sale la burbuja y la
+  // fila no se abre, que no es lo que querías.
+  document.addEventListener('click', function (e) {{
+    if (!conDedo) return;
+    var con = deBurbuja(e.target);
+    var hace = e.target.closest('a, button, input, select, label, [data-dia], .pieza');
+    if (!con || (hace && hace.contains(con)) || con.contains(hace)) {{
+      quitarBurbuja();
+      return;
+    }}
+    e.stopPropagation();
+    if (con === conBurbuja) quitarBurbuja();
+    else ponerBurbuja(con);
+  }}, true);
+  addEventListener('scroll', quitarBurbuja, {{ passive: true, capture: true }});
+  addEventListener('resize', quitarBurbuja);
+  document.addEventListener('keydown', function (e) {{
+    if (e.key === 'Escape') quitarBurbuja();
+  }});
   entrarPorAtajo();
   // Con la pestaña de fondo no pido nada (salvo con los avisos puestos); al volver,
   // si toca, refresco al momento.
