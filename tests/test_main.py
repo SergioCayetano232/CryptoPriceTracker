@@ -15475,6 +15475,41 @@ def test_frama_subiendo_recto(config):
     assert "Del precio de hoy cuenta un 100 %" in texto
 
 
+# --- /pgo ---
+
+
+def test_pgo_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/prettygood"))
+
+    assert "Necesito 16 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "pgo", "btc eth")
+
+
+def test_pgo_subiendo_recto(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(30, 0, -1):
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", 50000 + 100 * (30 - dias), "eur", cuando),
+            )
+
+    texto = main.responder(config, "pgo", "btc")
+
+    # La media de 14 días va seis días y medio por detrás, y se mueve 100 al día.
+    assert texto.startswith("🧭 <b>Bitcoin</b>: PGO <b>+6,50</b>")
+    assert "🚀 <b>Se ha escapado por arriba</b>" in texto
+    assert "media de 14 días (€52.250,00), y en un día normal se mueve €100,00" in texto
+
+
 # --- /ultimate ---
 
 

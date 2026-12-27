@@ -229,6 +229,7 @@ TEMAS = [
             "blau",
             "alma",
             "frama",
+            "pgo",
             "laguerre",
             "nvi",
             "pmo",

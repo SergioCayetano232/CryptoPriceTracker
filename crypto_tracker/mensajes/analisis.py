@@ -151,6 +151,9 @@ from ..indicadores.obv import Obv
 from ..indicadores.oi import Interes, lectura
 from ..indicadores.paciencia import Paciencia
 from ..indicadores.patron import Patron, Patrones
+from ..indicadores.pgo import PERIODO as PERIODO_PGO
+from ..indicadores.pgo import SALIDA as SALIDA_PGO
+from ..indicadores.pgo import Pgo
 from ..indicadores.picycle import PiCycle
 from ..indicadores.pivotes import Camarilla, Pivotes
 from ..indicadores.pmo import Pmo
@@ -3745,6 +3748,48 @@ def formatear_frama(coin_id: str, f: Frama, currency: str) -> str:
         "llenan todo el hueco, y según eso corre o se para. Así no se queda atrás en "
         "las tendencias ni da tantas señales falsas cuando va de lado. Sale de lo "
         "guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+ZONAS_PGO = {
+    "arriba": "🚀 <b>Se ha escapado por arriba</b>: más lejos de su media de lo que "
+    "explica el meneo de cada día",
+    "abajo": "🪂 <b>Se ha escapado por abajo</b>: más lejos de su media de lo que "
+    "explica el meneo de cada día",
+    "dentro": "➡️ Dentro de lo normal para lo que se mueve",
+}
+CRUCES_PGO = {
+    "sale_arriba": "🔔 Hoy ha pasado de +3: arranque hacia arriba",
+    "sale_abajo": "🔔 Hoy ha pasado de -3: arranque hacia abajo",
+    "cero": "🔄 Hoy ha pasado al otro lado de su media: si venía escapado, el "
+    "tirón se ha acabado",
+}
+
+
+def formatear_pgo(coin_id: str, p: Pgo, currency: str) -> str:
+    """Respuesta de /pgo."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+
+    def n(x: float) -> str:
+        return f"{x:+.2f}".replace(".", ",")
+
+    lado = "por encima" if p.ahora >= p.media else "por debajo"
+    texto = [
+        f"🧭 <b>{_nombre(coin_id)}</b>: PGO <b>{n(p.valor)}</b>",
+        f"<i>Ayer {n(p.ayer)}</i>",
+        "",
+        ZONAS_PGO[p.zona],
+        f"Va {lado} de su media de {PERIODO_PGO} días ({simbolo}{_num(p.media)}), "
+        f"y en un día normal se mueve {simbolo}{_num(p.atr)}",
+    ]
+    if p.cruce:
+        texto.append(CRUCES_PGO[p.cruce])
+    texto.append(
+        "<i>El «Pretty Good Oscillator» de Mark Johnson: lo que se separa el precio "
+        f"de su media, contado en días normales de movimiento (el ATR). Pasar de "
+        f"+{_decimal(SALIDA_PGO)} o -{_decimal(SALIDA_PGO)} es arrancar; volver a "
+        "cero, que se acabó. Sale de lo guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 
