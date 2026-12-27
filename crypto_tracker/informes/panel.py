@@ -171,6 +171,18 @@ class RangoDia:
 
 
 @dataclass(frozen=True)
+class Maximo:
+    precio: float  # lo más alto de lo guardado
+    cuando: datetime
+    dias: int  # los que hay guardados, hasta 90
+    lejos: float  # lo que está el precio por debajo, en % (0 si está en él)
+
+    @property
+    def en_el(self) -> bool:
+        return self.lejos <= MAXIMO_CERCA
+
+
+@dataclass(frozen=True)
 class Vigilada:
     coin_id: str
     watch: Watch
@@ -188,6 +200,7 @@ class Vigilada:
     lateral: lateral_.Lateral | None = None
     rango: RangoDia | None = None
     td: td_.Td | None = None  # solo cuando le faltan dos o menos para el nueve
+    maximo: Maximo | None = None
 
 
 @dataclass(frozen=True)
@@ -836,6 +849,27 @@ def extremos_24h(vigiladas: list[Vigilada]) -> tuple[str | None, str | None]:
         alta.coin_id if alta.cambio_24h > 0 else None,
         baja.coin_id if baja.cambio_24h < 0 else None,
     )
+
+
+# A menos de esto, como si estuviera en él: el precio de ahora lo rompe y lo
+# deja cada pocos minutos.
+MAXIMO_CERCA = 0.5
+# Con menos, «el máximo» sería el de anteayer.
+MAXIMO_DIAS = 7
+
+
+def maximo(serie: list[tuple[datetime, float]], precio: float | None) -> Maximo | None:
+    """Lo lejos que está del más alto de lo guardado (lo de /supertrend, 90 días)."""
+    if precio is None or not serie:
+        return None
+    dias = round((serie[-1][0] - serie[0][0]).total_seconds() / 86400)
+    if dias < MAXIMO_DIAS:
+        return None
+    # Si lo tocó varias veces, la última.
+    cuando, alto = max(reversed(serie), key=lambda x: x[1])
+    if precio >= alto:
+        cuando, alto = serie[-1][0], precio
+    return Maximo(alto, cuando, dias, max(0.0, (1 - precio / alto) * 100))
 
 
 def rango_dia(linea: list[float], precio: float | None) -> RangoDia | None:

@@ -3954,3 +3954,30 @@ def test_lo_que_vigilo_con_la_cuenta_td():
     # Nueve al alza: posible techo, en rojo.
     assert "completado el nueve al alza, posible techo" in html
     assert 'pastilla--baja pastilla--rsi" title="Como /td: hoy' in html
+
+
+def test_lo_que_vigilo_con_lo_lejos_del_maximo():
+    cuando = AHORA - timedelta(days=20)
+    vigiladas = [
+        panel.Vigilada(
+            "bitcoin",
+            Watch("bitcoin", percent=5),
+            60000.0,
+            1.0,
+            maximo=panel.Maximo(66000.0, cuando, 90, 9.09),
+        ),
+        panel.Vigilada(
+            "solana",
+            Watch("solana", percent=5),
+            150.0,
+            1.0,
+            maximo=panel.Maximo(150.0, AHORA, 90, 0.0),
+        ),
+    ]
+
+    html = pagina(_panel(vigiladas=vigiladas), AHORA, parado=False)
+
+    assert ">🏔️ a -9,09 % del máximo</span>" in html
+    assert "Lo más alto de los últimos 90 días: €66.000,00 el " in html
+    assert 'pastilla--sube pastilla--rsi" title="Lo más alto' in html
+    assert ">🏔️ en máximos de 90 días</span>" in html

@@ -3133,6 +3133,9 @@ def datos_panel(
             lateral=de_lado.get(w.coin_id),
             rango=panel.rango_dia(lineas.get(w.coin_id, []), precios.get(w.coin_id)),
             td=cuentas_td.get(w.coin_id),
+            maximo=panel.maximo(
+                series_vigiladas.get(w.coin_id, []), precios.get(w.coin_id)
+            ),
         )
         for w in config.watchlist
     ]

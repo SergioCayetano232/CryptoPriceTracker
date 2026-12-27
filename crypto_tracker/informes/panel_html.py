@@ -3157,6 +3157,25 @@ def _td(v: Vigilada) -> str:
     )
 
 
+def _maximo(v: Vigilada, moneda: str) -> str:
+    m = v.maximo
+    if m is None:
+        return ""
+    cuando = m.cuando.astimezone()
+    dice = (
+        f"Lo más alto de los últimos {m.dias} días: {_importe(m.precio, moneda)} "
+        f"el {cuando:%d/%m}"
+    )
+    if m.en_el:
+        texto, clase = f"🏔️ en máximos de {m.dias} días", "sube"
+    else:
+        texto, clase = f"🏔️ a {_pct(-m.lejos)} del máximo", "neutro"
+    return (
+        f'<span class="pastilla pastilla--{clase} pastilla--rsi" title="{dice}">'
+        f"{texto}</span>"
+    )
+
+
 def _insignias(v: Vigilada, moneda: str) -> str:
     dentro = (
         _semaforo(v)
@@ -3164,6 +3183,7 @@ def _insignias(v: Vigilada, moneda: str) -> str:
         + _supertrend(v, moneda)
         + _lateral(v)
         + _td(v)
+        + _maximo(v, moneda)
         + _rsi(v.rsi)
         + _racha_cripto(v)
     )

@@ -2626,3 +2626,34 @@ def test_la_cuenta_td_solo_sale_cerca_del_nueve():
 
     assert list(salen) == ["bitcoin"]
     assert (salen["bitcoin"].cuenta, salen["bitcoin"].lado) == (7, "baja")
+
+
+def test_lo_lejos_que_esta_del_maximo():
+    t0 = datetime(2026, 9, 1, 12, tzinfo=timezone.utc)
+    serie = [
+        (t0 + timedelta(days=i), p) for i, p in enumerate([100.0, 120.0, 90.0] * 4)
+    ]
+
+    m = panel.maximo(serie, 108.0)
+
+    assert (m.precio, m.cuando, m.dias) == (120.0, t0 + timedelta(days=10), 11)
+    assert m.lejos == pytest.approx(10.0)
+    assert not m.en_el
+
+
+def test_si_rompe_el_maximo_esta_en_el():
+    t0 = datetime(2026, 9, 1, 12, tzinfo=timezone.utc)
+    serie = [(t0 + timedelta(days=i), 100.0 + i) for i in range(10)]
+
+    m = panel.maximo(serie, 115.0)
+
+    assert (m.precio, m.lejos) == (115.0, 0.0)
+    assert m.en_el
+
+
+def test_sin_una_semana_no_hay_maximo():
+    t0 = datetime(2026, 9, 1, 12, tzinfo=timezone.utc)
+    serie = [(t0 + timedelta(days=i), 100.0) for i in range(5)]
+
+    assert panel.maximo(serie, 100.0) is None
+    assert panel.maximo([], 100.0) is None
