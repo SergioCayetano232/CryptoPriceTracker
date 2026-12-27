@@ -3097,6 +3097,7 @@ def datos_panel(
     }
     giros = panel.supertrends(series_vigiladas)
     de_lado = panel.laterales(series_vigiladas)
+    cuentas_td = panel.tds(series_vigiladas)
     try:
         estado = database.load_state(config.database_path)
     except database.DatabaseError as e:
@@ -3117,6 +3118,7 @@ def datos_panel(
             supertrend=giros.get(w.coin_id),
             lateral=de_lado.get(w.coin_id),
             rango=panel.rango_dia(lineas.get(w.coin_id, []), precios.get(w.coin_id)),
+            td=cuentas_td.get(w.coin_id),
         )
         for w in config.watchlist
     ]

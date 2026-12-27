@@ -16,6 +16,7 @@ from ..indicadores import dominancia as dominancia_
 from ..indicadores import lateral as lateral_
 from ..indicadores import miedo
 from ..indicadores import rsi as rsi_
+from ..indicadores import td as td_
 from ..indicadores.mercado import grande
 from ..indicadores.velas import Vela
 from ..inversion import deposito as deposito_
@@ -3130,12 +3131,39 @@ def _lateral(v: Vigilada) -> str:
     )
 
 
+def _td(v: Vigilada) -> str:
+    t = v.td
+    if t is None:
+        return ""
+    flecha, hacia = ("↓", "a la baja") if t.lado == "baja" else ("↑", "al alza")
+    if t.cuenta == td_.NUEVE:
+        # Nueve a la baja es posible suelo: la pastilla va del color de lo que viene.
+        clase = "sube" if t.lado == "baja" else "baja"
+        texto = f"🔢 TD 9 {flecha}"
+        suelo = "posible suelo" if t.lado == "baja" else "posible techo"
+        dice = f"Como /td: hoy ha completado el nueve {hacia}, {suelo}"
+    else:
+        clase = "neutro"
+        texto = f"🔢 TD {t.cuenta}/{td_.NUEVE} {flecha}"
+        falta = td_.NUEVE - t.cuenta
+        dice = (
+            f"Como /td: {t.cuenta} cierres seguidos {hacia} contra el de cuatro "
+            f"días antes; le {'falta 1' if falta == 1 else f'faltan {falta}'} "
+            "para el nueve"
+        )
+    return (
+        f'<span class="pastilla pastilla--{clase} pastilla--rsi" title="{dice}">'
+        f"{texto}</span>"
+    )
+
+
 def _insignias(v: Vigilada, moneda: str) -> str:
     dentro = (
         _semaforo(v)
         + _impulso(v)
         + _supertrend(v, moneda)
         + _lateral(v)
+        + _td(v)
         + _rsi(v.rsi)
         + _racha_cripto(v)
     )

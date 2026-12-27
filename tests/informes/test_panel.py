@@ -2611,3 +2611,18 @@ def test_sin_rango_del_dia_si_no_hay_con_que():
     assert panel.rango_dia([100.0], 100.0) is None
     assert panel.rango_dia([100.0, 110.0], None) is None
     assert panel.rango_dia([100.0, 100.0], 100.0) is None
+
+
+def _serie_td(precios):
+    t0 = datetime(2026, 9, 1, 12, tzinfo=timezone.utc)
+    return [(t0 + timedelta(days=i), p) for i, p in enumerate(precios)]
+
+
+def test_la_cuenta_td_solo_sale_cerca_del_nueve():
+    cerca = [100.0] * 9 + [100.0 - i for i in range(1, 8)]
+    lejos = [100.0] * 9 + [100.0 - i for i in range(1, 6)]
+
+    salen = panel.tds({"bitcoin": _serie_td(cerca), "solana": _serie_td(lejos)})
+
+    assert list(salen) == ["bitcoin"]
+    assert (salen["bitcoin"].cuenta, salen["bitcoin"].lado) == (7, "baja")

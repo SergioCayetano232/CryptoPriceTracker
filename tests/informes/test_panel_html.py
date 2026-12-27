@@ -3924,3 +3924,33 @@ def test_se_pliegan_todas_de_una_vez():
     assert "if (e.target.closest('.plegar-todas')) return plegarTodas();" in html
     # Las que hoy no salen se quedan como estaban.
     assert "return aqui.indexOf(k) < 0;" in html
+
+
+def test_lo_que_vigilo_con_la_cuenta_td():
+    from crypto_tracker.indicadores.td import Td
+
+    vigiladas = [
+        panel.Vigilada(
+            "bitcoin",
+            Watch("bitcoin", percent=5),
+            60000.0,
+            1.0,
+            td=Td("baja", 8, True, 60000.0, None),
+        ),
+        panel.Vigilada(
+            "solana",
+            Watch("solana", percent=5),
+            150.0,
+            1.0,
+            td=Td("sube", 9, True, 150.0, None),
+        ),
+    ]
+
+    html = pagina(_panel(vigiladas=vigiladas), AHORA, parado=False)
+
+    assert "le falta 1 para el nueve" in html
+    assert 'pastilla--neutro pastilla--rsi" title="Como /td: 8 cierres' in html
+    assert ">🔢 TD 8/9 ↓</span>" in html
+    # Nueve al alza: posible techo, en rojo.
+    assert "completado el nueve al alza, posible techo" in html
+    assert 'pastilla--baja pastilla--rsi" title="Como /td: hoy' in html

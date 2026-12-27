@@ -28,7 +28,7 @@ from ..indicadores import bollinger as bollinger_
 from ..indicadores import caida as caida_
 from ..indicadores import correlacion as correlacion_
 from ..indicadores import dominancia as dominancia_
-from ..indicadores import estocastico, halving, pivotes, soporte
+from ..indicadores import estocastico, halving, pivotes, soporte, volatilidad
 from ..indicadores import horas as horas_
 from ..indicadores import impulso as impulso_
 from ..indicadores import lateral as lateral_
@@ -39,6 +39,7 @@ from ..indicadores import racha as racha_
 from ..indicadores import rsi as rsi_
 from ..indicadores import semaforo as semaforo_
 from ..indicadores import supertrend as supertrend_
+from ..indicadores import td as td_
 from ..indicadores import velas as velas_
 from ..indicadores.miedo import Indice
 from ..indicadores.velas import Vela
@@ -186,6 +187,7 @@ class Vigilada:
     supertrend: supertrend_.Supertrend | None = None
     lateral: lateral_.Lateral | None = None
     rango: RangoDia | None = None
+    td: td_.Td | None = None  # solo cuando le faltan dos o menos para el nueve
 
 
 @dataclass(frozen=True)
@@ -1552,6 +1554,20 @@ def supertrends(
     for coin_id, serie in series.items():
         resultado = supertrend_.calcular(estocastico.velas(serie))
         if resultado is not None:
+            salen[coin_id] = resultado
+    return salen
+
+
+# A dos del nueve ya merece mirarlo; antes sería una pastilla más casi siempre.
+TD_DESDE = td_.NUEVE - 2
+
+
+def tds(series: dict[str, list[tuple[datetime, float]]]) -> dict[str, td_.Td]:
+    """La cuenta de /td de cada una, solo si va por el 7, el 8 o el 9."""
+    salen = {}
+    for coin_id, serie in series.items():
+        resultado = td_.calcular(volatilidad.por_dias(serie))
+        if resultado is not None and resultado.cuenta >= TD_DESDE:
             salen[coin_id] = resultado
     return salen
 
