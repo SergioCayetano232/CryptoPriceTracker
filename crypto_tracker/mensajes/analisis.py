@@ -65,6 +65,9 @@ from ..indicadores.cuando import Cuando
 from ..indicadores.diames import POCOS_MESES as POCOS_MESES_DIAMES
 from ..indicadores.diames import DiasMes
 from ..indicadores.diasemana import DiasSemana
+from ..indicadores.disparidad import HISTORIA as HISTORIA_DISPARIDAD
+from ..indicadores.disparidad import PERIODO as PERIODO_DISPARIDAD
+from ..indicadores.disparidad import Disparidad
 from ..indicadores.divergencia import Divergencia
 from ..indicadores.dominancia import Dominancia
 from ..indicadores.donchian import DIAS as DIAS_DONCHIAN
@@ -3908,6 +3911,57 @@ def formatear_ravi(coin_id: str, r: Ravi, currency: str) -> str:
         "de la de dos meses. No dice si sube o baja, sino si hay tendencia de verdad. "
         "Sale de lo guardado y no es un consejo</i>",
     ]
+    return "\n".join(texto)
+
+
+CRUCES_DISPARIDAD = {
+    "sube": "🔀 Hoy ha pasado por encima de su media",
+    "baja": "🔀 Hoy ha caído por debajo de su media",
+}
+
+
+def formatear_disparidad(coin_id: str, d: Disparidad, currency: str) -> str:
+    """Respuesta de /disparidad."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+
+    def pct(x: float) -> str:
+        return f"{x:+.2f} %".replace(".", ",")
+
+    mas = 100 - d.mas_lejos
+    if d.zona == "arriba":
+        lectura = (
+            "🔥 <b>Estirado por arriba</b>: solo un "
+            f"{_decimal(mas)} % de los días se ha ido más lejos"
+        )
+    elif d.zona == "abajo":
+        lectura = (
+            "🧊 <b>Estirado por abajo</b>: solo un "
+            f"{_decimal(mas)} % de los días se ha ido más lejos"
+        )
+    elif d.dias < HISTORIA_DISPARIDAD:
+        lectura = "➡️ Aún hay pocos días guardados para saber si es mucho"
+    else:
+        lectura = (
+            f"➡️ Dentro de lo normal: un {_decimal(mas)} % de los días se ha ido "
+            "más lejos"
+        )
+    texto = [
+        f"📏 <b>{_nombre(coin_id)}</b>: disparidad <b>{pct(d.valor)}</b>",
+        f"<i>Ayer {pct(d.ayer)} · media de {PERIODO_DISPARIDAD} días "
+        f"{simbolo}{_num(d.media)}</i>",
+        "",
+        lectura,
+        f"En {d.dias} días, lo más lejos: {pct(d.techo)} por arriba y "
+        f"{pct(d.suelo)} por abajo",
+    ]
+    if d.cruce:
+        texto.append(CRUCES_DISPARIDAD[d.cruce])
+    texto.append(
+        "<i>El índice de disparidad de Steve Nison: lo que se separa el precio de su "
+        "media, en %. No hay una raya fija como en /sobres: cada cripto se estira a "
+        "su manera, así que lo compara con lo lejos que se ha ido ella misma. Sale de "
+        "lo guardado y no es un consejo</i>"
+    )
     return "\n".join(texto)
 
 

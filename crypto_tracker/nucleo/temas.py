@@ -233,6 +233,7 @@ TEMAS = [
             "vwma",
             "ift",
             "ravi",
+            "disparidad",
             "laguerre",
             "nvi",
             "pmo",

@@ -179,6 +179,7 @@ COMANDOS = {
     "vwma": "La media pesada por el volumen, contra la normal (ej: /vwma btc)",
     "ift": "El RSI apretado entre -1 y +1, con señales claras (ej: /ift btc)",
     "ravi": "Si hay tendencia, por lo que se separan dos medias (ej: /ravi btc)",
+    "disparidad": "Si va más lejos de su media que otras veces (ej: /disparidad btc)",
     "laguerre": "Un RSI rápido y con poco ruido (ej: /laguerre btc)",
     "nvi": "Lo que hace el precio los días de poco volumen (ej: /nvi btc)",
     "pmo": "El cambio de cada día suavizado dos veces (ej: /pmo btc)",
@@ -708,6 +709,8 @@ ALIAS = {
     "mediavolumen": "vwma",
     "fisherinversa": "ift",
     "rangeaction": "ravi",
+    "nison": "disparidad",
+    "disparity": "disparidad",
     "lrsi": "laguerre",
     "ehlersrsi": "laguerre",
     "pvi": "nvi",
@@ -1653,6 +1656,10 @@ EJEMPLOS = {
     "ravi": [
         ("/ravi bitcoin", "si hay tendencia y si va a más o se apaga"),
         ("/ravi", "a secas, la primera que vigilo"),
+    ],
+    "disparidad": [
+        ("/disparidad bitcoin", "si se ha estirado de su media más de lo que suele"),
+        ("/disparidad", "a secas, la primera que vigilo"),
     ],
     "kama": [
         ("/kama bitcoin", "su media de Kaufman y si va limpio o a tirones"),

@@ -15619,6 +15619,44 @@ def test_ravi_subiendo_recto(config):
     assert "La de 7 días, €57.600,00; la de 65, €54.700,00" in texto
 
 
+# --- /disparidad ---
+
+
+def test_disparidad_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/nison"))
+
+    assert "Necesito 15 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "disparidad", "btc eth")
+
+
+def test_disparidad_con_un_tiron(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(50, 0, -1):
+            # A 100 y el último a 114: como ningún otro día.
+            precio = 114.0 if dias == 1 else 100.0
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", precio, "eur", cuando),
+            )
+
+    texto = main.responder(config, "disparidad", "btc")
+
+    # La media de 14 días, 101: va un 12,87 % por encima.
+    assert texto.startswith("📏 <b>Bitcoin</b>: disparidad <b>+12,87 %</b>")
+    assert "<i>Ayer +0,00 % · media de 14 días €101,00</i>" in texto
+    assert "🔥 <b>Estirado por arriba</b>: solo un 0 % de los días" in texto
+    assert "🔀 Hoy ha pasado por encima de su media" in texto
+
+
 # --- /ultimate ---
 
 
