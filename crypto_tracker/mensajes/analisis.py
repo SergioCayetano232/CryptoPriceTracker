@@ -170,6 +170,10 @@ from ..indicadores.qstick import Qstick
 from ..indicadores.racha import Racha
 from ..indicadores.rango import Rango, barra
 from ..indicadores.ratio import Ratio
+from ..indicadores.ravi import CORTA as CORTA_RAVI
+from ..indicadores.ravi import LARGA as LARGA_RAVI
+from ..indicadores.ravi import TENDENCIA as TENDENCIA_RAVI
+from ..indicadores.ravi import Ravi
 from ..indicadores.regresion import ANCHO as ANCHO_REGRESION
 from ..indicadores.regresion import Regresion
 from ..indicadores.roc import Roc
@@ -3872,6 +3876,38 @@ def formatear_ift(coin_id: str, i: Ift) -> str:
         f"ven claros. Volver por encima de -{corte} es comprar y caer por debajo de "
         f"+{corte}, vender. Sale de lo guardado y no es un consejo</i>"
     )
+    return "\n".join(texto)
+
+
+def formatear_ravi(coin_id: str, r: Ravi, currency: str) -> str:
+    """Respuesta de /ravi."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+
+    def pct(x: float) -> str:
+        return f"{x:.2f} %".replace(".", ",")
+
+    if r.tendencia:
+        hacia = "al alza" if r.lado == "sube" else "a la baja"
+        lectura = f"📏 <b>Hay tendencia {hacia}</b>: las dos medias van separadas"
+    else:
+        lectura = "↔️ <b>Sin tendencia</b>: las dos medias van casi juntas"
+    va = (
+        "y se separan más que hace una semana: va a más"
+        if r.va == "mas"
+        else "y se juntan respecto a hace una semana: se apaga"
+    )
+    texto = [
+        f"🛤️ <b>{_nombre(coin_id)}</b>: RAVI <b>{pct(r.valor)}</b>",
+        f"<i>Hace una semana, {pct(r.hace_semana)} · tendencia desde el "
+        f"{_decimal(TENDENCIA_RAVI)} %</i>",
+        "",
+        lectura,
+        f"La de {CORTA_RAVI} días, {simbolo}{_num(r.corta)}; la de {LARGA_RAVI}, "
+        f"{simbolo}{_num(r.larga)}, {va}",
+        "<i>El índice de Tushar Chande: lo que se separa la media de una semana "
+        "de la de dos meses. No dice si sube o baja, sino si hay tendencia de verdad. "
+        "Sale de lo guardado y no es un consejo</i>",
+    ]
     return "\n".join(texto)
 
 

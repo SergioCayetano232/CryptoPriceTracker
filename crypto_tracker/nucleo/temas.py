@@ -232,6 +232,7 @@ TEMAS = [
             "pgo",
             "vwma",
             "ift",
+            "ravi",
             "laguerre",
             "nvi",
             "pmo",

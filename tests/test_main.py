@@ -15584,6 +15584,41 @@ def test_ift_subiendo_recto(config):
     assert "🔥 <b>Arriba</b>" in texto
 
 
+# --- /ravi ---
+
+
+def test_ravi_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/rangeaction"))
+
+    assert "Necesito 72 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "ravi", "btc eth")
+
+
+def test_ravi_subiendo_recto(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(80, 0, -1):
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", 50000 + 100 * (80 - dias), "eur", cuando),
+            )
+
+    texto = main.responder(config, "ravi", "btc")
+
+    # La de 7 va 29 días por delante de la de 65: 2.900 sobre 54.700.
+    assert texto.startswith("🛤️ <b>Bitcoin</b>: RAVI <b>5,30 %</b>")
+    assert "📏 <b>Hay tendencia al alza</b>" in texto
+    assert "La de 7 días, €57.600,00; la de 65, €54.700,00" in texto
+
+
 # --- /ultimate ---
 
 

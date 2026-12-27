@@ -116,6 +116,7 @@ from ..mensajes.analisis import (
     formatear_racha,
     formatear_rango,
     formatear_ratio,
+    formatear_ravi,
     formatear_rebalanceo,
     formatear_regresion,
     formatear_reparto,
