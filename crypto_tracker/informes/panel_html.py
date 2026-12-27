@@ -4207,6 +4207,7 @@ ATAJOS = """
     <dt><kbd>1</kbd> a <kbd>4</kbd></dt><dd>La gráfica de 24 h, 7, 30 o 90 días
       (con <kbd>5</kbd>, la del año, si la hay)</dd>
     <dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>La tarjeta siguiente o la anterior</dd>
+    <dt><kbd>A</kbd></dt><dd>Plegar o desplegar todas las tarjetas</dd>
     <dt><kbd>/</kbd></dt><dd>Buscar una cripto o una tarjeta</dd>
     <dt><kbd>?</kbd></dt><dd>Esta ayuda</dd>
     <dt>↔</dt><dd>Arrastrar por la gráfica: lo que cambió entre dos puntos</dd>
@@ -4416,6 +4417,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
     <kbd>?</kbd></button></span> ·
   <button class="colores" type="button" aria-pressed="false">colores para
     daltónicos</button>{_boton_nieve(ahora.astimezone().date())}
+  · <button class="plegar-todas" type="button">plegar todas</button>
   <span class="de-siempre" hidden> · <button type="button">orden
     de siempre</button></span>
   {_botones_paleta()}
@@ -6413,7 +6415,7 @@ code {
   letter-spacing: 0.02em;
 }
 .cuenta--ya { font-weight: 700; animation: latido 1.2s var(--muelle) 3; }
-.colores, .quitar-nieve {
+.colores, .quitar-nieve, .plegar-todas {
   padding: 0;
   border: 0;
   background: none;
@@ -9557,6 +9559,7 @@ JS = f"""
     }}
     if (e.target.closest('.colores')) return cambiarColores();
     if (e.target.closest('.quitar-nieve')) return cambiarNieve();
+    if (e.target.closest('.plegar-todas')) return plegarTodas();
     var color = e.target.closest('.paletas button');
     // La que ya está puesta no cambia nada: sin círculo.
     if (color && color.getAttribute('aria-pressed') === 'true') return;
@@ -9854,6 +9857,9 @@ JS = f"""
     else if (tecla === '?') atajos();
     else if (/^[1-5]$/.test(tecla)) tramoConTecla(+tecla);
     else if (tecla === 'j' || tecla === 'k') tarjetaConTecla(tecla === 'j' ? 1 : -1);
+    else if (tecla === 'a' && !e.target.closest('input, select, textarea')) {{
+      plegarTodas();
+    }}
   }});
   // J y K, como en Gmail: la siguiente y la anterior de las que se ven.
   function tarjetaConTecla(paso) {{
@@ -10086,6 +10092,29 @@ JS = f"""
       var clave = b.closest('.tarjeta').dataset.tarjeta;
       b.setAttribute('aria-expanded', lista.indexOf(clave) < 0);
     }});
+    var todas = document.querySelector('.plegar-todas');
+    var que = todasPlegadas() ? 'desplegar' : 'plegar';
+    if (todas) todas.textContent = que + ' todas';
+  }}
+  function plegables() {{
+    return [].map.call(document.querySelectorAll('.plegar'), function (b) {{
+      return b.closest('.tarjeta').dataset.tarjeta;
+    }});
+  }}
+  function todasPlegadas() {{
+    var lista = plegadas();
+    return plegables().every(function (k) {{ return lista.indexOf(k) >= 0; }});
+  }}
+  // Las que no están hoy (el «Tu 2026» de enero, la fantasma) se quedan como las
+  // dejaste: si no, al volver a salir ya no estarían plegadas.
+  function plegarTodas() {{
+    var aqui = plegables();
+    var lista = plegadas().filter(function (k) {{ return aqui.indexOf(k) < 0; }});
+    if (!todasPlegadas()) lista = lista.concat(aqui);
+    document.documentElement.dataset.plegadas = lista.join(' ');
+    localStorage.setItem('{PLEGADAS}', lista.join(' '));
+    vibrar('pliega');
+    pintarPlegadas();
   }}
   pintarPlegadas();
   // El orden que eliges arrastrando. El refresco trae el de siempre, así que

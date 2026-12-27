@@ -3914,3 +3914,13 @@ def test_lo_que_vigilo_con_el_rango_del_dia():
     assert 'rango-dia__punto--sube" style="--donde:50.0%"' in html
     # Sin precios de 24 h, sin barra.
     assert html.count('class="rango-dia"') == 1
+
+
+def test_se_pliegan_todas_de_una_vez():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert "<dt><kbd>A</kbd></dt><dd>Plegar o desplegar todas las tarjetas</dd>" in html
+    assert '<button class="plegar-todas" type="button">plegar todas</button>' in html
+    assert "if (e.target.closest('.plegar-todas')) return plegarTodas();" in html
+    # Las que hoy no salen se quedan como estaban.
+    assert "return aqui.indexOf(k) < 0;" in html
