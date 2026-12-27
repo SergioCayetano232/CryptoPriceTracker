@@ -3159,6 +3159,21 @@ def _boton_abrir(coin_id: str, id_: str) -> str:
       aria-label="Ver el detalle de {_nombre(coin_id)}"></button>"""
 
 
+def _rango_dia(v: Vigilada, moneda: str) -> str:
+    r = v.rango
+    if r is None:
+        return ""
+    texto = (
+        f"En 24 h, entre {_importe(r.minimo, moneda)} y {_importe(r.maximo, moneda)}"
+    )
+    return (
+        f'<span class="rango-dia" role="img" title="{texto}" '
+        f'aria-label="{texto}; ahora, al {r.donde * 100:.0f} % del camino">'
+        f'<i class="rango-dia__punto rango-dia__punto--{_tono(v.cambio_24h)}" '
+        f'style="--donde:{r.donde * 100:.1f}%"></i></span>'
+    )
+
+
 def _vigilada(v: Vigilada, moneda: str, marca: str = "", abre: bool = False) -> str:
     tono = _tono(v.cambio_24h)
     precio = "" if v.precio is None else f' data-cotiza="{v.precio}"'
@@ -3178,7 +3193,8 @@ def _vigilada(v: Vigilada, moneda: str, marca: str = "", abre: bool = False) -> 
   </div>
   {_mini(v.linea, tono)}
   <span class="num" data-k="p-{escape(v.coin_id)}">{_importe(v.precio, moneda)}
-    <small class="num--{tono}">{_pct(v.cambio_24h)}</small></span>
+    <small class="num--{tono}">{_pct(v.cambio_24h)}</small>
+    {_rango_dia(v, moneda)}</span>
 </li>"""
 
 
@@ -6018,6 +6034,43 @@ p, li, dd, small { text-wrap: pretty; }
 
 .flecha { color: var(--acento); }
 
+/* Dónde está entre lo más bajo y lo más alto de las 24 h. */
+.rango-dia {
+  position: relative;
+  display: block;
+  height: 4px;
+  margin: 7px 0 2px auto;
+  max-width: 7em;
+  border-radius: 99px;
+  background: var(--linea-fila);
+}
+.rango-dia::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--donde);
+  border-radius: inherit;
+  background: var(--acento-fondo);
+}
+.rango-dia__punto {
+  position: absolute;
+  top: 50%;
+  left: var(--donde);
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  background: var(--suave);
+  box-shadow: 0 0 0 2px var(--fondo);
+  animation: rango-punto 600ms var(--muelle) both 350ms;
+}
+.rango-dia__punto--sube { background: var(--sube); }
+.rango-dia__punto--baja { background: var(--baja); }
+.recargado .rango-dia__punto { animation: none; }
+@keyframes rango-punto {
+  from { left: 50%; transform: scale(0); }
+}
+
 .num { text-align: right; font-weight: 600; white-space: nowrap; }
 .num--sube, .num small.num--sube { color: var(--sube); }
 .num--baja, .num small.num--baja { color: var(--baja); }
@@ -8567,7 +8620,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   .meneo__barra span, .fantasma__raya span, .salirse__eje span,
   .vendido__barra > span,
   .tesis__plazo span, .emociones__barra span, .lotes__trozo,
-  .plan__trozo, .compras__regla,
+  .plan__trozo, .compras__regla, .rango-dia, .rango-dia__punto,
   .bajo__peor, .mov, .animo__punto, .estado__punto,
   .anillo__leyenda li::before, .apilada__leyenda li::before,
   .comparar__leyenda li::before, .abanico__dice li::before,

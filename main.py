@@ -3114,6 +3114,7 @@ def datos_panel(
             impulso=impulsos.get(w.coin_id),
             supertrend=giros.get(w.coin_id),
             lateral=de_lado.get(w.coin_id),
+            rango=panel.rango_dia(lineas.get(w.coin_id, []), precios.get(w.coin_id)),
         )
         for w in config.watchlist
     ]

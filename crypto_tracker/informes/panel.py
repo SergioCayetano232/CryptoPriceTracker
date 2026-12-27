@@ -163,6 +163,13 @@ class Semaforo:
 
 
 @dataclass(frozen=True)
+class RangoDia:
+    minimo: float
+    maximo: float
+    donde: float  # de 0 (en el mínimo) a 1 (en el máximo)
+
+
+@dataclass(frozen=True)
 class Vigilada:
     coin_id: str
     watch: Watch
@@ -178,6 +185,7 @@ class Vigilada:
     impulso: impulso_.Impulso | None = None
     supertrend: supertrend_.Supertrend | None = None
     lateral: lateral_.Lateral | None = None
+    rango: RangoDia | None = None
 
 
 @dataclass(frozen=True)
@@ -826,6 +834,18 @@ def extremos_24h(vigiladas: list[Vigilada]) -> tuple[str | None, str | None]:
         alta.coin_id if alta.cambio_24h > 0 else None,
         baja.coin_id if baja.cambio_24h < 0 else None,
     )
+
+
+def rango_dia(linea: list[float], precio: float | None) -> RangoDia | None:
+    """Entre qué precios se ha movido en 24 h y dónde está ahora."""
+    if precio is None or len(linea) < 2:
+        return None
+    minimo = min(*linea, precio)
+    maximo = max(*linea, precio)
+    # Sin moverse nada, la barra no diría nada.
+    if maximo - minimo <= maximo * 1e-6:
+        return None
+    return RangoDia(minimo, maximo, (precio - minimo) / (maximo - minimo))
 
 
 def realizada(movimientos: list[Movimiento]) -> float | None:

@@ -3894,3 +3894,23 @@ def test_los_title_salen_en_una_burbuja_propia():
     # Con el dedo: la pastilla de una fila que se abre saca la burbuja y no la abre.
     assert "e.stopPropagation();" in html
     assert ".burbuja--sale { animation: burbuja" in html
+
+
+def test_lo_que_vigilo_con_el_rango_del_dia():
+    vigiladas = [
+        panel.Vigilada(
+            "bitcoin",
+            Watch("bitcoin", percent=5),
+            60000.0,
+            1.0,
+            rango=panel.RangoDia(58000.0, 62000.0, 0.5),
+        ),
+        panel.Vigilada("solana", Watch("solana", percent=5), 150.0, 1.0),
+    ]
+
+    html = pagina(_panel(vigiladas=vigiladas), AHORA, parado=False)
+
+    assert 'title="En 24 h, entre €58.000,00 y €62.000,00"' in html
+    assert 'rango-dia__punto--sube" style="--donde:50.0%"' in html
+    # Sin precios de 24 h, sin barra.
+    assert html.count('class="rango-dia"') == 1

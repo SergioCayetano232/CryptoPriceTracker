@@ -2590,3 +2590,24 @@ def test_sin_ventas_con_precio_no_hay_vendido():
     assert panel.vendido([_movido(1, 10, 600)], {"bitcoin": 80000.0}) is None
     venta = _venta(0.05, 3000, Posicion("bitcoin", 0.1, 5000.0))
     assert panel.vendido([venta], {}) is None
+
+
+def test_rango_del_dia_dice_donde_esta_el_precio():
+    r = panel.rango_dia([100.0, 120.0, 90.0, 110.0], 105.0)
+
+    assert (r.minimo, r.maximo) == (90.0, 120.0)
+    assert r.donde == pytest.approx(0.5)
+
+
+def test_rango_del_dia_cuenta_el_precio_de_ahora():
+    # Si acaba de romper el máximo, está arriba del todo.
+    r = panel.rango_dia([100.0, 110.0], 130.0)
+
+    assert r.maximo == 130.0
+    assert r.donde == 1.0
+
+
+def test_sin_rango_del_dia_si_no_hay_con_que():
+    assert panel.rango_dia([100.0], 100.0) is None
+    assert panel.rango_dia([100.0, 110.0], None) is None
+    assert panel.rango_dia([100.0, 100.0], 100.0) is None
