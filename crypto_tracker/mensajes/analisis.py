@@ -190,6 +190,8 @@ from ..indicadores.supertrend import Supertrend
 from ..indicadores.t3 import FACTOR as FACTOR_T3
 from ..indicadores.t3 import PERIODO as PERIODO_T3
 from ..indicadores.t3 import T3
+from ..indicadores.td import NUEVE as NUEVE_TD
+from ..indicadores.td import Td
 from ..indicadores.tema import PERIODO as PERIODO_TEMA
 from ..indicadores.tema import Tema
 from ..indicadores.trix import PERIODO as PERIODO_TRIX
@@ -3568,6 +3570,61 @@ def formatear_cog(coin_id: str, c: Cog) -> str:
         "cierres, centrado en cero. Cruzar su señal es girar, casi sin retraso, pero "
         "también gira con cada tirón: mejor junto a una media. Sale de lo guardado y "
         "no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+HACIA_TD = {"baja": "a la baja", "sube": "al alza"}
+# Nueve cierres a la baja agotan a los que venden, y al revés.
+NUEVE_TD_DICE = {
+    "baja": "🎯 <b>Hoy ha completado el nueve a la baja</b>: el tramo de bajada puede "
+    "estar agotándose (posible suelo)",
+    "sube": "🎯 <b>Hoy ha completado el nueve al alza</b>: el tramo de subida puede "
+    "estar agotándose (posible techo)",
+}
+
+
+def formatear_td(coin_id: str, t: Td, currency: str) -> str:
+    """Respuesta de /td."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    if t.lado is None:
+        texto = [
+            f"🔢 <b>{_nombre(coin_id)}</b>: sin cuenta TD",
+            "",
+            "➖ Hoy cierra igual que hace cuatro días, así que la cuenta vuelve a cero",
+        ]
+    else:
+        hacia = HACIA_TD[t.lado]
+        debajo = "por debajo" if t.lado == "baja" else "por encima"
+        seguidos = _veces(t.dias, "cierre", "cierres")
+        texto = [
+            f"🔢 <b>{_nombre(coin_id)}</b>: cuenta TD <b>{t.cuenta} de {NUEVE_TD}</b> "
+            f"{hacia}",
+            "",
+            f"Lleva {'' if t.entera else 'al menos '}{seguidos} seguidos {debajo} "
+            "del de cuatro días antes",
+        ]
+        if t.cuenta == NUEVE_TD:
+            texto.append(NUEVE_TD_DICE[t.lado])
+        elif t.cuenta >= NUEVE_TD - 2:
+            falta = _veces(NUEVE_TD - t.cuenta, "cierre", "cierres")
+            texto.append(f"⏳ A {falta} del nueve")
+        if t.dias > NUEVE_TD:
+            texto.append("<i>Pasado el nueve, la cuenta vuelve a empezar</i>")
+    if t.ultimo is not None:
+        u = t.ultimo
+        texto.append(
+            f"Último nueve: {HACIA_TD[u.lado]} el {u.dia:%d/%m}, a {simbolo}"
+            f"{_num(u.precio)}; desde entonces, "
+            + f"{t.desde_ultimo:+.2f} %".replace(".", ",")
+        )
+    else:
+        texto.append("En lo guardado no ha llegado a ningún nueve")
+    texto.append(
+        "<i>El TD Sequential de Tom DeMark, solo la primera parte: cuenta los cierres "
+        "seguidos por debajo (o por encima) del de cuatro días antes. Al nueve, el "
+        "tramo suele pararse un poco, no siempre darse la vuelta. Sale de lo "
+        "guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

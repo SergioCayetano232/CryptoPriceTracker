@@ -171,6 +171,7 @@ COMANDOS = {
     "sobres": "Dos rayas a un % de la media, y si se sale (ej: /sobres btc)",
     "vhf": "Si la tendencia va a más o se apaga (ej: /vhf btc)",
     "cog": "El centro de gravedad de Ehlers, para ver los giros (ej: /cog btc)",
+    "td": "La cuenta de DeMark hasta nueve, para ver si se agota (ej: /td btc)",
     "laguerre": "Un RSI rápido y con poco ruido (ej: /laguerre btc)",
     "nvi": "Lo que hace el precio los días de poco volumen (ej: /nvi btc)",
     "pmo": "El cambio de cada día suavizado dos veces (ej: /pmo btc)",
@@ -689,6 +690,8 @@ ALIAS = {
     "white": "vhf",
     "filtrovh": "vhf",
     "gravedad": "cog",
+    "demark": "td",
+    "sequential": "td",
     "lrsi": "laguerre",
     "ehlersrsi": "laguerre",
     "pvi": "nvi",
@@ -1602,6 +1605,10 @@ EJEMPLOS = {
     "cog": [
         ("/cog bitcoin", "su centro de gravedad y si hoy ha girado"),
         ("/cog", "a secas, la primera que vigilo"),
+    ],
+    "td": [
+        ("/td bitcoin", "por cuál va de la cuenta y si ha llegado al nueve"),
+        ("/td", "a secas, la primera que vigilo"),
     ],
     "kama": [
         ("/kama bitcoin", "su media de Kaufman y si va limpio o a tirones"),

@@ -225,6 +225,7 @@ TEMAS = [
             "sobres",
             "vhf",
             "cog",
+            "td",
             "laguerre",
             "nvi",
             "pmo",

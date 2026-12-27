@@ -15329,6 +15329,42 @@ def test_cog_cuando_se_da_la_vuelta(config):
     assert "🔄 Hoy ha girado hacia abajo" in texto
 
 
+# --- /td ---
+
+
+def test_td_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/demark"))
+
+    assert "Necesito 13 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "td", "btc eth")
+
+
+def test_td_al_completar_el_nueve(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    precios = [50000.0] * 9 + [50000.0 - 500 * i for i in range(1, 10)]
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for atras, precio in enumerate(reversed(precios), start=1):
+            cuando = (mediodia - timedelta(days=atras)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", precio, "eur", cuando),
+            )
+
+    texto = main.responder(config, "td", "btc")
+
+    assert texto.startswith("🔢 <b>Bitcoin</b>: cuenta TD <b>9 de 9</b> a la baja")
+    assert "Lleva 9 cierres seguidos por debajo" in texto
+    assert "Hoy ha completado el nueve a la baja" in texto
+    assert "a €45.500,00; desde entonces, +0,00 %" in texto
+
+
 # --- /ultimate ---
 
 
