@@ -172,6 +172,9 @@ from ..indicadores.sar import PASO as PASO_SAR
 from ..indicadores.sar import TOPE as TOPE_SAR
 from ..indicadores.sar import Sar
 from ..indicadores.semaforo import AMBAR, VERDE, Voto
+from ..indicadores.smi import PERIODO as PERIODO_SMI
+from ..indicadores.smi import SOBRECOMPRA as SOBRECOMPRA_SMI
+from ..indicadores.smi import Smi
 from ..indicadores.sobres import MAXIMO as MAXIMO_SOBRES
 from ..indicadores.sobres import PERIODO as PERIODO_SOBRES
 from ..indicadores.sobres import Sobres
@@ -3625,6 +3628,46 @@ def formatear_td(coin_id: str, t: Td, currency: str) -> str:
         "seguidos por debajo (o por encima) del de cuatro días antes. Al nueve, el "
         "tramo suele pararse un poco, no siempre darse la vuelta. Sale de lo "
         "guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+LECTURAS_SMI = {
+    "alta": "🔥 <b>Sobrecompra</b>: cierra muy cerca de lo más alto de estos días",
+    "baja": "🧊 <b>Sobreventa</b>: cierra muy cerca de lo más bajo de estos días",
+    "media": "➡️ Ni arriba ni abajo del todo",
+}
+CRUCES_SMI = {
+    "sube": "🔄 Hoy ha cruzado su señal hacia arriba",
+    "baja": "🔄 Hoy ha cruzado su señal hacia abajo",
+}
+
+
+def formatear_smi(coin_id: str, s: Smi, currency: str) -> str:
+    """Respuesta de /smi."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+
+    def n(x: float) -> str:
+        return f"{x:+.1f}".replace(".", ",")
+
+    flecha = "↗️" if s.valor > s.ayer else "↘️" if s.valor < s.ayer else "➡️"
+    lado = "por encima" if s.valor > 0 else "por debajo"
+    texto = [
+        f"🎚️ <b>{_nombre(coin_id)}</b>: SMI <b>{n(s.valor)}</b> {flecha}",
+        f"<i>Señal {n(s.señal)} · ayer {n(s.ayer)} (de -100 a +100)</i>",
+        "",
+        LECTURAS_SMI[s.zona],
+        f"Entre {simbolo}{_num(s.suelo)} y {simbolo}{_num(s.techo)} en "
+        f"{PERIODO_SMI} días, y cierra {lado} de la mitad",
+    ]
+    if s.cruce:
+        texto.append(CRUCES_SMI[s.cruce])
+    texto.append(
+        "<i>El índice de momento estocástico de William Blau: como /estocastico, "
+        "pero mide desde el centro del rango y no desde abajo, y lo suaviza dos "
+        f"veces, así que tiene menos ruido. Por encima de +{SOBRECOMPRA_SMI} está "
+        f"caro para estos días y por debajo de -{SOBRECOMPRA_SMI}, barato. Sale de "
+        "lo guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

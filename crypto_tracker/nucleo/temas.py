@@ -226,6 +226,7 @@ TEMAS = [
             "vhf",
             "cog",
             "td",
+            "blau",
             "laguerre",
             "nvi",
             "pmo",
