@@ -231,6 +231,7 @@ TEMAS = [
             "frama",
             "pgo",
             "vwma",
+            "ift",
             "laguerre",
             "nvi",
             "pmo",

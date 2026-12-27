@@ -103,6 +103,9 @@ from ..indicadores.hurst import RETARDOS as RETARDOS_HURST
 from ..indicadores.hurst import Hurst
 from ..indicadores.ichimoku import MEDIA as MEDIA_ICHIMOKU
 from ..indicadores.ichimoku import Ichimoku
+from ..indicadores.ift import CORTE as CORTE_IFT
+from ..indicadores.ift import PERIODO as PERIODO_IFT
+from ..indicadores.ift import Ift
 from ..indicadores.impulso import MEDIA as MEDIA_IMPULSO
 from ..indicadores.impulso import TIRA as TIRA_IMPULSO
 from ..indicadores.impulso import Impulso
@@ -3831,6 +3834,43 @@ def formatear_vwma(coin_id: str, v: Vwma, currency: str) -> str:
         "Una subida con la de volumen por encima de la normal viene con ganas; sin "
         "eso, puede ser de poca gente. El volumen es el de CoinGecko, que guardo al "
         "consultar los precios. Sale de lo guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+ZONAS_IFT = {
+    "alta": "🔥 <b>Arriba</b>: el RSI corto va claramente hacia arriba",
+    "baja": "🧊 <b>Abajo</b>: el RSI corto va claramente hacia abajo",
+    "media": "➡️ En medio: sin nada claro",
+}
+SEÑALES_IFT = {
+    "compra": "🟢 Hoy ha salido de abajo: es la señal de compra de Ehlers",
+    "venta": "🔴 Hoy ha caído de arriba: es la señal de venta de Ehlers",
+}
+
+
+def formatear_ift(coin_id: str, i: Ift) -> str:
+    """Respuesta de /ift."""
+
+    def n(x: float) -> str:
+        return f"{x:+.2f}".replace(".", ",")
+
+    corte = f"{CORTE_IFT:.1f}".replace(".", ",")
+    flecha = "↗️" if i.valor > i.ayer else "↘️" if i.valor < i.ayer else "➡️"
+    texto = [
+        f"🎛️ <b>{_nombre(coin_id)}</b>: Fisher inversa del RSI <b>{n(i.valor)}</b> "
+        f"{flecha}",
+        f"<i>De -1 a +1 · ayer {n(i.ayer)} · RSI de {PERIODO_IFT} días {i.rsi:.0f}</i>",
+        "",
+        ZONAS_IFT[i.zona],
+    ]
+    if i.señal:
+        texto.append(SEÑALES_IFT[i.señal])
+    texto.append(
+        f"<i>La de John Ehlers: coge el RSI de {PERIODO_IFT} días, lo suaviza y lo "
+        "aprieta contra -1 y +1, así que pasa poco tiempo en medio y los giros se "
+        f"ven claros. Volver por encima de -{corte} es comprar y caer por debajo de "
+        f"+{corte}, vender. Sale de lo guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

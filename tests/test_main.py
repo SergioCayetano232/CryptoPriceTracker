@@ -15550,6 +15550,40 @@ def test_vwma_con_mucho_volumen_el_ultimo_dia(config):
     assert "🔀 Hoy el precio la ha pasado hacia arriba" in texto
 
 
+# --- /ift ---
+
+
+def test_ift_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/fisherinversa"))
+
+    assert "Necesito 15 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "ift", "btc eth")
+
+
+def test_ift_subiendo_recto(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(20, 0, -1):
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", 50000 + 100 * (20 - dias), "eur", cuando),
+            )
+
+    texto = main.responder(config, "ift", "btc")
+
+    assert texto.startswith("🎛️ <b>Bitcoin</b>: Fisher inversa del RSI <b>+1,00</b>")
+    assert "<i>De -1 a +1 · ayer +1,00 · RSI de 5 días 100</i>" in texto
+    assert "🔥 <b>Arriba</b>" in texto
+
+
 # --- /ultimate ---
 
 
