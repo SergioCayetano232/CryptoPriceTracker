@@ -173,6 +173,7 @@ COMANDOS = {
     "cog": "El centro de gravedad de Ehlers, para ver los giros (ej: /cog btc)",
     "td": "La cuenta de DeMark hasta nueve, para ver si se agota (ej: /td btc)",
     "blau": "El estocástico desde el centro y con menos ruido (ej: /blau btc)",
+    "alma": "La media de Arnaud Legoux, suave y con poco retraso (ej: /alma btc)",
     "laguerre": "Un RSI rápido y con poco ruido (ej: /laguerre btc)",
     "nvi": "Lo que hace el precio los días de poco volumen (ej: /nvi btc)",
     "pmo": "El cambio de cada día suavizado dos veces (ej: /pmo btc)",
@@ -695,6 +696,7 @@ ALIAS = {
     "sequential": "td",
     "smiblau": "blau",
     "momentoestocastico": "blau",
+    "legoux": "alma",
     "lrsi": "laguerre",
     "ehlersrsi": "laguerre",
     "pvi": "nvi",
@@ -1616,6 +1618,10 @@ EJEMPLOS = {
     "blau": [
         ("/blau bitcoin", "si está caro o barato para estos días y si ha girado"),
         ("/blau", "a secas, la primera que vigilo"),
+    ],
+    "alma": [
+        ("/alma bitcoin", "su media de Legoux y lo lejos que va el precio"),
+        ("/alma", "a secas, la primera que vigilo"),
     ],
     "kama": [
         ("/kama bitcoin", "su media de Kaufman y si va limpio o a tirones"),

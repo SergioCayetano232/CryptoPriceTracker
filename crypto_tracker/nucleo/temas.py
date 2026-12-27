@@ -227,6 +227,7 @@ TEMAS = [
             "cog",
             "td",
             "blau",
+            "alma",
             "laguerre",
             "nvi",
             "pmo",

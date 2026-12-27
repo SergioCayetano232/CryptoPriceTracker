@@ -15400,6 +15400,43 @@ def test_smi_subiendo(config):
     assert "Entre €70.000,00 y €79.000,00 en 10 días" in texto
 
 
+# --- /alma ---
+
+
+def test_alma_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/legoux"))
+
+    assert "Necesito 10 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "alma", "btc eth")
+
+
+def test_alma_subiendo_recto(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(30, 0, -1):
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", 50000 + 100 * (30 - dias), "eur", cuando),
+            )
+
+    texto = main.responder(config, "alma", "btc")
+
+    # Día y medio por detrás del último, 52.900; la simple, cuatro días: 52.500.
+    assert texto.startswith(
+        "🔔 <b>Bitcoin</b>: media de Arnaud Legoux de 9 días <b>€52.744,28</b>"
+    )
+    assert "<i>La simple de los mismos días, €52.500,00</i>" in texto
+    assert "📈 Sube y el precio va un +0,30 % de ella (de la simple, +0,76 %)" in texto
+
+
 # --- /ultimate ---
 
 

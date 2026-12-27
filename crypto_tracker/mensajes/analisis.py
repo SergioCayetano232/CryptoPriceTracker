@@ -20,6 +20,8 @@ from ..indicadores.adx import PERIODO as PERIODO_ADX
 from ..indicadores.adx import Adx
 from ..indicadores.ahr999 import COMPRAR, ESPERAR, Ahr999
 from ..indicadores.alligator import Alligator
+from ..indicadores.alma import PERIODO as PERIODO_ALMA
+from ..indicadores.alma import Alma
 from ..indicadores.arcoiris import FRANJAS, Arcoiris
 from ..indicadores.aroon import PERIODO as PERIODO_AROON
 from ..indicadores.aroon import Aroon
@@ -3668,6 +3670,39 @@ def formatear_smi(coin_id: str, s: Smi, currency: str) -> str:
         f"veces, así que tiene menos ruido. Por encima de +{SOBRECOMPRA_SMI} está "
         f"caro para estos días y por debajo de -{SOBRECOMPRA_SMI}, barato. Sale de "
         "lo guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+CRUCES_ALMA = {
+    "sube": "🔀 Hoy el precio la ha pasado hacia arriba",
+    "baja": "🔀 Hoy el precio ha caído por debajo",
+}
+
+
+def formatear_alma(coin_id: str, a: Alma, currency: str) -> str:
+    """Respuesta de /alma."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+
+    def pct(x: float) -> str:
+        return f"{x:+.2f} %".replace(".", ",")
+
+    texto = [
+        f"🔔 <b>{_nombre(coin_id)}</b>: media de Arnaud Legoux de {PERIODO_ALMA} días "
+        f"<b>{simbolo}{_num(a.valor)}</b>",
+        f"<i>La simple de los mismos días, {simbolo}{_num(a.normal)}</i>",
+        "",
+        ("📈 Sube" if a.lado == "sube" else "📉 Baja")
+        + f" y el precio va un {pct(a.separado)} de ella (de la simple, "
+        f"{pct(a.separado_normal)})",
+    ]
+    if a.cruce:
+        texto.append(CRUCES_ALMA[a.cruce])
+    texto.append(
+        "<i>Pesa cada día con una campana corrida hacia los últimos: casi no cuenta "
+        "lo de hace una semana y lo de hoy no lo es todo, así que va suave y se queda "
+        "poco atrás, día y medio frente a los cuatro de la simple. Sale de lo "
+        "guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 
