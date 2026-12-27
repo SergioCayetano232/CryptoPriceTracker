@@ -226,6 +226,8 @@ from ..indicadores.vidya import Vidya
 from ..indicadores.vortex import PERIODO as PERIODO_VORTEX
 from ..indicadores.vortex import Vortex
 from ..indicadores.vwap import Vwap
+from ..indicadores.vwma import PERIODO as PERIODO_VWMA
+from ..indicadores.vwma import Vwma
 from ..indicadores.williams import PERIODO as PERIODO_WILLIAMS
 from ..indicadores.williams import SOBRECOMPRA as SOBRECOMPRA_WILLIAMS
 from ..indicadores.williams import SOBREVENTA as SOBREVENTA_WILLIAMS
@@ -3790,6 +3792,45 @@ def formatear_pgo(coin_id: str, p: Pgo, currency: str) -> str:
         f"de su media, contado en días normales de movimiento (el ATR). Pasar de "
         f"+{_decimal(SALIDA_PGO)} o -{_decimal(SALIDA_PGO)} es arrancar; volver a "
         "cero, que se acabó. Sale de lo guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+VOLUMEN_VWMA = {
+    "subidas": "🟢 <b>El volumen va con las subidas</b>: se negocia más cuando está "
+    "caro, así que la de volumen va por encima de la normal",
+    "bajadas": "🔴 <b>El volumen va con las bajadas</b>: se negocia más cuando está "
+    "barato, así que la de volumen va por debajo de la normal",
+    "igual": "⚪ Las dos van juntas: el volumen no se inclina hacia ningún lado",
+}
+CRUCES_VWMA = {
+    "sube": "🔀 Hoy el precio la ha pasado hacia arriba",
+    "baja": "🔀 Hoy el precio ha caído por debajo",
+}
+
+
+def formatear_vwma(coin_id: str, v: Vwma, currency: str) -> str:
+    """Respuesta de /vwma."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+
+    def pct(x: float) -> str:
+        return f"{x:+.2f} %".replace(".", ",")
+
+    texto = [
+        f"📊 <b>{_nombre(coin_id)}</b>: media por volumen de {PERIODO_VWMA} días "
+        f"<b>{simbolo}{_num(v.valor)}</b>",
+        f"<i>La normal, {simbolo}{_num(v.normal)} ({pct(v.diferencia)})</i>",
+        "",
+        VOLUMEN_VWMA[v.volumen],
+        f"El precio va un {pct(v.separado)} de ella",
+    ]
+    if v.cruce:
+        texto.append(CRUCES_VWMA[v.cruce])
+    texto.append(
+        "<i>Cada día pesa lo que se negoció: los días de mucho volumen cuentan más. "
+        "Una subida con la de volumen por encima de la normal viene con ganas; sin "
+        "eso, puede ser de poca gente. El volumen es el de CoinGecko, que guardo al "
+        "consultar los precios. Sale de lo guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

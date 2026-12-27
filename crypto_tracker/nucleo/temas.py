@@ -230,6 +230,7 @@ TEMAS = [
             "alma",
             "frama",
             "pgo",
+            "vwma",
             "laguerre",
             "nvi",
             "pmo",

@@ -176,6 +176,7 @@ COMANDOS = {
     "alma": "La media de Arnaud Legoux, suave y con poco retraso (ej: /alma btc)",
     "frama": "La media que corre en tendencia y se para de lado (ej: /frama btc)",
     "pgo": "Cuántos días de meneo se ha alejado de su media (ej: /pgo btc)",
+    "vwma": "La media pesada por el volumen, contra la normal (ej: /vwma btc)",
     "laguerre": "Un RSI rápido y con poco ruido (ej: /laguerre btc)",
     "nvi": "Lo que hace el precio los días de poco volumen (ej: /nvi btc)",
     "pmo": "El cambio de cada día suavizado dos veces (ej: /pmo btc)",
@@ -702,6 +703,7 @@ ALIAS = {
     "mediafractal": "frama",
     "prettygood": "pgo",
     "johnson": "pgo",
+    "mediavolumen": "vwma",
     "lrsi": "laguerre",
     "ehlersrsi": "laguerre",
     "pvi": "nvi",
@@ -1635,6 +1637,10 @@ EJEMPLOS = {
     "pgo": [
         ("/pgo bitcoin", "si se ha escapado de su media o va dentro de lo normal"),
         ("/pgo", "a secas, la primera que vigilo"),
+    ],
+    "vwma": [
+        ("/vwma bitcoin", "si el volumen va con las subidas o con las bajadas"),
+        ("/vwma", "a secas, la primera que vigilo"),
     ],
     "kama": [
         ("/kama bitcoin", "su media de Kaufman y si va limpio o a tirones"),

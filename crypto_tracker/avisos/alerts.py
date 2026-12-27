@@ -153,6 +153,7 @@ from ..mensajes.analisis import (
     formatear_vortex,
     formatear_vuelta,
     formatear_vwap,
+    formatear_vwma,
     formatear_williams,
     formatear_zigzag,
     formatear_zlema,

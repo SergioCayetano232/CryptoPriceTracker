@@ -15510,6 +15510,46 @@ def test_pgo_subiendo_recto(config):
     assert "media de 14 días (€52.250,00), y en un día normal se mueve €100,00" in texto
 
 
+# --- /vwma ---
+
+
+def test_vwma_sin_volumen(config, enviados):
+    main.atender(config, _mensaje("/mediavolumen"))
+
+    assert "Necesito 21 días seguidos con precio y volumen" in enviados[0]
+    assert "De una en una" in main.responder(config, "vwma", "btc eth")
+
+
+def test_vwma_con_mucho_volumen_el_ultimo_dia(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(25, 0, -1):
+            # A 100 con poco volumen y el último a 130 con mucho.
+            precio, volumen = (130, 900) if dias == 1 else (100, 100)
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at, volume) "
+                "VALUES (?, ?, ?, ?, ?)",
+                ("bitcoin", precio, "eur", cuando, volumen),
+            )
+
+    texto = main.responder(config, "vwma", "btc")
+
+    # (19 * 100 * 100 + 130 * 900) / 2800 y (19 * 100 + 130) / 20
+    assert texto.startswith(
+        "📊 <b>Bitcoin</b>: media por volumen de 20 días <b>€109,64</b>"
+    )
+    assert "<i>La normal, €101,50 (+8,02 %)</i>" in texto
+    assert "🟢 <b>El volumen va con las subidas</b>" in texto
+    assert "🔀 Hoy el precio la ha pasado hacia arriba" in texto
+
+
 # --- /ultimate ---
 
 
