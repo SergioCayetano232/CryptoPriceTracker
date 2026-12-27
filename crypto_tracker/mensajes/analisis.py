@@ -87,6 +87,8 @@ from ..indicadores.fibonacci import Fibonacci
 from ..indicadores.fisher import EXTREMO as EXTREMO_FISHER
 from ..indicadores.fisher import Fisher
 from ..indicadores.fractales import Fractales
+from ..indicadores.frama import PERIODO as PERIODO_FRAMA
+from ..indicadores.frama import Frama
 from ..indicadores.fuerza import CORTA as CORTA_FUERZA
 from ..indicadores.fuerza import LARGA as LARGA_FUERZA
 from ..indicadores.fuerza import Fuerza
@@ -3702,6 +3704,46 @@ def formatear_alma(coin_id: str, a: Alma, currency: str) -> str:
         "<i>Pesa cada día con una campana corrida hacia los últimos: casi no cuenta "
         "lo de hace una semana y lo de hoy no lo es todo, así que va suave y se queda "
         "poco atrás, día y medio frente a los cuatro de la simple. Sale de lo "
+        "guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+CRUCES_FRAMA = {
+    "sube": "🔀 Hoy el precio la ha pasado hacia arriba",
+    "baja": "🔀 Hoy el precio ha caído por debajo",
+}
+
+
+def formatear_frama(coin_id: str, f: Frama, currency: str) -> str:
+    """Respuesta de /frama."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    separado = f"{f.separado:+.2f} %".replace(".", ",")
+    # Los cortes, a un tercio de cada punta: 1 es recto del todo y 2, de lado.
+    if f.dimension < 1.3:
+        forma = "📏 <b>Va casi en línea recta</b>: la media corre detrás del precio"
+    elif f.dimension > 1.7:
+        forma = "↔️ <b>Va de lado</b>: la media casi no se mueve"
+    else:
+        forma = "〰️ Ni recto ni de lado: la media va a medio gas"
+    texto = [
+        f"🌀 <b>{_nombre(coin_id)}</b>: media fractal de {PERIODO_FRAMA} días "
+        f"<b>{simbolo}{_num(f.valor)}</b>",
+        f"<i>Dimensión {f.dimension:.2f} (de 1, recto, a 2, de lado)</i>".replace(
+            ".", ","
+        ),
+        "",
+        forma,
+        f"Del precio de hoy cuenta un {_decimal(f.peso * 100)} %",
+        ("📈 Sube" if f.lado == "sube" else "📉 Baja")
+        + f" y el precio va un {separado} de ella",
+    ]
+    if f.cruce:
+        texto.append(CRUCES_FRAMA[f.cruce])
+    texto.append(
+        "<i>La FRAMA de John Ehlers: mide si los últimos días van en línea recta o "
+        "llenan todo el hueco, y según eso corre o se para. Así no se queda atrás en "
+        "las tendencias ni da tantas señales falsas cuando va de lado. Sale de lo "
         "guardado y no es un consejo</i>"
     )
     return "\n".join(texto)

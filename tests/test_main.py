@@ -15437,6 +15437,44 @@ def test_alma_subiendo_recto(config):
     assert "📈 Sube y el precio va un +0,30 % de ella (de la simple, +0,76 %)" in texto
 
 
+# --- /frama ---
+
+
+def test_frama_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/mediafractal"))
+
+    assert "Necesito 32 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "frama", "btc eth")
+
+
+def test_frama_subiendo_recto(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(40, 0, -1):
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", 50000 + 100 * (40 - dias), "eur", cuando),
+            )
+
+    texto = main.responder(config, "frama", "btc")
+
+    # En línea recta cuenta todo el precio de hoy: va pegada a él.
+    assert texto.startswith(
+        "🌀 <b>Bitcoin</b>: media fractal de 16 días <b>€53.900,00</b>"
+    )
+    assert "<i>Dimensión 1,00 (de 1, recto, a 2, de lado)</i>" in texto
+    assert "📏 <b>Va casi en línea recta</b>" in texto
+    assert "Del precio de hoy cuenta un 100 %" in texto
+
+
 # --- /ultimate ---
 
 
