@@ -237,6 +237,7 @@ TEMAS = [
             "wavetrend",
             "qqe",
             "demarker",
+            "kdj",
             "laguerre",
             "nvi",
             "pmo",

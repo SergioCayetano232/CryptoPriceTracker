@@ -183,6 +183,7 @@ COMANDOS = {
     "wavetrend": "Dos líneas que se cruzan, mejor lejos del cero (ej: /wt btc)",
     "qqe": "Un RSI suavizado con una línea que lo sigue (ej: /qqe btc)",
     "demarker": "Si los techos y los suelos empujan arriba o abajo (ej: /demarker btc)",
+    "kdj": "El estocástico con la J, que se adelanta (ej: /kdj btc)",
     "laguerre": "Un RSI rápido y con poco ruido (ej: /laguerre btc)",
     "nvi": "Lo que hace el precio los días de poco volumen (ej: /nvi btc)",
     "pmo": "El cambio de cada día suavizado dos veces (ej: /pmo btc)",
@@ -1682,6 +1683,10 @@ EJEMPLOS = {
             "si sus techos y suelos dicen sobrecompra o sobreventa",
         ),
         ("/demarker", "a secas, la primera que vigilo"),
+    ],
+    "kdj": [
+        ("/kdj bitcoin", "sus tres líneas y si hoy la K ha cruzado la D"),
+        ("/kdj", "a secas, la primera que vigilo"),
     ],
     "kama": [
         ("/kama bitcoin", "su media de Kaufman y si va limpio o a tirones"),

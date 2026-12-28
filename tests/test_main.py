@@ -15771,6 +15771,45 @@ def test_demarker_sale_de_la_sobreventa(config):
     assert "↗️ Ayer estaba en sobreventa y hoy ya no" in texto
 
 
+# --- /kdj ---
+
+
+def test_kdj_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/kdj"))
+
+    assert "Necesito 19 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "kdj", "btc eth")
+
+
+def test_kdj_cae_de_golpe(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    # Quieto a 100 y dos días cayendo: cierra en el suelo.
+    precios = [100.0] * 20 + [90.0, 80.0]
+    with sqlite3.connect(config.database_path) as conn:
+        for dias, precio in zip(range(len(precios), 0, -1), precios, strict=True):
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", precio, "eur", cuando),
+            )
+
+    texto = main.responder(config, "kdj", "btc")
+
+    # K = 50·4/9 = 22, D = 37 y J = 3K - 2D = -7.
+    assert texto.startswith(
+        "🧭 <b>Bitcoin</b>: K <b>22</b> · D <b>37</b> · J <b>-7</b>"
+    )
+    assert "Techo de 9 días €100,00 · suelo €80,00" in texto
+    assert "🧊 <b>La J ha caído por debajo de 0</b>" in texto
+
+
 # --- /ultimate ---
 
 

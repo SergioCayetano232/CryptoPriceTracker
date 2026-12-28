@@ -118,6 +118,8 @@ from ..indicadores.impulso import TIRA as TIRA_IMPULSO
 from ..indicadores.impulso import Impulso
 from ..indicadores.kama import RUIDO as RUIDO_KAMA
 from ..indicadores.kama import Kama
+from ..indicadores.kdj import PERIODO as PERIODO_KDJ
+from ..indicadores.kdj import Kdj
 from ..indicadores.keltner import PERIODO as PERIODO_KELTNER
 from ..indicadores.keltner import PERIODO_ATR as PERIODO_ATR_KELTNER
 from ..indicadores.keltner import VECES as VECES_KELTNER
@@ -4088,6 +4090,45 @@ def formatear_demarker(coin_id: str, d: DeMarker) -> str:
         f"bajo de cada día. Por encima de {dos(SOBRECOMPRA_DEMARKER)} es sobrecompra "
         f"y por debajo de {dos(SOBREVENTA_DEMARKER)}, sobreventa. Sale de lo guardado "
         "y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+LECTURAS_KDJ = {
+    "alta": "🔥 <b>La J se ha pasado de 100</b>: se ha estirado por arriba",
+    "baja": "🧊 <b>La J ha caído por debajo de 0</b>: se ha estirado por abajo",
+    "media": "😐 <b>La J va entre 0 y 100</b>: nada estirado",
+}
+
+
+def formatear_kdj(coin_id: str, r: Kdj, currency: str) -> str:
+    """Respuesta de /kdj."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    texto = [
+        f"🧭 <b>{_nombre(coin_id)}</b>: K <b>{round(r.k)}</b> · D <b>{round(r.d)}</b>"
+        f" · J <b>{round(r.j)}</b>",
+        f"<i>Techo de {PERIODO_KDJ} días {simbolo}{_num(r.techo)} · suelo "
+        f"{simbolo}{_num(r.suelo)} · ahora {simbolo}{_num(r.ahora)}</i>",
+        "",
+        LECTURAS_KDJ[r.zona],
+    ]
+    if r.cruce == "oro":
+        texto.append(
+            "🟢 <b>Cruce de oro</b>: hoy la K ha pasado por encima de la D, y muy abajo"
+            if r.fuerte
+            else "🔀 Hoy la K ha pasado por encima de la D, pero no abajo del todo"
+        )
+    elif r.cruce == "muerte":
+        texto.append(
+            "🔴 <b>Cruce de la muerte</b>: hoy la K ha caído por debajo de la D, y muy "
+            "arriba"
+            if r.fuerte
+            else "🔀 Hoy la K ha caído por debajo de la D, pero no arriba del todo"
+        )
+    texto.append(
+        "<i>El estocástico de 9 días suavizado dos veces (K y D) y la J, que es 3K - "
+        "2D y por eso se adelanta. Cuenta más el cruce por debajo de 20 o por encima "
+        "de 80. Sale de lo guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

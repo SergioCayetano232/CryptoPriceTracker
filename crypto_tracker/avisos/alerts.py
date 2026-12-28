@@ -81,6 +81,7 @@ from ..mensajes.analisis import (
     formatear_ift,
     formatear_impulso,
     formatear_kama,
+    formatear_kdj,
     formatear_keltner,
     formatear_kimchi,
     formatear_klinger,
