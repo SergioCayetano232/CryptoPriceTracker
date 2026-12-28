@@ -15810,6 +15810,42 @@ def test_kdj_cae_de_golpe(config):
     assert "🧊 <b>La J ha caído por debajo de 0</b>" in texto
 
 
+# --- /pfe ---
+
+
+def test_pfe_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/eficiencia"))
+
+    assert "Necesito 16 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "pfe", "btc eth")
+
+
+def test_pfe_subiendo_recto(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(20, 0, -1):
+            # Sube 1 cada día, sin una vuelta.
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", 100.0 + 20 - dias, "eur", cuando),
+            )
+
+    texto = main.responder(config, "pfe", "btc")
+
+    assert texto.startswith("📐 <b>Bitcoin</b>: PFE <b>100</b>")
+    assert "📈 <b>Sube bastante recto</b>" in texto
+    # De 109 a 119.
+    assert "En 10 días se ha movido un +9,2 %, igual que ayer" in texto
+
+
 # --- /ultimate ---
 
 

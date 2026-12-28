@@ -106,6 +106,7 @@ from ..mensajes.analisis import (
     formatear_patron_puesto,
     formatear_patrones,
     formatear_perdido,
+    formatear_pfe,
     formatear_pgo,
     formatear_picycle,
     formatear_pivotes,

@@ -163,6 +163,9 @@ from ..indicadores.obv import Obv
 from ..indicadores.oi import Interes, lectura
 from ..indicadores.paciencia import Paciencia
 from ..indicadores.patron import Patron, Patrones
+from ..indicadores.pfe import PERIODO as PERIODO_PFE
+from ..indicadores.pfe import RECTO as RECTO_PFE
+from ..indicadores.pfe import Pfe
 from ..indicadores.pgo import PERIODO as PERIODO_PGO
 from ..indicadores.pgo import SALIDA as SALIDA_PGO
 from ..indicadores.pgo import Pgo
@@ -4130,6 +4133,39 @@ def formatear_kdj(coin_id: str, r: Kdj, currency: str) -> str:
         "2D y por eso se adelanta. Cuenta más el cruce por debajo de 20 o por encima "
         "de 80. Sale de lo guardado y no es un consejo</i>"
     )
+    return "\n".join(texto)
+
+
+LECTURAS_PFE = {
+    "sube_recto": "📈 <b>Sube bastante recto</b>: casi sin vueltas",
+    "baja_recto": "📉 <b>Baja bastante recto</b>: casi sin rebotes",
+    "flojo": "〰️ <b>Con rumbo, pero a tirones</b>",
+    "lioso": "🌀 <b>Sin rumbo</b>: da vueltas y no llega a ningún lado",
+}
+
+
+def formatear_pfe(coin_id: str, p: Pfe) -> str:
+    """Respuesta de /pfe."""
+
+    def pct(x: float) -> str:
+        return f"{x:+.1f} %".replace(".", ",")
+
+    hacia = {
+        "mas": "cada vez más recto",
+        "menos": "cada vez menos recto",
+        "igual": "igual que ayer",
+    }[p.rumbo]
+    texto = [
+        f"📐 <b>{_nombre(coin_id)}</b>: PFE <b>{round(p.valor)}</b>",
+        f"<i>Ayer {round(p.ayer)} · sin suavizar {round(p.sin_suavizar)}</i>",
+        "",
+        LECTURAS_PFE[p.lectura],
+        f"En {PERIODO_PFE} días se ha movido un {pct(p.cambio)}, {hacia}",
+        "<i>La eficiencia fractal polarizada de Hannula: la recta de hace "
+        f"{PERIODO_PFE} días a hoy contra el camino que ha hecho, con el signo de "
+        f"hacia dónde. Más allá de {RECTO_PFE} va recto; cerca de cero, sin rumbo. "
+        "No dice si seguirá, solo cómo va. Sale de lo guardado y no es un consejo</i>",
+    ]
     return "\n".join(texto)
 
 

@@ -184,6 +184,7 @@ COMANDOS = {
     "qqe": "Un RSI suavizado con una línea que lo sigue (ej: /qqe btc)",
     "demarker": "Si los techos y los suelos empujan arriba o abajo (ej: /demarker btc)",
     "kdj": "El estocástico con la J, que se adelanta (ej: /kdj btc)",
+    "pfe": "Lo recto que va la tendencia, de -100 a 100 (ej: /pfe btc)",
     "laguerre": "Un RSI rápido y con poco ruido (ej: /laguerre btc)",
     "nvi": "Lo que hace el precio los días de poco volumen (ej: /nvi btc)",
     "pmo": "El cambio de cada día suavizado dos veces (ej: /pmo btc)",
@@ -719,6 +720,8 @@ ALIAS = {
     "lazybear": "wavetrend",
     "rsisuave": "qqe",
     "dem": "demarker",
+    "eficiencia": "pfe",
+    "hannula": "pfe",
     "lrsi": "laguerre",
     "ehlersrsi": "laguerre",
     "pvi": "nvi",
@@ -1687,6 +1690,10 @@ EJEMPLOS = {
     "kdj": [
         ("/kdj bitcoin", "sus tres líneas y si hoy la K ha cruzado la D"),
         ("/kdj", "a secas, la primera que vigilo"),
+    ],
+    "pfe": [
+        ("/pfe bitcoin", "si sube o baja en línea recta o dando tumbos"),
+        ("/pfe", "a secas, la primera que vigilo"),
     ],
     "kama": [
         ("/kama bitcoin", "su media de Kaufman y si va limpio o a tirones"),

@@ -89,6 +89,7 @@ from ..indicadores import (
     obv,
     paciencia,
     patron,
+    pfe,
     pgo,
     picycle,
     pivotes,
@@ -2674,6 +2675,30 @@ def _kdj(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} bajo los que faltan"
         )
     return alerts.formatear_kdj(coin_id, resultado, config.vs_currency)
+
+
+def _pfe(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /pfe bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /pfe bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, pfe.HORAS, config.vs_currency
+    )
+    resultado = pfe.calcular(volatilidad.por_dias(serie))
+    if resultado is None:
+        return (
+            f"Necesito {pfe.MINIMO} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. Con /rellenar "
+            f"{telegram.escape(coin_id)} bajo los que faltan"
+        )
+    return alerts.formatear_pfe(coin_id, resultado)
 
 
 def _ultimate(config: Config, argumento: str) -> str:
