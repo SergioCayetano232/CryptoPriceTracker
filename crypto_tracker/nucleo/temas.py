@@ -239,6 +239,7 @@ TEMAS = [
             "demarker",
             "kdj",
             "pfe",
+            "pvo",
             "laguerre",
             "nvi",
             "pmo",

@@ -15846,6 +15846,53 @@ def test_pfe_subiendo_recto(config):
     assert "En 10 días se ha movido un +9,2 %, igual que ayer" in texto
 
 
+# --- /pvo ---
+
+
+def test_pvo_sin_volumen(config, enviados):
+    main.atender(config, _mensaje("/osciladorvolumen"))
+
+    assert "Necesito 35 días seguidos con precio y volumen" in enviados[0]
+    assert "De una en una" in main.responder(config, "pvo", "btc eth")
+
+
+def test_pvo_un_dia_de_mucho_volumen(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias in range(40, 0, -1):
+            # A 100 con 100 de volumen, y el último a 110 con 1000.
+            precio, volumen = (110, 1000) if dias == 1 else (100, 100)
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at, volume) "
+                "VALUES (?, ?, ?, ?, ?)",
+                ("bitcoin", precio, "eur", cuando, volumen),
+            )
+
+    texto = main.responder(config, "pvo", "btc")
+
+    # Las medias: 100 + 900·2/13 y 100 + 900·2/27, un +43,1 %.
+    assert texto.startswith("🔊 <b>Bitcoin</b>: PVO <b>+43,1 %</b>")
+    assert "📢 <b>El volumen crece</b>" in texto
+    assert "En 14 días el precio va +10,0 %: con gente detrás de la subida" in texto
+    assert "🔀 Hoy ha pasado por encima de su señal" in texto
+
+
+def test_pvo_con_el_precio_quieto():
+    from crypto_tracker.avisos import alerts
+    from crypto_tracker.indicadores.pvo import Pvo
+
+    texto = alerts.formatear_pvo("bitcoin", Pvo(30.0, 10.0, 25.0, 9.0, 0.0))
+
+    assert "En 14 días el precio va +0,0 %: con el precio casi quieto" in texto
+
+
 # --- /ultimate ---
 
 

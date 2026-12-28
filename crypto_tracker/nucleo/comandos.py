@@ -185,6 +185,7 @@ COMANDOS = {
     "demarker": "Si los techos y los suelos empujan arriba o abajo (ej: /demarker btc)",
     "kdj": "El estocástico con la J, que se adelanta (ej: /kdj btc)",
     "pfe": "Lo recto que va la tendencia, de -100 a 100 (ej: /pfe btc)",
+    "pvo": "Si el volumen crece o se apaga, en % (ej: /pvo btc)",
     "laguerre": "Un RSI rápido y con poco ruido (ej: /laguerre btc)",
     "nvi": "Lo que hace el precio los días de poco volumen (ej: /nvi btc)",
     "pmo": "El cambio de cada día suavizado dos veces (ej: /pmo btc)",
@@ -722,6 +723,7 @@ ALIAS = {
     "dem": "demarker",
     "eficiencia": "pfe",
     "hannula": "pfe",
+    "osciladorvolumen": "pvo",
     "lrsi": "laguerre",
     "ehlersrsi": "laguerre",
     "pvi": "nvi",
@@ -1694,6 +1696,10 @@ EJEMPLOS = {
     "pfe": [
         ("/pfe bitcoin", "si sube o baja en línea recta o dando tumbos"),
         ("/pfe", "a secas, la primera que vigilo"),
+    ],
+    "pvo": [
+        ("/pvo bitcoin", "si se negocia cada vez más o cada vez menos"),
+        ("/pvo", "a secas, la primera que vigilo"),
     ],
     "kama": [
         ("/kama bitcoin", "su media de Kaufman y si va limpio o a tirones"),

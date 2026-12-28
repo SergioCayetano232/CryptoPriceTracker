@@ -175,6 +175,8 @@ from ..indicadores.pmo import Pmo
 from ..indicadores.ppo import Ppo
 from ..indicadores.premium import Premium
 from ..indicadores.profundidad import Profundidad
+from ..indicadores.pvo import DIAS_PRECIO as DIAS_PRECIO_PVO
+from ..indicadores.pvo import Pvo
 from ..indicadores.pvt import DIAS as DIAS_PVT
 from ..indicadores.pvt import Pvt
 from ..indicadores.qqe import Qqe
@@ -4166,6 +4168,52 @@ def formatear_pfe(coin_id: str, p: Pfe) -> str:
         f"hacia dónde. Más allá de {RECTO_PFE} va recto; cerca de cero, sin rumbo. "
         "No dice si seguirá, solo cómo va. Sale de lo guardado y no es un consejo</i>",
     ]
+    return "\n".join(texto)
+
+
+LECTURAS_PVO = {
+    "crece": "📢 <b>El volumen crece</b>: se negocia más que de costumbre",
+    "se_apaga": "🔇 <b>El volumen se apaga</b>: se negocia menos que de costumbre",
+    "igual": "😐 <b>El volumen va como siempre</b>",
+}
+
+
+def formatear_pvo(coin_id: str, p: Pvo) -> str:
+    """Respuesta de /pvo."""
+
+    def pct(x: float) -> str:
+        return f"{x:+.1f} %".replace(".", ",")
+
+    texto = [
+        f"🔊 <b>{_nombre(coin_id)}</b>: PVO <b>{pct(p.valor)}</b> · señal "
+        f"<b>{pct(p.senal)}</b>",
+        f"<i>Ayer {pct(p.ayer)}</i>",
+        "",
+        LECTURAS_PVO[p.volumen],
+    ]
+    sube = p.cambio > 0
+    # Menos de un 1 % en dos semanas es no moverse: el volumen no acompaña a nada.
+    if abs(p.cambio) < 1 and p.volumen != "igual":
+        junto = "con el precio casi quieto"
+    elif p.volumen == "crece":
+        junto = "con gente detrás de la subida" if sube else "y hay prisa por vender"
+    elif p.volumen == "se_apaga":
+        junto = (
+            "la subida va perdiendo gente" if sube else "la bajada va perdiendo fuerza"
+        )
+    else:
+        junto = "sin que el volumen diga mucho"
+    texto.append(f"En {DIAS_PRECIO_PVO} días el precio va {pct(p.cambio)}: {junto}")
+    if p.cruce == "sube":
+        texto.append("🔀 Hoy ha pasado por encima de su señal: el volumen despierta")
+    elif p.cruce == "baja":
+        texto.append("🔀 Hoy ha caído por debajo de su señal: el volumen se enfría")
+    texto.append(
+        "<i>El MACD del volumen: lo que va la media de 12 días de lo negociado por "
+        "encima de la de 26, en %. No dice hacia dónde irá el precio, sino cuánta "
+        "gente lo mueve. El volumen es el de CoinGecko. Sale de lo guardado y no es "
+        "un consejo</i>"
+    )
     return "\n".join(texto)
 
 
