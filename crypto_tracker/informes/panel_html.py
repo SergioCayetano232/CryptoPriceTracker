@@ -3192,6 +3192,24 @@ def _pico_volumen(v: Vigilada, moneda: str) -> str:
     )
 
 
+def _macd(v: Vigilada) -> str:
+    m = v.macd
+    if m is None or m.cruce_hace is None:
+        return ""
+    cuando = {0: "hoy", 1: "ayer"}.get(m.cruce_hace, f"hace {m.cruce_hace} días")
+    corto = {0: "hoy", 1: "ayer"}.get(m.cruce_hace, f"hace {m.cruce_hace} d")
+    if m.arriba:
+        flecha, clase = "↗", "sube"
+        dice = f"Como /macd: {cuando} ha pasado por encima de su señal, coge empuje"
+    else:
+        flecha, clase = "↘", "baja"
+        dice = f"Como /macd: {cuando} ha caído por debajo de su señal, pierde empuje"
+    return (
+        f'<span class="pastilla pastilla--{clase} pastilla--rsi" title="{dice}">'
+        f"MACD {flecha} {corto}</span>"
+    )
+
+
 def _insignias(v: Vigilada, moneda: str) -> str:
     dentro = (
         _semaforo(v)
@@ -3201,6 +3219,7 @@ def _insignias(v: Vigilada, moneda: str) -> str:
         + _td(v)
         + _maximo(v, moneda)
         + _pico_volumen(v, moneda)
+        + _macd(v)
         + _rsi(v.rsi)
         + _racha_cripto(v)
     )

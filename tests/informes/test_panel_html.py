@@ -5,6 +5,7 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 
 from crypto_tracker.avisos.puntuales import Puntual
+from crypto_tracker.indicadores import macd as macd_
 from crypto_tracker.informes import panel
 from crypto_tracker.informes.panel_html import _importe, movimientos, pagina
 from crypto_tracker.nucleo.config import Posicion, Watch
@@ -4003,3 +4004,27 @@ def test_lo_que_vigilo_con_un_pico_de_volumen():
         "(€30.000 millones)" in html
     )
     assert html.count("📢 volumen ×") == 1
+
+
+def test_lo_que_vigilo_con_un_cruce_del_macd():
+    def macd(hace, arriba):
+        hist = 1.0 if arriba else -1.0
+        return macd_.Macd(hist, 0.0, 100.0, -hist, hace, 90)
+
+    vigiladas = [
+        panel.Vigilada(
+            "bitcoin", Watch("bitcoin", percent=5), 1.0, 1.0, macd=macd(0, True)
+        ),
+        panel.Vigilada(
+            "solana", Watch("solana", percent=5), 1.0, 1.0, macd=macd(2, False)
+        ),
+    ]
+
+    html = pagina(_panel(vigiladas=vigiladas), AHORA, parado=False)
+
+    assert ">MACD ↗ hoy</span>" in html
+    assert "Como /macd: hoy ha pasado por encima de su señal, coge empuje" in html
+    assert (
+        'pastilla--baja pastilla--rsi" title="Como /macd: hace 2 días ha caído' in html
+    )
+    assert ">MACD ↘ hace 2 d</span>" in html

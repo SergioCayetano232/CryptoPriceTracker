@@ -3118,6 +3118,7 @@ def datos_panel(
     rachas = panel.rachas_criptos(cierres)
     luces = panel.semaforos(cierres, miedo_panel(time.time()))
     impulsos = panel.impulsos(cierres)
+    cruces_macd = panel.macds(cierres)
     # De aquí salen el supertrend y /lateral, que se conforma con menos días.
     series_vigiladas = {
         w.coin_id: database.get_serie(
@@ -3169,6 +3170,7 @@ def datos_panel(
                 series_vigiladas.get(w.coin_id, []), precios.get(w.coin_id)
             ),
             volumen=picos.get(w.coin_id),
+            macd=cruces_macd.get(w.coin_id),
         )
         for w in config.watchlist
     ]

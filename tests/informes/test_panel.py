@@ -2674,3 +2674,26 @@ def test_sin_una_semana_de_volumen_no_hay_pico():
 
     assert panel.pico_volumen(serie + [(ahora, 900.0)], ahora) is None
     assert panel.pico_volumen([], ahora) is None
+
+
+def test_el_cruce_del_macd_solo_si_es_reciente():
+    hoy = date(2026, 9, 30)
+
+    def de(coin_id, precios):
+        n = len(precios)
+        return [
+            (hoy - timedelta(days=n - 1 - i), coin_id, p) for i, p in enumerate(precios)
+        ]
+
+    subida = [100.0 * 1.02**i for i in range(50)]
+    # Bitcoin sube y hoy cae un 15 %: cruza hoy. Ethereum cayó hace seis días y
+    # se quedó ahí. Solana sigue subiendo.
+    cierres = de("bitcoin", subida + [subida[-1] * 0.85])
+    cierres += de("ethereum", subida[:44] + [subida[43] * 0.8] * 7)
+    cierres += de("solana", subida + [subida[-1] * 1.02])
+
+    salen = panel.macds(cierres)
+
+    assert list(salen) == ["bitcoin"]
+    assert salen["bitcoin"].cruce_hace == 0
+    assert not salen["bitcoin"].arriba

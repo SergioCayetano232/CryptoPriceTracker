@@ -213,6 +213,7 @@ class Vigilada:
     td: td_.Td | None = None  # solo cuando le faltan dos o menos para el nueve
     maximo: Maximo | None = None
     volumen: PicoVolumen | None = None
+    macd: macd_.Macd | None = None  # solo si ha cruzado su señal hace poco
 
 
 @dataclass(frozen=True)
@@ -1670,6 +1671,23 @@ def rsis_detalle(
 
 # Dos días seguidos pasan todas las semanas: a partir de tres ya es una racha.
 RACHA_MINIMA = 3
+
+
+# Hoy, ayer o anteayer: más atrás ya no es noticia.
+MACD_CRUCE_DIAS = 2
+
+
+def macds(cierres: list[tuple[date, str, float]]) -> dict[str, macd_.Macd]:
+    """El /macd de cada una, solo si ha cruzado su señal en los últimos 3 días."""
+    por_cripto: dict[str, list[tuple[date, float]]] = {}
+    for dia, coin_id, precio in cierres:
+        por_cripto.setdefault(coin_id, []).append((dia, precio))
+    salen = {}
+    for coin_id, dias in por_cripto.items():
+        m = macd_.calcular(sorted(dias))
+        if m and m.cruce_hace is not None and m.cruce_hace <= MACD_CRUCE_DIAS:
+            salen[coin_id] = m
+    return salen
 
 
 def rachas_criptos(cierres: list[tuple[date, str, float]]) -> dict[str, racha_.Racha]:
