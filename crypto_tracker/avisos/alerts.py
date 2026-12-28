@@ -48,6 +48,7 @@ from ..mensajes.analisis import (
     formatear_correlacion,
     formatear_correlaciones,
     formatear_cuando,
+    formatear_demarker,
     formatear_diames,
     formatear_diasemana,
     formatear_direccion_nueva,

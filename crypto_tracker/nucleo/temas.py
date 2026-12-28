@@ -236,6 +236,7 @@ TEMAS = [
             "disparidad",
             "wavetrend",
             "qqe",
+            "demarker",
             "laguerre",
             "nvi",
             "pmo",

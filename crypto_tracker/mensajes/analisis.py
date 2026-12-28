@@ -62,6 +62,10 @@ from ..indicadores.connors import Connors
 from ..indicadores.coppock import Coppock
 from ..indicadores.correlacion import Correlacion, Matriz
 from ..indicadores.cuando import Cuando
+from ..indicadores.demarker import PERIODO as PERIODO_DEMARKER
+from ..indicadores.demarker import SOBRECOMPRA as SOBRECOMPRA_DEMARKER
+from ..indicadores.demarker import SOBREVENTA as SOBREVENTA_DEMARKER
+from ..indicadores.demarker import DeMarker
 from ..indicadores.diames import POCOS_MESES as POCOS_MESES_DIAMES
 from ..indicadores.diames import DiasMes
 from ..indicadores.diasemana import DiasSemana
@@ -4048,6 +4052,43 @@ def formatear_qqe(coin_id: str, q: Qqe) -> str:
         "se da la vuelta cuando el RSI la cruza: así no gira con cada tirón. Sale de "
         "lo guardado y no es un consejo</i>",
     ]
+    return "\n".join(texto)
+
+
+LECTURAS_DEMARKER = {
+    "alta": "🔥 <b>Sobrecompra</b>: casi todo el empuje es de techos más altos",
+    "baja": "🧊 <b>Sobreventa</b>: casi todo el empuje es de suelos más bajos",
+    "media": "😐 <b>En medio</b>: los techos y los suelos se reparten el empuje",
+}
+SALIDAS_DEMARKER = {
+    "de_baja": "↗️ Ayer estaba en sobreventa y hoy ya no: vuelve a hacer techos",
+    "de_alta": "↘️ Ayer estaba en sobrecompra y hoy ya no: se le acaba el empuje",
+}
+
+
+def formatear_demarker(coin_id: str, d: DeMarker) -> str:
+    """Respuesta de /demarker."""
+
+    def dos(x: float) -> str:
+        return f"{x:.2f}".replace(".", ",")
+
+    texto = [
+        f"🪜 <b>{_nombre(coin_id)}</b>: DeMarker <b>{dos(d.valor)}</b>",
+        f"<i>Ayer {dos(d.ayer)}</i>",
+        "",
+        f"En {PERIODO_DEMARKER} días: {d.sube} con techo más alto que el de antes y "
+        f"{d.baja} con suelo más bajo",
+        "",
+        LECTURAS_DEMARKER[d.zona],
+    ]
+    if d.sale:
+        texto.append(SALIDAS_DEMARKER[d.sale])
+    texto.append(
+        f"<i>El de Tom DeMark: no mira los cierres, como el RSI, sino lo alto y lo "
+        f"bajo de cada día. Por encima de {dos(SOBRECOMPRA_DEMARKER)} es sobrecompra "
+        f"y por debajo de {dos(SOBREVENTA_DEMARKER)}, sobreventa. Sale de lo guardado "
+        "y no es un consejo</i>"
+    )
     return "\n".join(texto)
 
 

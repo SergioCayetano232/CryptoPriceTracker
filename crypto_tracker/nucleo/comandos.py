@@ -182,6 +182,7 @@ COMANDOS = {
     "disparidad": "Si va más lejos de su media que otras veces (ej: /disparidad btc)",
     "wavetrend": "Dos líneas que se cruzan, mejor lejos del cero (ej: /wt btc)",
     "qqe": "Un RSI suavizado con una línea que lo sigue (ej: /qqe btc)",
+    "demarker": "Si los techos y los suelos empujan arriba o abajo (ej: /demarker btc)",
     "laguerre": "Un RSI rápido y con poco ruido (ej: /laguerre btc)",
     "nvi": "Lo que hace el precio los días de poco volumen (ej: /nvi btc)",
     "pmo": "El cambio de cada día suavizado dos veces (ej: /pmo btc)",
@@ -716,6 +717,7 @@ ALIAS = {
     "wt": "wavetrend",
     "lazybear": "wavetrend",
     "rsisuave": "qqe",
+    "dem": "demarker",
     "lrsi": "laguerre",
     "ehlersrsi": "laguerre",
     "pvi": "nvi",
@@ -1673,6 +1675,13 @@ EJEMPLOS = {
     "qqe": [
         ("/qqe bitcoin", "si va al alza o a la baja y si hoy se ha dado la vuelta"),
         ("/qqe", "a secas, la primera que vigilo"),
+    ],
+    "demarker": [
+        (
+            "/demarker bitcoin",
+            "si sus techos y suelos dicen sobrecompra o sobreventa",
+        ),
+        ("/demarker", "a secas, la primera que vigilo"),
     ],
     "kama": [
         ("/kama bitcoin", "su media de Kaufman y si va limpio o a tirones"),

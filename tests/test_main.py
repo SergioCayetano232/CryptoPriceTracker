@@ -15731,6 +15731,46 @@ def test_qqe_gira_al_caer(config):
     assert "🔴 <b>Hoy se ha dado la vuelta a la baja</b>" in texto
 
 
+# --- /demarker ---
+
+
+def test_demarker_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/dem"))
+
+    assert "Necesito 16 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "demarker", "btc eth")
+
+
+def test_demarker_sale_de_la_sobreventa(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    # Un precio al día: el techo y el suelo son el mismo. Baja 2 cada día y el
+    # último sube 30.
+    precios = [200.0 - 2 * i for i in range(20)]
+    precios.append(precios[-1] + 30)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias, precio in zip(range(len(precios), 0, -1), precios, strict=True):
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", precio, "eur", cuando),
+            )
+
+    texto = main.responder(config, "demarker", "btc")
+
+    # 30 de techo contra 13 días bajando 2.
+    assert texto.startswith("🪜 <b>Bitcoin</b>: DeMarker <b>0,54</b>")
+    assert "<i>Ayer 0,00</i>" in texto
+    assert "En 14 días: 1 con techo más alto que el de antes y 13 con suelo" in texto
+    assert "↗️ Ayer estaba en sobreventa y hoy ya no" in texto
+
+
 # --- /ultimate ---
 
 
