@@ -28,6 +28,7 @@ from ..indicadores import atr as atr_
 from ..indicadores import bollinger as bollinger_
 from ..indicadores import caida as caida_
 from ..indicadores import correlacion as correlacion_
+from ..indicadores import divergencia as divergencia_
 from ..indicadores import dominancia as dominancia_
 from ..indicadores import estocastico, halving, pivotes, soporte, volatilidad
 from ..indicadores import horas as horas_
@@ -214,6 +215,8 @@ class Vigilada:
     maximo: Maximo | None = None
     volumen: PicoVolumen | None = None
     macd: macd_.Macd | None = None  # solo si ha cruzado su señal hace poco
+    divergencia: divergencia_.Par | None = None
+    divergencia_abierta: bool = False  # el pico es de hace nada y aún puede moverse
 
 
 @dataclass(frozen=True)
@@ -1687,6 +1690,21 @@ def macds(cierres: list[tuple[date, str, float]]) -> dict[str, macd_.Macd]:
         m = macd_.calcular(sorted(dias))
         if m and m.cruce_hace is not None and m.cruce_hace <= MACD_CRUCE_DIAS:
             salen[coin_id] = m
+    return salen
+
+
+def divergencias(
+    cierres: list[tuple[date, str, float]],
+) -> dict[str, divergencia_.Divergencia]:
+    """Las de /divergencia, solo las que tienen un par que no cuadra."""
+    por_cripto: dict[str, list[tuple[date, float]]] = {}
+    for dia, coin_id, precio in cierres:
+        por_cripto.setdefault(coin_id, []).append((dia, precio))
+    salen = {}
+    for coin_id, dias in por_cripto.items():
+        d = divergencia_.calcular(sorted(dias))
+        if d is not None and d.par is not None:
+            salen[coin_id] = d
     return salen
 
 

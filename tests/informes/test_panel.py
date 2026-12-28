@@ -2697,3 +2697,28 @@ def test_el_cruce_del_macd_solo_si_es_reciente():
     assert list(salen) == ["bitcoin"]
     assert salen["bitcoin"].cruce_hace == 0
     assert not salen["bitcoin"].arriba
+
+
+def test_las_divergencias_solo_las_que_no_cuadran():
+    # La de los tests de /divergencia: sube con fuerza hasta 140, cae y vuelve a
+    # subir a trompicones hasta 141, con menos RSI.
+    techo = [100.0]
+    for a, b, n in [(100, 102, 8), (102, 98, 8), (98, 140, 10), (140, 120, 6)]:
+        techo += [a + (b - a) * (i + 1) / n for i in range(n)]
+    techo += [126, 123, 130, 126, 134, 130, 138, 134, 141, 138]
+    hoy = date(2026, 12, 13)
+
+    def de(coin_id, precios):
+        n = len(precios)
+        return [
+            (hoy - timedelta(days=n - 1 - i), coin_id, p) for i, p in enumerate(precios)
+        ]
+
+    cierres = de("bitcoin", techo) + de(
+        "solana", [100.0 + i for i in range(len(techo))]
+    )
+
+    salen = panel.divergencias(cierres)
+
+    assert list(salen) == ["bitcoin"]
+    assert salen["bitcoin"].par.maximos

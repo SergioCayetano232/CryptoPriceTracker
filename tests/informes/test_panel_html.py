@@ -4028,3 +4028,38 @@ def test_lo_que_vigilo_con_un_cruce_del_macd():
         'pastilla--baja pastilla--rsi" title="Como /macd: hace 2 días ha caído' in html
     )
     assert ">MACD ↘ hace 2 d</span>" in html
+
+
+def test_lo_que_vigilo_con_una_divergencia():
+    from crypto_tracker.indicadores.divergencia import Par, Pico
+
+    def par(maximos):
+        antes = Pico(date(2026, 11, 20), 140.0, 72.4)
+        ahora = Pico(date(2026, 12, 10), 141.0, 61.6)
+        if not maximos:
+            antes, ahora = Pico(antes.dia, 100.0, 28.0), Pico(ahora.dia, 99.0, 35.0)
+        return Par(antes, ahora, maximos)
+
+    vigiladas = [
+        panel.Vigilada(
+            "bitcoin", Watch("bitcoin", percent=5), 1.0, 1.0, divergencia=par(True)
+        ),
+        panel.Vigilada(
+            "solana",
+            Watch("solana", percent=5),
+            1.0,
+            1.0,
+            divergencia=par(False),
+            divergencia_abierta=True,
+        ),
+    ]
+
+    html = pagina(_panel(vigiladas=vigiladas), AHORA, parado=False)
+
+    assert ">⚠️ divergencia bajista</span>" in html
+    assert (
+        "el 10/12 hizo un máximo más alto que el del 20/11, pero el RSI bajó de 72 a "
+        "62: le falta fuerza a la subida" in html
+    )
+    assert ">⚠️ divergencia alcista</span>" in html
+    assert "subió de 28 a 35: a la bajada le falta fuerza. El pico es de hace" in html

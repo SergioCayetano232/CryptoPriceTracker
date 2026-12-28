@@ -3210,6 +3210,33 @@ def _macd(v: Vigilada) -> str:
     )
 
 
+def _divergencia(v: Vigilada) -> str:
+    p = v.divergencia
+    if p is None:
+        return ""
+    a, b = p.antes, p.ahora
+    if p.maximos:
+        texto, clase = "⚠️ divergencia bajista", "baja"
+        dice = (
+            f"Como /divergencia: el {b.dia:%d/%m} hizo un máximo más alto que el del "
+            f"{a.dia:%d/%m}, pero el RSI bajó de {round(a.rsi)} a {round(b.rsi)}: "
+            "le falta fuerza a la subida"
+        )
+    else:
+        texto, clase = "⚠️ divergencia alcista", "sube"
+        dice = (
+            f"Como /divergencia: el {b.dia:%d/%m} hizo un mínimo más bajo que el del "
+            f"{a.dia:%d/%m}, pero el RSI subió de {round(a.rsi)} a {round(b.rsi)}: "
+            "a la bajada le falta fuerza"
+        )
+    if v.divergencia_abierta:
+        dice += ". El pico es de hace nada y aún puede moverse"
+    return (
+        f'<span class="pastilla pastilla--{clase} pastilla--rsi" title="{dice}">'
+        f"{texto}</span>"
+    )
+
+
 def _insignias(v: Vigilada, moneda: str) -> str:
     dentro = (
         _semaforo(v)
@@ -3220,6 +3247,7 @@ def _insignias(v: Vigilada, moneda: str) -> str:
         + _maximo(v, moneda)
         + _pico_volumen(v, moneda)
         + _macd(v)
+        + _divergencia(v)
         + _rsi(v.rsi)
         + _racha_cripto(v)
     )
