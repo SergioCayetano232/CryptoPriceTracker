@@ -105,6 +105,7 @@ from ..indicadores import (
     ratio,
     ravi,
     regresion,
+    rmi,
     roc,
     rsi,
     rvi,
@@ -2724,6 +2725,30 @@ def _pvo(config: Config, argumento: str) -> str:
             "guardo al consultar los precios, así que se va llenando solo"
         )
     return alerts.formatear_pvo(coin_id, resultado)
+
+
+def _rmi(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /rmi bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /rmi bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path, coin_id, rmi.HORAS, config.vs_currency
+    )
+    resultado = rmi.calcular(volatilidad.por_dias(serie))
+    if resultado is None:
+        return (
+            f"Necesito {rmi.MINIMO} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo. Con /rellenar "
+            f"{telegram.escape(coin_id)} bajo los que faltan"
+        )
+    return alerts.formatear_rmi(coin_id, resultado)
 
 
 def _ultimate(config: Config, argumento: str) -> str:

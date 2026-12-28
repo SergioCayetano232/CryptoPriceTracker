@@ -126,6 +126,7 @@ from ..mensajes.analisis import (
     formatear_rebalanceo,
     formatear_regresion,
     formatear_reparto,
+    formatear_rmi,
     formatear_roc,
     formatear_rsi,
     formatear_rvi,

@@ -240,6 +240,7 @@ TEMAS = [
             "kdj",
             "pfe",
             "pvo",
+            "rmi",
             "laguerre",
             "nvi",
             "pmo",

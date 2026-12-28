@@ -191,6 +191,10 @@ from ..indicadores.ravi import TENDENCIA as TENDENCIA_RAVI
 from ..indicadores.ravi import Ravi
 from ..indicadores.regresion import ANCHO as ANCHO_REGRESION
 from ..indicadores.regresion import Regresion
+from ..indicadores.rmi import MOMENTO as MOMENTO_RMI
+from ..indicadores.rmi import SOBRECOMPRA as SOBRECOMPRA_RMI
+from ..indicadores.rmi import SOBREVENTA as SOBREVENTA_RMI
+from ..indicadores.rmi import Rmi
 from ..indicadores.roc import Roc
 from ..indicadores.rsi import PERIODO, SOBRECOMPRA, SOBREVENTA, Rsi, hasta_zona
 from ..indicadores.rvi import PERIODO as PERIODO_RVI
@@ -4213,6 +4217,41 @@ def formatear_pvo(coin_id: str, p: Pvo) -> str:
         "encima de la de 26, en %. No dice hacia dónde irá el precio, sino cuánta "
         "gente lo mueve. El volumen es el de CoinGecko. Sale de lo guardado y no es "
         "un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+LECTURAS_RMI = {
+    "alta": "🔥 <b>Sobrecompra</b>: casi todos los días sube respecto a hace "
+    f"{MOMENTO_RMI}",
+    "baja": "🧊 <b>Sobreventa</b>: casi todos los días baja respecto a hace "
+    f"{MOMENTO_RMI}",
+    "media": "😐 <b>En medio</b>: ni una cosa ni otra",
+}
+SALIDAS_RMI = {
+    "de_baja": "↗️ Ayer estaba en sobreventa y hoy ya no",
+    "de_alta": "↘️ Ayer estaba en sobrecompra y hoy ya no",
+}
+
+
+def formatear_rmi(coin_id: str, r: Rmi) -> str:
+    """Respuesta de /rmi."""
+    texto = [
+        f"🏃 <b>{_nombre(coin_id)}</b>: RMI <b>{round(r.valor)}</b>",
+        f"<i>Ayer {round(r.ayer)} · el RSI de siempre, {round(r.rsi)}</i>",
+        "",
+        LECTURAS_RMI[r.zona],
+    ]
+    if r.sale:
+        texto.append(SALIDAS_RMI[r.sale])
+    cambio = f"{r.cambio:+.1f} %".replace(".", ",")
+    texto.append(f"En {MOMENTO_RMI} días el precio va {cambio}")
+    texto.append(
+        f"<i>El de Roger Altman: el RSI de 14 días comparando con hace {MOMENTO_RMI} "
+        "días en vez de con ayer, así que un tropiezo suelto no le pesa y en "
+        f"tendencia se separa más de 50. Por encima de {SOBRECOMPRA_RMI}, "
+        f"sobrecompra, y por debajo de {SOBREVENTA_RMI}, sobreventa. Sale de lo "
+        "guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

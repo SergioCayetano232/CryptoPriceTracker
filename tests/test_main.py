@@ -15893,6 +15893,45 @@ def test_pvo_con_el_precio_quieto():
     assert "En 14 días el precio va +0,0 %: con el precio casi quieto" in texto
 
 
+# --- /rmi ---
+
+
+def test_rmi_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/momentorelativo"))
+
+    assert "Necesito 20 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "rmi", "btc eth")
+
+
+def test_rmi_subiendo_a_tirones(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    # Sube 3 y baja 1: el RSI ve las bajadas y el RMI no.
+    precios = [100.0]
+    for i in range(30):
+        precios.append(precios[-1] + (3 if i % 2 == 0 else -1))
+    with sqlite3.connect(config.database_path) as conn:
+        for dias, precio in zip(range(len(precios), 0, -1), precios, strict=True):
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", precio, "eur", cuando),
+            )
+
+    texto = main.responder(config, "rmi", "btc")
+
+    assert texto.startswith("🏃 <b>Bitcoin</b>: RMI <b>100</b>")
+    # Ronda el 75 (3 de cada 4 puntos son de subida); hoy toca bajar.
+    assert "· el RSI de siempre, 74</i>" in texto
+    assert "🔥 <b>Sobrecompra</b>" in texto
+
+
 # --- /ultimate ---
 
 
