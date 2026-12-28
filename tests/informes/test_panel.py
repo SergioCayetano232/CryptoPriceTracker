@@ -2722,3 +2722,30 @@ def test_las_divergencias_solo_las_que_no_cuadran():
 
     assert list(salen) == ["bitcoin"]
     assert salen["bitcoin"].par.maximos
+
+
+def test_la_vela_de_ayer_si_tiene_patron():
+    dia = datetime(2026, 12, 1).astimezone()
+    bajando = [(140, 141, 129, 130), (130, 131, 119, 120), (120, 121, 109, 110)]
+    bajando += [(110, 111, 99, 100)]
+
+    def serie(velas):
+        # Cuatro precios por día: apertura, alto, bajo y cierre, en ese orden.
+        puntos = []
+        for i, (a, alto, bajo, c) in enumerate(velas):
+            inicio = dia + timedelta(days=i)
+            for h, p in zip((0, 6, 12, 23), (a, alto, bajo, c), strict=True):
+                puntos.append((inicio + timedelta(hours=h), float(p)))
+        return puntos
+
+    martillo = (100, 103.5, 90, 103)
+    hoy = (dia + timedelta(days=5)).date()
+    series = {
+        "bitcoin": serie([*bajando, martillo, (103, 104, 102, 103.5)]),
+        "solana": serie([*bajando, (100, 101, 89, 90), (90, 91, 79, 80)]),
+    }
+
+    salen = panel.velas_ayer(series, hoy)
+
+    assert list(salen) == ["bitcoin"]
+    assert salen["bitcoin"].clave == "martillo"

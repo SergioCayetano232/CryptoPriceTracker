@@ -3130,6 +3130,9 @@ def datos_panel(
     giros = panel.supertrends(series_vigiladas)
     de_lado = panel.laterales(series_vigiladas)
     cuentas_td = panel.tds(series_vigiladas)
+    velas_de_ayer = panel.velas_ayer(
+        series_vigiladas, datetime.now().astimezone().date()
+    )
     ahora = datetime.now(timezone.utc)
     picos = {
         w.coin_id: pico
@@ -3178,6 +3181,7 @@ def datos_panel(
             divergencia_abierta=(
                 w.coin_id in divergentes and divergentes[w.coin_id].sin_cerrar
             ),
+            vela=velas_de_ayer.get(w.coin_id),
         )
         for w in config.watchlist
     ]

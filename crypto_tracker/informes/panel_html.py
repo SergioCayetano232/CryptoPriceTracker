@@ -34,6 +34,7 @@ from ..inversion.movimientos import Movimiento
 from ..inversion.pelotazo import Jugada
 from ..inversion.reparto import OTRAS
 from ..inversion.tesis import EnCurso
+from ..mensajes.analisis import PATRONES
 from ..mensajes.base import SIMBOLOS, _num, describir
 from ..mensajes.cartera import VEREDICTO_TIMING
 from ..mensajes.mercado import HUMOR_COMPRAS
@@ -3237,6 +3238,30 @@ def _divergencia(v: Vigilada) -> str:
     )
 
 
+# Las que, según venía, apuntan a subida o a bajada. El doji no se moja.
+VELAS_SUBE = {"martillo", "martillo_invertido", "envolvente_alza"}
+VELAS_BAJA = {"colgado", "fugaz", "envolvente_baja"}
+
+
+def _vela(v: Vigilada) -> str:
+    if v.vela is None or v.vela.clave not in PATRONES:
+        return ""
+    emoji, nombre, lectura = PATRONES[v.vela.clave]
+    clase = (
+        "sube"
+        if v.vela.clave in VELAS_SUBE
+        else "baja"
+        if v.vela.clave in VELAS_BAJA
+        else "neutro"
+    )
+    lectura = lectura[0].upper() + lectura[1:]
+    dice = f"Como /patron: la vela de ayer, {nombre.lower()}. {lectura}"
+    return (
+        f'<span class="pastilla pastilla--{clase} pastilla--rsi" title="{dice}">'
+        f"{emoji} {nombre.lower()} ayer</span>"
+    )
+
+
 def _insignias(v: Vigilada, moneda: str) -> str:
     dentro = (
         _semaforo(v)
@@ -3248,6 +3273,7 @@ def _insignias(v: Vigilada, moneda: str) -> str:
         + _pico_volumen(v, moneda)
         + _macd(v)
         + _divergencia(v)
+        + _vela(v)
         + _rsi(v.rsi)
         + _racha_cripto(v)
     )

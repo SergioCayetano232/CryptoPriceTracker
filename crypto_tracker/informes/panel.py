@@ -37,6 +37,7 @@ from ..indicadores import lateral as lateral_
 from ..indicadores import macd as macd_
 from ..indicadores import media as media_
 from ..indicadores import mejoresdias as mejoresdias_
+from ..indicadores import patron as patron_
 from ..indicadores import racha as racha_
 from ..indicadores import rsi as rsi_
 from ..indicadores import semaforo as semaforo_
@@ -217,6 +218,7 @@ class Vigilada:
     macd: macd_.Macd | None = None  # solo si ha cruzado su señal hace poco
     divergencia: divergencia_.Par | None = None
     divergencia_abierta: bool = False  # el pico es de hace nada y aún puede moverse
+    vela: patron_.Patron | None = None  # el de /patron en la vela de ayer
 
 
 @dataclass(frozen=True)
@@ -1705,6 +1707,18 @@ def divergencias(
         d = divergencia_.calcular(sorted(dias))
         if d is not None and d.par is not None:
             salen[coin_id] = d
+    return salen
+
+
+def velas_ayer(
+    series: dict[str, list[tuple[datetime, float]]], hoy: date
+) -> dict[str, patron_.Patron]:
+    """El patrón de la vela diaria de ayer de cada una, como el aviso de /patron."""
+    salen = {}
+    for coin_id, serie in series.items():
+        p = patron_.de_ayer(velas_.agrupar(serie, 24), hoy)
+        if p is not None:
+            salen[coin_id] = p
     return salen
 
 

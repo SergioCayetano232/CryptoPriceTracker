@@ -4063,3 +4063,34 @@ def test_lo_que_vigilo_con_una_divergencia():
     )
     assert ">⚠️ divergencia alcista</span>" in html
     assert "subió de 28 a 35: a la bajada le falta fuerza. El pico es de hace" in html
+
+
+def test_lo_que_vigilo_con_la_vela_de_ayer():
+    from crypto_tracker.indicadores.patron import Patron
+    from crypto_tracker.indicadores.velas import Vela
+
+    vela = Vela(AHORA - timedelta(days=1), 100.0, 103.5, 90.0, 103.0)
+    vigiladas = [
+        panel.Vigilada(
+            "bitcoin",
+            Watch("bitcoin", percent=5),
+            1.0,
+            1.0,
+            vela=Patron("martillo", vela),
+        ),
+        panel.Vigilada(
+            "solana", Watch("solana", percent=5), 1.0, 1.0, vela=Patron("doji", vela)
+        ),
+    ]
+
+    html = pagina(_panel(vigiladas=vigiladas), AHORA, parado=False)
+
+    assert ">🔨 martillo ayer</span>" in html
+    assert (
+        'pastilla--sube pastilla--rsi" title="Como /patron: la vela de ayer, '
+        "martillo. Cayó mucho y lo recuperó casi todo" in html
+    )
+    assert (
+        'pastilla--neutro pastilla--rsi" title="Como /patron: la vela de ayer, doji'
+        in html
+    )
