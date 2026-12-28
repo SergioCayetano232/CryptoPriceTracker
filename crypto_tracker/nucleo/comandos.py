@@ -181,6 +181,7 @@ COMANDOS = {
     "ravi": "Si hay tendencia, por lo que se separan dos medias (ej: /ravi btc)",
     "disparidad": "Si va más lejos de su media que otras veces (ej: /disparidad btc)",
     "wavetrend": "Dos líneas que se cruzan, mejor lejos del cero (ej: /wt btc)",
+    "qqe": "Un RSI suavizado con una línea que lo sigue (ej: /qqe btc)",
     "laguerre": "Un RSI rápido y con poco ruido (ej: /laguerre btc)",
     "nvi": "Lo que hace el precio los días de poco volumen (ej: /nvi btc)",
     "pmo": "El cambio de cada día suavizado dos veces (ej: /pmo btc)",
@@ -714,6 +715,7 @@ ALIAS = {
     "disparity": "disparidad",
     "wt": "wavetrend",
     "lazybear": "wavetrend",
+    "rsisuave": "qqe",
     "lrsi": "laguerre",
     "ehlersrsi": "laguerre",
     "pvi": "nvi",
@@ -1667,6 +1669,10 @@ EJEMPLOS = {
     "wavetrend": [
         ("/wavetrend bitcoin", "sus dos líneas y si hoy se han cruzado lejos del cero"),
         ("/wavetrend", "a secas, la primera que vigilo"),
+    ],
+    "qqe": [
+        ("/qqe bitcoin", "si va al alza o a la baja y si hoy se ha dado la vuelta"),
+        ("/qqe", "a secas, la primera que vigilo"),
     ],
     "kama": [
         ("/kama bitcoin", "su media de Kaufman y si va limpio o a tirones"),

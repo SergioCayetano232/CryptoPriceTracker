@@ -15694,6 +15694,43 @@ def test_wavetrend_rebote_tras_caer(config):
     assert "🟢 <b>Señal de compra</b>" in texto
 
 
+# --- /qqe ---
+
+
+def test_qqe_sin_precios(config, enviados):
+    main.atender(config, _mensaje("/rsisuave"))
+
+    assert "Necesito 60 días seguidos" in enviados[0]
+    assert "De una en una" in main.responder(config, "qqe", "btc eth")
+
+
+def test_qqe_gira_al_caer(config):
+    import sqlite3
+    from datetime import timedelta
+
+    mediodia = (
+        datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    )
+    database.init_db(config.database_path)
+    # Sube un 1 % cada día y el último cae un 5 %.
+    precios = [100.0 * 1.01**i for i in range(60)]
+    precios.append(precios[-1] * 0.95)
+    with sqlite3.connect(config.database_path) as conn:
+        for dias, precio in zip(range(len(precios), 0, -1), precios, strict=True):
+            cuando = (mediodia - timedelta(days=dias)).isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO prices (coin_id, price, currency, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                ("bitcoin", precio, "eur", cuando),
+            )
+
+    texto = main.responder(config, "qqe", "btc")
+
+    assert texto.startswith("🎚️ <b>Bitcoin</b>: QQE <b>89,8</b>")
+    assert "<i>Ayer 100 · RSI de 14 días sin suavizar 70</i>" in texto
+    assert "🔴 <b>Hoy se ha dado la vuelta a la baja</b>" in texto
+
+
 # --- /ultimate ---
 
 

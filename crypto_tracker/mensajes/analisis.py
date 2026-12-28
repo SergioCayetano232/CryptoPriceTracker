@@ -168,6 +168,7 @@ from ..indicadores.premium import Premium
 from ..indicadores.profundidad import Profundidad
 from ..indicadores.pvt import DIAS as DIAS_PVT
 from ..indicadores.pvt import Pvt
+from ..indicadores.qqe import Qqe
 from ..indicadores.qstick import PERIODO as PERIODO_QSTICK
 from ..indicadores.qstick import Qstick
 from ..indicadores.racha import Racha
@@ -4007,6 +4008,46 @@ def formatear_wavetrend(coin_id: str, w: WaveTrend) -> str:
         f"cruce cuenta por encima de {SENAL_ARRIBA_WAVETREND} o por debajo de "
         f"{SENAL_ABAJO_WAVETREND}. Sale de lo guardado y no es un consejo</i>"
     )
+    return "\n".join(texto)
+
+
+def formatear_qqe(coin_id: str, q: Qqe) -> str:
+    """Respuesta de /qqe."""
+    if q.giro:
+        lectura = (
+            "🟢 <b>Hoy se ha dado la vuelta al alza</b>: el RSI ha pasado por encima "
+            "de la línea"
+            if q.alza
+            else "🔴 <b>Hoy se ha dado la vuelta a la baja</b>: el RSI ha caído por "
+            "debajo de la línea"
+        )
+    else:
+        cuanto = (
+            "desde que hay datos"
+            if q.dias == q.guardados
+            else f"desde hace {q.dias} días"
+        )
+        lectura = (
+            f"↗️ <b>Al alza</b> {cuanto}: el RSI va por encima de la línea"
+            if q.alza
+            else f"↘️ <b>A la baja</b> {cuanto}: el RSI va por debajo de la línea"
+        )
+    lados = {
+        "arriba": "por encima de 50, del lado de las subidas",
+        "abajo": "por debajo de 50, del lado de las bajadas",
+        "medio": "justo en 50",
+    }
+    texto = [
+        f"🎚️ <b>{_nombre(coin_id)}</b>: QQE <b>{_decimal(q.valor)}</b> · línea "
+        f"<b>{_decimal(q.linea)}</b>",
+        f"<i>Ayer {_decimal(q.ayer)} · RSI de 14 días sin suavizar {round(q.rsi)}</i>",
+        "",
+        lectura,
+        f"El RSI suavizado va {lados[q.lado]}",
+        "<i>El RSI de 14 días suavizado, con una línea que lo sigue de lejos y solo "
+        "se da la vuelta cuando el RSI la cruza: así no gira con cada tirón. Sale de "
+        "lo guardado y no es un consejo</i>",
+    ]
     return "\n".join(texto)
 
 

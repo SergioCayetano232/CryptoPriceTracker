@@ -235,6 +235,7 @@ TEMAS = [
             "ravi",
             "disparidad",
             "wavetrend",
+            "qqe",
             "laguerre",
             "nvi",
             "pmo",
