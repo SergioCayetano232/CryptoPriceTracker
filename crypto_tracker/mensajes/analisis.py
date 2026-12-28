@@ -238,6 +238,11 @@ from ..indicadores.vortex import Vortex
 from ..indicadores.vwap import Vwap
 from ..indicadores.vwma import PERIODO as PERIODO_VWMA
 from ..indicadores.vwma import Vwma
+from ..indicadores.wavetrend import SENAL_ABAJO as SENAL_ABAJO_WAVETREND
+from ..indicadores.wavetrend import SENAL_ARRIBA as SENAL_ARRIBA_WAVETREND
+from ..indicadores.wavetrend import SOBRECOMPRA as SOBRECOMPRA_WAVETREND
+from ..indicadores.wavetrend import SOBREVENTA as SOBREVENTA_WAVETREND
+from ..indicadores.wavetrend import WaveTrend
 from ..indicadores.williams import PERIODO as PERIODO_WILLIAMS
 from ..indicadores.williams import SOBRECOMPRA as SOBRECOMPRA_WILLIAMS
 from ..indicadores.williams import SOBREVENTA as SOBREVENTA_WILLIAMS
@@ -3961,6 +3966,46 @@ def formatear_disparidad(coin_id: str, d: Disparidad, currency: str) -> str:
         "media, en %. No hay una raya fija como en /sobres: cada cripto se estira a "
         "su manera, así que lo compara con lo lejos que se ha ido ella misma. Sale de "
         "lo guardado y no es un consejo</i>"
+    )
+    return "\n".join(texto)
+
+
+LECTURAS_WAVETREND = {
+    "alta": "🔥 <b>Muy arriba</b>: se ha separado mucho de su media por arriba",
+    "baja": "🧊 <b>Muy abajo</b>: se ha separado mucho de su media por abajo",
+    "media": "😐 <b>En medio</b>: no se ha ido lejos de su media",
+}
+CRUCES_WAVETREND = {
+    "compra": "🟢 <b>Señal de compra</b>: hoy la rápida ha pasado por encima de la "
+    "señal, y muy abajo",
+    "venta": "🔴 <b>Señal de venta</b>: hoy la rápida ha caído por debajo de la "
+    "señal, y muy arriba",
+    "sube": "🔀 Hoy la rápida ha pasado por encima de la señal, pero cerca del cero: "
+    "dice poco",
+    "baja": "🔀 Hoy la rápida ha caído por debajo de la señal, pero cerca del cero: "
+    "dice poco",
+}
+
+
+def formatear_wavetrend(coin_id: str, w: WaveTrend) -> str:
+    """Respuesta de /wavetrend."""
+    texto = [
+        f"🌊 <b>{_nombre(coin_id)}</b>: WaveTrend <b>{round(w.valor)}</b> · señal "
+        f"<b>{round(w.senal)}</b>",
+        f"<i>Ayer {round(w.ayer)} y {round(w.ayer_senal)}</i>",
+        "",
+        LECTURAS_WAVETREND[w.zona],
+    ]
+    if w.aviso:
+        texto.append(CRUCES_WAVETREND[w.aviso])
+    elif w.cruce:
+        texto.append(CRUCES_WAVETREND[w.cruce])
+    texto.append(
+        "<i>El oscilador de LazyBear: lo que se separa el precio típico del día de su "
+        f"media, suavizado, con su media de 4 como señal. Más allá de "
+        f"{SOBRECOMPRA_WAVETREND} o de {SOBREVENTA_WAVETREND} se ha ido lejos; el "
+        f"cruce cuenta por encima de {SENAL_ARRIBA_WAVETREND} o por debajo de "
+        f"{SENAL_ABAJO_WAVETREND}. Sale de lo guardado y no es un consejo</i>"
     )
     return "\n".join(texto)
 

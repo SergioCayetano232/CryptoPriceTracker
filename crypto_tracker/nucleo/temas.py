@@ -234,6 +234,7 @@ TEMAS = [
             "ift",
             "ravi",
             "disparidad",
+            "wavetrend",
             "laguerre",
             "nvi",
             "pmo",
