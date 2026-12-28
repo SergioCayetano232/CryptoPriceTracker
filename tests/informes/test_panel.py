@@ -2657,3 +2657,20 @@ def test_sin_una_semana_no_hay_maximo():
 
     assert panel.maximo(serie, 100.0) is None
     assert panel.maximo([], 100.0) is None
+
+
+def test_pico_de_volumen_desde_el_doble():
+    ahora = datetime(2026, 9, 20, 12, tzinfo=timezone.utc)
+    serie = [(ahora - timedelta(days=d), 100.0) for d in range(14, 0, -1)]
+
+    assert panel.pico_volumen(serie + [(ahora, 190.0)], ahora) is None
+    p = panel.pico_volumen(serie + [(ahora, 250.0)], ahora)
+    assert (p.actual, p.normal, p.veces) == (250.0, 100.0, 2.5)
+
+
+def test_sin_una_semana_de_volumen_no_hay_pico():
+    ahora = datetime(2026, 9, 20, 12, tzinfo=timezone.utc)
+    serie = [(ahora - timedelta(days=d), 100.0) for d in range(3, 0, -1)]
+
+    assert panel.pico_volumen(serie + [(ahora, 900.0)], ahora) is None
+    assert panel.pico_volumen([], ahora) is None

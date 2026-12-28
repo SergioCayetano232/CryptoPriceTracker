@@ -3981,3 +3981,25 @@ def test_lo_que_vigilo_con_lo_lejos_del_maximo():
     assert "Lo más alto de los últimos 90 días: €66.000,00 el " in html
     assert 'pastilla--sube pastilla--rsi" title="Lo más alto' in html
     assert ">🏔️ en máximos de 90 días</span>" in html
+
+
+def test_lo_que_vigilo_con_un_pico_de_volumen():
+    vigiladas = [
+        panel.Vigilada(
+            "bitcoin",
+            Watch("bitcoin", percent=5),
+            60000.0,
+            1.0,
+            volumen=panel.PicoVolumen(84e9, 30e9),
+        ),
+        panel.Vigilada("solana", Watch("solana", percent=5), 150.0, 1.0),
+    ]
+
+    html = pagina(_panel(vigiladas=vigiladas), AHORA, parado=False)
+
+    assert ">📢 volumen ×2,8</span>" in html
+    assert (
+        "Se han negociado €84.000 millones en 24 h, 2,8 veces lo normal de 30 días "
+        "(€30.000 millones)" in html
+    )
+    assert html.count("📢 volumen ×") == 1

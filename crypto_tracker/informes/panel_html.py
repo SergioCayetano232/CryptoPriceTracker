@@ -3176,6 +3176,22 @@ def _maximo(v: Vigilada, moneda: str) -> str:
     )
 
 
+def _pico_volumen(v: Vigilada, moneda: str) -> str:
+    p = v.volumen
+    if p is None:
+        return ""
+    simbolo = SIMBOLOS.get(moneda, moneda.upper() + " ")
+    veces = f"{p.veces:.1f}".replace(".", ",")
+    dice = (
+        f"Se han negociado {simbolo}{grande(p.actual)} en 24 h, {veces} veces lo "
+        f"normal de 30 días ({simbolo}{grande(p.normal)}). Suele haber noticia detrás"
+    )
+    return (
+        f'<span class="pastilla pastilla--caliente pastilla--rsi" title="{dice}">'
+        f"📢 volumen ×{veces}</span>"
+    )
+
+
 def _insignias(v: Vigilada, moneda: str) -> str:
     dentro = (
         _semaforo(v)
@@ -3184,6 +3200,7 @@ def _insignias(v: Vigilada, moneda: str) -> str:
         + _lateral(v)
         + _td(v)
         + _maximo(v, moneda)
+        + _pico_volumen(v, moneda)
         + _rsi(v.rsi)
         + _racha_cripto(v)
     )

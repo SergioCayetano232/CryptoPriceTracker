@@ -15,6 +15,7 @@ from urllib.parse import parse_qs, parse_qsl, urlsplit
 
 from ..avisos import proximo, recordar
 from ..avisos import stop as stop_
+from ..avisos import volumen as volumen_
 from ..avisos.avisados import Aviso, Ultimo, juntar
 from ..avisos.puntuales import CARTERA, Puntual
 from ..curiosidades import prediccion as prediccion_
@@ -183,6 +184,16 @@ class Maximo:
 
 
 @dataclass(frozen=True)
+class PicoVolumen:
+    actual: float  # lo negociado en las últimas 24 h
+    normal: float  # la mediana de 30 días, la de /volumen
+
+    @property
+    def veces(self) -> float:
+        return self.actual / self.normal
+
+
+@dataclass(frozen=True)
 class Vigilada:
     coin_id: str
     watch: Watch
@@ -201,6 +212,7 @@ class Vigilada:
     rango: RangoDia | None = None
     td: td_.Td | None = None  # solo cuando le faltan dos o menos para el nueve
     maximo: Maximo | None = None
+    volumen: PicoVolumen | None = None
 
 
 @dataclass(frozen=True)
@@ -870,6 +882,24 @@ def maximo(serie: list[tuple[datetime, float]], precio: float | None) -> Maximo 
     if precio >= alto:
         cuando, alto = serie[-1][0], precio
     return Maximo(alto, cuando, dias, max(0.0, (1 - precio / alto) * 100))
+
+
+# Desde el doble, como las barras naranjas del detalle. El aviso al móvil espera
+# al triple: aquí no molesta.
+VOLUMEN_PICO = 2.0
+VOLUMEN_HORAS = volumen_.HORAS
+
+
+def pico_volumen(
+    serie: list[tuple[datetime, float]], ahora: datetime
+) -> PicoVolumen | None:
+    """Si lo negociado en 24 h pasa del doble de lo normal. None si no, o sin una
+    semana de volumen guardado."""
+    normal = volumen_.normal(serie, ahora)
+    vivos = [v for _, v in serie if v > 0]
+    if not normal or not vivos or vivos[-1] / normal < VOLUMEN_PICO:
+        return None
+    return PicoVolumen(vivos[-1], normal)
 
 
 def rango_dia(linea: list[float], precio: float | None) -> RangoDia | None:

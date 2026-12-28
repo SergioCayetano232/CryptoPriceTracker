@@ -3128,6 +3128,22 @@ def datos_panel(
     giros = panel.supertrends(series_vigiladas)
     de_lado = panel.laterales(series_vigiladas)
     cuentas_td = panel.tds(series_vigiladas)
+    ahora = datetime.now(timezone.utc)
+    picos = {
+        w.coin_id: pico
+        for w in config.watchlist
+        if (
+            pico := panel.pico_volumen(
+                database.get_volumenes(
+                    config.database_path,
+                    w.coin_id,
+                    panel.VOLUMEN_HORAS,
+                    config.vs_currency,
+                ),
+                ahora,
+            )
+        )
+    }
     try:
         estado = database.load_state(config.database_path)
     except database.DatabaseError as e:
@@ -3152,6 +3168,7 @@ def datos_panel(
             maximo=panel.maximo(
                 series_vigiladas.get(w.coin_id, []), precios.get(w.coin_id)
             ),
+            volumen=picos.get(w.coin_id),
         )
         for w in config.watchlist
     ]
