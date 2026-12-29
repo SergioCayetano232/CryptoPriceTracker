@@ -2480,6 +2480,28 @@ def test_la_mini_de_la_cartera_lleva_el_precio_medio():
     assert "<title>Tu precio medio: €50.000,00</title>" in html
 
 
+def test_la_mini_va_rellena_y_con_un_punto_en_el_ultimo():
+    from crypto_tracker.informes.panel_html import pagina_compartida
+
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, None)],
+        {"bitcoin": 50000.0},
+        {"bitcoin": 40000.0},
+        {"bitcoin": [40000.0, 60000.0, 50000.0]},
+    )
+    p = _panel(filas=filas)
+
+    html = pagina(p, AHORA, parado=False)
+
+    linea = "M0.0,28.0 L50.0,0.0 L100.0,14.0"
+    assert f'class="mini__area" d="{linea} L100,28 L0,28 Z"' in html
+    assert 'class="mini__punto" d="M100,14.0 h0"' in html
+    # Sin los degradados en la página, el relleno no se ve.
+    for tono in ("sube", "baja", "neutro"):
+        assert html.count(f'id="mini-{tono}"') == 1
+    assert 'id="mini-sube"' in pagina_compartida(p, AHORA)
+
+
 def test_el_medio_por_debajo_del_dia_va_al_borde():
     filas, _ = panel.filas_cartera(
         [Posicion("bitcoin", 0.1, 5000.0)],

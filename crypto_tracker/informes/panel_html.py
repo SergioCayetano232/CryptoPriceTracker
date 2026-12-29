@@ -200,11 +200,32 @@ def _mini(linea: list[float], tono: str, extra: str = "") -> str:
             f'<title>sin histórico</title><path d="M0,{MINI_ALTO / 2} '
             f'H{MINI_ANCHO}" vector-effect="non-scaling-stroke"/></svg>'
         )
+    # El punto es una raya de nada con la punta redonda: un círculo, con el dibujo
+    # estirado a lo ancho, saldría ovalado.
+    final = d.rsplit(",", 1)[1]
     return (
         f'<svg class="mini mini--{tono}" viewBox="0 0 {MINI_ANCHO} {MINI_ALTO}" '
-        f'preserveAspectRatio="none" aria-hidden="true">{extra}'
-        f'<path d="{d}" vector-effect="non-scaling-stroke"/></svg>'
+        'preserveAspectRatio="none" aria-hidden="true">'
+        f'<path class="mini__area" d="{d} L{MINI_ANCHO},{MINI_ALTO} L0,{MINI_ALTO} Z"/>'
+        f'{extra}<path d="{d}" vector-effect="non-scaling-stroke"/>'
+        f'<path class="mini__punto" d="M{MINI_ANCHO},{final} h0" '
+        'vector-effect="non-scaling-stroke"/></svg>'
     )
+
+
+# Los degradados de las minigráficas, una vez para todas. Fuera de <main>, que el
+# refresco lo cambia entero.
+DEGRADADOS = (
+    '<svg class="degradados" width="0" height="0" aria-hidden="true"><defs>'
+    + "".join(
+        f'<linearGradient id="mini-{tono}" x1="0" y1="0" x2="0" y2="1">'
+        f'<stop offset="0" style="stop-color:var(--{color});stop-opacity:0.32"/>'
+        f'<stop offset="1" style="stop-color:var(--{color});stop-opacity:0"/>'
+        "</linearGradient>"
+        for tono, color in (("sube", "sube"), ("baja", "baja"), ("neutro", "acento"))
+    )
+    + "</defs></svg>"
+)
 
 
 def _cuando(p: Panel, ahora: datetime) -> str:
@@ -4754,6 +4775,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
 <body{_fondo(p)}>
 <a class="saltar" href="#t-grafica">Saltar a las tarjetas</a>
 <div class="leido" aria-hidden="true"><span></span></div>
+{DEGRADADOS}
 <main class="panel">{contenido}</main>
 {_nieve(ahora.astimezone().date())}
 {_fuegos(ahora.astimezone().date())}
@@ -6461,11 +6483,18 @@ p, li, dd, small { text-wrap: pretty; }
 .num--neutro { color: var(--suave); }
 .num--listo { color: var(--acento); }
 
-.mini { width: 100%; height: 28px; }
+/* Se sale un poco: en el borde, el punto y la línea quedarían cortados. */
+.mini { width: 100%; height: 28px; overflow: visible; }
 .mini path { fill: none; stroke-width: 1.75; stroke-linejoin: round; }
 .mini--sube path { stroke: var(--sube); }
 .mini--baja path { stroke: var(--baja); }
 .mini--neutro path { stroke: var(--acento); }
+.mini .mini__area { stroke: none; }
+.mini--sube .mini__area { fill: url(#mini-sube); }
+.mini--baja .mini__area { fill: url(#mini-baja); }
+.mini--neutro .mini__area { fill: url(#mini-neutro); }
+.mini .mini__punto { stroke-width: 6; stroke-linecap: round; }
+.degradados { position: absolute; }
 .mini--vacia path { stroke: var(--suave); stroke-dasharray: 3 4; opacity: 0.5; }
 .mini .mini__medio {
   stroke: var(--suave);
@@ -12060,6 +12089,7 @@ def pagina_compartida(p: Panel, caduca: datetime, imagen: str | None = None) -> 
 <style>{CSS}</style>
 </head>
 <body{_fondo(p)}>
+{DEGRADADOS}
 <main class="panel">{cabecera}{_grafica_compartida(p)}{reparto}</main>
 <footer class="pie">
   Solo porcentajes: ni cantidades ni dinero. Este enlace caduca el
