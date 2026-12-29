@@ -156,6 +156,7 @@ TEMAS = [
             "calendario",
             "verdes",
             "diasemana",
+            "finde",
             "diames",
             "estacional",
             "ciclo",

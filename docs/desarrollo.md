@@ -178,6 +178,7 @@ crypto_tracker/
     estacional.py       qué meses suele subir, con las velas de Binance, para /estacional
     estocastico.py      dónde está dentro del rango de 14 días, para /estocastico
     fibonacci.py        los niveles entre el máximo y el mínimo, para /fibonacci
+    finde.py            lo que se mueve en fin de semana, para /finde
     funding.py          lo que se pagan los de futuros en Binance, para /funding
     gwei.py             lo que cuesta ahora hacer algo en Ethereum, para /gwei
     halving.py          cuánto falta para el próximo halving, para /halving

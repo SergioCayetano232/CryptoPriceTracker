@@ -55,6 +55,7 @@ from ..indicadores import (
     estacional,
     estocastico,
     fibonacci,
+    finde,
     fisher,
     fractales,
     frama,
@@ -478,6 +479,33 @@ def _diasemana(config: Config, argumento: str) -> str:
 
     falta = periodo.falta_principio(serie[0][0], datetime.now(timezone.utc), horas)
     return alerts.formatear_diasemana(coin_id, resultado, horas, falta)
+
+
+def _finde(config: Config, argumento: str) -> str:
+    try:
+        coin_id, horas = finde.interpretar(argumento)
+    except periodo.PeriodoError as e:
+        return telegram.escape(str(e))
+    if not coin_id:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return f"¿De cuál? Por ejemplo: {finde.EJEMPLO}"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(config.database_path, coin_id, horas, config.vs_currency)
+    # Hoy está a medias, y si es domingo, el finde también.
+    hoy = datetime.now().astimezone().date()
+    resultado = finde.calcular(
+        [(dia, p) for dia, p in volatilidad.por_dias(serie) if dia < hoy]
+    )
+    if resultado is None:
+        return (
+            f"Necesito {finde.MINIMO} fines de semana enteros de "
+            f"<b>{telegram.escape(coin_id)}</b> y no los tengo "
+            f"({periodo.nombre(horas)}). Con /rellenar {telegram.escape(coin_id)} "
+            "bajo los que faltan"
+        )
+    return alerts.formatear_finde(coin_id, resultado)
 
 
 def _diames(config: Config, argumento: str) -> str:

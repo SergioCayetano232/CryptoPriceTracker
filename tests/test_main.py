@@ -8991,6 +8991,33 @@ def test_mejoresdias_sin_dias_y_mal(config, enviados):
     assert "De 30 días en adelante" in enviados[1]
 
 
+# --- /finde ---
+
+
+def test_finde(config, enviados, monkeypatch):
+    from datetime import date, timedelta
+
+    monkeypatch.setattr(coingecko, "get_prices", lambda *a, **k: pytest.fail())
+    for dias in range(1, 50):
+        # Solo se mueve el domingo, que sube y el lunes lo devuelve.
+        domingo = (date.today() - timedelta(days=dias)).weekday() == 6
+        _precio_de(config, "bitcoin", 110.0 if domingo else 100.0, dias * 24 * 60)
+
+    main.atender(config, _mensaje("/findes btc"))
+
+    assert "En fin de semana se mueve <b>más</b>" in enviados[0]
+    assert "Del viernes al domingo: <b>+10,0%</b>" in enviados[0]
+    assert "Sábados y domingos: 5% al día" in enviados[0]
+
+
+def test_finde_sin_dias_y_mal(config, enviados):
+    main.atender(config, _mensaje("/finde"))
+    main.atender(config, _mensaje("/finde btc eth"))
+
+    assert "Necesito 4 fines de semana enteros de <b>bitcoin</b>" in enviados[0]
+    assert "Escríbelo así: /finde bitcoin 90d" in enviados[1]
+
+
 # --- /despues ---
 
 

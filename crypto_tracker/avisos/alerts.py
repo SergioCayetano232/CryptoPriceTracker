@@ -68,6 +68,7 @@ from ..mensajes.analisis import (
     formatear_estocastico,
     formatear_extremo,
     formatear_fibonacci,
+    formatear_finde,
     formatear_fisher,
     formatear_fractales,
     formatear_frama,

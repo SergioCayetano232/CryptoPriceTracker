@@ -93,6 +93,7 @@ from ..indicadores.estocastico import BAJO as BAJO_ESTOCASTICO
 from ..indicadores.estocastico import PERIODO as PERIODO_ESTOCASTICO
 from ..indicadores.estocastico import Estocastico
 from ..indicadores.fibonacci import Fibonacci
+from ..indicadores.finde import Finde
 from ..indicadores.fisher import EXTREMO as EXTREMO_FISHER
 from ..indicadores.fisher import Fisher
 from ..indicadores.fractales import Fractales
@@ -1304,6 +1305,38 @@ def formatear_verdes(
     if incompleto:
         texto += f"\n<i>Solo tengo precios desde el {v.desde:%d/%m}.</i>"
     return texto
+
+
+LECTURAS_FINDE = {
+    "más": "🎢 En fin de semana se mueve <b>más</b>",
+    "menos": "😴 En fin de semana se mueve <b>menos</b>",
+    "igual": "😐 Se mueve <b>más o menos igual</b> en fin de semana",
+}
+
+
+def formatear_finde(coin_id: str, f: Finde) -> str:
+    """Respuesta de /finde."""
+    lectura = LECTURAS_FINDE[f.cuanto]
+    if f.cuanto != "igual" and f.diferencia is not None:
+        lectura += f" ({_signo(f.diferencia)})"
+    sabado, ultimo = f.ultimo
+    return "\n".join(
+        [
+            f"🏖️ <b>{_nombre(coin_id)}</b>, {f.findes} fines de semana",
+            "",
+            lectura,
+            f"Sábados y domingos: {_pct(round(f.mueve_finde, 1))}% al día",
+            f"De lunes a viernes: {_pct(round(f.mueve_semana, 1))}% al día",
+            "",
+            f"{_flecha(f.tipico)} Del viernes al domingo: <b>{_signo(f.tipico)}</b> · "
+            f"subió {f.suben} de {f.findes}",
+            f"El último, el del {sabado:%d/%m}: {_signo(ultimo)}",
+            "",
+            "<i>Lo que se mueve va de media y sin mirar hacia dónde; lo del viernes al "
+            "domingo es lo típico (la mediana). Con el precio del final de cada día, "
+            f"desde el {f.desde:%d/%m/%Y}</i>",
+        ]
+    )
 
 
 def formatear_diasemana(
