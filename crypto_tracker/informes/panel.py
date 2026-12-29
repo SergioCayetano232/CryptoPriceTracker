@@ -63,6 +63,7 @@ from ..inversion import herencia as herencia_
 from ..inversion import hodl as hodl_
 from ..inversion import ideal as ideal_
 from ..inversion import inflacion as inflacion_
+from ..inversion import kelly as kelly_
 from ..inversion import limite as limite_
 from ..inversion import pelotazo as pelotazo_
 from ..inversion import primera as primera_
@@ -724,6 +725,8 @@ class Panel:
     contra_btc: vsbtc_.Contra | None = None
     # Y contra lo que han subido los precios en España, como /inflacion.
     inflacion: inflacion_.Inflacion | None = None
+    # Cuánto meter en cada compra, como /kelly; None con menos de cinco ventas.
+    kelly: kelly_.Kelly | None = None
     # Tu año, como /anual tarjeta: en diciembre el de ahora y en enero el pasado.
     anual: TarjetaAnual | None = None
     # Lo que valía lo que tenías hace un año; None sin precios o sin cartera entonces.

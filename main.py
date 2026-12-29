@@ -102,6 +102,7 @@ from crypto_tracker.inversion import (
     ideal,
     importar,
     inflacion,
+    kelly,
     limite,
     meta,
     movimientos,
@@ -3334,6 +3335,7 @@ def datos_panel(
         banco=panel.banco(todos, precios, datetime.now(timezone.utc)),
         contra_btc=contra_btc_panel(config, todos, precios),
         inflacion=inflacion_panel(todos, precios, time.time()),
+        kelly=kelly.calcular(database.get_ventas(config.database_path)),
         anual=anual_panel(config, posiciones, todos),
         hace_un_año=hace_un_año_panel(config, posiciones, todos, valor),
         hace_un_año_supuesto=any(

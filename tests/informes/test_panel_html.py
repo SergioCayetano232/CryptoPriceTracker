@@ -936,6 +936,36 @@ def _contra(real, btc, fuera=0):
     return Contra(real, btc, 0.02, 3, fuera, AHORA - timedelta(days=90))
 
 
+def _de_kelly(ganadas, perdidas, gana=20.0, pierde=10.0):
+    from crypto_tracker.inversion.kelly import Kelly
+
+    k = Kelly(ganadas, perdidas, gana, pierde)
+    html = pagina(_panel(kelly=k), AHORA, False)
+    return html.split('id="t-kelly"')[1].split("</section>")[0]
+
+
+def test_la_tarjeta_de_kelly():
+    trozo = _de_kelly(3, 2)
+
+    # 60 % de acierto ganando el doble de lo que pierdes: 40 %, y la mitad, 20.
+    assert "Un <b>20,0 %</b> de tu dinero" in trozo
+    assert "3 de 5 ventas con ganancia" in trozo
+    assert 'style="width:60.0%"' in trozo
+    assert "+20,00 %</b> de media cuando ganas" in " ".join(trozo.split())
+    assert "-10,00 %</b> de media cuando pierdes" in " ".join(trozo.split())
+    assert "da un 40,0 %" in trozo
+
+
+def test_kelly_sin_perder_o_sin_ganar():
+    sin_perder = _de_kelly(5, 0, pierde=0.0)
+    sin_ganar = _de_kelly(0, 5, gana=0.0)
+
+    assert "No has perdido en ninguna" in sin_perder
+    assert "cuando pierdes" not in sin_perder
+    assert "No metas nada" in sin_ganar and "cuando ganas" not in sin_ganar
+    assert 'id="t-kelly"' not in pagina(_panel(), AHORA, False)
+
+
 def test_la_tarjeta_contra_bitcoin():
     html = pagina(_panel(contra_btc=_contra(1500.0, 1000.0, 1)), AHORA, False)
 

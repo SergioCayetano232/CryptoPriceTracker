@@ -1851,6 +1851,54 @@ def _podio(p: Panel) -> str:
     return _tarjeta("Tus mejores y peores compras", cuerpo, 2, clave="podio")
 
 
+def _kelly(p: Panel) -> str:
+    k = p.kelly
+    if k is None:
+        return ""
+    ventas = k.ganadas + k.perdidas
+    if k.fraccion is None:
+        dice = (
+            "<b>No has perdido en ninguna</b>, y así la cuenta diría que lo metas "
+            "todo. No te lo creas: aún no te ha tocado perder."
+        )
+    elif k.fraccion <= 0:
+        dice = (
+            '<b class="num--baja">No metas nada</b>: con estos resultados, lo que '
+            "pierdes pesa más que lo que ganas."
+        )
+    else:
+        dice = (
+            f"Un <b>{_pct(k.mitad, signo=False)}</b> de tu dinero para cripto en cada "
+            "compra."
+        )
+    medias = ""
+    if k.ganadas:
+        medias += (
+            f'<li><b class="num--sube">{_pct(k.media_gana)}</b> de media cuando '
+            "ganas</li>"
+        )
+    if k.perdidas:
+        medias += (
+            f'<li><b class="num--baja">{_pct(-k.media_pierde)}</b> de media cuando '
+            "pierdes</li>"
+        )
+    entera = ""
+    if k.fraccion is not None and k.fraccion > 0:
+        entera = (
+            f" La cuenta entera da un {_pct(k.fraccion, signo=False)}, pero con muchos "
+            "bandazos: se usa la mitad."
+        )
+    cuerpo = f"""
+<p class="histo__hoy">{dice}</p>
+<div class="kelly__barra" aria-hidden="true">
+  <span style="width:{k.acierto:.1f}%"></span></div>
+<p class="kelly__acierto">{k.ganadas} de {ventas} ventas con ganancia</p>
+<ul class="kelly__medias">{medias}</ul>
+<p class="nota">Como <code>/kelly</code>: sale de lo que aciertas y de lo que ganas y
+  pierdes cada vez.{entera} Son tus ventas de antes, no un consejo.</p>"""
+    return _tarjeta("Cuánto meter en cada compra", cuerpo, 2, clave="kelly")
+
+
 def _vendido(p: Panel) -> str:
     a = p.vendido
     if a is None:
@@ -4734,6 +4782,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _compras(p),
             _podio(p),
             _vendido(p),
+            _kelly(p),
             _emociones(p),
             _bajo_record(p, ahora.astimezone().date()),
             _apilada(p),
@@ -7783,6 +7832,25 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   animation: crece var(--lento) var(--suave-curva) both 200ms;
 }
 .fantasma__barra--btc .fantasma__raya span { background: var(--suave); }
+.kelly__barra {
+  height: 10px;
+  margin-top: 16px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--baja);
+}
+.kelly__barra span {
+  display: block;
+  box-sizing: border-box;
+  height: 100%;
+  background: var(--sube);
+}
+/* Un corte entre lo ganado y lo perdido, que no todos distinguen los colores. */
+.kelly__barra span:not([style="width:100.0%"], [style="width:0.0%"]) {
+  border-right: 2px solid var(--fondo);
+}
+.kelly__acierto { margin: 6px 0 0; font-size: 13px; color: var(--suave); }
+.kelly__medias { margin: 12px 0 0; padding: 0; list-style: none; line-height: 1.7; }
 .duelo { margin-top: 14px; }
 .duelo .fantasma__barra { grid-template-columns: 8.5em minmax(0, 1fr) auto; }
 .fantasma__veredicto { margin: 10px 0 0; font-weight: 600; }
@@ -9053,7 +9121,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   .aporte__barra span, .limite__barra span, .peso__barra span,
   .record__barra span, .riesgo__barra span, .equilibrio__barra span,
   .meneo__barra span, .fantasma__raya span, .salirse__eje span,
-  .vendido__barra > span,
+  .vendido__barra > span, .kelly__barra, .kelly__barra span,
   .tesis__plazo span, .emociones__barra span, .lotes__trozo,
   .plan__trozo, .compras__regla, .rango-dia, .rango-dia__punto,
   .bajo__peor, .mov, .animo__punto, .estado__punto,
@@ -9297,6 +9365,7 @@ PLEGABLES = (
     "compras",
     "podio",
     "vendido",
+    "kelly",
     "emociones",
     "metido",
     "dominio",

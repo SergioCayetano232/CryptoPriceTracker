@@ -3418,6 +3418,18 @@ def test_kelly_con_tus_ventas(config, enviados, monkeypatch):
     assert "La mitad, <b>20,0%</b>" in texto
 
 
+def test_kelly_en_el_panel(config, enviados, monkeypatch):
+    config = _con_cartera(config, Posicion("bitcoin", 5, 500))
+    _precio(monkeypatch, {})
+
+    for cobrado in (115, 125, 120, 90):
+        main.atender(config, _mensaje(f"/venta bitcoin 1 {cobrado}"))
+    assert main.datos_panel(config).kelly is None
+
+    main.atender(config, _mensaje("/venta bitcoin 1 90"))
+    assert main.datos_panel(config).kelly.fraccion == pytest.approx(40)
+
+
 def test_kelly_sin_ventas(config, enviados):
     main.atender(config, _mensaje("/kelly"))
 
