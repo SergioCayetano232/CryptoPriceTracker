@@ -44,6 +44,7 @@ TEMAS = [
             "contribucion",
             "futuro",
             "sharpe",
+            "calmar",
             "rebalanceo",
             "ideal",
             "semana",

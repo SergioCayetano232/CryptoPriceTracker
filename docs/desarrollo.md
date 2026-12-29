@@ -85,6 +85,7 @@ crypto_tracker/
   inversion/            tu cartera: compras, ventas y cómo te va con lo que tienes
     apy.py              cuánta cripto tendrías en staking, para /apy
     arrepentido.py      lo que valdría hoy lo vendido, para /arrepentido
+    calmar.py           lo que gana por punto de su peor caída, para /calmar
     cartera.py          cuánto vale lo que tienes
     comision.py         la comisión de /compra o /venta: 'com 1.5' en dinero o 'com 0.1%' de lo movido
     comisiones.py       lo pagado en comisiones, para /comisiones

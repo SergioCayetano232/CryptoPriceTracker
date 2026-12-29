@@ -143,7 +143,7 @@ from ..indicadores import (
     zlema,
 )
 from ..informes import grafica, mes
-from ..inversion import cartera, dca, futuro, hubiera, record, sharpe
+from ..inversion import calmar, cartera, dca, futuro, hubiera, record, sharpe
 from ..nucleo import botones, comandos, database, periodo, simbolos, telegram
 from ..nucleo.config import Config
 from .base import (
@@ -927,6 +927,41 @@ def _sharpe(config: Config, argumento: str) -> str:
             )
         )
     return alerts.formatear_sharpe(resultado, btc, dias)
+
+
+def _calmar(config: Config, argumento: str) -> str:
+    try:
+        dias = calmar.interpretar(argumento)
+    except sharpe.SharpeError as e:
+        return telegram.escape(str(e))
+    posiciones = list(_con_cambios(config).cartera)
+    if not posiciones:
+        return SIN_CARTERA
+
+    horas = dias * 24
+    coin_ids = [p.coin_id for p in posiciones]
+    filas = database.get_series(
+        config.database_path, coin_ids, horas, config.vs_currency
+    )
+    suyos = volatilidad.por_dias(cartera.serie_valor(posiciones, filas))
+    resultado = calmar.calcular(suyos)
+    if resultado is None:
+        return (
+            f"Necesito {calmar.MIN_DIAS} días con el precio de todo lo que tienes, y "
+            "que haya caído alguna vez. Con /rellenar bajo los que faltan"
+        )
+
+    btc = None
+    if coin_ids != ["bitcoin"]:
+        # Los mismos días: si a la cartera le faltan, bitcoin no puede llevar más.
+        cuales = {dia for dia, _ in suyos}
+        serie = database.get_serie(
+            config.database_path, "bitcoin", horas, config.vs_currency
+        )
+        btc = calmar.calcular(
+            [(dia, p) for dia, p in volatilidad.por_dias(serie) if dia in cuales]
+        )
+    return alerts.formatear_calmar(resultado, btc)
 
 
 def _futuro(config: Config, argumento: str) -> str:

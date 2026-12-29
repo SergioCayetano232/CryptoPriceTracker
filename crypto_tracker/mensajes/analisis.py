@@ -272,6 +272,7 @@ from ..indicadores.zlema import RETRASO as RETRASO_ZLEMA
 from ..indicadores.zlema import Zlema
 from ..informes.mes import MESES as NOMBRES_MESES
 from ..informes.tarjeta import Tarjeta
+from ..inversion.calmar import Calmar
 from ..inversion.doble import Cartera as CarteraDoble
 from ..inversion.equilibrio import Cartera, Equilibrio
 from ..inversion.futuro import Futuro
@@ -4798,6 +4799,42 @@ def formatear_bollinger(coin_id: str, b: Bandas, currency: str) -> str:
 # Con subidas y bajadas parecidas, el Sortino sale como 1,4 veces el Sharpe: solo
 # si se aleja bastante de eso dice algo de cómo se mueve.
 PESAN_SUBIDAS, PESAN_CAIDAS = 1.8, 1.1
+
+
+def formatear_calmar(c: Calmar, btc: Calmar | None) -> str:
+    """Respuesta de /calmar. btc a None si no hay con qué comparar."""
+    ratio = f"{c.ratio:.2f}".replace(".", ",")
+    texto = [
+        f"🪂 <b>Tu Calmar de {c.dias} días: {ratio}</b>",
+        f"Nota: {c.nota}",
+        "",
+        f"{_flecha(c.gana)} En estos días: {_signo(c.gana)}",
+        f"🕳️ Tu peor caída: {_signo(c.peor)}, del {c.pico:%d/%m} al {c.valle:%d/%m}",
+    ]
+    if btc:
+        suyo = f"{btc.ratio:.2f}".replace(".", ",")
+        # Perdiendo, caer más acerca el ratio a cero y parecería mejor.
+        if c.gana <= 0 and btc.gana <= 0:
+            que = "Perdéis los dos: así el número no dice quién va mejor"
+        elif abs(c.ratio - btc.ratio) < 0.1:
+            que = "Casi igual que bitcoin"
+        elif c.ratio > btc.ratio:
+            que = "Mejor que bitcoin: ganas más por cada punto que caes"
+        else:
+            que = "Peor que bitcoin: te hace pasar más miedo para lo que ganas"
+        texto += [
+            "",
+            f"₿ Bitcoin: {suyo} ({_signo(btc.gana)}, y su peor caída, "
+            f"{_signo(btc.peor)})",
+            que,
+        ]
+    texto += [
+        "",
+        "<i>Lo que has ganado entre lo que has llegado a caer, con lo que tienes hoy y "
+        "el valor al final de cada día. El de los libros pasa antes la ganancia a un "
+        "año; aquí va tal cual, que con pocos meses sale disparada</i>",
+    ]
+    return "\n".join(texto)
 
 
 def formatear_sharpe(s: Sharpe, btc: Sharpe | None, dias: int) -> str:

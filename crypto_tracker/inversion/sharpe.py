@@ -42,14 +42,14 @@ class Sharpe:
     sortino: float | None = None
 
 
-def interpretar(argumento: str) -> int:
+def interpretar(argumento: str, ejemplo: str = EJEMPLO) -> int:
     """'' -> 90. '180d', '180' o '180 días' -> 180."""
     texto = argumento.strip().lower()
     if not texto:
         return DIAS
     m = re.fullmatch(r"(\d+)\s*(d|días?|dias?)?", texto)
     if not m or not MIN_DIAS <= int(m.group(1)) <= MAX_DIAS:
-        raise SharpeError(f"Dime de {MIN_DIAS} a {MAX_DIAS} días, como {EJEMPLO}")
+        raise SharpeError(f"Dime de {MIN_DIAS} a {MAX_DIAS} días, como {ejemplo}")
     return int(m.group(1))
 
 

@@ -8991,6 +8991,56 @@ def test_mejoresdias_sin_dias_y_mal(config, enviados):
     assert "De 30 días en adelante" in enviados[1]
 
 
+# --- /calmar ---
+
+
+def test_calmar_contra_bitcoin(config, monkeypatch):
+    from dataclasses import replace
+
+    from crypto_tracker.nucleo.config import Posicion
+
+    monkeypatch.setattr(coingecko, "get_prices", lambda *a, **k: pytest.fail())
+    config = replace(config, cartera=[Posicion("solana", 1.0)])
+    for dias in range(40):
+        # Solana cae un 20 % y acaba ganando un 40; bitcoin cae un 10 y gana un 5.
+        sol = 140.0 if dias < 5 else 80.0 if dias < 10 else 100.0
+        btc = 105.0 if dias < 5 else 90.0 if dias < 10 else 100.0
+        _precio_de(config, "solana", sol, dias * 24 * 60)
+        _precio_de(config, "bitcoin", btc, dias * 24 * 60)
+
+    texto = main.responder(config, "calmar", "")
+
+    assert "Tu Calmar de 40 días: 2,00" in texto
+    assert "Nota: bueno" in texto
+    assert "Tu peor caída: -20,0%" in texto
+    assert "Bitcoin: 0,50 (+5,0%, y su peor caída, -10,0%)" in texto
+    assert "Mejor que bitcoin" in texto
+
+
+def test_calmar_perdiendo_los_dos(config):
+    from dataclasses import replace
+
+    from crypto_tracker.nucleo.config import Posicion
+
+    config = replace(config, cartera=[Posicion("solana", 1.0)])
+    for dias in range(40):
+        _precio_de(config, "solana", 60.0 if dias < 5 else 100.0, dias * 24 * 60)
+        _precio_de(config, "bitcoin", 90.0 if dias < 5 else 100.0, dias * 24 * 60)
+
+    assert "Perdéis los dos" in main.responder(config, "calmar", "")
+
+
+def test_calmar_sin_cartera_sin_dias_y_mal(config):
+    from dataclasses import replace
+
+    from crypto_tracker.nucleo.config import Posicion
+
+    assert "calmar 90d" in main.responder(config, "calmar", "5d")
+    assert "/compra" in main.responder(config, "calmar", "")
+    con = replace(config, cartera=[Posicion("bitcoin", 1.0)])
+    assert "Necesito 30 días" in main.responder(con, "calmar", "")
+
+
 # --- /finde ---
 
 
