@@ -4784,13 +4784,15 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
   {_desde(p, ahora.astimezone().date())}
   CryptoPriceTracker {escape(version.numero() or "")} · se actualiza sola cada minuto ·
   <a href="https://www.coingecko.com">Price data by CoinGecko</a>
+  <span class="pie__botones">
   <span class="pie__atajos"> · <button class="ver-atajos" type="button">atajos
     <kbd>?</kbd></button></span> ·
   <button class="colores" type="button" aria-pressed="false">colores para
     daltónicos</button>{_boton_nieve(ahora.astimezone().date())}
   · <button class="plegar-todas" type="button">plegar todas</button>
+  · <button class="imprimir" type="button">imprimir o guardar en PDF</button>
   <span class="de-siempre" hidden> · <button type="button">orden
-    de siempre</button></span>
+    de siempre</button></span></span>
   {_botones_paleta()}
 </footer>
 {ATAJOS}
@@ -6826,7 +6828,7 @@ code {
   letter-spacing: 0.02em;
 }
 .cuenta--ya { font-weight: 700; animation: latido 1.2s var(--muelle) 3; }
-.colores, .quitar-nieve, .plegar-todas {
+.colores, .quitar-nieve, .plegar-todas, .imprimir {
   padding: 0;
   border: 0;
   background: none;
@@ -8804,6 +8806,14 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   .saltar { display: none; }
   .paletas { display: none; }
   .leido, .arriba { display: none; }
+  .lupa, .compacto, .elegir, .tele, .abrir, .asa, .entera { display: none; }
+  .descargar, .ver-todos, .ver-medias, .pie__botones { display: none; }
+  /* A media página, las minigráficas pisaban las pastillas. */
+  #t-vigilo { grid-column: 1 / -1; }
+  .fila { break-inside: avoid; }
+  .plegar::after { display: none; }
+  /* En papel «hace 5 min» no dice nada: con la fecha. */
+  .estado__hora { display: inline; }
   .tarjeta, .cabecera {
     box-shadow: none;
     -webkit-backdrop-filter: none;
@@ -10001,6 +10011,7 @@ JS = f"""
     if (e.target.closest('.compacto')) return cambiarCompacto();
     if (e.target.closest('.elegir')) return elegirTarjetas();
     if (e.target.closest('.tele')) return ponerTele();
+    if (e.target.closest('.imprimir')) return print();
     if (e.target.closest('.salir-tele')) return quitarTele();
     if (e.target.closest('.de-siempre')) return volverAlDeSiempre();
     var salto = e.target.closest('[data-salto]');
@@ -11120,6 +11131,21 @@ JS = f"""
       else if (fin) fin();
     }})(desde);
   }}
+  // En papel siempre en claro, y la gráfica entera aunque se esté dibujando. Aquí y
+  // no en el botón, para que valga también con Ctrl+P.
+  var temaDeAntes = null;
+  addEventListener('beforeprint', function () {{
+    var raiz = document.documentElement;
+    if (temaDeAntes === null) temaDeAntes = raiz.dataset.tema || '';
+    raiz.dataset.tema = 'claro';
+    var corte = document.querySelector('.grafica__corte');
+    if (corte) corte.setAttribute('width', {ANCHO});
+  }});
+  addEventListener('afterprint', function () {{
+    if (temaDeAntes) document.documentElement.dataset.tema = temaDeAntes;
+    else delete document.documentElement.dataset.tema;
+    temaDeAntes = null;
+  }});
   // Se dibuja de izquierda a derecha con el mismo corte que "Ver cómo fue".
   function dibujar() {{
     var corte = document.querySelector('.grafica__corte');

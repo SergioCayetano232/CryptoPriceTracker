@@ -314,6 +314,18 @@ def test_al_imprimir_quita_los_botones():
     )
 
 
+def test_el_boton_de_imprimir():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert '<button class="imprimir" type="button">imprimir o guardar en PDF<' in html
+    assert "closest('.imprimir')) return print()" in html
+    assert "addEventListener('beforeprint'" in html
+    assert "addEventListener('afterprint'" in html
+    papel = html[html.index("@media print") :]
+    for boton in (".lupa", ".tele", ".elegir", ".abrir", ".pie__botones"):
+        assert boton in papel[: papel.index(".buscador {")]
+
+
 def test_la_grafica_dice_su_tramo_y_marca_el_boton():
     serie = [(AHORA - timedelta(days=d), 6000.0 + d) for d in (30, 15, 0)]
 
