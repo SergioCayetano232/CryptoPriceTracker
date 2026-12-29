@@ -702,6 +702,8 @@ class Panel:
     volumenes: dict[str, Volumenes] = field(default_factory=dict)
     # El RSI de cada día de las que tienes, para su detalle.
     rsi_cartera: dict[str, list[tuple[date, float]]] = field(default_factory=dict)
+    # Las medias de 7 y 30 días de cada una, para dibujarlas en su detalle.
+    medias: dict[str, list["Media"]] = field(default_factory=dict)
     correlacion: correlacion_.Matriz | None = None
     # El tramo de antes, para verlo en gris detrás de este; vacío sin datos.
     anterior: list[tuple[datetime, float]] = field(default_factory=list)
@@ -1696,6 +1698,44 @@ def rsis_detalle(
         lista = rsi_.serie(dias, n)
         if len(lista) >= 2:
             salen[coin_id] = lista
+    return salen
+
+
+@dataclass(frozen=True)
+class Media:
+    dias: int
+    # Lo que valía en cada punto de la gráfica del detalle; None donde faltan días.
+    puntos: list[float | None]
+
+    @property
+    def ahora(self) -> float | None:
+        return self.puntos[-1]
+
+
+def medias_detalle(
+    cierres: list[tuple[date, str, float]],
+    series: dict[str, list[tuple[datetime, float]]],
+    ahora: datetime,
+) -> dict[str, list[Media]]:
+    """Las medias de 7 y 30 días de cada una, en los mismos puntos que su línea."""
+    por_cripto: dict[str, list[tuple[datetime, float]]] = {}
+    hoy = ahora.astimezone().date()
+    for dia, coin_id, precio in cierres:
+        # El cierre es el de las doce de la noche, y el de hoy, el de ahora.
+        cuando = datetime.combine(dia, time.max).astimezone()
+        por_cripto.setdefault(coin_id, []).append(
+            (ahora if dia == hoy else cuando, precio)
+        )
+    salen = {}
+    for coin_id, serie in series.items():
+        momentos = muestrear([cuando for cuando, _ in serie], PUNTOS_GRAFICA)
+        lineas = [
+            Media(n, media_.linea(por_cripto.get(coin_id, []), n, momentos))
+            for n in media_.EN_GRAFICA
+        ]
+        lineas = [m for m in lineas if any(p is not None for p in m.puntos)]
+        if lineas:
+            salen[coin_id] = lineas
     return salen
 
 

@@ -399,6 +399,31 @@ def test_el_detalle_trae_sus_velas_y_el_boton_para_verlas():
     assert "panel-vista" in html  # se recuerda
 
 
+def test_el_detalle_lleva_las_medias():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, None)],
+        {"bitcoin": 60000.0},
+        {},
+        {},
+        {"bitcoin": [58000.0, 62000.0, 60000.0, 61000.0]},
+    )
+    medias = {
+        "bitcoin": [
+            panel.Media(7, [None, 59000.0, 60000.0, 61000.0]),
+            panel.Media(30, [40000.0, 40000.0, 40000.0, 40000.0]),
+        ]
+    }
+
+    html = pagina(_panel(filas=filas, medias=medias), AHORA, parado=False)
+
+    # La de 30 queda muy lejos: no se dibuja, pero dice cuánto vale.
+    assert html.count("<polyline class=") == 1
+    assert '<polyline class="detalle__media detalle__media--7"' in html
+    assert "media de 7 días <b>€61.000,00</b></span>" in html
+    assert "media de 30 días <b>€40.000,00</b> (no cabe en la gráfica)" in html
+    assert 'class="ver-medias" type="button" aria-pressed="true"' in html
+
+
 def test_sin_velas_no_sale_el_boton():
     filas, _ = panel.filas_cartera(
         [Posicion("bitcoin", 0.1, 5000.0)],

@@ -2543,6 +2543,25 @@ def test_fantasma_sin_un_precio_no_da_total():
     assert panel.fantasma(None, {}) is None
 
 
+def test_medias_del_detalle_en_los_puntos_de_la_linea():
+    ahora = datetime.now(timezone.utc)
+    hoy = ahora.astimezone().date()
+    # Quieta en 100 y hoy a 170: la de 7 días sube 10.
+    cierres = [(hoy - timedelta(days=i), "bitcoin", 100.0) for i in range(12, 0, -1)]
+    cierres.append((hoy, "bitcoin", 170.0))
+    serie = [(ahora - timedelta(hours=h), 100.0) for h in range(48, -1, -1)]
+
+    salen = panel.medias_detalle(cierres, {"bitcoin": serie, "solana": serie}, ahora)
+
+    # Con 13 días no hay media de 30, y de solana no hay cierres.
+    assert list(salen) == ["bitcoin"]
+    [corta] = salen["bitcoin"]
+    assert corta.dias == 7
+    assert len(corta.puntos) == len(serie)
+    assert corta.puntos[0] == pytest.approx(100)
+    assert corta.ahora == pytest.approx(110)
+
+
 def test_semana_necesita_cuatro_de_cada_dia():
     hoy = date(2026, 12, 1)
     # Los lunes sube un 10 % y los martes lo pierde.

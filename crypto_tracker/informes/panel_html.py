@@ -54,6 +54,7 @@ from .panel import (
     Dia,
     Fila,
     Marca,
+    Media,
     Niveles,
     Objetivo,
     Panel,
@@ -2724,10 +2725,53 @@ def _velas(velas: list[Vela], escala: tuple[float, float]) -> str:
     return f'<g class="detalle__velas">{"".join(cuerpos)}</g>'
 
 
+def _medias(
+    lista: list[Media], escala: tuple[float, float], moneda: str
+) -> tuple[str, str]:
+    """(las líneas, para dentro del SVG; la leyenda con lo que valen)."""
+    suelo, techo = escala
+    lineas, leyenda = [], []
+    for m in lista:
+        paso = ANCHO / (len(m.puntos) - 1)
+        tramos: list[list[str]] = [[]]
+        for i, v in enumerate(m.puntos):
+            # Lo que se sale no estira la gráfica: se corta y queda la cifra.
+            if v is None or not suelo <= v <= techo:
+                tramos.append([])
+                continue
+            y = _altura(v, escala) * DETALLE_ALTO / 100
+            tramos[-1].append(f"{i * paso:.1f},{y:.1f}")
+        visibles = [t for t in tramos if len(t) > 1]
+        lineas += [
+            f'<polyline class="detalle__media detalle__media--{m.dias}" '
+            f'points="{" ".join(t)}" vector-effect="non-scaling-stroke"/>'
+            for t in visibles
+        ]
+        cifra = "" if m.ahora is None else f" <b>{_importe(m.ahora, moneda)}</b>"
+        fuera = "" if visibles else " (no cabe en la gráfica)"
+        leyenda.append(
+            f'<span class="media-de media-de--{m.dias}">media de {m.dias} días'
+            f"{cifra}{fuera}</span>"
+        )
+    if not leyenda:
+        return "", ""
+    return "".join(lineas), f'<p class="detalle__medias">{"".join(leyenda)}</p>'
+
+
 VISTAS = {"linea": "Línea", "velas": "Velas"}
 
 
-def _vistas() -> str:
+def _vistas(velas: bool, medias: bool) -> str:
+    grupos = _boton_velas() if velas else ""
+    if medias:
+        grupos += (
+            '<div class="vistas"><button class="ver-medias" type="button" '
+            'aria-pressed="true">Medias</button></div>'
+        )
+    return f'<div class="detalle__botones">{grupos}</div>' if grupos else ""
+
+
+def _boton_velas() -> str:
     # El pulsado lo pone el JS: la vista se guarda en el navegador, no aquí.
     botones = "".join(
         f'<button class="vista" type="button" data-vista="{v}" '
@@ -2750,6 +2794,7 @@ def _detalle(
     volumen: Volumenes | None = None,
     rsi: list[tuple[date, float]] | None = None,
     donde: str = "d",
+    medias: list[Media] | None = None,
 ) -> str:
     """Lo que se abre debajo de la fila al pulsarla."""
     id_ = f"{donde}-{escape(f.coin_id)}"
@@ -2773,6 +2818,8 @@ def _detalle(
         lineas, cifras = _rayas(todas, moneda)
         raya += lineas
         leyenda = _leyenda_movs(marcas)
+        lineas_medias, de_medias = _medias(medias or [], escala, moneda)
+        botones = _vistas(bool(f.velas), bool(medias))
         grafica = f"""
   <div class="detalle__zona">
   <svg class="detalle__grafica detalle__grafica--{_tono(f.larga[-1] - f.larga[0])}"
@@ -2780,10 +2827,10 @@ def _detalle(
        aria-label="El precio de {_nombre(f.coin_id)} {tramo}">
     {raya}
     <path d="{linea}" vector-effect="non-scaling-stroke"/>
-    {_velas(f.velas, escala) if f.velas else ""}
+    {_velas(f.velas, escala) if f.velas else ""}{lineas_medias}
   </svg>
   {_marcas(marcas, escala, moneda)}{cifras}
-  </div>{_volumen(volumen)}{_rsi_detalle(rsi)}{_vistas() if f.velas else ""}{leyenda}"""
+  </div>{_volumen(volumen)}{_rsi_detalle(rsi)}{botones}{de_medias}{leyenda}"""
     else:
         grafica = '<p class="vacio">Aún no hay precios de este tramo.</p>'
 
@@ -2849,6 +2896,7 @@ def _su_detalle(p: Panel, f: Fila, hoy: date, donde: str = "d") -> str:
         p.volumenes.get(f.coin_id),
         p.rsi_cartera.get(f.coin_id),
         donde,
+        p.medias.get(f.coin_id),
     )
 
 
@@ -4654,6 +4702,9 @@ CSS = """
   --reparto-5: #e87ba4;
   --reparto-6: #008300;
   --reparto-otras: #94a3b8;
+  /* Azul y ámbar, como en /historico ... medias. */
+  --media-corta: var(--reparto-1);
+  --media-larga: var(--reparto-4);
   --sombra: 0 10px 40px -12px rgba(52, 32, 120, 0.25);
   --radio: 22px;
   --radio-chico: 999px;
@@ -4970,7 +5021,7 @@ p, li, dd, small { text-wrap: pretty; }
   border-radius: var(--radio-chico);
   background: var(--cristal);
 }
-.tramo, .orden, .vista {
+.tramo, .orden, .vista, .ver-medias {
   padding: 3px 10px;
   border: 0;
   border-radius: var(--radio-chico);
@@ -4985,14 +5036,15 @@ p, li, dd, small { text-wrap: pretty; }
   transition: background var(--rapido) var(--suave-curva),
     color var(--rapido) var(--suave-curva);
 }
-.tramo:hover, .orden:hover, .vista:hover { color: var(--texto); }
+.tramo:hover, .orden:hover, .vista:hover, .ver-medias:hover { color: var(--texto); }
 .tramo[aria-pressed="true"], .orden[aria-pressed="true"],
-.vista[aria-pressed="true"] {
+.vista[aria-pressed="true"], .ver-medias[aria-pressed="true"] {
   background: var(--acento);
   color: var(--fondo);
   animation: aparece 300ms var(--muelle);
 }
-.tramo:focus-visible, .orden:focus-visible, .vista:focus-visible {
+.tramo:focus-visible, .orden:focus-visible, .vista:focus-visible,
+.ver-medias:focus-visible {
   outline: 2px solid var(--acento);
   outline-offset: 2px;
 }
@@ -6089,7 +6141,32 @@ p, li, dd, small { text-wrap: pretty; }
   animation-delay: calc(var(--i) * 6ms);
 }
 @keyframes vela { from { transform: scaleY(0); opacity: 0; } }
-.vistas { margin-top: 8px; }
+.detalle__botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.detalle__media { fill: none; stroke-width: 1.5; stroke-linejoin: round; }
+.detalle__media--7 { stroke: var(--media-corta); }
+.detalle__media--30 { stroke: var(--media-larga); }
+.detalle__medias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 8px 0 0;
+  color: var(--suave);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.media-de::before {
+  content: "";
+  display: inline-block;
+  width: 16px;
+  margin-right: 6px;
+  border-top: 2px solid var(--media-corta);
+  vertical-align: 4px;
+}
+.media-de--30::before { border-color: var(--media-larga); }
+.media-de b { color: var(--texto); font-weight: 650; }
+[data-medias="no"] .detalle__media, [data-medias="no"] .detalle__medias {
+  display: none;
+}
 /* A la izquierda: a la derecha tapaba el precio de ahora. */
 .raya {
   position: absolute;
@@ -8819,7 +8896,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   }
   /* El tramo elegido iba solo por el fondo. */
   .tramo[aria-pressed="true"], .orden[aria-pressed="true"],
-  .vista[aria-pressed="true"] {
+  .vista[aria-pressed="true"], .ver-medias[aria-pressed="true"] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
@@ -9016,6 +9093,7 @@ FIESTA = "panel-fiesta"
 NIEVE = "panel-sin-nieve"
 COLORES = "panel-colores"
 VISTA = "panel-vista"
+MEDIAS = "panel-medias"
 PALETA = "panel-paleta"
 COMPACTO = "panel-compacto"
 FUERA = "panel-fuera"
@@ -9117,6 +9195,8 @@ ANTES = (
     "if (fuera) ponerFuera(fuera.split(' '));"
     f"if (localStorage.getItem('{VISTA}') === 'velas') "
     "document.documentElement.dataset.vista = 'velas';"
+    f"if (localStorage.getItem('{MEDIAS}') === 'no') "
+    "document.documentElement.dataset.medias = 'no';"
     # El tramo y el orden van en la dirección. Si entras sin ellos (la app del
     # móvil abre siempre igual), los pongo yo antes de que se vea nada; si la
     # dirección ya los trae, mandan esos.
@@ -9140,7 +9220,7 @@ SIN_CONEXION = "data-sin-conexion"
 # texto subrayado del pie no: ahí una mancha quedaría rara.
 CON_ONDA = (
     ".ojo, .copiar, .campana, .tema, .lupa, .compacto, .elegir, .tele, "
-    ".tramo, .orden, .vista, .repetir, .png, .descargar, .saltos a"
+    ".tramo, .orden, .vista, .ver-medias, .repetir, .png, .descargar, .saltos a"
 )
 
 JS = f"""
@@ -9776,6 +9856,7 @@ JS = f"""
     else if (e.target.closest('.orden')) elegir(e.target.closest('.orden'), 'orden');
     else if (e.target.closest('.tramo')) elegir(e.target.closest('.tramo'), 'tramo');
     else if (e.target.closest('.abrir')) abrir(e.target.closest('.abrir'));
+    else if (e.target.closest('.ver-medias')) cambiarMedias();
     else if (e.target.closest('.vista')) {{
       cambiarVista(e.target.closest('.vista').dataset.vista);
     }}
@@ -9872,9 +9953,24 @@ JS = f"""
   // Una para todas las criptos: si te gustan las velas, te gustan en todas.
   function pintarVista() {{
     var vista = document.documentElement.dataset.vista || 'linea';
+    var medias = document.documentElement.dataset.medias !== 'no';
+    document.querySelectorAll('.ver-medias').forEach(function (b) {{
+      b.setAttribute('aria-pressed', medias ? 'true' : 'false');
+    }});
     document.querySelectorAll('.vista').forEach(function (b) {{
       b.setAttribute('aria-pressed', b.dataset.vista === vista ? 'true' : 'false');
     }});
+  }}
+  function cambiarMedias() {{
+    var raiz = document.documentElement;
+    if (raiz.dataset.medias === 'no') {{
+      delete raiz.dataset.medias;
+      localStorage.removeItem('{MEDIAS}');
+    }} else {{
+      raiz.dataset.medias = 'no';
+      localStorage.setItem('{MEDIAS}', 'no');
+    }}
+    pintarVista();
   }}
   function cambiarVista(vista) {{
     var raiz = document.documentElement;

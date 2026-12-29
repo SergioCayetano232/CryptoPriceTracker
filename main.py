@@ -3302,6 +3302,17 @@ def datos_panel(
                 config.vs_currency,
             )
         ),
+        medias=panel.medias_detalle(
+            database.cierres_diarios(
+                config.database_path,
+                con_detalle,
+                # Los días que miran las medias antes de que empiece el tramo.
+                math.ceil(horas / 24) + max(media.EN_GRAFICA) + 2,
+                config.vs_currency,
+            ),
+            series,
+            ahora,
+        ),
         anterior=panel.tramo_anterior(historia, serie, horas),
         metido=panel.metido_por_mes(todos, date.today()),
         orden_vigilo=vigilo,
