@@ -1428,6 +1428,50 @@ def _banco(p: Panel) -> str:
 </section>"""
 
 
+def _duelo(barras: list[tuple[str, float, str]], moneda: str) -> str:
+    """Dos cantidades en barras, para ver cuál gana. (nombre, valor, clase)"""
+    techo = max(valor for _, valor, _ in barras) or 1
+    filas = "".join(
+        f'<div class="fantasma__barra fantasma__barra--{clase}" '
+        f'style="--hecho:{valor / techo * 100:.1f}"><span>{nombre}</span>'
+        '<span class="fantasma__raya" aria-hidden="true"><span></span></span>'
+        f'<b class="num">{_dinero(valor, moneda)}</b></div>'
+        for nombre, valor, clase in barras
+    )
+    return f'<div class="fantasma__barras duelo">{filas}</div>'
+
+
+def _contra_btc(p: Panel) -> str:
+    c = p.contra_btc
+    if c is None:
+        return ""
+    # Menos de un céntimo son restos de los decimales.
+    if abs(c.diferencia) < 0.01:
+        dice = "Vas <b>igual que bitcoin</b>."
+    else:
+        quien = "Le ganas a bitcoin" if c.diferencia > 0 else "Bitcoin te gana"
+        dice = (
+            f'{quien} por <b class="num--{_tono(c.diferencia)}">'
+            f"{_dinero(abs(c.diferencia), p.moneda)}</b> ({_pct(c.ventaja)})."
+        )
+    barras = [("Lo que compraste", c.real, "tuya"), ("Todo en bitcoin", c.btc, "btc")]
+    fuera = ""
+    if c.fuera:
+        cuantos = (
+            "1 movimiento no cuenta"
+            if c.fuera == 1
+            else f"{c.fuera} movimientos no cuentan"
+        )
+        fuera = f" {cuantos}: sin precio o sin bitcoin guardado de ese día."
+    cuerpo = f"""
+<p class="histo__hoy">{dice}</p>
+{_duelo(barras, p.moneda)}
+<p class="nota">Como <code>/vsbtc</code>: el mismo dinero en las mismas fechas, desde el
+  {c.desde.astimezone():%d/%m/%Y}. Serían
+  <span class="dinero">{_cantidad(c.sats)}</span> BTC.{fuera}</p>"""
+    return _tarjeta("¿Le gana a bitcoin?", cuerpo, 2, clave="contrabtc")
+
+
 def _abanico(p: Panel) -> str:
     a = p.abanico
     if a is None:
@@ -4581,6 +4625,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _riesgo(p),
             _meneo(p),
             _banco(p),
+            _contra_btc(p),
             _equilibrio(p),
             _gratis(p),
             _fantasma(p),
@@ -7626,6 +7671,8 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   animation: crece var(--lento) var(--suave-curva) both 200ms;
 }
 .fantasma__barra--btc .fantasma__raya span { background: var(--suave); }
+.duelo { margin-top: 14px; }
+.duelo .fantasma__barra { grid-template-columns: 8.5em minmax(0, 1fr) auto; }
 .fantasma__veredicto { margin: 10px 0 0; font-weight: 600; }
 .fantasma {
   display: flex;
@@ -9114,6 +9161,7 @@ PLEGABLES = (
     "simulador",
     "abanico",
     "banco",
+    "contrabtc",
     "anual",
     "equilibrio",
     "gratis",

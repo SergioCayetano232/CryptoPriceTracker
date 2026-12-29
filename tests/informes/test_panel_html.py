@@ -918,6 +918,34 @@ def test_la_tarjeta_lo_que_cuesta_salirse():
     assert 'salirse__fila--sube"' in plano and 'salirse__fila--baja"' in plano
 
 
+def _contra(real, btc, fuera=0):
+    from crypto_tracker.inversion.vsbtc import Contra
+
+    return Contra(real, btc, 0.02, 3, fuera, AHORA - timedelta(days=90))
+
+
+def test_la_tarjeta_contra_bitcoin():
+    html = pagina(_panel(contra_btc=_contra(1500.0, 1000.0, 1)), AHORA, False)
+
+    trozo = html.split('id="t-contrabtc"')[1].split("</section>")[0]
+    assert "Le ganas a bitcoin por" in trozo
+    assert "€500,00" in trozo and "(+50,00 %)" in trozo
+    assert '--hecho:100.0"><span>Lo que compraste' in trozo
+    assert '--hecho:66.7"><span>Todo en bitcoin' in trozo
+    assert "1 movimiento no cuenta" in trozo
+    # Con el 👁 también se tapa.
+    assert '<span class="dinero">0,02</span> BTC' in trozo
+
+
+def test_contra_bitcoin_perdiendo_o_empatando():
+    pierde = pagina(_panel(contra_btc=_contra(800.0, 1000.0)), AHORA, False)
+    igual = pagina(_panel(contra_btc=_contra(1000.0, 1000.001)), AHORA, False)
+
+    assert "Bitcoin te gana por" in pierde and "(-20,00 %)" in pierde
+    assert "Vas <b>igual que bitcoin</b>" in igual
+    assert 'id="t-contrabtc"' not in pagina(_panel(), AHORA, False)
+
+
 def test_la_tarjeta_que_dia_va_mejor():
     hoy = AHORA.astimezone().date()
     dias = []

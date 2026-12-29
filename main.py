@@ -110,6 +110,7 @@ from crypto_tracker.inversion import (
     sharpe,
     tesis,
     timing,
+    vsbtc,
 )
 from crypto_tracker.nucleo import (
     ajustes,
@@ -3025,6 +3026,29 @@ def salirse_panel(config: Config) -> panel.Salirse | None:
     return panel.salirse("bitcoin", volatilidad.por_dias(serie))
 
 
+def contra_btc_panel(
+    config: Config, todos: list, precios: dict[str, float]
+) -> vsbtc.Contra | None:
+    """Lo de /vsbtc con lo guardado: un precio de bitcoin por hora basta."""
+    if not todos:
+        return None
+    precios = dict(precios)
+    if vsbtc.BITCOIN not in precios:
+        precio = database.get_last_price(config.database_path, vsbtc.BITCOIN)
+        if precio is None:
+            return None
+        precios[vsbtc.BITCOIN] = precio
+    primero = min(m.cuando for m in todos)
+    horas = (datetime.now(timezone.utc) - primero).total_seconds() / 3600 + 24
+    serie = [
+        (cuando, precio)
+        for cuando, _, precio in database.get_series(
+            config.database_path, [vsbtc.BITCOIN], horas, config.vs_currency, 1
+        )
+    ]
+    return panel.contra_btc(todos, serie, precios)
+
+
 def fantasma_panel(config: Config) -> panel.FantasmaPanel | None:
     """La cartera fantasma con los últimos precios guardados: el panel no consulta."""
     f = database.get_fantasma(config.database_path)
@@ -3256,6 +3280,7 @@ def datos_panel(
         recompensas=panel.recompensas(todos, date.today().year),
         al_año=panel.al_año(todos, precios, datetime.now(timezone.utc)),
         banco=panel.banco(todos, precios, datetime.now(timezone.utc)),
+        contra_btc=contra_btc_panel(config, todos, precios),
         anual=anual_panel(config, posiciones, todos),
         hace_un_año=hace_un_año_panel(config, posiciones, todos, valor),
         hace_un_año_supuesto=any(

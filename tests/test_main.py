@@ -17337,6 +17337,23 @@ def test_el_panel_lleva_las_medias_de_lo_que_vigilas(config):
     assert corta.ahora == larga.ahora == pytest.approx(100)
 
 
+def test_el_panel_lleva_la_cartera_contra_bitcoin(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 50000.0, "solana": 100.0})
+    _precio_de(config, "bitcoin", 50000.0, 1)
+    main.atender(config, _mensaje("/compra btc 0.01 500"))
+    # Solo con bitcoin no hay nada que comparar.
+    assert main.datos_panel(config).contra_btc is None
+
+    main.atender(config, _mensaje("/compra sol 5 500"))
+    # Solana dobla y bitcoin se queda igual.
+    database.save_prices(
+        config.database_path, {"solana": 200.0, "bitcoin": 50000.0}, "eur"
+    )
+
+    c = main.datos_panel(config).contra_btc
+    assert (c.real, c.btc) == (pytest.approx(1500), pytest.approx(1000))
+
+
 def test_el_panel_lleva_la_semana_de_la_primera(config):
     assert main.datos_panel(config).semana is None
 

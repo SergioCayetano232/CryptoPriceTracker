@@ -73,6 +73,7 @@ from ..inversion import sesgo as sesgo_
 from ..inversion import sharpe as sharpe_
 from ..inversion import tesis as tesis_
 from ..inversion import timing as timing_
+from ..inversion import vsbtc as vsbtc_
 from ..inversion.cartera import Entonces, Valor
 from ..inversion.movimientos import Movimiento, en_orden
 from ..mensajes.base import SIMBOLOS, _num
@@ -716,6 +717,8 @@ class Panel:
     orden_vigilo: str = ORDENES_VIGILO[0]
     # La cartera contra un depósito al 3 %; None sin compras con precio.
     banco: Banco | None = None
+    # Y contra haberlo metido todo en bitcoin, como /vsbtc.
+    contra_btc: vsbtc_.Contra | None = None
     # Tu año, como /anual tarjeta: en diciembre el de ahora y en enero el pasado.
     anual: TarjetaAnual | None = None
     # Lo que valía lo que tenías hace un año; None sin precios o sin cartera entonces.
@@ -969,6 +972,19 @@ def banco(
         return None
     dentro, _ = rentabilidad_.contables(movimientos)
     return Banco(contra, deposito_.flujos(dentro, ahora))
+
+
+def contra_btc(
+    movimientos: list[Movimiento],
+    serie_btc: list[tuple[datetime, float]],
+    precios: dict[str, float],
+) -> vsbtc_.Contra | None:
+    """Lo de /vsbtc. None si solo has comprado bitcoin: sería compararlo consigo."""
+    if all(m.coin_id == vsbtc_.BITCOIN for m in movimientos):
+        return None
+    contra = vsbtc_.calcular(movimientos, serie_btc, precios)
+    # Vendido todo por más de lo que pusiste, no queda nada que comparar.
+    return contra if contra and contra.ventaja is not None else None
 
 
 def comisiones(
