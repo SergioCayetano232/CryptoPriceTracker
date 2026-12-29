@@ -946,6 +946,29 @@ def test_contra_bitcoin_perdiendo_o_empatando():
     assert 'id="t-contrabtc"' not in pagina(_panel(), AHORA, False)
 
 
+def _inflacion(vale, subida=3.0):
+    from crypto_tracker.inversion.inflacion import Inflacion
+
+    desde = AHORA - timedelta(days=400)
+    return Inflacion(vale, 1000.0, 1030.0, subida, desde, date(2026, 10, 1), 0)
+
+
+def test_la_tarjeta_contra_la_inflacion():
+    gana = pagina(_panel(inflacion=_inflacion(1545.0)), AHORA, False)
+    pierde = pagina(_panel(inflacion=_inflacion(515.0)), AHORA, False)
+    igual = pagina(_panel(inflacion=_inflacion(1030.0)), AHORA, False)
+
+    trozo = gana.split('id="t-inflacion"')[1].split("</section>")[0]
+    assert '<b class="num--sube">50,0 % más</b>' in trozo
+    assert "han\n  subido un 3,0 %" in trozo
+    assert "hasta 10/2026" in trozo
+    assert '<b class="num--baja">50,0 % menos</b>' in pierde
+    assert "<b>justo igual</b>" in igual
+    bajan = pagina(_panel(inflacion=_inflacion(515.0, -0.8)), AHORA, False)
+    assert "bajado un 0,8 %" in bajan
+    assert 'id="t-inflacion"' not in pagina(_panel(), AHORA, False)
+
+
 def test_la_tarjeta_que_dia_va_mejor():
     hoy = AHORA.astimezone().date()
     dias = []

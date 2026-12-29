@@ -100,6 +100,7 @@ from crypto_tracker.inversion import (
     herencia,
     ideal,
     importar,
+    inflacion,
     limite,
     meta,
     movimientos,
@@ -3049,6 +3050,43 @@ def contra_btc_panel(
     return panel.contra_btc(todos, serie, precios)
 
 
+# El IPC sale una vez al mes: con mirarlo una al día sobra. Si Eurostat falla, a la
+# hora, y sin esperarle mucho, que mientras tanto el panel no se abre.
+CADA_IPC = 24 * 3600
+ESPERA_IPC = 5
+_ipc_panel: dict = {"toca": 0.0, "ipc": {}}
+
+
+def ipc_panel(ahora: float) -> dict[date, float]:
+    if ahora >= _ipc_panel["toca"]:
+        try:
+            _ipc_panel["ipc"] = inflacion.pedir(ESPERA_IPC)
+            _ipc_panel["toca"] = ahora + CADA_IPC
+        except inflacion.InflacionError as e:
+            logger.debug("Sin el IPC para el panel: %s", e)
+            _ipc_panel["toca"] = ahora + 3600
+    return _ipc_panel["ipc"]
+
+
+# Con compras de este mes el IPC aún no ha salido y diría que no ha subido nada.
+SUBIDA_MINIMA = 0.05
+
+
+def inflacion_panel(
+    todos: list, precios: dict[str, float], ahora: float
+) -> inflacion.Inflacion | None:
+    """Lo de /inflacion. Sin compras con precio, ni pregunto a Eurostat."""
+    if not rentabilidad.contables(todos)[0]:
+        return None
+    ipc = ipc_panel(ahora)
+    if not ipc:
+        return None
+    i = inflacion.calcular(todos, precios, datetime.now(timezone.utc), ipc)
+    if i is None or i.necesario <= 0 or abs(i.subida) < SUBIDA_MINIMA:
+        return None
+    return i
+
+
 def fantasma_panel(config: Config) -> panel.FantasmaPanel | None:
     """La cartera fantasma con los últimos precios guardados: el panel no consulta."""
     f = database.get_fantasma(config.database_path)
@@ -3281,6 +3319,7 @@ def datos_panel(
         al_año=panel.al_año(todos, precios, datetime.now(timezone.utc)),
         banco=panel.banco(todos, precios, datetime.now(timezone.utc)),
         contra_btc=contra_btc_panel(config, todos, precios),
+        inflacion=inflacion_panel(todos, precios, time.time()),
         anual=anual_panel(config, posiciones, todos),
         hace_un_año=hace_un_año_panel(config, posiciones, todos, valor),
         hace_un_año_supuesto=any(

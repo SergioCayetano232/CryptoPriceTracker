@@ -91,6 +91,15 @@ def sin_miedo_de_verdad(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def sin_ipc_de_verdad(monkeypatch):
+    """El panel lo pide si hay compras; sin esto los tests irían a Eurostat."""
+    from crypto_tracker.inversion import inflacion
+
+    monkeypatch.setattr(inflacion, "pedir", lambda *a: {})
+    monkeypatch.setattr(main, "_ipc_panel", {"toca": 0.0, "ipc": {}})
+
+
+@pytest.fixture(autouse=True)
 def sin_cambios_de_coingecko(monkeypatch):
     """Sin esto, la variacion de 24 h de un test aparece en el siguiente."""
     monkeypatch.setattr(coingecko, "_cambios", {})
@@ -17352,6 +17361,48 @@ def test_el_panel_lleva_la_cartera_contra_bitcoin(config, enviados, monkeypatch)
 
     c = main.datos_panel(config).contra_btc
     assert (c.real, c.btc) == (pytest.approx(1500), pytest.approx(1000))
+
+
+def test_el_panel_lleva_la_inflacion(config, enviados, monkeypatch):
+    from datetime import date
+
+    from crypto_tracker.inversion import inflacion
+
+    pedidos = []
+    ipc = {date(2020, 1, 1): 100.0}
+    monkeypatch.setattr(inflacion, "pedir", lambda *a: pedidos.append(a) or ipc)
+    _precio(monkeypatch, {"solana": 100.0})
+    database.save_prices(config.database_path, {"solana": 100.0}, "eur")
+    # Sin compras, ni pregunta.
+    assert main.datos_panel(config).inflacion is None
+    assert pedidos == []
+
+    main.atender(config, _mensaje("/compra sol 5 500 el 01/02/2025"))
+    # El IPC no ha cambiado desde entonces: no hay nada que contar.
+    assert main.datos_panel(config).inflacion is None
+
+    ipc[date(2026, 6, 1)] = 110.0
+    i = main.datos_panel(config).inflacion
+    assert i.necesario == pytest.approx(550)
+    assert i.de_verdad == pytest.approx(-100 / 11)
+    assert len(pedidos) == 1  # una al día
+
+
+def test_si_eurostat_falla_el_panel_sigue_y_prueba_a_la_hora(monkeypatch):
+    from datetime import date
+
+    from crypto_tracker.inversion import inflacion
+
+    def falla(*a):
+        raise inflacion.InflacionError("no contesta")
+
+    monkeypatch.setattr(inflacion, "pedir", falla)
+    assert main.ipc_panel(1000) == {}
+
+    ipc = {date(2026, 1, 1): 100.0}
+    monkeypatch.setattr(inflacion, "pedir", lambda *a: ipc)
+    assert main.ipc_panel(1000 + 60) == {}
+    assert main.ipc_panel(1000 + 3600) == ipc
 
 
 def test_el_panel_lleva_la_semana_de_la_primera(config):

@@ -1472,6 +1472,32 @@ def _contra_btc(p: Panel) -> str:
     return _tarjeta("¿Le gana a bitcoin?", cuerpo, 2, clave="contrabtc")
 
 
+def _inflacion(p: Panel) -> str:
+    i = p.inflacion
+    if i is None:
+        return ""
+    if abs(i.diferencia) < 0.01:
+        dice = "Vas <b>justo igual</b> que los precios."
+    else:
+        cuanto = "más" if i.diferencia > 0 else "menos"
+        dice = (
+            f'Puedes comprar un <b class="num--{_tono(i.diferencia)}">'
+            f"{_pct(abs(i.de_verdad), signo=False)} {cuanto}</b> que entonces."
+        )
+    barras = [
+        ("Lo que vale", i.vale, "tuya"),
+        ("Para empatar", i.necesario, "btc"),
+    ]
+    cuerpo = f"""
+<p class="histo__hoy">{dice}</p>
+{_duelo(barras, p.moneda)}
+<p class="nota">Como <code>/inflacion</code>: desde tu primera compra
+  ({i.desde.astimezone():%m/%Y}) los precios en España han
+  {"subido" if i.subida > 0 else "bajado"} un {_pct(abs(i.subida), signo=False)}. Con el
+  IPCA de Eurostat hasta {i.hasta:%m/%Y}.</p>"""
+    return _tarjeta("¿Le gana a los precios?", cuerpo, 2, clave="inflacion")
+
+
 def _abanico(p: Panel) -> str:
     a = p.abanico
     if a is None:
@@ -4626,6 +4652,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _meneo(p),
             _banco(p),
             _contra_btc(p),
+            _inflacion(p),
             _equilibrio(p),
             _gratis(p),
             _fantasma(p),
@@ -9162,6 +9189,7 @@ PLEGABLES = (
     "abanico",
     "banco",
     "contrabtc",
+    "inflacion",
     "anual",
     "equilibrio",
     "gratis",

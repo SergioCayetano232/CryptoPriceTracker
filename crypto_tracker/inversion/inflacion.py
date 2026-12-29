@@ -44,9 +44,9 @@ class Inflacion:
         return (self.vale / self.necesario - 1) * 100
 
 
-def pedir() -> dict[date, float]:
+def pedir(timeout: float = TIMEOUT) -> dict[date, float]:
     try:
-        respuesta = requests.get(URL, params=PARAMS, timeout=TIMEOUT)
+        respuesta = requests.get(URL, params=PARAMS, timeout=timeout)
         respuesta.raise_for_status()
         datos = respuesta.json()
     except requests.RequestException as e:
