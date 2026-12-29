@@ -42,6 +42,7 @@ from ..indicadores import (
     correlacion,
     cuando,
     demarker,
+    despues,
     diames,
     diasemana,
     disparidad,
@@ -141,7 +142,7 @@ from ..indicadores import (
     zlema,
 )
 from ..informes import grafica, mes
-from ..inversion import cartera, dca, futuro, hubiera, sharpe
+from ..inversion import cartera, dca, futuro, hubiera, record, sharpe
 from ..nucleo import botones, comandos, database, periodo, simbolos, telegram
 from ..nucleo.config import Config
 from .base import (
@@ -422,6 +423,37 @@ def _mejoresdias(config: Config, argumento: str) -> str:
     return alerts.formatear_mejores_dias(
         coin_id, resultado, horas, config.vs_currency, dias[0][0] if falta else None
     )
+
+
+def _despues(config: Config, argumento: str) -> str:
+    try:
+        coin_id, cambio, horas = despues.interpretar(argumento)
+    except periodo.PeriodoError as e:
+        return telegram.escape(str(e))
+    if not coin_id:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return f"¿De cuál? Por ejemplo: {despues.EJEMPLO}"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(
+        config.database_path,
+        coin_id,
+        horas or record.horas(config.history_days),
+        config.vs_currency,
+    )
+    # El de hoy aún puede darse la vuelta.
+    hoy = datetime.now().astimezone().date()
+    dias = [(dia, p) for dia, p in volatilidad.por_dias(serie) if dia < hoy]
+    if len(dias) < 2:
+        return (
+            f"No tengo días guardados de <b>{telegram.escape(coin_id)}</b> para "
+            f"mirarlo. Con /rellenar {telegram.escape(coin_id)} los bajo"
+        )
+    resultado = despues.calcular(dias, cambio)
+    if resultado is None:
+        return alerts.formatear_sin_despues(coin_id, cambio, dias[0][0])
+    return alerts.formatear_despues(coin_id, resultado)
 
 
 def _diasemana(config: Config, argumento: str) -> str:

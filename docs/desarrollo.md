@@ -168,6 +168,7 @@ crypto_tracker/
     cuando.py           la última vez que estuvo a un precio, para /cuando
     dia.py              a cuánto estaba un día concreto, para /dia
     diames.py           qué día del mes sale más barato, para /diames
+    despues.py          lo que hace tras una caída fuerte, para /despues
     diasemana.py        lo que cambia cada día de la semana, para /diasemana
     dificultad.py       el próximo ajuste y la potencia de minado, para /dificultad
     divergencia.py      si el precio y el RSI se llevan la contraria, para /divergencia

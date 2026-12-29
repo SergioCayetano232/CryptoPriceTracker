@@ -98,6 +98,7 @@ COMANDOS = {
     "racha": "Cuántos días seguidos lleva subiendo o bajando (ej: /racha btc)",
     "extremo": "Su mejor y su peor día del tramo (ej: /extremo btc 30d)",
     "mejoresdias": "Lo que harías sin sus 5 mejores días (ej: /mejoresdias btc)",
+    "despues": "Qué suele hacer después de una caída así (ej: /despues btc -5%)",
     "calendario": "El mes día a día, en verde o en rojo (ej: /calendario btc)",
     "verdes": "Cuántos días ha subido y cuántos ha bajado (ej: /verdes btc 30d)",
     "diasemana": "Qué día de la semana suele subir más (ej: /diasemana btc 90d)",
@@ -507,6 +508,7 @@ ALIAS = {
     "rojos": "verdes",
     "mejor": "extremo",
     "bestdays": "mejoresdias",
+    "después": "despues",
     "peor": "extremo",
     "drawdown": "caida",
     "sobrecompra": "rsi",
@@ -1199,6 +1201,11 @@ EJEMPLOS = {
         ("/mejoresdias bitcoin", "el último año, aguantando y sin esos 5 días"),
         ("/mejoresdias bitcoin 90d", "del tramo que digas, de 30 días en adelante"),
         ("/mejoresdias", "a secas, la primera que vigilo"),
+    ],
+    "despues": [
+        ("/despues bitcoin -5%", "lo que hizo 1, 3 y 7 días después de caer un 5%"),
+        ("/despues bitcoin +8% 90d", "después de subir, y en el tramo que digas"),
+        ("/despues", "a secas, la primera que vigilo cuando cae un 5%"),
     ],
     "calendario": [
         ("/calendario bitcoin", "este mes, cada día en verde o en rojo"),

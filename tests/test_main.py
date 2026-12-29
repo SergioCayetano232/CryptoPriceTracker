@@ -8982,6 +8982,38 @@ def test_mejoresdias_sin_dias_y_mal(config, enviados):
     assert "De 30 días en adelante" in enviados[1]
 
 
+# --- /despues ---
+
+
+def test_despues_de_una_caida(config, enviados, monkeypatch):
+    monkeypatch.setattr(coingecko, "get_prices", lambda *a, **k: pytest.fail())
+    precios = [100.0, 100.0, 90.0, 99.0, 99.0, 99.0, 99.0]
+    for dias, precio in zip(range(len(precios), 0, -1), precios, strict=True):
+        _precio_de(config, "bitcoin", precio, dias * 24 * 60)
+    # Hoy va cayendo, pero aún no ha acabado: no cuenta.
+    _precio_de(config, "bitcoin", 50.0, 0)
+
+    main.atender(config, _mensaje("/después btc -5%"))
+
+    assert "después de caer un 5% o más en un día" in enviados[0]
+    assert "Una vez desde el" in enviados[0] and "(-10,0%)" in enviados[0]
+    assert "Al día siguiente: <b>+10,0%</b> · subió 1 de 1" in enviados[0]
+    assert "A los 7 días" not in enviados[0]
+    assert "puede ser casualidad" in enviados[0]
+
+
+def test_despues_sin_caidas_sin_dias_y_mal(config, enviados):
+    main.atender(config, _mensaje("/despues"))
+    for dias in range(1, 5):
+        _precio_de(config, "bitcoin", 100.0, dias * 24 * 60)
+    main.atender(config, _mensaje("/despues btc +8%"))
+    main.atender(config, _mensaje("/despues btc 90%"))
+
+    assert "No tengo días guardados de <b>bitcoin</b>" in enviados[0]
+    assert "no he visto a <b>Bitcoin</b> subir un 8% o más" in enviados[1]
+    assert "Entre un 1% y un 50%" in enviados[2]
+
+
 # --- /patron ---
 
 

@@ -66,6 +66,8 @@ from ..indicadores.demarker import PERIODO as PERIODO_DEMARKER
 from ..indicadores.demarker import SOBRECOMPRA as SOBRECOMPRA_DEMARKER
 from ..indicadores.demarker import SOBREVENTA as SOBREVENTA_DEMARKER
 from ..indicadores.demarker import DeMarker
+from ..indicadores.despues import POCAS as POCAS_DESPUES
+from ..indicadores.despues import Despues
 from ..indicadores.diames import POCOS_MESES as POCOS_MESES_DIAMES
 from ..indicadores.diames import DiasMes
 from ..indicadores.diasemana import DiasSemana
@@ -1230,6 +1232,48 @@ def formatear_mejores_dias(
     if desde is not None:
         texto += f"\n<i>Solo tengo precios desde el {desde:%d/%m/%Y}.</i>"
     return texto
+
+
+def _movida(cambio: float) -> str:
+    que = "caer" if cambio < 0 else "subir"
+    return f"{que} un {_pct(abs(cambio))}% o más en un día"
+
+
+def formatear_sin_despues(coin_id: str, cambio: float, desde: date) -> str:
+    """Respuesta de /despues si no se ha movido así ni una vez."""
+    return (
+        f"Desde el {desde:%d/%m/%Y} no he visto a <b>{_nombre(coin_id)}</b> "
+        f"{_movida(cambio)}. Prueba con un porcentaje más bajo"
+    )
+
+
+def formatear_despues(coin_id: str, d: Despues) -> str:
+    """Respuesta de /despues."""
+    dia, movido = d.ultima
+    veces = "Una vez" if d.veces == 1 else f"{d.veces} veces"
+    texto = [
+        f"⏭️ <b>{_nombre(coin_id)}</b>, después de {_movida(d.cambio)}",
+        f"<i>{veces} desde el {d.desde:%d/%m/%Y} · la última, el {dia:%d/%m} "
+        f"({_signo(movido)})</i>",
+        "",
+    ]
+    if not d.plazos:
+        texto.append("Es de ahora mismo: todavía no hay un después que mirar")
+        return "\n".join(texto)
+    for p in d.plazos:
+        cuando = "Al día siguiente" if p.dias == 1 else f"A los {p.dias} días"
+        texto.append(
+            f"{_flecha(p.tipico)} {cuando}: <b>{_signo(p.tipico)}</b> · subió "
+            f"{p.suben} de {p.veces} · un día cualquiera, {_signo(p.normal)}"
+        )
+    texto.append("")
+    if d.veces < POCAS_DESPUES:
+        texto.append("⚠️ Son muy pocas veces: puede ser casualidad")
+    texto.append(
+        "<i>Lo típico (la mediana) de cada plazo, con el precio del final de cada "
+        "día. Lo que hizo otras veces no dice lo que hará esta</i>"
+    )
+    return "\n".join(texto)
 
 
 def formatear_verdes(

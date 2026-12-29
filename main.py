@@ -179,6 +179,7 @@ from crypto_tracker.respuestas.analisis import (
     _cuando,
     _dca,
     _demarker,
+    _despues,
     _diames,
     _diasemana,
     _disparidad,
@@ -2353,6 +2354,7 @@ COMANDOS: dict[str, Callable[[Config, str], Respuesta]] = {
     "copia": _comando_copia,
     "media": lambda c, a: _media(c, a),
     "mejoresdias": lambda c, a: _mejoresdias(c, a),
+    "despues": lambda c, a: _despues(c, a),
     "buscar": _comando_buscar,
     **comparaciones.COMANDOS,
 }
