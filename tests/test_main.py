@@ -17326,6 +17326,17 @@ def test_el_panel_lleva_la_fantasma_sin_consultar(config, enviados, monkeypatch)
     assert f.valor == pytest.approx(1100)
 
 
+def test_el_panel_lleva_la_semana_de_la_primera(config):
+    assert main.datos_panel(config).semana is None
+
+    for dias in range(45):
+        _precio_de(config, "bitcoin", 100.0 + dias % 7, dias * 24 * 60)
+
+    s = main.datos_panel(config).semana
+    assert s.coin_id == "bitcoin"
+    assert len(s.semana.dias) == 7
+
+
 def test_el_panel_lleva_lo_que_cuesta_salirse(config):
     assert main.datos_panel(config).salirse is None
     _dias_seguidos(config, "bitcoin", lambda i: 50000 + (3000 if i > 20 else 0))

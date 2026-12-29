@@ -2543,6 +2543,31 @@ def test_fantasma_sin_un_precio_no_da_total():
     assert panel.fantasma(None, {}) is None
 
 
+def test_semana_necesita_cuatro_de_cada_dia():
+    hoy = date(2026, 12, 1)
+    # Los lunes sube un 10 % y los martes lo pierde.
+    dias = []
+    for i in range(36, -1, -1):
+        dia = hoy - timedelta(days=i)
+        dias.append((dia, 110.0 if dia.weekday() == 0 else 100.0))
+
+    s = panel.semana("bitcoin", dias, hoy)
+
+    assert s.semana.mejor.nombre == "Lunes"
+    assert s.semana.mejor.media == pytest.approx(10)
+    assert s.semana.peor.nombre == "Martes"
+    assert panel.semana("bitcoin", dias[-28:], hoy) is None
+
+
+def test_la_semana_no_cuenta_hoy():
+    hoy = date(2026, 12, 1)
+    dias = [(hoy - timedelta(days=i), 100.0) for i in range(40, 0, -1)]
+
+    s = panel.semana("bitcoin", [*dias, (hoy, 500.0)], hoy)
+
+    assert s.semana.mejor.media == 0
+
+
 def test_salirse_con_un_mes_guardado():
     inicio = date(2026, 10, 1)
     # Un 0,1 % cada día y un 5 % el día 10.

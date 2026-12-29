@@ -28,6 +28,7 @@ from ..indicadores import atr as atr_
 from ..indicadores import bollinger as bollinger_
 from ..indicadores import caida as caida_
 from ..indicadores import correlacion as correlacion_
+from ..indicadores import diasemana as diasemana_
 from ..indicadores import divergencia as divergencia_
 from ..indicadores import dominancia as dominancia_
 from ..indicadores import estocastico, halving, pivotes, soporte, volatilidad
@@ -572,6 +573,28 @@ def salirse(coin_id: str, dias: list[tuple[date, float]]) -> Salirse | None:
     return Salirse(coin_id, hecho, dias[0][0])
 
 
+# Con menos semanas, un martes malo decide cómo son los martes.
+SEMANAS_DIAS = 4
+
+
+@dataclass(frozen=True)
+class SemanaPanel:
+    coin_id: str
+    semana: diasemana_.DiasSemana
+
+
+def semana(
+    coin_id: str, dias: list[tuple[date, float]], hoy: date
+) -> SemanaPanel | None:
+    """Lo de /diasemana, con los días enteros. None sin cuatro de cada."""
+    hecho = diasemana_.calcular([(dia, p) for dia, p in dias if dia < hoy])
+    if hecho is None or len(hecho.dias) < 7:
+        return None
+    if min(d.veces for d in hecho.dias) < SEMANAS_DIAS:
+        return None
+    return SemanaPanel(coin_id, hecho)
+
+
 @dataclass(frozen=True)
 class Panel:
     moneda: str
@@ -661,6 +684,8 @@ class Panel:
     # A qué hora de cada día suele estar más barata la primera que vigilas.
     mapa_horas: horas_.Mapa | None = None
     mapa_de: str = ""
+    # Lo que hace de media cada día de la semana esa misma, como /diasemana.
+    semana: SemanaPanel | None = None
     # Lo vigilado y lo tuyo en base 100, de la que mejor va a la que peor.
     comparadas: list[tuple[str, list[tuple[datetime, float]]]] = field(
         default_factory=list

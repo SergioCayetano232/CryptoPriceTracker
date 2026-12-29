@@ -69,6 +69,7 @@ from crypto_tracker.indicadores import (
     atr,
     comparar,
     correlacion,
+    diasemana,
     halving,
     maximo,
     media,
@@ -3287,6 +3288,7 @@ def datos_panel(
         vendido=panel.vendido(todos, precios),
         emociones=emociones_panel(config, todos, precios),
         **mapa_panel(config),
+        semana=semana_panel(config),
         comparadas=comparar_panel(config, horas, series),
         stops_atr=stops_atr_panel(config, posiciones),
         meneos=meneos_panel(config, filas),
@@ -3626,6 +3628,20 @@ def mapa_panel(config: Config) -> dict:
         config.database_path, coin_id, DIAS_MAPA, config.vs_currency
     )
     return {"mapa_horas": horas_.mapa(serie), "mapa_de": coin_id}
+
+
+def semana_panel(config: Config) -> panel.SemanaPanel | None:
+    """La semana de la primera que vigilas, como /diasemana a secas."""
+    if not config.watchlist:
+        return None
+    coin_id = config.watchlist[0].coin_id
+    cierres = database.cierres_diarios(
+        config.database_path,
+        [coin_id],
+        diasemana.POR_DEFECTO // 24,
+        config.vs_currency,
+    )
+    return panel.semana(coin_id, [(dia, p) for dia, _, p in cierres], date.today())
 
 
 def pagina_enlace(config: Config, caduca: int, imagen: str | None = None) -> str:

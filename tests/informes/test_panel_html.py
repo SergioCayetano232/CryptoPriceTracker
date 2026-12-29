@@ -893,6 +893,33 @@ def test_la_tarjeta_lo_que_cuesta_salirse():
     assert 'salirse__fila--sube"' in plano and 'salirse__fila--baja"' in plano
 
 
+def test_la_tarjeta_que_dia_va_mejor():
+    hoy = AHORA.astimezone().date()
+    dias = []
+    for i in range(40, 0, -1):
+        dia = hoy - timedelta(days=i)
+        dias.append((dia, 110.0 if dia.weekday() == 0 else 100.0))
+
+    html = pagina(_panel(semana=panel.semana("bitcoin", dias, hoy)), AHORA, False)
+
+    trozo = html.split('id="t-semana"')[1].split("</section>")[0]
+    assert "Qué día va mejor" in trozo
+    assert "<b>lunes</b> y el que peor,\n  el <b>martes</b>" in trozo
+    assert trozo.count('<li class="metes__mes') == 7
+    assert trozo.count('"metes__mes metes__mes--este"') == 1
+    assert "+10,00 %" in trozo and "-9,09 %" in trozo
+
+
+def test_la_semana_sin_moverse_no_divide_entre_cero():
+    hoy = AHORA.astimezone().date()
+    dias = [(hoy - timedelta(days=i), 100.0) for i in range(40, 0, -1)]
+
+    html = pagina(_panel(semana=panel.semana("bitcoin", dias, hoy)), AHORA, False)
+
+    assert 'id="t-semana"' in html
+    assert 'id="t-semana"' not in pagina(_panel(), AHORA, False)
+
+
 def test_sin_dias_no_hay_tarjeta_de_salirse():
     assert 'id="t-salirse"' not in pagina(_panel(), AHORA, parado=False)
 

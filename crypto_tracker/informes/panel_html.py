@@ -2244,6 +2244,46 @@ def _cuando_mapa(celda: tuple[int, int]) -> str:
     return f"los {DIAS_MAPA[dia].lower().removesuffix('s')}s a las {hora}:00"
 
 
+def _semana(p: Panel, hoy: date) -> str:
+    """Los siete días en barras: lo que sube hacia arriba y lo que baja cuelga."""
+    if p.semana is None:
+        return ""
+    s = p.semana.semana
+    alto = max(0.0, s.mejor.media)
+    bajo = max(0.0, -s.peor.media)
+    de_hoy = s.de(hoy)
+    barras = []
+    for i, d in enumerate(s.dias):
+        tono = _tono(d.media)
+        cifra = f'<b class="num--{tono}">{_pct(d.media)}</b>'
+        arriba = abajo = ""
+        if d.media >= 0:
+            arriba = f'{cifra}<span style="height:{d.media / (alto or 1) * 100:.1f}%">'
+            arriba += "</span>"
+        else:
+            abajo = f'<span style="height:{-d.media / bajo * 100:.1f}%"></span>{cifra}'
+        clase = " metes__mes--este" if d is de_hoy else ""
+        barras.append(
+            f'<li class="metes__mes{clase}" style="--i:{i}" '
+            f'title="{d.nombre}: {_pct(d.media)} de media, {d.veces} veces">'
+            f'<div class="metes__arriba">{arriba}</div>'
+            f'<div class="metes__abajo">{abajo}</div>'
+            f"<small>{d.nombre[:3]}</small></li>"
+        )
+    mejor, peor = s.mejor, s.peor
+    cuerpo = f"""
+<p class="histo__hoy">El que mejor va es el <b>{mejor.nombre.lower()}</b> y el que peor,
+  el <b>{peor.nombre.lower()}</b>. Un {de_hoy.nombre.lower()} como hoy,
+  <b class="num--{_tono(de_hoy.media)}">{_pct(de_hoy.media)}</b> de media.</p>
+<ol class="metes metes--semana" style="--arriba:{alto:.4f}fr;--abajo:{bajo:.4f}fr"
+    aria-label="Lo que cambia de media cada día de la semana">
+  {"".join(barras)}
+</ol>
+<p class="nota">Como <code>/diasemana</code>: {_nombre(p.semana.coin_id)} desde el
+  {s.desde:%d/%m}, sin contar hoy. Es lo que ha pasado, no lo que va a pasar.</p>"""
+    return _tarjeta("Qué día va mejor", cuerpo, 2, clave="semana")
+
+
 def _mapa_horas(p: Panel, ahora: datetime) -> str:
     m = p.mapa_horas
     if m is None:
@@ -4510,6 +4550,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _comparadas(p),
             _correlacion(p),
             _mapa_horas(p, ahora),
+            _semana(p, ahora.astimezone().date()),
             _grafica_dominio(p),
             _miedo(p),
             _vigiladas(p, ahora.astimezone().date()),
@@ -7145,6 +7186,15 @@ kbd {
 .metes small { grid-row: 4; padding-top: 4px; font-size: 11px; color: var(--suave); }
 .metes i { font-style: normal; }
 .metes__mes--este small { color: var(--acento); font-weight: 700; }
+/* Aquí el color dice si sube o baja; el de hoy se nota por el tono entero. */
+.metes--semana .metes__arriba span {
+  background: color-mix(in srgb, var(--sube) 60%, transparent);
+}
+.metes--semana .metes__abajo span {
+  background: color-mix(in srgb, var(--baja) 60%, transparent);
+}
+.metes--semana .metes__mes--este .metes__arriba span { background: var(--sube); }
+.metes--semana .metes__mes--este .metes__abajo span { background: var(--baja); }
 .recargado .metes span { animation: none; }
 
 /* La página de cuando algo falla: una tarjeta sola en medio. */
@@ -8430,7 +8480,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   .histo { gap: 2px; }
   /* En 390 px, doce cifras no caben: queda la de este mes. */
   .metes { gap: 3px; height: 180px; }
-  .metes__mes:not(.metes__mes--este) b { display: none; }
+  .metes:not(.metes--semana) .metes__mes:not(.metes__mes--este) b { display: none; }
   .metes small { font-size: 10px; }
   .metes i { display: none; }
   .histo__barra:nth-child(even):not(.histo__barra--hoy) small { visibility: hidden; }
@@ -9008,6 +9058,7 @@ PLEGABLES = (
     "cascada",
     "comparar",
     "mapa",
+    "semana",
 )
 CSS = con_tema(CSS.replace("__GRANO__", GRANO))
 # Una regla por tarjeta: CSS no sabe mirar si una lista contiene el nombre de otra.
