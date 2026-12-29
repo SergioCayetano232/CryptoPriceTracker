@@ -76,6 +76,7 @@ from .panel import (
     escala_grafica,
     extremos_24h,
     fiesta,
+    filtros_vigiladas,
     hace,
     hay_fuegos,
     histograma,
@@ -3470,7 +3471,10 @@ def _rango_dia(v: Vigilada, moneda: str) -> str:
     )
 
 
-def _vigilada(v: Vigilada, moneda: str, marca: str = "", abre: bool = False) -> str:
+def _vigilada(
+    v: Vigilada, moneda: str, marca: str = "", abre: bool = False, sale: str = ""
+) -> str:
+    """sale son los filtros con los que se queda en la lista."""
     tono = _tono(v.cambio_24h)
     precio = "" if v.precio is None else f' data-cotiza="{v.precio}"'
     id_ = f"dv-{escape(v.coin_id)}"
@@ -3480,7 +3484,7 @@ def _vigilada(v: Vigilada, moneda: str, marca: str = "", abre: bool = False) -> 
         boton = _boton_abrir(v.coin_id, id_)
     return f"""
 <li class="{clase}" data-busca="{escape(busca(v.coin_id))}"
-    data-pk="v-{escape(v.coin_id)}"{precio}>
+    data-pk="v-{escape(v.coin_id)}"{precio}{f' data-sale="{sale}"' if sale else ""}>
   <div class="fila__nombre">
     <strong>{_enlace(v.coin_id)}{boton}{marca}</strong>
     <small>{escape(describir(v.watch, moneda))}</small>
@@ -3492,6 +3496,29 @@ def _vigilada(v: Vigilada, moneda: str, marca: str = "", abre: bool = False) -> 
     <small class="num--{tono}">{_pct(v.cambio_24h)}</small>
     {_rango_dia(v, moneda)}</span>
 </li>"""
+
+
+NOMBRES_FILTRO = {
+    "todas": "Todas",
+    "suben": "Suben",
+    "bajan": "Bajan",
+    "faltan": "No las tengo",
+}
+
+
+def _filtros(filtros: dict[str, set[str]]) -> str:
+    # El pulsado lo pone el JS, que es quien se acuerda.
+    botones = "".join(
+        f'<button class="filtro" type="button" data-filtro="{cual}" '
+        f'aria-pressed="{"true" if cual == "todas" else "false"}">'
+        f"{NOMBRES_FILTRO[cual]} <small>{len(cuales)}</small></button>"
+        for cual, cuales in filtros.items()
+    )
+    return (
+        '<div class="filtros" role="group" aria-label="Cuáles ver">'
+        + botones
+        + "</div>"
+    )
 
 
 def _vigiladas(p: Panel, hoy: date) -> str:
@@ -3507,13 +3534,20 @@ def _vigiladas(p: Panel, hoy: date) -> str:
         }
         # Las que tienes salen igual que en la cartera, con lo tuyo.
         conocidas = p.sin_tener | {f.coin_id: f for f in p.filas}
+        filtros = filtros_vigiladas(p.vigiladas, {f.coin_id for f in p.filas})
         filas = ""
         for v in ordenar_vigiladas(p.vigiladas, p.orden_vigilo):
             f = conocidas.get(v.coin_id)
-            filas += _vigilada(v, p.moneda, marcas.get(v.coin_id, ""), f is not None)
+            sale = " ".join(k for k, ids in filtros.items() if v.coin_id in ids)
+            filas += _vigilada(
+                v, p.moneda, marcas.get(v.coin_id, ""), f is not None, sale
+            )
             if f:
                 filas += _su_detalle(p, f, hoy, "dv")
         cuerpo = f'<ul class="lista">{filas}</ul>'
+        if filtros:
+            nada = '<p class="vacio filtro__nada" hidden>Ahora mismo, ninguna.</p>'
+            cuerpo = _filtros(filtros) + cuerpo + nada
     titulo = f"Lo que vigilo{_cuenta(len(p.vigiladas))}"
     junto = ""
     if len(p.vigiladas) > 1:
@@ -5086,14 +5120,14 @@ p, li, dd, small { text-wrap: pretty; }
 .plegar[aria-expanded="false"]::after { margin-top: 1px; transform: rotate(-45deg); }
 .plegar:hover { color: var(--texto); }
 .plegar:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
-.tramos, .ordenes, .vistas {
+.tramos, .ordenes, .vistas, .filtros {
   display: inline-flex;
   padding: 3px;
   border: 1px solid var(--borde);
   border-radius: var(--radio-chico);
   background: var(--cristal);
 }
-.tramo, .orden, .vista, .ver-medias {
+.tramo, .orden, .vista, .ver-medias, .filtro {
   padding: 3px 10px;
   border: 0;
   border-radius: var(--radio-chico);
@@ -5108,18 +5142,22 @@ p, li, dd, small { text-wrap: pretty; }
   transition: background var(--rapido) var(--suave-curva),
     color var(--rapido) var(--suave-curva);
 }
-.tramo:hover, .orden:hover, .vista:hover, .ver-medias:hover { color: var(--texto); }
+.tramo:hover, .orden:hover, .vista:hover, .ver-medias:hover,
+.filtro:hover { color: var(--texto); }
 .tramo[aria-pressed="true"], .orden[aria-pressed="true"],
-.vista[aria-pressed="true"], .ver-medias[aria-pressed="true"] {
+.vista[aria-pressed="true"], .ver-medias[aria-pressed="true"],
+.filtro[aria-pressed="true"] {
   background: var(--acento);
   color: var(--fondo);
   animation: aparece 300ms var(--muelle);
 }
 .tramo:focus-visible, .orden:focus-visible, .vista:focus-visible,
-.ver-medias:focus-visible {
+.ver-medias:focus-visible, .filtro:focus-visible {
   outline: 2px solid var(--acento);
   outline-offset: 2px;
 }
+.filtros { flex-wrap: wrap; margin-bottom: 8px; }
+.filtro small { margin-left: 2px; font-size: 11px; opacity: 0.7; }
 .h2__cuenta {
   display: inline-block;
   min-width: 1.6em;
@@ -8713,6 +8751,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   }
   body::after, .nieve, .fuegos, .tarjeta::before, .cabecera::before,
   .tarjeta::after, .cabecera::after,
+  .filtros, .detalle__botones,
   .ojo, .copiar, .campana, .tema, .simulador, .repetir, .png, .tramos, .ordenes {
     display: none;
   }
@@ -8970,7 +9009,8 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   }
   /* El tramo elegido iba solo por el fondo. */
   .tramo[aria-pressed="true"], .orden[aria-pressed="true"],
-  .vista[aria-pressed="true"], .ver-medias[aria-pressed="true"] {
+  .vista[aria-pressed="true"], .ver-medias[aria-pressed="true"],
+  .filtro[aria-pressed="true"] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
@@ -9168,6 +9208,7 @@ NIEVE = "panel-sin-nieve"
 COLORES = "panel-colores"
 VISTA = "panel-vista"
 MEDIAS = "panel-medias"
+FILTRO = "panel-filtro"
 PALETA = "panel-paleta"
 COMPACTO = "panel-compacto"
 FUERA = "panel-fuera"
@@ -9296,7 +9337,8 @@ SIN_CONEXION = "data-sin-conexion"
 # texto subrayado del pie no: ahí una mancha quedaría rara.
 CON_ONDA = (
     ".ojo, .copiar, .campana, .tema, .lupa, .compacto, .elegir, .tele, "
-    ".tramo, .orden, .vista, .ver-medias, .repetir, .png, .descargar, .saltos a"
+    ".tramo, .orden, .vista, .ver-medias, .filtro, .repetir, .png, "
+    ".descargar, .saltos a"
 )
 
 JS = f"""
@@ -9933,6 +9975,10 @@ JS = f"""
     else if (e.target.closest('.tramo')) elegir(e.target.closest('.tramo'), 'tramo');
     else if (e.target.closest('.abrir')) abrir(e.target.closest('.abrir'));
     else if (e.target.closest('.ver-medias')) cambiarMedias();
+    else if (e.target.closest('.filtro')) {{
+      localStorage.setItem('{FILTRO}', e.target.closest('.filtro').dataset.filtro);
+      filtrar();
+    }}
     else if (e.target.closest('.vista')) {{
       cambiarVista(e.target.closest('.vista').dataset.vista);
     }}
@@ -10130,8 +10176,19 @@ JS = f"""
     var b = e.target.closest('button');
     if (b) irDesdeBuscador(b.value);
   }});
+  // El guardado, si su botón está: el de las que no tienes a veces no sale.
+  function pintarFiltro() {{
+    var cual = localStorage.getItem('{FILTRO}') || 'todas';
+    if (!document.querySelector('.filtro[data-filtro="' + cual + '"]')) cual = 'todas';
+    document.querySelectorAll('.filtro').forEach(function (b) {{
+      b.setAttribute('aria-pressed', b.dataset.filtro === cual ? 'true' : 'false');
+    }});
+    return cual;
+  }}
   function filtrar() {{
     var q = sinAcentos(caja.value);
+    var cual = pintarFiltro();
+    var quedan = 0;
     var hay = 0;
     var suyas = tarjetasCon(q);
     pintarTarjetas(suyas);
@@ -10144,6 +10201,11 @@ JS = f"""
     document.documentElement.classList.toggle('buscando', q !== '');
     document.querySelectorAll('[data-busca]').forEach(function (el) {{
       var fuera = q !== '' && el.dataset.busca.indexOf(q) === -1;
+      // Buscando manda lo que buscas, aunque el filtro la tuviera fuera.
+      if (q === '' && el.dataset.sale) {{
+        fuera = el.dataset.sale.split(' ').indexOf(cual) === -1;
+        if (!fuera) quedan++;
+      }}
       el.classList.toggle('fuera', fuera);
       if (!fuera) hay++;
       // El detalle de la cartera va en otro li, justo debajo: se va con su fila.
@@ -10153,6 +10215,8 @@ JS = f"""
     document.querySelectorAll('.fila--total').forEach(function (el) {{
       el.classList.toggle('fuera', q !== '');
     }});
+    var nada = document.querySelector('.filtro__nada');
+    if (nada) nada.hidden = q !== '' || quedan > 0;
     // Sin esto, la primera que queda lleva encima la raya de las que se han ido.
     document.querySelectorAll('.lista').forEach(function (lista) {{
       var primera = lista.querySelector('.fila:not(.fuera)');
@@ -10175,6 +10239,8 @@ JS = f"""
     buscador.hidden = true;
   }}
   caja.addEventListener('input', filtrar);
+  // Al abrir, por si dejaste puesto un filtro en lo que vigilas.
+  filtrar();
   caja.addEventListener('keydown', function (e) {{
     if (e.key === 'Escape') dejarDeBuscar();
     else if (e.key === 'Enter' && !van.hidden) {{

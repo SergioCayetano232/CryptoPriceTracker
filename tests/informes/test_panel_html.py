@@ -1617,6 +1617,24 @@ def test_con_una_sola_no_hay_que_ordenar():
     assert 'aria-label="Ordenar por"' not in pagina(_panel(), AHORA, parado=False)
 
 
+def test_lo_que_vigilo_se_puede_filtrar():
+    cambios = {"bitcoin": 2.0, "ethereum": -1.0, "solana": -3.0, "cardano": 0.5}
+    lista = [
+        panel.Vigilada(c, Watch(c, percent=5), 100.0, cambio)
+        for c, cambio in cambios.items()
+    ]
+
+    html = pagina(_panel(vigiladas=lista), AHORA, parado=False)
+
+    assert 'data-filtro="todas" aria-pressed="true">Todas <small>4</small>' in html
+    assert 'data-filtro="bajan" aria-pressed="false">Bajan <small>2</small>' in html
+    assert "No las tengo <small>3</small>" in html
+    assert 'data-sale="todas suben"' in html  # bitcoin, que sí la tienes
+    assert html.count('data-sale="todas bajan faltan"') == 2
+    pocas = pagina(_panel(vigiladas=lista[:2]), AHORA, parado=False)
+    assert 'class="filtros"' not in pocas and "data-sale=" not in pocas
+
+
 def test_lo_que_vigilas_se_ordena_aparte_de_la_cartera():
     from crypto_tracker.nucleo.config import Watch
 

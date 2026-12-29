@@ -2000,6 +2000,27 @@ def orden_vigilo(ruta: str) -> str:
     return pedido if pedido in ORDENES_VIGILO else ORDENES_VIGILO[0]
 
 
+# Con dos o tres se ven todas de un vistazo.
+MIN_FILTRAR = 4
+
+
+def filtros_vigiladas(lista: list[Vigilada], tuyas: set[str]) -> dict[str, set[str]]:
+    """Qué criptos salen con cada botón. El de las que no tienes, solo si tienes
+    alguna y no todas."""
+    if len(lista) < MIN_FILTRAR:
+        return {}
+    todas = {v.coin_id for v in lista}
+    salen = {
+        "todas": todas,
+        "suben": {v.coin_id for v in lista if (v.cambio_24h or 0) > 0},
+        "bajan": {v.coin_id for v in lista if (v.cambio_24h or 0) < 0},
+    }
+    faltan = todas - tuyas
+    if faltan and faltan != todas:
+        salen["faltan"] = faltan
+    return salen
+
+
 def ordenar_vigiladas(lista: list[Vigilada], como: str) -> list[Vigilada]:
     """Los números, de más a menos y las que no lo tienen al final. El nombre, de
     la A a la Z."""

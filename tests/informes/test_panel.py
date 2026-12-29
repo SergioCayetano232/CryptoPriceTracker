@@ -2562,6 +2562,25 @@ def test_medias_del_detalle_en_los_puntos_de_la_linea():
     assert corta.ahora == pytest.approx(110)
 
 
+def test_filtros_de_lo_que_vigilas():
+    cambios = {"bitcoin": 2.0, "ethereum": -1.0, "solana": None, "cardano": 0.5}
+    lista = [
+        panel.Vigilada(c, Watch(c, percent=5), 100.0, cambio)
+        for c, cambio in cambios.items()
+    ]
+
+    f = panel.filtros_vigiladas(lista, {"bitcoin", "dogecoin"})
+
+    assert f["todas"] == set(cambios)
+    assert f["suben"] == {"bitcoin", "cardano"}
+    assert f["bajan"] == {"ethereum"}
+    assert f["faltan"] == {"ethereum", "solana", "cardano"}
+    # Teniéndolas todas o ninguna, ese botón sobra; y con tres, todos.
+    assert "faltan" not in panel.filtros_vigiladas(lista, set(cambios))
+    assert "faltan" not in panel.filtros_vigiladas(lista, set())
+    assert panel.filtros_vigiladas(lista[:3], set()) == {}
+
+
 def test_semana_necesita_cuatro_de_cada_dia():
     hoy = date(2026, 12, 1)
     # Los lunes sube un 10 % y los martes lo pierde.
