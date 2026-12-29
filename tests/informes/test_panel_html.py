@@ -930,6 +930,17 @@ def test_la_tarjeta_lo_que_cuesta_salirse():
     assert 'salirse__fila--sube"' in plano and 'salirse__fila--baja"' in plano
 
 
+def test_el_fondo_cambia_con_la_hora():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    # Antes de pintar, para que no se vea cambiar, y otra vez en cada refresco.
+    cabeza, resto = html.split("<style>", 1)
+    assert "ponerHora(new Date());" in cabeza
+    assert "ponerHora(new Date());" in resto
+    for hora in ("amanecer", "atardecer", "noche"):
+        assert f':root[data-hora="{hora}"]' in resto
+
+
 def _contra(real, btc, fuera=0):
     from crypto_tracker.inversion.vsbtc import Contra
 

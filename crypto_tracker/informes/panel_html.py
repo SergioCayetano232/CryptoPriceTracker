@@ -4972,10 +4972,11 @@ body {
   color: var(--texto);
   /* Aquí y no en :root: con el miedo, --mancha-1 cambia en el body. */
   --mancha-dia: var(--mancha-2);
+  --mancha-hora: var(--mancha-3);
   --manchas:
     radial-gradient(40vw 40vw at 8% 0%, var(--mancha-1), transparent 70%),
     radial-gradient(35vw 35vw at 100% 30%, var(--mancha-dia), transparent 70%),
-    radial-gradient(45vw 45vw at 30% 110%, var(--mancha-3), transparent 70%);
+    radial-gradient(45vw 45vw at 30% 110%, var(--mancha-hora), transparent 70%);
   background-color: var(--fondo);
   background-image: var(--manchas);
   background-attachment: fixed;
@@ -5015,6 +5016,20 @@ body.dia-sube, body.dia-baja {
 }
 body.dia-sube { --dia-color: var(--sube); }
 body.dia-baja { --dia-color: var(--baja); }
+
+/* Y la de abajo, con la hora. De día se queda la de la paleta. */
+:root[data-hora] { --hora-cuanto: 62%; }
+@media (prefers-color-scheme: dark) {
+  :root[data-hora]:not([data-tema="claro"]) { --hora-cuanto: 42%; }
+}
+:root[data-hora][data-tema="oscuro"] { --hora-cuanto: 42%; }
+:root[data-hora] body {
+  --mancha-hora:
+    color-mix(in oklab, var(--hora-color) var(--hora-cuanto), var(--fondo));
+}
+:root[data-hora="amanecer"] { --hora-color: #ff8fae; }
+:root[data-hora="atardecer"] { --hora-color: #ff7f3f; }
+:root[data-hora="noche"] { --hora-color: #5b7cff; }
 
 .animo {
   display: flex;
@@ -9414,6 +9429,22 @@ function ponerFuera(lista) {
 }"""
 
 # Va en el <head> para que al recargar no asomen las cifras antes de taparlas.
+# Cuándo amanece y se pone el sol en España, más o menos: con horas fijas, en junio
+# sería de noche con sol.
+PONER_HORA = """
+function ponerHora(ahora) {
+  var dia = (ahora - new Date(ahora.getFullYear(), 0, 1)) / 864e5;
+  var invierno = Math.cos((dia + 10) / 365 * 2 * Math.PI);
+  var sale = 7.7 + 0.95 * invierno, pone = 19.8 - 1.95 * invierno;
+  var h = ahora.getHours() + ahora.getMinutes() / 60;
+  var hora = h < sale - 1 || h >= pone + 1 ? 'noche'
+    : h < sale + 1 ? 'amanecer' : h >= pone - 1 ? 'atardecer' : '';
+  if (hora) document.documentElement.dataset.hora = hora;
+  else delete document.documentElement.dataset.hora;
+}
+ponerHora(new Date());
+"""
+
 ANTES = (
     f"if (localStorage.getItem('{CLAVE}') === '1') "
     "document.documentElement.classList.add('oculto');"
@@ -9431,6 +9462,7 @@ ANTES = (
     # Las plegadas, también antes de pintar: si no, se verían abrirse y cerrarse.
     f"var plegadas = localStorage.getItem('{PLEGADAS}');"
     "if (plegadas) document.documentElement.dataset.plegadas = plegadas;"
+    f"{PONER_HORA}"
     f"{PONER_FUERA}"
     f"var fuera = localStorage.getItem('{FUERA}');"
     "if (fuera) ponerFuera(fuera.split(' '));"
@@ -11530,6 +11562,7 @@ JS = f"""
         // El fondo va en body, que no se cambia: el tono del día, a mano.
         document.body.className = nuevo.body.className;
         document.body.style.cssText = nuevo.body.style.cssText;
+        ponerHora(new Date());
         titulo = nuevo.title;
         ordenar();
         enganchar();
