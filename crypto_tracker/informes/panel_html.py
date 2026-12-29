@@ -3421,6 +3421,21 @@ def _vela(v: Vigilada) -> str:
     )
 
 
+def _quieta(v: Vigilada) -> str:
+    c = v.calma
+    if c is None:
+        return ""
+    rango, normal = (f"{x:.1f}".replace(".", ",") for x in (c.rango, c.normal))
+    dice = (
+        f"Como /tormenta: en 7 días se ha movido un {rango} %, y en una semana normal, "
+        f"un {normal} %. Suele ir antes de un movimiento fuerte, sin decir hacia dónde"
+    )
+    return (
+        f'<span class="pastilla pastilla--neutro pastilla--rsi" title="{dice}">'
+        "🤫 muy quieta</span>"
+    )
+
+
 def _insignias(v: Vigilada, moneda: str) -> str:
     dentro = (
         _semaforo(v)
@@ -3433,6 +3448,7 @@ def _insignias(v: Vigilada, moneda: str) -> str:
         + _macd(v)
         + _divergencia(v)
         + _vela(v)
+        + _quieta(v)
         + _rsi(v.rsi)
         + _racha_cripto(v)
     )

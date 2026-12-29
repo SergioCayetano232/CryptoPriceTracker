@@ -17405,6 +17405,16 @@ def test_si_eurostat_falla_el_panel_sigue_y_prueba_a_la_hora(monkeypatch):
     assert main.ipc_panel(1000 + 3600) == ipc
 
 
+def test_el_panel_dice_cual_esta_muy_quieta(config):
+    for dias in range(60):
+        meneo = 5 * (dias % 2) if dias > 7 else 0
+        _precio_de(config, "bitcoin", 100.0 + meneo, dias * 24 * 60)
+
+    [v] = main.datos_panel(config).vigiladas
+
+    assert v.calma.quieta
+
+
 def test_el_panel_lleva_la_semana_de_la_primera(config):
     assert main.datos_panel(config).semana is None
 

@@ -1617,6 +1617,19 @@ def test_con_una_sola_no_hay_que_ordenar():
     assert 'aria-label="Ordenar por"' not in pagina(_panel(), AHORA, parado=False)
 
 
+def test_lo_que_vigilo_dice_si_esta_muy_quieta():
+    from crypto_tracker.avisos.calma import Calma
+
+    calma = Calma(99.0, 101.0, 2.0, 9.55, 0.03, 0, None, 90)
+    v = panel.Vigilada("bitcoin", Watch("bitcoin", percent=5), 100.0, 0.1, calma=calma)
+
+    html = pagina(_panel(vigiladas=[v]), AHORA, parado=False)
+
+    assert "🤫 muy quieta</span>" in html
+    assert "se ha movido un 2,0 %, y en una semana normal, un 9,6 %" in html
+    assert "muy quieta" not in pagina(_panel(), AHORA, parado=False)
+
+
 def test_lo_que_vigilo_se_puede_filtrar():
     cambios = {"bitcoin": 2.0, "ethereum": -1.0, "solana": -3.0, "cardano": 0.5}
     lista = [

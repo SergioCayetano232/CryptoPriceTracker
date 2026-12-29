@@ -13,6 +13,7 @@ from datetime import date, datetime, time, timedelta
 from statistics import median
 from urllib.parse import parse_qs, parse_qsl, urlsplit
 
+from ..avisos import calma as calma_
 from ..avisos import proximo, recordar
 from ..avisos import stop as stop_
 from ..avisos import volumen as volumen_
@@ -222,6 +223,7 @@ class Vigilada:
     divergencia: divergencia_.Par | None = None
     divergencia_abierta: bool = False  # el pico es de hace nada y aún puede moverse
     vela: patron_.Patron | None = None  # el de /patron en la vela de ayer
+    calma: calma_.Calma | None = None  # la de /tormenta, solo si está muy quieta
 
 
 @dataclass(frozen=True)
@@ -1803,6 +1805,19 @@ def velas_ayer(
         p = patron_.de_ayer(velas_.agrupar(serie, 24), hoy)
         if p is not None:
             salen[coin_id] = p
+    return salen
+
+
+def calmas(cierres: list[tuple[date, str, float]]) -> dict[str, calma_.Calma]:
+    """Las de /tormenta que ahora mismo están muy quietas."""
+    por_cripto: dict[str, list[tuple[date, float]]] = {}
+    for dia, coin_id, precio in cierres:
+        por_cripto.setdefault(coin_id, []).append((dia, precio))
+    salen = {}
+    for coin_id, dias in por_cripto.items():
+        c = calma_.calcular(dias)
+        if c is not None and c.quieta:
+            salen[coin_id] = c
     return salen
 
 

@@ -2562,6 +2562,23 @@ def test_medias_del_detalle_en_los_puntos_de_la_linea():
     assert corta.ahora == pytest.approx(110)
 
 
+def test_calmas_solo_las_muy_quietas():
+    hoy = date(2026, 12, 1)
+    cierres = []
+    for i in range(60, -1, -1):
+        dia = hoy - timedelta(days=i)
+        # Bitcoin deja de moverse la última semana; ethereum sigue igual.
+        meneo = 5 * (i % 2)
+        cierres.append((dia, "bitcoin", 100.0 + (meneo if i > 7 else 0)))
+        cierres.append((dia, "ethereum", 100.0 + meneo))
+
+    salen = panel.calmas(cierres)
+
+    assert list(salen) == ["bitcoin"]
+    assert salen["bitcoin"].rango == 0
+    assert panel.calmas(cierres[-40:]) == {}  # veinte días no bastan
+
+
 def test_filtros_de_lo_que_vigilas():
     cambios = {"bitcoin": 2.0, "ethereum": -1.0, "solana": None, "cardano": 0.5}
     lista = [

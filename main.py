@@ -35,6 +35,7 @@ from crypto_tracker.avisos import (
     buzon,
     cada,
     callar,
+    calma,
     condicion,
     contexto,
     diario,
@@ -3198,6 +3199,14 @@ def datos_panel(
     velas_de_ayer = panel.velas_ayer(
         series_vigiladas, datetime.now().astimezone().date()
     )
+    quietas = panel.calmas(
+        database.cierres_diarios(
+            config.database_path,
+            [w.coin_id for w in config.watchlist],
+            calma.HORAS // 24,
+            config.vs_currency,
+        )
+    )
     ahora = datetime.now(timezone.utc)
     picos = {
         w.coin_id: pico
@@ -3247,6 +3256,7 @@ def datos_panel(
                 w.coin_id in divergentes and divergentes[w.coin_id].sin_cerrar
             ),
             vela=velas_de_ayer.get(w.coin_id),
+            calma=quietas.get(w.coin_id),
         )
         for w in config.watchlist
     ]
