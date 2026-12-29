@@ -930,6 +930,19 @@ def test_la_tarjeta_lo_que_cuesta_salirse():
     assert 'salirse__fila--sube"' in plano and 'salirse__fila--baja"' in plano
 
 
+def test_en_un_monitor_grande_tres_columnas():
+    from crypto_tracker.informes.panel_html import pagina_compartida
+
+    html = pagina(_panel(), AHORA, parado=False)
+
+    ancho = html[html.index("@media (min-width: 1500px)") :][:400]
+    assert "repeat(3, minmax(0, 1fr))" in ancho
+    assert "grid-auto-flow: dense" in ancho
+    assert '<main class="panel">' in html
+    # La compartida tiene tres tarjetas: se queda como estaba.
+    assert 'class="panel panel--enlace"' in pagina_compartida(_panel(), AHORA)
+
+
 def test_el_fondo_cambia_con_la_hora():
     html = pagina(_panel(), AHORA, parado=False)
 

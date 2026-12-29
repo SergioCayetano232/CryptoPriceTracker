@@ -5069,6 +5069,17 @@ body::after {
 
 .cabecera, .tarjeta--grafica, .tarjeta--ancha { grid-column: 1 / -1; }
 
+/* En un monitor grande, tres columnas: las anchas ocupan dos y las pequeñas suben a
+   llenar el hueco de al lado. */
+@media (min-width: 1500px) {
+  .panel:not(.panel--enlace) {
+    max-width: 1600px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-flow: dense;
+  }
+  .panel:not(.panel--enlace) > .tarjeta--ancha { grid-column: span 2; }
+}
+
 .tarjeta, .cabecera {
   position: relative;
   padding: 22px 24px;
@@ -10449,7 +10460,13 @@ JS = f"""
   function tarjetaConTecla(paso) {{
     var donde = document.activeElement;
     if (donde && donde.closest('input, select, textarea, dialog')) return;
-    var lista = tarjetas().filter(seVe);
+    // Por donde se ven: en tres columnas, las pequeñas suben a llenar huecos.
+    var lista = tarjetas().filter(seVe).map(function (t) {{
+      return [t, t.getBoundingClientRect()];
+    }}).sort(function (a, b) {{
+      var alto = a[1].top - b[1].top;
+      return Math.abs(alto) > 1 ? alto : a[1].left - b[1].left;
+    }}).map(function (x) {{ return x[0]; }});
     // Si vienes de una, desde ella: las del final no llegan arriba al bajar.
     var actual = lista.indexOf(donde && donde.closest('[data-tarjeta]'));
     if (actual < 0) {{
@@ -12218,7 +12235,8 @@ def pagina_compartida(p: Panel, caduca: datetime, imagen: str | None = None) -> 
 </head>
 <body{_fondo(p)}>
 {DEGRADADOS}
-<main class="panel">{cabecera}{_grafica_compartida(p)}{reparto}</main>
+<main class="panel panel--enlace">
+{cabecera}{_grafica_compartida(p)}{reparto}</main>
 <footer class="pie">
   Solo porcentajes: ni cantidades ni dinero. Este enlace caduca el
   {hasta:%d/%m} a las {hasta:%H:%M}.
