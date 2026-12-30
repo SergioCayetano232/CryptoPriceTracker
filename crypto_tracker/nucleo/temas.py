@@ -45,6 +45,7 @@ TEMAS = [
             "futuro",
             "sharpe",
             "calmar",
+            "omega",
             "rebalanceo",
             "ideal",
             "semana",

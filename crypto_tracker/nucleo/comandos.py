@@ -26,6 +26,7 @@ COMANDOS = {
     "futuro": "Entre qué cifras puede estar tu cartera (ej: /futuro 30d)",
     "sharpe": "Cuánto gana tu cartera para lo que se mueve (ej: /sharpe 90d)",
     "calmar": "Cuánto gana tu cartera por punto de su peor caída (ej: /calmar 90d)",
+    "omega": "Lo que ganas en los días buenos por lo que pierdes en los malos",
     "rebalanceo": "Qué mover para un reparto (ej: /rebalanceo btc 60 eth 40)",
     "ideal": "Tu reparto ideal, y aviso si te alejas (ej: /ideal btc 60 eth 40)",
     "semana": "Cómo le ha ido a tu cartera esta semana, o a una (ej: /semana btc)",
@@ -1432,6 +1433,10 @@ EJEMPLOS = {
     "calmar": [
         ("/calmar", "lo que ganas contra lo que has llegado a caer, en 90 días"),
         ("/calmar 365d", "de 30 a 365 días"),
+    ],
+    "omega": [
+        ("/omega", "lo que ganas por cada euro que pierdes en los días malos"),
+        ("/omega 180d", "de 30 a 365 días"),
     ],
     "futuro": [
         ("/futuro", "entre qué cifras puede estar tu cartera dentro de 30 días"),

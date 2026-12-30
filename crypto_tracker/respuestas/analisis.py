@@ -146,7 +146,7 @@ from ..indicadores import (
     zlema,
 )
 from ..informes import grafica, mes
-from ..inversion import calmar, cartera, dca, futuro, hubiera, record, sharpe
+from ..inversion import calmar, cartera, dca, futuro, hubiera, omega, record, sharpe
 from ..nucleo import botones, comandos, database, periodo, simbolos, telegram
 from ..nucleo.config import Config
 from .base import (
@@ -962,6 +962,43 @@ def _sharpe(config: Config, argumento: str) -> str:
             )
         )
     return alerts.formatear_sharpe(resultado, btc, dias)
+
+
+def _omega(config: Config, argumento: str) -> str:
+    try:
+        dias = omega.interpretar(argumento)
+    except sharpe.SharpeError as e:
+        return telegram.escape(str(e))
+    posiciones = list(_con_cambios(config).cartera)
+    if not posiciones:
+        return SIN_CARTERA
+
+    horas = (dias + 1) * 24
+    coin_ids = [p.coin_id for p in posiciones]
+    filas = database.get_series(
+        config.database_path, coin_ids, horas, config.vs_currency
+    )
+    suyos = volatilidad.por_dias(cartera.serie_valor(posiciones, filas))
+    # El tramo empieza a media tarde y pilla un trozo de un día de más.
+    suyos = suyos[-(dias + 1) :]
+    resultado = omega.calcular(suyos)
+    if resultado is None:
+        return (
+            f"Necesito {omega.MIN_CAMBIOS + 1} días seguidos con el precio de todo lo "
+            "que tienes, y que haya bajado alguno. Con /rellenar bajo los que faltan"
+        )
+
+    btc = None
+    if coin_ids != ["bitcoin"]:
+        # Los mismos días, como en /calmar.
+        cuales = {dia for dia, _ in suyos}
+        serie = database.get_serie(
+            config.database_path, "bitcoin", horas, config.vs_currency
+        )
+        btc = omega.calcular(
+            [(dia, p) for dia, p in volatilidad.por_dias(serie) if dia in cuales]
+        )
+    return alerts.formatear_omega(resultado, btc, config.vs_currency)
 
 
 def _calmar(config: Config, argumento: str) -> str:

@@ -107,6 +107,7 @@ from ..mensajes.analisis import (
     formatear_nvi,
     formatear_obv,
     formatear_oi,
+    formatear_omega,
     formatear_paciencia,
     formatear_patron_puesto,
     formatear_patrones,

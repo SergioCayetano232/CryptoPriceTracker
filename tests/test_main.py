@@ -8961,6 +8961,40 @@ def test_caidas_de_la_cartera_sin_dias_y_mal(config, enviados):
     assert "volvió en 2 días" in enviados[3]
 
 
+# --- /omega ---
+
+
+def test_omega_contra_bitcoin(config, monkeypatch):
+    from dataclasses import replace
+
+    monkeypatch.setattr(coingecko, "get_prices", lambda *a, **k: pytest.fail())
+    config = replace(config, cartera=[Posicion("solana", 2.0)])
+    sol = btc = 100.0
+    for dias in range(40, -1, -1):
+        _precio_de(config, "solana", sol, dias * 24 * 60)
+        _precio_de(config, "bitcoin", btc, dias * 24 * 60)
+        sol += 3 if dias % 2 else -2
+        btc += 2 if dias % 2 else -2
+
+    texto = main.responder(config, "omega", "")
+
+    assert "Tu Omega de 40 días: 1,50" in texto
+    assert "ganas <b>€1,50</b> en los buenos" in texto
+    assert "20 días buenos: +€120,00" in texto
+    assert "20 días malos: -€80,00" in texto
+    assert "Bitcoin: 1,00, mejor tú" in texto
+    assert "Tu Omega de 30 días" in main.responder(config, "omega", "30d")
+
+
+def test_omega_sin_cartera_sin_dias_y_mal(config):
+    from dataclasses import replace
+
+    assert "/omega 90d" in main.responder(config, "omega", "5d")
+    assert "/compra" in main.responder(config, "omega", "")
+    con = replace(config, cartera=[Posicion("bitcoin", 1.0)])
+    assert "Necesito 31 días" in main.responder(con, "omega", "")
+
+
 # --- /asimetria ---
 
 

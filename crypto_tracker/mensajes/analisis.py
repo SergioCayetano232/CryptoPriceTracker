@@ -281,6 +281,7 @@ from ..inversion.equilibrio import Cartera, Equilibrio
 from ..inversion.futuro import Futuro
 from ..inversion.mitad import Cartera as CarteraMitad
 from ..inversion.movimientos import texto_cantidad
+from ..inversion.omega import Omega
 from ..inversion.rebalanceo import EJEMPLO as EJEMPLO_REBALANCEO
 from ..inversion.rebalanceo import Paso
 from ..inversion.reparto import OTRAS, Trozo, demasiado
@@ -4915,6 +4916,33 @@ def formatear_bollinger(coin_id: str, b: Bandas, currency: str) -> str:
 # Con subidas y bajadas parecidas, el Sortino sale como 1,4 veces el Sharpe: solo
 # si se aleja bastante de eso dice algo de cómo se mueve.
 PESAN_SUBIDAS, PESAN_CAIDAS = 1.8, 1.1
+
+
+def formatear_omega(o: Omega, btc: Omega | None, currency: str) -> str:
+    """Respuesta de /omega. btc a None si no hay con qué comparar."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    texto = [
+        f"⚖️ <b>Tu Omega de {o.contados} días: {_num(o.ratio)}</b>",
+        f"Nota: {o.nota}",
+        "",
+        f"Por cada {simbolo}1 que pierdes en los días malos, ganas "
+        f"<b>{simbolo}{_num(o.ratio)}</b> en los buenos",
+        "",
+        f"🟢 {_veces(o.buenos, 'día bueno', 'días buenos')}: +{simbolo}{_num(o.gana)}",
+        f"🔴 {_veces(o.malos, 'día malo', 'días malos')}: -{simbolo}{_num(o.pierde)}",
+    ]
+    if btc:
+        if abs(o.ratio - btc.ratio) < 0.05:
+            que = "casi igual que tú"
+        else:
+            que = "mejor tú" if o.ratio > btc.ratio else "mejor él"
+        texto += ["", f"₿ Bitcoin: {_num(btc.ratio)}, {que}"]
+    texto += [
+        "",
+        "<i>Con lo que tienes hoy y el valor al final de cada día. Por encima de 1 has "
+        "ganado; cuanto más alto, menos te cuesta aguantar los malos</i>",
+    ]
+    return "\n".join(texto)
 
 
 def formatear_calmar(c: Calmar, btc: Calmar | None) -> str:
