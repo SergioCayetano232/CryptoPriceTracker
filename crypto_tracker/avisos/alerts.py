@@ -287,6 +287,7 @@ from ..mensajes.cartera import (
     formatear_volumen,
     formatear_vsbolsa,
     formatear_vsbtc,
+    formatear_vuelta_al_record,
     linea_negociado,
     linea_repetida,
 )

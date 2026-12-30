@@ -3,7 +3,7 @@
 from datetime import datetime, timedelta, timezone
 
 from crypto_tracker.avisos.alerts import formatear_bajon
-from crypto_tracker.avisos.bajon import escalon, toca
+from crypto_tracker.avisos.bajon import escalon, toca, vuelta
 from crypto_tracker.inversion.record import Record
 
 RECORD = datetime(2026, 10, 1, 12, tzinfo=timezone.utc)
@@ -66,3 +66,37 @@ def test_formatear_segundo_escalon():
     texto = formatear_bajon(_r(590), 2, 20, "eur")
 
     assert "Ya pasa del 40%. El siguiente aviso, al 60%" in texto
+
+
+def _serie(*valores):
+    """Un valor al día; el tercero cae el día del RECORD."""
+    inicio = RECORD - timedelta(days=2)
+    return [(inicio + timedelta(days=i), float(v)) for i, v in enumerate(valores)]
+
+
+def test_vuelve_al_record():
+    v = vuelta(_serie(800, 900, 1000, 750, 700, 900, 1010), 20, (RECORD, 1))
+
+    assert (v.ahora, v.maximo, v.cuando) == (1010, 1000, RECORD)
+    assert round(v.hondo) == -30
+    assert v.cuando_valle == RECORD + timedelta(days=2)
+
+
+def test_si_no_avise_de_la_caida_tampoco_de_la_vuelta():
+    serie = _serie(800, 900, 1000, 700, 1010)
+
+    assert vuelta(serie, 20, None) is None
+    # Con el escalón a cero ya avisé de que había vuelto.
+    assert vuelta(serie, 20, (RECORD, 0)) is None
+
+
+def test_aun_no_ha_vuelto():
+    assert vuelta(_serie(800, 900, 1000, 700, 999), 20, (RECORD, 1)) is None
+
+
+def test_si_el_record_ya_se_ha_borrado_no_se_sabe():
+    assert vuelta(_serie(800, 900, 1000, 700, 750)[3:], 20, (RECORD, 1)) is None
+
+
+def test_con_otras_criptos_puede_no_haber_caida():
+    assert vuelta(_serie(800, 900, 1000, 950, 1010), 20, (RECORD, 1)) is None

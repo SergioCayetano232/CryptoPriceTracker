@@ -3,6 +3,7 @@
 from datetime import date, datetime
 from typing import TYPE_CHECKING
 
+from ..avisos.bajon import Vuelta
 from ..avisos.concentracion import Concentracion
 from ..avisos.cruce import ARRIBA, CORTA, LARGA, Cruce
 from ..avisos.estables import Desvio
@@ -669,6 +670,24 @@ def formatear_bajon(r: Record, escalon: int, porcentaje: float, currency: str) -
         f"El siguiente aviso, al {_pct((escalon + 1) * porcentaje)}%</i>",
     ]
     return "\n".join(texto)
+
+
+def formatear_vuelta_al_record(v: Vuelta, currency: str) -> str:
+    """El aviso de que la cartera ha vuelto al récord del que cayó."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    cuando, valle = v.cuando.astimezone(), v.cuando_valle.astimezone()
+    dias = (datetime.now(cuando.tzinfo).date() - cuando.date()).days
+    hondo = f"{-v.hondo:.1f}".replace(".", ",")
+    return "\n".join(
+        [
+            "🏔️ <b>Tu cartera ha vuelto a su récord</b>",
+            f"Ahora vale <b>{simbolo}{_num(v.ahora)}</b>; el de antes era "
+            f"{simbolo}{_num(v.maximo)}, del {cuando:%d/%m/%Y}",
+            f"Llegó a caer un {hondo}%, hasta {simbolo}{_num(v.valle)} el "
+            f"{valle:%d/%m}, y ha tardado {_veces(dias, 'día', 'días')} en volver",
+            "<i>Con lo que tienes hoy a los precios de entonces</i>",
+        ]
+    )
 
 
 def formatear_hito(

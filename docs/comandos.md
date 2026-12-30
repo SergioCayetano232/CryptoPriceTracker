@@ -673,7 +673,8 @@ CAIDA_CARTERA=20%
 ```
 Si tienes `PORTFOLIO`, te avisa cuando tu cartera vale un 20% menos que su
 récord, el mismo de `/record`. Si sigue bajando, vuelve a avisar al 40%, al
-60%... pero no en cada ciclo. Cuando marca un récord nuevo, empieza de cero.
+60%... pero no en cada ciclo. Cuando vuelve al récord del que cayó, también te lo
+dice, con lo hondo que llegó a caer y los días que ha tardado, y empieza de cero.
 Con `/mute cartera 1d` lo callas; si al volver sigue igual de abajo, te llega.
 
 **Enterarte cuando tu cartera pasa de una cifra redonda:** no hay que poner nada.

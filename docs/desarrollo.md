@@ -51,7 +51,7 @@ crypto_tracker/
     aviso_supertrend.py /supertrend btc avisa: cuándo avisar de que se da la vuelta
     aviso_tendencias.py cuándo avisar de que algo tuyo está de moda
     avisorsi.py         cuándo avisar de sobrecompra o sobreventa
-    bajon.py            aviso de cuando la cartera cae mucho desde su récord, sin tener que preguntar
+    bajon.py            aviso de cuando la cartera cae mucho desde su récord, y de cuando vuelve a él
     brusco.py           los movimientos bruscos
     buzon.py            junta los avisos del mismo ciclo en un mensaje
     cada.py             /cada: un comando que te mando yo solo, cada día o un día de la semana

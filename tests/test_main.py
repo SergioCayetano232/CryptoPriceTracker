@@ -1268,12 +1268,55 @@ def test_bajon_record_nuevo_vuelve_a_empezar(con_bajon, enviados):
     assert "€1.200,00" in enviados[1]
 
 
+def test_bajon_avisa_una_vez_al_volver_al_record(con_bajon, enviados):
+    main.revisar_bajon(con_bajon, 750.0, set())
+    _precio_hace(con_bajon, 75000.0, 40)
+
+    main.revisar_bajon(con_bajon, 950.0, set())
+    assert len(enviados) == 1
+
+    main.revisar_bajon(con_bajon, 1010.0, {"cartera"})
+    assert len(enviados) == 1
+
+    main.revisar_bajon(con_bajon, 1010.0, set())
+    main.revisar_bajon(con_bajon, 1020.0, set())
+    assert len(enviados) == 2
+    assert "ha vuelto a su récord" in enviados[1]
+    assert "Ahora vale <b>€1.010,00</b>; el de antes era €1.000,00" in enviados[1]
+    assert "Llegó a caer un 25,0%, hasta €750,00" in enviados[1]
+    assert "ha tardado 3 días en volver" in enviados[1]
+
+
+def test_bajon_vuelve_a_avisar_despues_de_recuperarse(con_bajon, enviados):
+    main.revisar_bajon(con_bajon, 750.0, set())
+    _precio_hace(con_bajon, 75000.0, 40)
+    main.revisar_bajon(con_bajon, 1010.0, set())
+    _precio_hace(con_bajon, 101000.0, 30)
+
+    main.revisar_bajon(con_bajon, 790.0, set())
+
+    assert len(enviados) == 3
+    assert "caído un 21,8% desde su récord" in enviados[2]
+
+
 def test_bajon_llega_en_el_ciclo(con_bajon, enviados, monkeypatch):
     monkeypatch.setattr(coingecko, "get_prices", lambda ids, cur: {"bitcoin": 75000.0})
 
     main.ejecutar_ciclo(con_bajon, {"bitcoin": "%75000.0"})
 
     assert any("desde su récord" in t for t in enviados)
+
+
+def test_vuelve_al_record_en_el_ciclo(con_bajon, enviados, monkeypatch):
+    # Los del mismo segundo se juntan: la caída tiene que ser de antes.
+    _precio_hace(con_bajon, 74000.0, 30)
+    for precio in (75000.0, 101000.0, 102000.0):
+        monkeypatch.setattr(
+            coingecko, "get_prices", lambda ids, cur, p=precio: {"bitcoin": p}
+        )
+        main.ejecutar_ciclo(con_bajon, {"bitcoin": "%75000.0"})
+
+    assert sum("ha vuelto a su récord" in t for t in enviados) == 1
 
 
 # --- estables ---

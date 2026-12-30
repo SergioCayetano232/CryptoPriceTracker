@@ -1,9 +1,25 @@
-"""Aviso de cuando la cartera cae mucho desde su récord, sin tener que preguntar."""
+"""Aviso de cuando la cartera cae mucho desde su récord, y de cuando vuelve a él."""
 
 import math
+from dataclasses import dataclass
 from datetime import datetime
 
 from ..inversion.record import Record
+
+
+@dataclass(frozen=True)
+class Vuelta:
+    """La cartera otra vez en el récord del que cayó."""
+
+    ahora: float
+    maximo: float
+    cuando: datetime
+    valle: float
+    cuando_valle: datetime
+
+    @property
+    def hondo(self) -> float:
+        return (self.valle / self.maximo - 1) * 100
 
 
 def escalon(r: Record, porcentaje: float) -> int:
@@ -27,3 +43,28 @@ def toca(
     # Con un récord nuevo lo de antes ya no cuenta y se empieza de cero.
     ya = avisado[1] if avisado and avisado[0] == r.cuando else 0
     return ahora if ahora > ya else None
+
+
+def vuelta(
+    serie: list[tuple[datetime, float]],
+    porcentaje: float,
+    avisado: tuple[datetime, int] | None,
+) -> Vuelta | None:
+    """None si no avisé de la caída o aún no ha vuelto. serie, de vieja a nueva."""
+    if not avisado or not avisado[1] or not serie:
+        return None
+    cuando = avisado[0]
+    # Si aquel récord ya se ha borrado, el máximo de lo que queda es otro más bajo.
+    if serie[0][0] > cuando:
+        return None
+    maximo = max(valor for dia, valor in serie if dia <= cuando)
+    ahora = serie[-1][1]
+    if maximo <= 0 or ahora < maximo:
+        return None
+    cuando_valle, valle = min(
+        (p for p in serie if p[0] >= cuando), key=lambda punto: punto[1]
+    )
+    # Va con lo que tienes hoy: si has cambiado de criptos, puede no haber caída.
+    if round((1 - valle / maximo) * 100, 6) < porcentaje:
+        return None
+    return Vuelta(ahora, maximo, cuando, valle, cuando_valle)

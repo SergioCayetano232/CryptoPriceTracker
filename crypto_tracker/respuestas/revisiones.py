@@ -96,7 +96,7 @@ def revisar_bajon(
     calladas: set[str],
     sueltos: buzon.Buzon | None = None,
 ) -> None:
-    """Avisa si la cartera ha caído CAIDA_CARTERA desde su récord."""
+    """Avisa si la cartera ha caído CAIDA_CARTERA desde su récord, y al volver."""
     if config.caida_cartera is None or valor is None:
         return
     # Callado no se apunta: si sigue igual de abajo, avisa al volver.
@@ -123,12 +123,17 @@ def revisar_bajon(
     if resultado is None:
         return
     escalon = bajon.toca(resultado, config.caida_cartera, avisado)
-    if escalon is None:
-        return
-
-    texto = alerts.formatear_bajon(
-        resultado, escalon, config.caida_cartera, config.vs_currency
-    )
+    if escalon is not None:
+        texto = alerts.formatear_bajon(
+            resultado, escalon, config.caida_cartera, config.vs_currency
+        )
+    else:
+        vuelta = bajon.vuelta(serie, config.caida_cartera, avisado)
+        if vuelta is None:
+            return
+        texto = alerts.formatear_vuelta_al_record(vuelta, config.vs_currency)
+        # Con el escalón a cero no repite, y si vuelve a caer avisa como siempre.
+        escalon = 0
 
     def apuntar() -> None:
         logger.info("Aviso de caída de la cartera: %.2f%%", resultado.caida)
