@@ -1820,6 +1820,21 @@ def test_proximas_fechas_con_lo_que_falta():
     assert "<small>15/04/2028</small>" in html
     # Sin movimientos al lado, a todo el ancho.
     assert 'class="tarjeta seccion tarjeta--ancha" style="--i:6"' in html
+    # Del 20/04/2024 al 17/04/2028 hay 1.458 días, y han pasado 944.
+    assert "Ciclo del halving</b> <span>65 %</span>" in html
+    assert "al 17/04/2028, más o menos:\n    faltan 514 días" in html
+
+
+def test_el_halving_en_la_lista_lleva_su_barra_y_no_sale_dos_veces():
+    fecha = panel.Fecha(
+        datetime(2028, 4, 17).date(), "El halving de bitcoin", "⛏️", "halving"
+    )
+
+    html = pagina(_panel(fechas=[fecha]), AHORA, parado=False)
+
+    assert "<small>17/04/2028 · va el 65 % del ciclo</small>" in html
+    assert '<span style="width:64.7%">' in html
+    assert "Ciclo del halving" not in html
 
 
 def test_las_fechas_a_media_anchura_junto_a_los_movimientos():

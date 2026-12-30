@@ -13,8 +13,8 @@ from ..curiosidades.prediccion import EJEMPLO as EJEMPLO_PREDICCION
 from ..curiosidades.prediccion import EnJuego
 from ..hacienda import impuestos
 from ..indicadores import dominancia as dominancia_
+from ..indicadores import halving, miedo
 from ..indicadores import lateral as lateral_
-from ..indicadores import miedo
 from ..indicadores import rsi as rsi_
 from ..indicadores import td as td_
 from ..indicadores.finde import Finde
@@ -4060,24 +4060,48 @@ def _falta(dia: date, hoy: date) -> str:
     return f'<span class="num">{dias}<small>días</small></span>'
 
 
+def _barra_ciclo(hecho: float) -> str:
+    return (
+        '<span class="cercania" aria-hidden="true">'
+        f'<span style="width:{hecho:.1f}%"></span></span>'
+    )
+
+
+def _ciclo(h: halving.Halving) -> str:
+    """Para cuando hay cosas antes y el halving no entra en la lista."""
+    dias = "falta 1 día" if h.faltan == 1 else f"faltan {h.faltan} días"
+    return f"""
+<div class="ciclo">
+  <p><b>⛏️ Ciclo del halving</b> <span>{h.hecho:.0f} %</span></p>
+  {_barra_ciclo(h.hecho)}
+  <p class="nota">Del {h.anterior:%d/%m/%Y} al {h.siguiente:%d/%m/%Y}, más o menos:
+    {dias}, como <code>/halving</code>.</p>
+</div>"""
+
+
 def _fechas(p: Panel, hoy: date) -> str:
     if not p.fechas:
         return ""
-    filas = "".join(
-        f"""
+    h = halving.calcular(hoy)
+    filas, esta = "", False
+    for f in p.fechas:
+        cuanto = barra = ""
+        if f.clave == "halving":
+            esta = True
+            cuanto = f" · va el {h.hecho:.0f} % del ciclo"
+            barra = _barra_ciclo(h.hecho)
+        filas += f"""
 <li class="fila fila--alerta">
   <div class="fila__nombre">
     <strong><span class="fecha__emoji" aria-hidden="true">{f.emoji}</span>
       {escape(f.que)}</strong>
-    <small>{f.dia:%d/%m/%Y}</small>
+    <small>{f.dia:%d/%m/%Y}{cuanto}</small>
   </div>
-  {_falta(f.dia, hoy)}
+  {_falta(f.dia, hoy)}{barra}
 </li>"""
-        for f in p.fechas
-    )
     # Sin movimientos al lado se quedaría sola a media anchura.
     clase = "" if p.recientes or p.limite else "ancha"
-    lista = f'<ul class="lista">{filas}</ul>'
+    lista = f'<ul class="lista">{filas}</ul>{"" if esta else _ciclo(h)}'
     # Como el del CSV: la clave o la sesión se la pone el JS al pulsar.
     ics = (
         '<a class="descargar" href="fechas.ics" download '
@@ -6273,6 +6297,10 @@ p, li, dd, small { text-wrap: pretty; }
 }
 .recargado .cercania span { animation: none; }
 .cerca { color: var(--acento); font-weight: 600; white-space: nowrap; }
+.ciclo { padding-top: 14px; border-top: 1px solid var(--linea-fila); }
+.ciclo p { margin: 0; }
+.ciclo p:first-child { display: flex; justify-content: space-between; }
+.ciclo .cercania { display: block; margin: 8px 0; }
 .apilada svg {
   display: block;
   width: 100%;
