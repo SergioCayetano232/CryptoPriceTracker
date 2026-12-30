@@ -117,6 +117,7 @@ from ..mensajes.analisis import (
     formatear_ppo,
     formatear_ppos,
     formatear_premium,
+    formatear_probabilidad,
     formatear_profundidad,
     formatear_pvo,
     formatear_pvt,

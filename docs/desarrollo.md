@@ -167,6 +167,7 @@ crypto_tracker/
     comparar.py         el ranking de /comparar
     correlacion.py      si dos criptos se mueven juntas, para /correlacion
     cuando.py           la última vez que estuvo a un precio, para /cuando
+    probabilidad.py     qué opciones hay de tocar un precio, para /probabilidad
     dia.py              a cuánto estaba un día concreto, para /dia
     diames.py           qué día del mes sale más barato, para /diames
     despues.py          lo que hace tras una caída fuerte, para /despues

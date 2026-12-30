@@ -177,6 +177,7 @@ from ..indicadores.pivotes import Camarilla, Pivotes
 from ..indicadores.pmo import Pmo
 from ..indicadores.ppo import Ppo
 from ..indicadores.premium import Premium
+from ..indicadores.probabilidad import Probabilidad
 from ..indicadores.profundidad import Profundidad
 from ..indicadores.pvo import DIAS_PRECIO as DIAS_PRECIO_PVO
 from ..indicadores.pvo import Pvo
@@ -617,6 +618,44 @@ def _rsi_antes(r: Rsi) -> str:
         return "Igual que hace una semana\n"
     rumbo = "subiendo ↗️" if ahora > antes else "bajando ↘️"
     return f"Hace una semana {antes}, va {rumbo}\n"
+
+
+def _opciones(parte: float) -> str:
+    # Ni 0 ni 100: con esto no se puede estar seguro de nada.
+    if parte < 0.01:
+        return "menos de un 1%"
+    if parte > 0.99:
+        return "más de un 99%"
+    return f"un {parte * 100:.0f}%"
+
+
+def formatear_probabilidad(coin_id: str, p: Probabilidad, currency: str) -> str:
+    """Respuesta de /probabilidad."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    objetivo = f"{simbolo}{_num(p.objetivo)}"
+    plazo = "un día" if p.dias == 1 else f"{_pct(p.dias)} días"
+    que = "subir" if p.falta > 0 else "bajar"
+    otros = " · ".join(
+        f"{'un año' if dias == 365 else f'{dias} días'}, "
+        f"{_opciones(parte).removeprefix('un ')}"
+        for dias, parte in p.otros
+    )
+    return "\n".join(
+        [
+            f"🎲 <b>¿{_nombre(coin_id)} a {objetivo} en {plazo}?</b>",
+            f"Ahora {simbolo}{_num(p.ahora)}: tendría que {que} un "
+            f"{_decimal(abs(p.falta))}%",
+            "",
+            f"🎯 Que lo toque: <b>{_opciones(p.toca)}</b>",
+            f"🏁 Que acabe el plazo ahí o más allá: {_opciones(p.acaba)}",
+            "",
+            f"Con otro plazo, que lo toque: {otros}",
+            "",
+            f"<i>Según lo que se ha movido en los últimos {p.contados} días, un "
+            f"{_decimal(p.al_dia)}% al día, y sin contar con que vaya a subir ni a "
+            "bajar. No es una predicción: una noticia gorda se lo salta</i>",
+        ]
+    )
 
 
 def formatear_cuando(

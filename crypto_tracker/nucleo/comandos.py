@@ -122,6 +122,7 @@ COMANDOS = {
     "pivotes": "Los niveles del día con los precios de ayer (ej: /pivotes btc)",
     "dia": "A cuánto estaba un día concreto (ej: /dia btc 01/09 o ayer)",
     "cuando": "La última vez que estuvo a un precio (ej: /cuando btc 60000)",
+    "probabilidad": "Qué opciones tiene de tocar un precio (ej: /probabilidad btc 70k)",
     "redondo": "Cuánto le falta para la siguiente cifra redonda (ej: /redondo btc)",
     "semaforo": "Una luz con lo que dicen todos los indicadores (ej: /semaforo btc)",
     "rsi": "Si ha subido o bajado demasiado rápido (ej: /rsi btc)",
@@ -510,6 +511,8 @@ ALIAS = {
     "rojos": "verdes",
     "mejor": "extremo",
     "bestdays": "mejoresdias",
+    "prob": "probabilidad",
+    "probabilidades": "probabilidad",
     "después": "despues",
     "peor": "extremo",
     "drawdown": "caida",
@@ -1833,6 +1836,11 @@ EJEMPLOS = {
         ("/caida bitcoin 7d", "del tramo que digas"),
         ("/caida cartera 90d", "lo mismo con lo que vale tu cartera entera"),
         ("/caida", "a secas, la primera que vigilo"),
+    ],
+    "probabilidad": [
+        ("/probabilidad bitcoin 70000 30d", "qué opciones tiene de tocarlo en 30 días"),
+        ("/probabilidad eth 2500 1w", "hacia abajo también, y en el plazo que digas"),
+        ("/probabilidad btc 70k", "sin plazo, 30 días"),
     ],
     "sube": [
         ("/sube bitcoin", "cuánto ha subido desde el mínimo de 30 días"),

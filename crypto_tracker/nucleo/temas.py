@@ -177,6 +177,7 @@ TEMAS = [
             "pivotes",
             "dia",
             "cuando",
+            "probabilidad",
             "redondo",
             "rsi",
             "divergencia",

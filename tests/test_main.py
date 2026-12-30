@@ -8881,6 +8881,32 @@ def test_compra_con_fecha_e_importe_no_gasta_consulta(config, enviados, monkeypa
     assert "por €300,00 el " in enviados[0]
 
 
+# --- /probabilidad ---
+
+
+def test_probabilidad(config, enviados, monkeypatch):
+    monkeypatch.setattr(coingecko, "get_prices", lambda *a, **k: pytest.fail())
+    for dias in range(40, -1, -1):
+        _precio_de(config, "bitcoin", 60000.0 + dias % 2 * 1800, dias * 24 * 60)
+
+    main.atender(config, _mensaje("/prob btc 70k 30d"))
+    main.atender(config, _mensaje("/probabilidad btc 60000"))
+
+    assert "¿Bitcoin a €70.000,00 en 30 días?" in enviados[0]
+    assert "tendría que subir un 16,7%" in enviados[0]
+    assert "Que lo toque: <b>un 35%</b>" in enviados[0]
+    assert "un año, " in enviados[0]
+    assert "ya está justo a ese precio" in enviados[1]
+
+
+def test_probabilidad_sin_dias_y_mal(config, enviados):
+    main.atender(config, _mensaje("/probabilidad sol 100"))
+    main.atender(config, _mensaje("/probabilidad btc"))
+
+    assert "Necesito 15 días seguidos de precios de <b>solana</b>" in enviados[0]
+    assert "/probabilidad bitcoin 70000 30d" in enviados[1]
+
+
 # --- /cuando ---
 
 

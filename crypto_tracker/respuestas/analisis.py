@@ -97,6 +97,7 @@ from ..indicadores import (
     pivotes,
     pmo,
     ppo,
+    probabilidad,
     pvo,
     pvt,
     qqe,
@@ -3097,6 +3098,28 @@ def _bollinger(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} bajo los que faltan"
         )
     return alerts.formatear_bollinger(coin_id, resultado, config.vs_currency)
+
+
+def _probabilidad(config: Config, argumento: str) -> str:
+    try:
+        coin_id, objetivo, plazo = probabilidad.interpretar(argumento)
+    except probabilidad.ProbabilidadError as e:
+        return telegram.escape(str(e))
+    serie = database.get_serie(
+        config.database_path, coin_id, probabilidad.HORAS, config.vs_currency
+    )
+    if serie and serie[-1][1] == objetivo:
+        return f"<b>{telegram.escape(coin_id)}</b> ya está justo a ese precio"
+    resultado = serie and probabilidad.calcular(
+        serie[-1][1], volatilidad.por_dias(serie), objetivo, plazo
+    )
+    if not resultado:
+        return (
+            f"Necesito {probabilidad.MIN_CAMBIOS + 1} días seguidos de precios de "
+            f"<b>{telegram.escape(coin_id)}</b> para saber cuánto se mueve, y no los "
+            f"tengo. Con /rellenar {telegram.escape(coin_id)} los bajo"
+        )
+    return alerts.formatear_probabilidad(coin_id, resultado, config.vs_currency)
 
 
 def _cuando(config: Config, argumento: str) -> str:
