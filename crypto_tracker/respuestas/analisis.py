@@ -15,6 +15,7 @@ from ..avisos import (
 )
 from ..indicadores import (
     acelerador,
+    acumulacion,
     adx,
     ahr999,
     alligator,
@@ -1539,6 +1540,32 @@ def _vortex(config: Config, argumento: str) -> str:
             f"{telegram.escape(coin_id)} 30d bajo uno por hora"
         )
     return alerts.formatear_vortex(coin_id, resultado)
+
+
+def _acumulacion(config: Config, argumento: str) -> str:
+    if len(argumento.split()) > 1:
+        return "De una en una. Por ejemplo: /acumulacion bitcoin"
+    if argumento:
+        coin_id = simbolos.a_id(argumento)
+    else:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return "¿De cuál? Por ejemplo: /acumulacion bitcoin"
+        coin_id = vigiladas[0].coin_id
+
+    ruta, moneda = config.database_path, config.vs_currency
+    dias = mfi.dias(
+        database.get_serie(ruta, coin_id, acumulacion.HORAS, moneda),
+        database.get_volumenes(ruta, coin_id, acumulacion.HORAS, moneda),
+    )
+    resultado = acumulacion.calcular(dias)
+    if resultado is None:
+        return (
+            f"Necesito {acumulacion.DIAS + 1} días seguidos con volumen y varios "
+            f"precios cada día de <b>{telegram.escape(coin_id)}</b>, y no los tengo. "
+            "El volumen lo guardo al consultar los precios, así que se va llenando solo"
+        )
+    return alerts.formatear_acumulacion(coin_id, resultado)
 
 
 def _chaikin(config: Config, argumento: str) -> str:

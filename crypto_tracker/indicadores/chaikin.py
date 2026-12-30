@@ -24,7 +24,7 @@ class Chaikin:
         return "sale" if self.valor <= -NEUTRO else "igual"
 
 
-def _peso(d: Dia) -> float:
+def peso(d: Dia) -> float:
     """De -1 a 1: dónde cierra dentro de lo que se movió ese día."""
     # Un día sin recorrido no dice hacia dónde fue: no cuenta.
     if d.alto == d.bajo:
@@ -41,6 +41,6 @@ def calcular(lista: list[Dia]) -> Chaikin | None:
     if len(tramo) < MINIMO or all(d.alto == d.bajo for d in tramo):
         return None
     volumen = sum(d.volumen for d in tramo)
-    valor = sum(_peso(d) * d.volumen for d in tramo) / volumen
-    pesos = [_peso(d) for d in tramo]
+    valor = sum(peso(d) * d.volumen for d in tramo) / volumen
+    pesos = [peso(d) for d in tramo]
     return Chaikin(valor, sum(p > 0 for p in pesos), sum(p < 0 for p in pesos))

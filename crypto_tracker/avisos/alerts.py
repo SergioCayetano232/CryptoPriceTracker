@@ -14,6 +14,7 @@ from ..mensajes.analisis import (
     _rsi_antes,
     _saldo,
     formatear_acelerador,
+    formatear_acumulacion,
     formatear_adx,
     formatear_ahr999,
     formatear_alligator,

@@ -196,6 +196,7 @@ TEMAS = [
             "roc",
             "vortex",
             "chaikin",
+            "acumulacion",
             "lateral",
             "elder",
             "trix",

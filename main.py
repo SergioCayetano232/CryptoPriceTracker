@@ -155,6 +155,7 @@ from crypto_tracker.respuestas.alertas import (
 )
 from crypto_tracker.respuestas.analisis import (
     _acelerador,
+    _acumulacion,
     _adx,
     _ahr999,
     _alligator,
@@ -2275,6 +2276,7 @@ COMANDOS: dict[str, Callable[[Config, str], Respuesta]] = {
     "roc": lambda c, a: _roc(c, a),
     "vortex": lambda c, a: _vortex(c, a),
     "chaikin": lambda c, a: _chaikin(c, a),
+    "acumulacion": lambda c, a: _acumulacion(c, a),
     "lateral": lambda c, a: _lateral(c, a),
     "elder": lambda c, a: _elder(c, a),
     "trix": lambda c, a: _trix(c, a),

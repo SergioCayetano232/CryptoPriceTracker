@@ -15,6 +15,9 @@ from ..avisos.puntuales import CARTERA
 from ..avisos.recordar import DIAS as DIAS_SEMANA
 from ..indicadores.acelerador import SUAVE as SUAVE_ACELERADOR
 from ..indicadores.acelerador import Acelerador
+from ..indicadores.acumulacion import DIAS as DIAS_ACUMULACION
+from ..indicadores.acumulacion import SEMANA as SEMANA_ACUMULACION
+from ..indicadores.acumulacion import Acumulacion
 from ..indicadores.adx import ATRAS as ATRAS_ADX
 from ..indicadores.adx import PERIODO as PERIODO_ADX
 from ..indicadores.adx import Adx
@@ -2303,6 +2306,44 @@ LECTURAS_CHAIKIN = {
     "de más volumen",
     "igual": "😐 <b>Ni entra ni sale</b>: cierra por el medio de lo que se mueve",
 }
+
+
+LECTURAS_ACUMULACION = {
+    "acompaña": "✅ <b>El dinero acompaña</b>: va en la misma dirección que el precio",
+    "reparten": "⚠️ <b>Sube, pero están vendiendo</b>: muchos días acaba lejos de su "
+    "máximo. La subida puede estar cansada",
+    "acumulan": "🛒 <b>Baja, pero están comprando</b>: muchos días acaba cerca de su "
+    "máximo. A veces va antes de un suelo",
+    "igual": "🤷 <b>No se inclina</b> a ningún lado",
+}
+
+
+def formatear_acumulacion(coin_id: str, a: Acumulacion) -> str:
+    """Respuesta de /acumulacion."""
+
+    def dos(x: float) -> str:
+        return f"{x:+.2f}".replace(".", ",")
+
+    texto = [
+        f"🧺 <b>{_nombre(coin_id)}</b>: acumulación en {DIAS_ACUMULACION} días "
+        f"<b>{dos(a.total)}</b>  <i>(de -1 a +1)</i>",
+        "",
+        f"Precio {_flecha(a.cambio)} {_signo(a.cambio)}",
+        f"<code>{sparkline(a.serie)}</code>  acumulación/distribución",
+        f"Los últimos {SEMANA_ACUMULACION} días: {dos(a.semana)}",
+        "",
+        LECTURAS_ACUMULACION[a.lectura],
+    ]
+    if a.gira:
+        que = "comprar" if a.gira == "compra" else "vender"
+        texto.append(f"🔄 Esta semana ha cambiado: han empezado a {que}")
+    texto.append(
+        "<i>Suma lo negociado cada día según dónde cierra: cerca del máximo cuenta "
+        "como compra y cerca del mínimo, como venta. Es la cuenta de /chaikin "
+        "acumulada, para verla contra el precio. Sale de lo guardado y no es un "
+        "consejo</i>"
+    )
+    return "\n".join(texto)
 
 
 def formatear_chaikin(coin_id: str, c: Chaikin) -> str:

@@ -142,6 +142,7 @@ COMANDOS = {
     "roc": "Si el precio acelera o frena (ej: /roc btc 14d)",
     "vortex": "Si hay tendencia y hacia dónde (ej: /vortex btc)",
     "chaikin": "Si entra o sale dinero (ej: /chaikin btc)",
+    "acumulacion": "Si compran o venden por debajo del precio (ej: /acumulacion btc)",
     "lateral": "Si va de lado o con tendencia (ej: /lateral btc)",
     "elder": "La fuerza de los que compran y los que venden (ej: /elder btc)",
     "trix": "Hacia dónde va, sin el ruido de cada día (ej: /trix btc)",
@@ -514,6 +515,9 @@ ALIAS = {
     "rojos": "verdes",
     "mejor": "extremo",
     "bestdays": "mejoresdias",
+    "adl": "acumulacion",
+    "distribucion": "acumulacion",
+    "acumulación": "acumulacion",
     "sustos": "asimetria",
     "skew": "asimetria",
     "asimetría": "asimetria",
@@ -1495,6 +1499,10 @@ EJEMPLOS = {
     "chaikin": [
         ("/chaikin bitcoin", "si en 20 días ha entrado o salido dinero"),
         ("/chaikin", "a secas, la primera que vigilo"),
+    ],
+    "acumulacion": [
+        ("/acumulacion bitcoin", "si compran o venden por debajo del precio"),
+        ("/acumulacion", "a secas, la primera que vigilo"),
     ],
     "lateral": [
         ("/lateral bitcoin", "si en 14 días ha ido de lado o hacia algún sitio"),
