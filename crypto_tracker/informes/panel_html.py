@@ -3560,6 +3560,28 @@ def _quieta(v: Vigilada) -> str:
     )
 
 
+def _bollinger(v: Vigilada, moneda: str) -> str:
+    b = v.bandas
+    if b is None:
+        return ""
+    if b.zona == "encima":
+        tono, texto = "caliente", "🔥 sobre la banda"
+        dice = (
+            f"por encima de la banda alta ({_importe(b.alta, moneda)}): muy estirada. "
+            "Suele volver hacia la media, aunque en una subida fuerte puede seguir ahí"
+        )
+    else:
+        tono, texto = "fria", "🧊 bajo la banda"
+        dice = (
+            f"por debajo de la banda baja ({_importe(b.baja, moneda)}): muy aplastada. "
+            "Suele rebotar hacia la media, aunque en una caída fuerte puede seguir ahí"
+        )
+    return (
+        f'<span class="pastilla pastilla--{tono} pastilla--rsi" '
+        f'title="Como /bollinger: está {dice}">{texto}</span>'
+    )
+
+
 def _insignias(v: Vigilada, moneda: str) -> str:
     dentro = (
         _semaforo(v)
@@ -3573,6 +3595,7 @@ def _insignias(v: Vigilada, moneda: str) -> str:
         + _divergencia(v)
         + _vela(v)
         + _quieta(v)
+        + _bollinger(v, moneda)
         + _rsi(v.rsi)
         + _racha_cripto(v)
     )

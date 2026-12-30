@@ -17724,6 +17724,18 @@ def test_el_panel_dice_cual_esta_muy_quieta(config):
     assert v.calma.quieta
 
 
+def test_el_panel_dice_si_se_sale_de_la_banda(config):
+    for dias in range(30, 0, -1):
+        _precio_de(config, "bitcoin", 100.0 + dias % 2, dias * 24 * 60)
+    _precio_de(config, "bitcoin", 100.5, 30)
+    [v] = main.datos_panel(config).vigiladas
+    assert v.bandas is None
+
+    _precio_de(config, "bitcoin", 120.0, 0)
+    [v] = main.datos_panel(config).vigiladas
+    assert v.bandas.zona == "encima"
+
+
 def test_el_panel_lleva_la_semana_de_la_primera(config):
     assert main.datos_panel(config).semana is None
 

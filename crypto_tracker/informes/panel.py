@@ -227,6 +227,7 @@ class Vigilada:
     divergencia_abierta: bool = False  # el pico es de hace nada y aún puede moverse
     vela: patron_.Patron | None = None  # el de /patron en la vela de ayer
     calma: calma_.Calma | None = None  # la de /tormenta, solo si está muy quieta
+    bandas: bollinger_.Bandas | None = None  # solo si el precio se ha salido
 
 
 @dataclass(frozen=True)
@@ -1831,6 +1832,21 @@ def calmas(cierres: list[tuple[date, str, float]]) -> dict[str, calma_.Calma]:
         c = calma_.calcular(dias)
         if c is not None and c.quieta:
             salen[coin_id] = c
+    return salen
+
+
+def fuera_de_banda(
+    cierres: list[tuple[date, str, float]],
+) -> dict[str, bollinger_.Bandas]:
+    """Las de /bollinger que ahora mismo están por encima o por debajo."""
+    por_cripto: dict[str, list[tuple[date, float]]] = {}
+    for dia, coin_id, precio in cierres:
+        por_cripto.setdefault(coin_id, []).append((dia, precio))
+    salen = {}
+    for coin_id, dias in por_cripto.items():
+        b = bollinger_.calcular(dias)
+        if b is not None and b.zona != "dentro":
+            salen[coin_id] = b
     return salen
 
 

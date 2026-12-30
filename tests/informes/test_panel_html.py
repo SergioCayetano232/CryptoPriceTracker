@@ -1730,6 +1730,23 @@ def test_lo_que_vigilo_dice_si_esta_muy_quieta():
     assert "muy quieta" not in pagina(_panel(), AHORA, parado=False)
 
 
+def test_lo_que_vigilo_dice_si_se_sale_de_la_banda():
+    from crypto_tracker.indicadores.bollinger import Bandas
+
+    def con(ahora):
+        bandas = Bandas(110.0, 100.0, 90.0, ahora, 20.0, None, 60)
+        v = panel.Vigilada(
+            "bitcoin", Watch("bitcoin", percent=5), ahora, 0.1, bandas=bandas
+        )
+        return pagina(_panel(vigiladas=[v]), AHORA, parado=False)
+
+    assert "🔥 sobre la banda</span>" in con(115.0)
+    assert "por encima de la banda alta (€110,00): muy estirada" in con(115.0)
+    assert "🧊 bajo la banda</span>" in con(85.0)
+    assert "por debajo de la banda baja (€90,00): muy aplastada" in con(85.0)
+    assert "la banda</span>" not in pagina(_panel(), AHORA, parado=False)
+
+
 def test_lo_que_vigilo_se_puede_filtrar():
     cambios = {"bitcoin": 2.0, "ethereum": -1.0, "solana": -3.0, "cardano": 0.5}
     lista = [
