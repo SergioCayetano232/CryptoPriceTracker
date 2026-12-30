@@ -266,6 +266,7 @@ TEMAS = [
             "tormenta",
             "fibonacci",
             "caida",
+            "caidas",
             "ulcer",
             "sube",
             "volatilidad",

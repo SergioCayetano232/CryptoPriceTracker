@@ -8881,6 +8881,43 @@ def test_compra_con_fecha_e_importe_no_gasta_consulta(config, enviados, monkeypa
     assert "por €300,00 el " in enviados[0]
 
 
+# --- /caidas ---
+
+
+def test_caidas(config, enviados, monkeypatch):
+    monkeypatch.setattr(coingecko, "get_prices", lambda *a, **k: pytest.fail())
+    precios = [100.0, 80.0, 90.0, 100.0, 110.0, 88.0]
+    for dias, precio in zip(range(len(precios), 0, -1), precios, strict=True):
+        _precio_de(config, "bitcoin", precio, dias * 24 * 60)
+
+    main.atender(config, _mensaje("/caídas btc 15%"))
+    main.atender(config, _mensaje("/caidas btc 50%"))
+
+    assert "2 caídas desde el" in enviados[0]
+    assert enviados[0].index("aún no ha vuelto") < enviados[0].index("volvió en 3 días")
+    assert "Lo típico, volver en <b>3 días</b>" in enviados[0]
+    assert "Ahora está un 20% por debajo" in enviados[0]
+    assert "no ha caído un 50% desde un máximo" in enviados[1]
+
+
+def test_caidas_de_la_cartera_sin_dias_y_mal(config, enviados):
+    from dataclasses import replace
+
+    main.atender(config, _mensaje("/caidas"))
+    main.atender(config, _mensaje("/caidas btc 1%"))
+    main.atender(config, _mensaje("/caidas cartera"))
+    for dias, precio in [(3, 100.0), (2, 70.0), (1, 100.0)]:
+        _precio_de(config, "bitcoin", precio, dias * 24 * 60)
+    con = replace(config, cartera=(Posicion("bitcoin", 0.1),))
+    main.atender(con, _mensaje("/caidas cartera"))
+
+    assert "No tengo ni dos días de precios de <b>bitcoin</b>" in enviados[0]
+    assert "Entre un 2% y un 90%" in enviados[1]
+    assert "/compra" in enviados[2]
+    assert "<b>Tu cartera</b>, cada vez que ha caído" in enviados[3]
+    assert "volvió en 2 días" in enviados[3]
+
+
 # --- /probabilidad ---
 
 

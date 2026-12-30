@@ -39,6 +39,7 @@ from ..indicadores.bollinger import Bandas
 from ..indicadores.bop import PERIODO as PERIODO_BOP
 from ..indicadores.bop import Bop
 from ..indicadores.caida import Caida
+from ..indicadores.caidas import Caidas
 from ..indicadores.cci import EXTREMO as EXTREMO_CCI
 from ..indicadores.cci import FUERTE as FUERTE_CCI
 from ..indicadores.cci import PERIODO as PERIODO_CCI
@@ -1108,6 +1109,52 @@ def formatear_backtest(
         "quiere decir que vaya a salir bien después.</i>"
     )
     return "\n".join(lineas)
+
+
+# Con más, el mensaje no cabe en la pantalla del móvil.
+MAX_CAIDAS = 8
+
+
+def formatear_caidas(coin_id: str, c: Caidas) -> str:
+    """Respuesta de /caidas."""
+    nombre = "Tu cartera" if coin_id == CARTERA else _nombre(coin_id)
+    minimo = f"{_pct(c.minimo)}%"
+    if not c.lista:
+        return (
+            f"🕳️ <b>{nombre}</b> no ha caído un {minimo} desde un máximo en todo lo "
+            f"que tengo, desde el {c.desde:%d/%m/%Y}. Prueba con un porcentaje más bajo"
+        )
+    veces = "Una caída" if len(c.lista) == 1 else f"{len(c.lista)} caídas"
+    texto = [
+        f"🕳️ <b>{nombre}</b>, cada vez que ha caído un {minimo} o más",
+        f"<i>{veces} desde el {c.desde:%d/%m/%Y}</i>",
+        "",
+    ]
+    for b in reversed(c.lista[-MAX_CAIDAS:]):
+        vuelta = (
+            "aún no ha vuelto"
+            if b.tardo is None
+            else f"volvió en {_veces(b.tardo, 'día', 'días')}"
+        )
+        texto.append(
+            f"{'🔴' if b.tardo is None else '🟢'} <b>{_signo(b.hondo)}</b> · del "
+            f"{b.pico:%d/%m/%y} al {b.valle:%d/%m/%y} · {vuelta}"
+        )
+    if len(c.lista) > MAX_CAIDAS:
+        texto.append(f"<i>… y {len(c.lista) - MAX_CAIDAS} más viejas</i>")
+    texto.append("")
+    if c.tipico is not None:
+        dias = _pct(c.tipico)
+        texto.append(
+            f"⏱️ Lo típico, volver en <b>{dias} {'día' if dias == '1' else 'días'}</b>"
+        )
+    if c.abierta:
+        texto.append(f"📍 Ahora está un {_decimal(-c.ahora)}% por debajo de ese pico")
+    texto.append(
+        "<i>De un máximo hasta que lo vuelve a tocar, con el precio del final de cada "
+        "día. Que se recuperara de las otras no dice que se recupere de esta</i>"
+    )
+    return "\n".join(texto)
 
 
 def formatear_caida(

@@ -160,6 +160,7 @@ crypto_tracker/
     beta.py             cuánto se mueve una cuando bitcoin se mueve un 1 %, para /beta
     bollinger.py        las bandas de 20 días, para /bollinger
     caida.py            lo que ha bajado desde el máximo, para /caida
+    caidas.py           cada caída fuerte y lo que tardó en volver, para /caidas
     calendario.py       /calendario: el mes de una cripto, cada día en verde o en rojo
     ciclo.py            el voto de cada indicador de ciclo, para /ciclo
     cme.py              el hueco del fin de semana en los futuros del CME, para /cme

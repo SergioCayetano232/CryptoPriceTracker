@@ -32,6 +32,7 @@ from ..mensajes.analisis import (
     formatear_bollinger,
     formatear_bop,
     formatear_caida,
+    formatear_caidas,
     formatear_calmar,
     formatear_camarilla,
     formatear_cambio,

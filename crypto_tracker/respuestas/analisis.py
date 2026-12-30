@@ -28,6 +28,7 @@ from ..indicadores import (
     bollinger,
     bop,
     caida,
+    caidas,
     calendario,
     cci,
     chaikin,
@@ -235,6 +236,38 @@ def _backtest(config: Config, argumento: str) -> str:
     return alerts.formatear_backtest(
         coin_id, resultado, horas, config.vs_currency, primero if falta else None
     )
+
+
+def _caidas(config: Config, argumento: str) -> str:
+    try:
+        coin_id, minimo, horas = caidas.interpretar(argumento)
+    except periodo.PeriodoError as e:
+        return telegram.escape(str(e))
+    config = _con_cambios(config)
+    if not coin_id:
+        if not config.watchlist:
+            return f"¿De cuál? Por ejemplo: {caidas.EJEMPLO}"
+        coin_id = config.watchlist[0].coin_id
+
+    ruta, moneda = config.database_path, config.vs_currency
+    horas = horas or record.horas(config.history_days)
+    if coin_id == puntuales.CARTERA:
+        if not config.cartera:
+            return SIN_CARTERA
+        posiciones = list(config.cartera)
+        filas = database.get_series(
+            ruta, [p.coin_id for p in posiciones], horas, moneda
+        )
+        serie = cartera.serie_valor(posiciones, filas)
+        faltan = "de todo lo que tienes. Con /rellenar los bajo"
+    else:
+        serie = database.get_serie(ruta, coin_id, horas, moneda)
+        nombre = telegram.escape(coin_id)
+        faltan = f"de <b>{nombre}</b>. Con /rellenar {nombre} los bajo"
+    resultado = caidas.calcular(volatilidad.por_dias(serie), minimo)
+    if resultado is None:
+        return f"No tengo ni dos días de precios {faltan}"
+    return alerts.formatear_caidas(coin_id, resultado)
 
 
 def _caida(config: Config, argumento: str) -> str:
