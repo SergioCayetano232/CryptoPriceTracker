@@ -49,6 +49,7 @@ from ..indicadores import velas as velas_
 from ..indicadores.miedo import Indice
 from ..indicadores.velas import Vela
 from ..inversion import arrepentido as arrepentido_
+from ..inversion import calmar as calmar_
 from ..inversion import comisiones as comisiones_
 from ..inversion import contribucion as contribucion_
 from ..inversion import deposito as deposito_
@@ -421,6 +422,7 @@ class RiesgoPanel:
     sharpe: sharpe_.Sharpe | None  # None sin un mes de días seguidos
     sharpe_btc: sharpe_.Sharpe | None  # el de bitcoin en esos mismos días
     reparto: riesgo_.Riesgo
+    calmar: calmar_.Calmar | None = None  # None sin un mes o si no ha caído
 
 
 @dataclass(frozen=True)
@@ -2478,7 +2480,7 @@ def riesgo(
     if mios is not None and any(f.coin_id != "bitcoin" for f in filas):
         desde = suyos[0][0]
         de_btc = sharpe_.calcular([(d, p) for d, p in btc if d >= desde])
-    return RiesgoPanel(mios, de_btc, reparto)
+    return RiesgoPanel(mios, de_btc, reparto, calmar_.calcular(suyos[-dias:]))
 
 
 # Más escalones no caben en el móvil: el resto va junto en "Otras".

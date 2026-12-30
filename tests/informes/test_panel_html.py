@@ -739,6 +739,21 @@ def test_la_tarjeta_de_riesgo():
     assert "si cae un 20 %, tu cartera cae un 14,4 %; es como tener 1,7" in plano
 
 
+def test_riesgo_con_el_calmar():
+    from dataclasses import replace
+    from datetime import date
+
+    from crypto_tracker.inversion.calmar import Calmar
+
+    calmar = Calmar(18.0, -12.0, date(2026, 10, 1), date(2026, 10, 9), 90)
+    r = replace(_riesgo(), calmar=calmar)
+    plano = " ".join(pagina(_panel(riesgo=r), AHORA, parado=False).split())
+
+    assert 'Calmar</span><b class="riesgo__cifra riesgo__cifra--sube">1,50</b>' in plano
+    assert "ganas más de lo que has llegado a caer (un 12,0 %)" in plano
+    assert "Calmar</span>" not in pagina(_panel(riesgo=_riesgo()), AHORA, parado=False)
+
+
 def test_riesgo_con_un_dia_malo():
     from dataclasses import replace
 

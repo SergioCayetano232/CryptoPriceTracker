@@ -1184,6 +1184,15 @@ def _riesgo(p: Panel) -> str:
                     _tono(s.sortino),
                 )
             )
+        if r.calmar is not None:
+            fichas.append(
+                _ficha(
+                    "Calmar",
+                    _ratio(r.calmar.ratio),
+                    f"{r.calmar.nota} (un {_pct(-r.calmar.peor, signo=False)})",
+                    _tono(r.calmar.ratio),
+                )
+            )
         fichas.append(
             _ficha(
                 "Se mueve al año",
@@ -1220,9 +1229,9 @@ def _riesgo(p: Panel) -> str:
     )
     cuerpo = f"""
 <div class="riesgo">{"".join(fichas)}</div>
-<p class="nota">Como <code>/sharpe</code> y <code>/riesgo</code>: lo que gana la
-  cartera para lo que se mueve, con lo que tienes hoy y sin restar lo que daría un
-  depósito. De 1 para arriba está bien.</p>"""
+<p class="nota">Como <code>/sharpe</code>, <code>/calmar</code> y
+  <code>/riesgo</code>: lo que gana la cartera para lo que se mueve, con lo que tienes
+  hoy y sin restar lo que daría un depósito. De 1 para arriba está bien.</p>"""
     dias = s.contados if s else sharpe_.DIAS
     return _tarjeta(f"Riesgo · {dias} d", cuerpo, 2, "ancha", clave="riesgo")
 
@@ -7726,6 +7735,10 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 12px;
+}
+/* Con seis, de tres en tres: si no, en el ordenador salían cinco y una suelta. */
+.riesgo:has(> :nth-child(6)) {
+  grid-template-columns: repeat(auto-fit, minmax(max(190px, 30%), 1fr));
 }
 .riesgo__ficha {
   display: flex;

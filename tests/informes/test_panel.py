@@ -524,6 +524,9 @@ def test_riesgo_con_sharpe_de_la_cartera_y_de_bitcoin():
     assert r.sharpe.contados == 90
     assert r.sharpe.ratio > 1
     assert r.sharpe_btc is not None
+    # Nunca baja dos días seguidos: su peor caída es de un 1 %.
+    assert r.calmar.peor == pytest.approx(-1)
+    assert r.calmar.dias == 90
     assert r.reparto.mayor == "bitcoin"
     assert r.reparto.peso == pytest.approx(70)
     assert r.reparto.equivalentes == pytest.approx(1 / (0.7**2 + 0.3**2))
@@ -535,6 +538,7 @@ def test_riesgo_sin_un_mes_va_sin_sharpe():
     r = panel.riesgo(filas, _calendario(20, lambda i: 1), [])
 
     assert r.sharpe is None
+    assert r.calmar is None
     assert r.sharpe_btc is None
     assert r.reparto.cuantas == 2
 
