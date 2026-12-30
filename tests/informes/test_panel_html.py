@@ -1082,6 +1082,7 @@ def test_la_tarjeta_que_dia_va_mejor():
     assert trozo.count('<li class="metes__mes') == 7
     assert trozo.count('"metes__mes metes__mes--este"') == 1
     assert "+10,00 %" in trozo and "-9,09 %" in trozo
+    assert "En fin de semana se mueve <b>menos</b>: un 0,0 % al día" in trozo
 
 
 def test_la_semana_sin_moverse_no_divide_entre_cero():
@@ -1091,6 +1092,7 @@ def test_la_semana_sin_moverse_no_divide_entre_cero():
     html = pagina(_panel(semana=panel.semana("bitcoin", dias, hoy)), AHORA, False)
 
     assert 'id="t-semana"' in html
+    assert "se mueve <b>más o menos igual</b>" in html
     assert 'id="t-semana"' not in pagina(_panel(), AHORA, False)
 
 

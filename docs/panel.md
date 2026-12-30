@@ -36,7 +36,7 @@ Debajo, si se mueven juntas lo que tienes y lo que vigilas (hasta 8), en media
 cuadrícula como `/correlacion todas`: naranja las que van juntas y azul las que
 van al revés, con la media, qué quiere decir y la pareja más junta y la más por libre.
 Debajo, cuándo suele estar más barata la primera que vigilas: un mapa de cada hora de cada día de la semana, como `/horas` pero sin juntar los días, con la hora de ahora recuadrada. Sale con tres semanas enteras guardadas.
-Al lado, «Qué día va mejor», como `/diasemana`: lo que sube o baja de media cada día de la semana la primera que vigilas, en barras, con el de hoy marcado. Sale con unas cinco semanas seguidas guardadas.
+Al lado, «Qué día va mejor», como `/diasemana`: lo que sube o baja de media cada día de la semana la primera que vigilas, en barras, con el de hoy marcado, y debajo si en fin de semana se mueve más o menos que entre semana, como `/finde`. Sale con unas cinco semanas seguidas guardadas.
 
 Encima, «Dentro de 30 días»: los últimos 30 días de la cartera y, desde hoy, un abanico con dónde puede estar dentro de un mes, como `/futuro` (2 de cada 3 veces y 9 de cada 10). Sale con dos semanas de días seguidos.
 Con una semana de índices, «Miedo y codicia», como `/miedo 90d`: el índice de cada día de los últimos 90 sobre sus cinco zonas de color, de pánico a euforia, con la media y los días en miedo extremo. Lo pide a alternative.me como mucho una vez por hora.

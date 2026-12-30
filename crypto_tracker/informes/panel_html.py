@@ -17,6 +17,7 @@ from ..indicadores import lateral as lateral_
 from ..indicadores import miedo
 from ..indicadores import rsi as rsi_
 from ..indicadores import td as td_
+from ..indicadores.finde import Finde
 from ..indicadores.mercado import grande
 from ..indicadores.velas import Vela
 from ..inversion import deposito as deposito_
@@ -2405,6 +2406,17 @@ def _cuando_mapa(celda: tuple[int, int]) -> str:
     return f"los {DIAS_MAPA[dia].lower().removesuffix('s')}s a las {hora}:00"
 
 
+def _finde(f: Finde | None) -> str:
+    if f is None:
+        return ""
+    cuanto = f.cuanto if f.cuanto != "igual" else "más o menos igual"
+    return (
+        f'<p class="nota">En fin de semana se mueve <b>{cuanto}</b>: un '
+        f"{_pct(f.mueve_finde, signo=False)} al día, y de lunes a viernes, un "
+        f"{_pct(f.mueve_semana, signo=False)}.</p>"
+    )
+
+
 def _semana(p: Panel, hoy: date) -> str:
     """Los siete días en barras: lo que sube hacia arriba y lo que baja cuelga."""
     if p.semana is None:
@@ -2440,7 +2452,9 @@ def _semana(p: Panel, hoy: date) -> str:
     aria-label="Lo que cambia de media cada día de la semana">
   {"".join(barras)}
 </ol>
-<p class="nota">Como <code>/diasemana</code>: {_nombre(p.semana.coin_id)} desde el
+{_finde(p.semana.finde)}
+<p class="nota">Como <code>/diasemana</code> y <code>/finde</code>:
+  {_nombre(p.semana.coin_id)} desde el
   {s.desde:%d/%m}, sin contar hoy. Es lo que ha pasado, no lo que va a pasar.</p>"""
     return _tarjeta("Qué día va mejor", cuerpo, 2, clave="semana")
 

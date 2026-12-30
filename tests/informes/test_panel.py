@@ -2615,6 +2615,9 @@ def test_semana_necesita_cuatro_de_cada_dia():
     assert s.semana.mejor.nombre == "Lunes"
     assert s.semana.mejor.media == pytest.approx(10)
     assert s.semana.peor.nombre == "Martes"
+    # Sábados y domingos no se mueve nada.
+    assert s.finde.cuanto == "menos"
+    assert s.finde.mueve_finde == 0
     assert panel.semana("bitcoin", dias[-28:], hoy) is None
 
 

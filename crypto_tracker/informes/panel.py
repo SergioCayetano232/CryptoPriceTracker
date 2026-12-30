@@ -33,6 +33,7 @@ from ..indicadores import diasemana as diasemana_
 from ..indicadores import divergencia as divergencia_
 from ..indicadores import dominancia as dominancia_
 from ..indicadores import estocastico, halving, pivotes, soporte, volatilidad
+from ..indicadores import finde as finde_
 from ..indicadores import horas as horas_
 from ..indicadores import impulso as impulso_
 from ..indicadores import lateral as lateral_
@@ -589,18 +590,20 @@ SEMANAS_DIAS = 4
 class SemanaPanel:
     coin_id: str
     semana: diasemana_.DiasSemana
+    finde: finde_.Finde | None = None
 
 
 def semana(
     coin_id: str, dias: list[tuple[date, float]], hoy: date
 ) -> SemanaPanel | None:
-    """Lo de /diasemana, con los días enteros. None sin cuatro de cada."""
-    hecho = diasemana_.calcular([(dia, p) for dia, p in dias if dia < hoy])
+    """Lo de /diasemana y /finde, con los días enteros. None sin cuatro de cada."""
+    enteros = [(dia, p) for dia, p in dias if dia < hoy]
+    hecho = diasemana_.calcular(enteros)
     if hecho is None or len(hecho.dias) < 7:
         return None
     if min(d.veces for d in hecho.dias) < SEMANAS_DIAS:
         return None
-    return SemanaPanel(coin_id, hecho)
+    return SemanaPanel(coin_id, hecho, finde_.calcular(enteros))
 
 
 @dataclass(frozen=True)
