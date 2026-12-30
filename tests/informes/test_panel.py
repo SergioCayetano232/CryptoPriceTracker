@@ -2829,3 +2829,18 @@ def test_la_vela_de_ayer_si_tiene_patron():
 
     assert list(salen) == ["bitcoin"]
     assert salen["bitcoin"].clave == "martillo"
+
+
+def test_mosaico_con_lo_que_ganas():
+    def fila(coin_id, valor, invertido):
+        return panel.Fila(coin_id, 1, valor, valor, invertido, 1.0, 0)
+
+    filas = [fila("bitcoin", 600, 400), fila("solana", 300, None)]
+    filas += [fila(f"c{i}", 10, 8) for i in range(panel.PIEZAS)]
+
+    piezas = {p.coin_id: p.gana for p in panel.mosaico(filas)}
+
+    assert piezas["bitcoin"] == pytest.approx(50)
+    assert piezas["solana"] is None
+    # Dos de 10 que costaron 8 cada una.
+    assert piezas["otras"] == pytest.approx(25)

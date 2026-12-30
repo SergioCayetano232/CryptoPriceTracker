@@ -3286,6 +3286,35 @@ def test_el_mosaico_con_una_sola_no_sale_y_otras_no_es_boton():
     assert 'title="Otras:' in html
 
 
+def test_el_mosaico_tambien_con_lo_que_ganas():
+    filas = [
+        panel.Fila("bitcoin", 1, 600, 600, 300, 1.0, 60),
+        panel.Fila("solana", 1, 300, 300, 320, 1.0, 30),
+        panel.Fila("cardano", 1, 100, 100, None, 1.0, 10),
+    ]
+
+    html = pagina(_panel(filas=filas), AHORA, parado=False)
+
+    assert 'data-tinte="gano" aria-pressed="false">Lo que gano</button>' in html
+    # El doble, un 6 % menos y una sin lo que costó.
+    assert [html.count(f' data-gano="{n}"') for n in ("sube-4", "baja-1", "vacia")] == [
+        1,
+        1,
+        1,
+    ]
+    assert '<span class="pieza__pct si-gano">+100,00 %</span>' in html
+    assert "+1,00 % en 24 h, -6,25 % desde que compraste" in html
+
+
+def test_el_mosaico_sin_lo_que_costaron_no_deja_elegir_color():
+    filas = [panel.Fila(c, 1, 100, 100, None, 1.0, 50) for c in ("bitcoin", "solana")]
+
+    html = pagina(_panel(filas=filas), AHORA, parado=False)
+
+    assert 'id="t-mosaico"' in html
+    assert 'data-tinte="gano"' not in html
+
+
 def test_la_grafica_marca_lo_que_metiste():
     # Metiste 5.000 y ha ido de 6.001 a 6.010: la raya queda abajo del todo.
     serie = [(AHORA - timedelta(hours=h), 6000.0 + h) for h in range(10, 0, -1)]

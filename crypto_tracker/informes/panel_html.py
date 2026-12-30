@@ -3186,37 +3186,58 @@ def _pieza(i: int, z: Pieza) -> str:
     corto = nombre if otras else escape((de_id(z.coin_id) or nombre).upper())
     pct = _pct(z.cambio_24h) if z.cambio_24h is not None else "—"
     titulo = f"{nombre}: {_pct(z.peso, signo=False)} de la cartera, {pct} en 24 h"
+    gana = "—"
+    if z.gana is not None:
+        gana = _pct(z.gana)
+        titulo += f", {gana} desde que compraste"
     estilo = (
         f"--x:{z.x:.3f}%;--y:{z.y:.3f}%;--w:{z.ancho:.3f}%;--h:{z.alto:.3f}%;--i:{i}"
     )
+    tinte = f'data-gano="{nivel(z.gana, NIVELES_GANO)}"'
     dentro = (
         f'<span class="pieza__dentro"><span class="pieza__nombre" '
         f'data-corto="{corto}">{nombre}</span>'
-        f'<span class="pieza__pct">{pct}</span></span>'
+        f'<span class="pieza__pct si-hoy">{pct}</span>'
+        f'<span class="pieza__pct si-gano">{gana}</span></span>'
     )
     clase = f"pieza pieza--{nivel(z.cambio_24h)}"
     # Otras no tiene fila a la que ir: se queda en un cuadro sin botón.
     if otras:
         return (
-            f'<span class="{clase}" style="{estilo}" title="{titulo}">{dentro}</span>'
+            f'<span class="{clase}" style="{estilo}" {tinte} '
+            f'title="{titulo}">{dentro}</span>'
         )
     return (
-        f'<button class="{clase}" type="button" style="{estilo}" title="{titulo}" '
-        f'data-abre="d-{escape(z.coin_id)}" aria-label="{titulo}">{dentro}</button>'
+        f'<button class="{clase}" type="button" style="{estilo}" {tinte} '
+        f'title="{titulo}" data-abre="d-{escape(z.coin_id)}" '
+        f'aria-label="{titulo}">{dentro}</button>'
     )
+
+
+# El pulsado lo pone el JS, que es quien se acuerda.
+_TINTES = (
+    '<div class="ordenes" role="group" aria-label="De qué va el color">'
+    '<button class="tinte" type="button" data-tinte="hoy" '
+    'aria-pressed="true">24 h</button>'
+    '<button class="tinte" type="button" data-tinte="gano" '
+    'aria-pressed="false">Lo que gano</button></div>'
+)
 
 
 def _mosaico(p: Panel) -> str:
     piezas = mosaico(p.filas)
     if not piezas:
         return ""
+    # Sin lo que costó ninguna, el otro color saldría todo gris.
+    junto = _TINTES if any(z.gana is not None for z in piezas) else ""
     cuerpo = f"""
-<p class="nota">Cada una ocupa lo que pesa en tu cartera, y el color es cómo va en
-  24 h. Tócala para ver su detalle.</p>
+<p class="nota">Cada una ocupa lo que pesa en tu cartera, y el color es
+  <span class="si-hoy">cómo va en 24 h</span><span class="si-gano">lo que ganas o
+  pierdes con ella desde que compraste</span>. Tócala para ver su detalle.</p>
 <div class="mosaico" role="group" aria-label="Tu cartera en un mosaico">
   {"".join(_pieza(i, z) for i, z in enumerate(piezas))}
 </div>"""
-    return _tarjeta("Cómo va hoy cada una", cuerpo, 2, "ancha", clave="mosaico")
+    return _tarjeta("Cómo va cada una", cuerpo, 2, "ancha", junto, "mosaico")
 
 
 # Lo sin apuntar va sin icono: el ❔ en claro casi no se ve, y el punto ya lo dice.
@@ -4196,15 +4217,17 @@ def _tarjeta(
 IGUAL = 0.05
 # Hasta dónde llega cada intensidad de color, en % de lo que se movió el día.
 NIVELES = (1, 3, 6)
+# Lo mismo para lo que ganas en total, que en meses se va mucho más lejos.
+NIVELES_GANO = (10, 30, 75)
 
 
-def nivel(cambio: float | None) -> str:
+def nivel(cambio: float | None, niveles: tuple[int, ...] = NIVELES) -> str:
     """La clase de la casilla: sube-1 a sube-4, baja-1 a baja-4, igual o vacía."""
     if cambio is None:
         return "vacia"
     if abs(cambio) < IGUAL:
         return "igual"
-    fuerza = 1 + sum(abs(cambio) >= n for n in NIVELES)
+    fuerza = 1 + sum(abs(cambio) >= n for n in niveles)
     return f"{'sube' if cambio > 0 else 'baja'}-{fuerza}"
 
 
@@ -5242,7 +5265,7 @@ p, li, dd, small { text-wrap: pretty; }
   border-radius: var(--radio-chico);
   background: var(--cristal);
 }
-.tramo, .orden, .vista, .ver-medias, .filtro {
+.tramo, .orden, .tinte, .vista, .ver-medias, .filtro {
   padding: 3px 10px;
   border: 0;
   border-radius: var(--radio-chico);
@@ -5257,16 +5280,16 @@ p, li, dd, small { text-wrap: pretty; }
   transition: background var(--rapido) var(--suave-curva),
     color var(--rapido) var(--suave-curva);
 }
-.tramo:hover, .orden:hover, .vista:hover, .ver-medias:hover,
+.tramo:hover, .orden:hover, .tinte:hover, .vista:hover, .ver-medias:hover,
 .filtro:hover { color: var(--texto); }
-.tramo[aria-pressed="true"], .orden[aria-pressed="true"],
+.tramo[aria-pressed="true"], .orden[aria-pressed="true"], .tinte[aria-pressed="true"],
 .vista[aria-pressed="true"], .ver-medias[aria-pressed="true"],
 .filtro[aria-pressed="true"] {
   background: var(--acento);
   color: var(--fondo);
   animation: aparece 300ms var(--muelle);
 }
-.tramo:focus-visible, .orden:focus-visible, .vista:focus-visible,
+.tramo:focus-visible, .orden:focus-visible, .tinte:focus-visible, .vista:focus-visible,
 .ver-medias:focus-visible, .filtro:focus-visible {
   outline: 2px solid var(--acento);
   outline-offset: 2px;
@@ -7677,7 +7700,8 @@ kbd {
   container-type: size;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
   transition: transform var(--rapido) var(--suave-curva),
-    filter var(--rapido) var(--suave-curva);
+    filter var(--rapido) var(--suave-curva),
+    background-color var(--lento) var(--suave-curva);
   animation: pieza var(--lento) var(--muelle) both;
   animation-delay: calc(var(--i) * 45ms + 150ms);
 }
@@ -8489,16 +8513,43 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 }
 /* Sin color, se perdían contra el cristal de la tarjeta. */
 .pieza--igual, .pieza--vacia { box-shadow: inset 0 0 0 1px var(--linea-fila); }
-.pieza--sube-1 { background-color: color-mix(in srgb, var(--sube) 22%, var(--base)); }
-.pieza--sube-2 { background-color: color-mix(in srgb, var(--sube) 45%, var(--base)); }
-.pieza--sube-3 { background-color: color-mix(in srgb, var(--sube) 75%, var(--base)); }
-.pieza--sube-4 { background-color: var(--sube); }
-.pieza--baja-1 { background-color: color-mix(in srgb, var(--baja) 22%, var(--base)); }
-.pieza--baja-2 { background-color: color-mix(in srgb, var(--baja) 45%, var(--base)); }
-.pieza--baja-3 { background-color: color-mix(in srgb, var(--baja) 75%, var(--base)); }
-.pieza--baja-4 { background-color: var(--baja); }
+/* Con «Lo que gano», cada pieza va con su data-gano y no con lo de hoy. */
+:root[data-mosaico="gano"] .pieza {
+  background-color: var(--base);
+  color: var(--texto);
+}
+.pieza--sube-1, :root[data-mosaico="gano"] [data-gano="sube-1"] {
+  background-color: color-mix(in srgb, var(--sube) 22%, var(--base));
+}
+.pieza--sube-2, :root[data-mosaico="gano"] [data-gano="sube-2"] {
+  background-color: color-mix(in srgb, var(--sube) 45%, var(--base));
+}
+.pieza--sube-3, :root[data-mosaico="gano"] [data-gano="sube-3"] {
+  background-color: color-mix(in srgb, var(--sube) 75%, var(--base));
+}
+.pieza--sube-4, :root[data-mosaico="gano"] [data-gano="sube-4"] {
+  background-color: var(--sube);
+}
+.pieza--baja-1, :root[data-mosaico="gano"] [data-gano="baja-1"] {
+  background-color: color-mix(in srgb, var(--baja) 22%, var(--base));
+}
+.pieza--baja-2, :root[data-mosaico="gano"] [data-gano="baja-2"] {
+  background-color: color-mix(in srgb, var(--baja) 45%, var(--base));
+}
+.pieza--baja-3, :root[data-mosaico="gano"] [data-gano="baja-3"] {
+  background-color: color-mix(in srgb, var(--baja) 75%, var(--base));
+}
+.pieza--baja-4, :root[data-mosaico="gano"] [data-gano="baja-4"] {
+  background-color: var(--baja);
+}
 /* Sobre el color fuerte, el texto oscuro no se lee en ninguno de los dos temas. */
-.pieza--sube-3, .pieza--sube-4, .pieza--baja-3, .pieza--baja-4 { color: #fff; }
+.pieza--sube-3, .pieza--sube-4, .pieza--baja-3, .pieza--baja-4,
+:root[data-mosaico="gano"] [data-gano$="-3"],
+:root[data-mosaico="gano"] [data-gano$="-4"] { color: #fff; }
+/* Escondiendo y no enseñando: en las piezas pequeñas la cifra tiene que seguir
+   sin salir. */
+:root:not([data-mosaico="gano"]) .si-gano,
+:root[data-mosaico="gano"] .si-hoy { display: none; }
 .cal__pie {
   display: flex;
   flex-wrap: wrap;
@@ -9157,7 +9208,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
     forced-color-adjust: none;
   }
   /* El tramo elegido iba solo por el fondo. */
-  .tramo[aria-pressed="true"], .orden[aria-pressed="true"],
+  .tramo[aria-pressed="true"], .orden[aria-pressed="true"], .tinte[aria-pressed="true"],
   .vista[aria-pressed="true"], .ver-medias[aria-pressed="true"],
   .filtro[aria-pressed="true"] {
     outline: 2px solid Highlight;
@@ -9357,6 +9408,8 @@ NIEVE = "panel-sin-nieve"
 COLORES = "panel-colores"
 VISTA = "panel-vista"
 MEDIAS = "panel-medias"
+# De qué va el color del mosaico.
+TINTE = "panel-mosaico"
 FILTRO = "panel-filtro"
 PALETA = "panel-paleta"
 COMPACTO = "panel-compacto"
@@ -9481,6 +9534,8 @@ ANTES = (
     "document.documentElement.dataset.vista = 'velas';"
     f"if (localStorage.getItem('{MEDIAS}') === 'no') "
     "document.documentElement.dataset.medias = 'no';"
+    f"if (localStorage.getItem('{TINTE}') === 'gano') "
+    "document.documentElement.dataset.mosaico = 'gano';"
     # El tramo y el orden van en la dirección. Si entras sin ellos (la app del
     # móvil abre siempre igual), los pongo yo antes de que se vea nada; si la
     # dirección ya los trae, mandan esos.
@@ -9504,7 +9559,7 @@ SIN_CONEXION = "data-sin-conexion"
 # texto subrayado del pie no: ahí una mancha quedaría rara.
 CON_ONDA = (
     ".ojo, .copiar, .campana, .tema, .lupa, .compacto, .elegir, .tele, "
-    ".tramo, .orden, .vista, .ver-medias, .filtro, .repetir, .png, "
+    ".tramo, .orden, .tinte, .vista, .ver-medias, .filtro, .repetir, .png, "
     ".descargar, .saltos a"
 )
 
@@ -10143,6 +10198,9 @@ JS = f"""
     else if (e.target.closest('.tramo')) elegir(e.target.closest('.tramo'), 'tramo');
     else if (e.target.closest('.abrir')) abrir(e.target.closest('.abrir'));
     else if (e.target.closest('.ver-medias')) cambiarMedias();
+    else if (e.target.closest('.tinte')) {{
+      cambiarTinte(e.target.closest('.tinte').dataset.tinte);
+    }}
     else if (e.target.closest('.filtro')) {{
       localStorage.setItem('{FILTRO}', e.target.closest('.filtro').dataset.filtro);
       filtrar();
@@ -10278,6 +10336,23 @@ JS = f"""
     pintarVista();
   }}
   pintarVista();
+  function pintarTinte() {{
+    var cual = document.documentElement.dataset.mosaico || 'hoy';
+    document.querySelectorAll('.tinte').forEach(function (b) {{
+      b.setAttribute('aria-pressed', b.dataset.tinte === cual ? 'true' : 'false');
+    }});
+  }}
+  function cambiarTinte(cual) {{
+    if (cual === 'gano') {{
+      document.documentElement.dataset.mosaico = cual;
+      localStorage.setItem('{TINTE}', cual);
+    }} else {{
+      delete document.documentElement.dataset.mosaico;
+      localStorage.removeItem('{TINTE}');
+    }}
+    pintarTinte();
+  }}
+  pintarTinte();
   function reabrir() {{
     document.querySelectorAll('.abrir').forEach(function (b) {{
       if (abiertos[b.getAttribute('aria-controls')]) abrir(b, true);
@@ -11589,6 +11664,7 @@ JS = f"""
         }}
         reabrir();
         pintarVista();
+        pintarTinte();
         filtrar();
         destellar(antesPrecios);
         deslizar(antesSitio);

@@ -338,6 +338,7 @@ class Pieza:
     y: float
     ancho: float
     alto: float
+    gana: float | None = None  # sobre lo que te costó, en %; None sin el coste
 
 
 @dataclass(frozen=True)
@@ -1304,11 +1305,12 @@ def mosaico(filas: list[Fila]) -> list[Pieza]:
     con = sorted((f for f in filas if f.valor > 0), key=lambda f: f.valor, reverse=True)
     if len(con) < 2:
         return []
-    trozos = [(f.coin_id, f.valor, f.cambio_24h) for f in con[:PIEZAS]]
+    trozos = [(f.coin_id, f.valor, f.cambio_24h, f.porcentaje) for f in con[:PIEZAS]]
     resto = con[PIEZAS:]
     # Con una sola de sobra, mejor ella con su nombre que un «Otras» de una.
     if len(resto) == 1:
-        trozos.append((resto[0].coin_id, resto[0].valor, resto[0].cambio_24h))
+        f = resto[0]
+        trozos.append((f.coin_id, f.valor, f.cambio_24h, f.porcentaje))
     elif resto:
         valor = sum(f.valor for f in resto)
         cambios = [f.cambio_24h for f in resto]
@@ -1319,13 +1321,15 @@ def mosaico(filas: list[Fila]) -> list[Pieza]:
                 f.valor / (1 + c / 100) for f, c in zip(resto, cambios, strict=True)
             )
             junto = (valor / ayer - 1) * 100
-        trozos.append((reparto_.OTRAS, valor, junto))
+        costes = [f.invertido for f in resto]
+        gana = cambio(valor, sum(costes)) if all(costes) else None
+        trozos.append((reparto_.OTRAS, valor, junto, gana))
     trozos.sort(key=lambda t: t[1], reverse=True)
 
-    total = sum(v for _, v, _ in trozos)
+    total = sum(t[1] for t in trozos)
     alto = 100.0
     ancho = alto * MOSAICO_RATIO
-    areas = [v / total * ancho * alto for _, v, _ in trozos]
+    areas = [t[1] / total * ancho * alto for t in trozos]
     return [
         Pieza(
             coin_id,
@@ -1336,8 +1340,9 @@ def mosaico(filas: list[Fila]) -> list[Pieza]:
             y / alto * 100,
             w / ancho * 100,
             h / alto * 100,
+            gana,
         )
-        for (coin_id, valor, cambio_), (x, y, w, h) in zip(
+        for (coin_id, valor, cambio_, gana), (x, y, w, h) in zip(
             trozos, _colocar(areas, ancho, alto), strict=True
         )
     ]

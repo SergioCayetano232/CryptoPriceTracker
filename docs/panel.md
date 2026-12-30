@@ -21,6 +21,7 @@ un día ves lo que valía la cartera y cuánto se movió (y, en los que llevan u
 la racha de días seguidos en verde o en rojo, y lo que hizo cada mes.
 Debajo de lo que tienes, un mosaico: cada una ocupa lo que pesa y el color es
 cómo va en 24 h, más intenso cuanto más se mueve; al tocar una, se abre su detalle.
+Con «Lo que gano», arriba a la derecha, el color y la cifra pasan a lo que ganas o pierdes con cada una desde que compraste, y se acuerda.
 Debajo, qué parte de la cartera ha sido cada cripto en el tramo de la gráfica,
 en bandas apiladas, con cuánto ha ganado o perdido de peso cada una.
 Debajo, qué ha movido la cartera en ese tramo, en escalones como `/contribucion`: de lo que valía a lo que vale, lo que ha puesto cada una.
