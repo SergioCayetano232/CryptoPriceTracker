@@ -144,5 +144,6 @@ def dia_malo(
     corte = quantiles(cambios, n=20, method="inclusive")[0]
     if corte >= 0:
         return None
-    peores = [c for c in cambios if c <= corte]
+    # El margen, por los decimales: si empatan los peores, el corte sale justo debajo.
+    peores = [c for c in cambios if c <= corte + 1e-9]
     return DiaMalo(corte, sum(peores) / len(peores), len(cambios))

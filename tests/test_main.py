@@ -11906,6 +11906,22 @@ def test_calendario_sin_imagen_manda_texto(config, enviados, monkeypatch):
 # --- /riesgo ---
 
 
+def test_el_panel_lleva_el_mismo_dia_malo_que_riesgo(config, monkeypatch):
+    from dataclasses import replace
+
+    config = replace(config, cartera=(Posicion("bitcoin", 0.01, 500.0),))
+    for dias in range(60, -1, -1):
+        precio = 57000.0 if dias % 10 == 0 else 60000.0
+        _precio_de(config, "bitcoin", precio, dias * 24 * 60)
+    monkeypatch.setattr(coingecko, "get_prices", lambda ids, cur: {"bitcoin": 57000.0})
+
+    texto = main.responder(config, "riesgo", "")
+    html = " ".join(main.pagina_panel(config, "/").split())
+
+    assert "1 de cada 20 pierdes un 5% o más, unos <b>€28,50</b>" in texto
+    assert '1 de cada 20 pierdes eso o más, unos <span class="dinero">€28,50' in html
+
+
 def test_riesgo(con_semana, enviados, monkeypatch):
     # 0,1 BTC y 10 SOL; ayer 6.000 + 1.000 y hoy 6.600 + 1.000
     for coin_id, ayer, hoy in (("bitcoin", 60000.0, 66000.0), ("solana", 100, 100)):

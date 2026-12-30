@@ -109,6 +109,7 @@ from crypto_tracker.inversion import (
     pelotazo,
     record,
     rentabilidad,
+    riesgo,
     sesgo,
     sharpe,
     tesis,
@@ -135,7 +136,13 @@ from crypto_tracker.nucleo import (
     telegram,
     usuarios,
 )
-from crypto_tracker.nucleo.config import Config, ConfigError, load_config, minutos_mute
+from crypto_tracker.nucleo.config import (
+    Config,
+    ConfigError,
+    Posicion,
+    load_config,
+    minutos_mute,
+)
 from crypto_tracker.respuestas import comparaciones
 from crypto_tracker.respuestas.alertas import (
     _alargar,
@@ -3713,7 +3720,18 @@ def riesgo_panel(
             config.database_path, ["bitcoin"], sharpe.DIAS + 1, config.vs_currency
         )
     ]
-    return panel.riesgo(filas, calendario, btc)
+    # Los mismos días que /riesgo, para que digan lo mismo.
+    malo = riesgo.dia_malo(
+        [Posicion(f.coin_id, f.cantidad) for f in filas],
+        database.cierres_diarios(
+            config.database_path,
+            [f.coin_id for f in filas],
+            riesgo.DIAS_MALO,
+            config.vs_currency,
+        ),
+        date.today(),
+    )
+    return panel.riesgo(filas, calendario, btc, malo=malo)
 
 
 # Trece semanas: cada casilla del mapa sale de unos trece días.

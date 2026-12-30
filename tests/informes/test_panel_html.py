@@ -739,6 +739,23 @@ def test_la_tarjeta_de_riesgo():
     assert "si cae un 20 %, tu cartera cae un 14,4 %; es como tener 1,7" in plano
 
 
+def test_riesgo_con_un_dia_malo():
+    from dataclasses import replace
+
+    from crypto_tracker.inversion.riesgo import DiaMalo
+
+    r = _riesgo()
+    sin = pagina(_panel(riesgo=r), AHORA, parado=False)
+    r = replace(r, reparto=replace(r.reparto, malo=DiaMalo(-4.25, -6.1, 88)))
+    plano = " ".join(pagina(_panel(riesgo=r), AHORA, parado=False).split())
+
+    assert "Un día malo" not in sin
+    assert 'Un día malo</span><b class="riesgo__cifra riesgo__cifra--baja">' in plano
+    # El dinero, tapable con el ojo.
+    assert 'unos <span class="dinero">€42,50</span>; cuando toca' in plano
+    assert "de media un 6,1 %" in plano
+
+
 def test_riesgo_sin_sharpe_y_con_una_sola():
     html = pagina(
         _panel(riesgo=_riesgo(sharpe=None, btc=None, cuantas=1)), AHORA, parado=False

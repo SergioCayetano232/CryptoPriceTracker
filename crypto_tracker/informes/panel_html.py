@@ -1191,6 +1191,17 @@ def _riesgo(p: Panel) -> str:
                 f"y ha ido {_pct(s.gana)} en {s.contados} días",
             )
         )
+    if rep.malo is not None:
+        fichas.append(
+            _ficha(
+                "Un día malo",
+                _pct(rep.malo.cambio),
+                "1 de cada 20 pierdes eso o más, unos "
+                f"{_dinero(rep.si_es_malo, p.moneda)}; cuando toca, de media un "
+                f"{_pct(-rep.malo.de_media, signo=False)}",
+                "baja",
+            )
+        )
     nombre = _nombre(rep.mayor)
     if rep.cuantas == 1:
         debajo = "todo lo que tienes: lo que haga, lo hace tu cartera"
@@ -7728,6 +7739,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 .riesgo__ficha:nth-child(2) { animation-delay: 60ms; }
 .riesgo__ficha:nth-child(3) { animation-delay: 120ms; }
 .riesgo__ficha:nth-child(4) { animation-delay: 180ms; }
+.riesgo__ficha:nth-child(n + 5) { animation-delay: 240ms; }
 .riesgo__ficha > span:first-child {
   font-size: 12px;
   font-weight: 600;

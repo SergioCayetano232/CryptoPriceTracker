@@ -190,3 +190,16 @@ def test_formatear_el_dia_malo():
     assert "de media es un 5,6%" in texto
     assert "Sale de 89 días" in texto
     assert "Un día malo" not in formatear_riesgo(_r(), "eur")
+
+
+def test_dia_malo_si_empatan_los_peores():
+    inicio = date(2026, 9, 1)
+    cierres = [
+        (inicio + timedelta(days=i), "bitcoin", 57000.0 if i % 10 == 0 else 60000.0)
+        for i in range(60)
+    ]
+
+    malo = dia_malo([Posicion("bitcoin", 0.01)], cierres, date(2027, 1, 1))
+
+    assert malo.cambio == pytest.approx(-5)
+    assert malo.de_media == pytest.approx(-5)

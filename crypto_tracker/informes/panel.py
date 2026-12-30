@@ -2462,10 +2462,11 @@ def riesgo(
     calendario: list[Dia],
     btc: list[tuple[date, float]],
     dias: int = sharpe_.DIAS,
+    malo: riesgo_.DiaMalo | None = None,
 ) -> RiesgoPanel | None:
     """Lo de /sharpe y /riesgo con lo que ya tiene el panel. None sin cartera."""
     reparto = riesgo_.calcular(
-        [Valor(f.coin_id, f.valor) for f in filas], movimiento=None, btc=None
+        [Valor(f.coin_id, f.valor) for f in filas], movimiento=None, btc=None, malo=malo
     )
     if reparto is None:
         return None
