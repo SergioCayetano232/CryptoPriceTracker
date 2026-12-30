@@ -1784,6 +1784,23 @@ def test_lo_que_vigilo_se_puede_filtrar():
     assert 'class="filtros"' not in pocas and "data-sale=" not in pocas
 
 
+def test_las_alertas_se_pueden_filtrar():
+    alertas = [
+        panel.Alerta(n, "bitcoin", 100.0 + n, n != 4, 90.0, pausada=n == 3)
+        for n in range(1, 5)
+    ]
+
+    html = pagina(_panel(alertas=alertas), AHORA, parado=False)
+
+    assert 'class="filtros" data-lista="alertas"' in html
+    assert 'data-filtro="alza" aria-pressed="false">Al subir <small>2</small>' in html
+    assert html.count('data-sale="todas alza"') == 2
+    assert html.count('data-sale="todas paradas"') == 1
+    assert "panel-filtro-alertas" in html
+    pocas = pagina(_panel(alertas=alertas[:2]), AHORA, parado=False)
+    assert 'data-lista="alertas"' not in pocas
+
+
 def test_lo_que_vigilas_se_ordena_aparte_de_la_cartera():
     from crypto_tracker.nucleo.config import Watch
 

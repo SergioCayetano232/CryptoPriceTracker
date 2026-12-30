@@ -2602,6 +2602,24 @@ def test_filtros_de_lo_que_vigilas():
     assert panel.filtros_vigiladas(lista[:3], set()) == {}
 
 
+def test_filtros_de_las_alertas():
+    def alerta(n, sube, **mas):
+        return panel.Alerta(n, "bitcoin", 100.0, sube, 90.0, **mas)
+
+    lista = [alerta(1, True), alerta(2, True), alerta(3, False)]
+    paradas = [alerta(4, True, pausada=True), alerta(5, False, dormida=True)]
+
+    assert panel.filtros_alertas(lista + paradas) == {
+        "todas": {1, 2, 3, 4, 5},
+        "alza": {1, 2},
+        "baja": {3},
+        "paradas": {4, 5},
+    }
+    # Con tres, o si todas son iguales, los botones sobran.
+    assert panel.filtros_alertas(lista) == {}
+    assert panel.filtros_alertas([alerta(n, True) for n in range(6)]) == {}
+
+
 def test_semana_necesita_cuatro_de_cada_dia():
     hoy = date(2026, 12, 1)
     # Los lunes sube un 10 % y los martes lo pierde.

@@ -2065,6 +2065,22 @@ def filtros_vigiladas(lista: list[Vigilada], tuyas: set[str]) -> dict[str, set[s
     return salen
 
 
+def filtros_alertas(lista: list[Alerta]) -> dict[str, set[int]]:
+    """Qué alertas salen con cada botón. Vacío si no hay nada que separar."""
+    if len(lista) < MIN_FILTRAR:
+        return {}
+    paradas = {a.id for a in lista if a.pausada or a.dormida}
+    salen = {
+        "alza": {a.id for a in lista if a.sube} - paradas,
+        "baja": {a.id for a in lista if not a.sube} - paradas,
+        "paradas": paradas,
+    }
+    salen = {cual: ids for cual, ids in salen.items() if ids}
+    if len(salen) < 2:
+        return {}
+    return {"todas": {a.id for a in lista}} | salen
+
+
 def ordenar_vigiladas(lista: list[Vigilada], como: str) -> list[Vigilada]:
     """Los números, de más a menos y las que no lo tienen al final. El nombre, de
     la A a la Z."""

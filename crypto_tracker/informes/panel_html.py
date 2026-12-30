@@ -77,6 +77,7 @@ from .panel import (
     escala_grafica,
     extremos_24h,
     fiesta,
+    filtros_alertas,
     filtros_vigiladas,
     hace,
     hay_fuegos,
@@ -3688,10 +3689,14 @@ NOMBRES_FILTRO = {
     "suben": "Suben",
     "bajan": "Bajan",
     "faltan": "No las tengo",
+    "alza": "Al subir",
+    "baja": "Al bajar",
+    "paradas": "Paradas",
 }
 
 
-def _filtros(filtros: dict[str, set[str]]) -> str:
+def _filtros(filtros: dict[str, set], lista: str) -> str:
+    """lista es de quién son: cada una se acuerda del suyo."""
     # El pulsado lo pone el JS, que es quien se acuerda.
     botones = "".join(
         f'<button class="filtro" type="button" data-filtro="{cual}" '
@@ -3700,9 +3705,8 @@ def _filtros(filtros: dict[str, set[str]]) -> str:
         for cual, cuales in filtros.items()
     )
     return (
-        '<div class="filtros" role="group" aria-label="Cuáles ver">'
-        + botones
-        + "</div>"
+        f'<div class="filtros" data-lista="{lista}" role="group" '
+        'aria-label="Cuáles ver">' + botones + "</div>"
     )
 
 
@@ -3732,7 +3736,7 @@ def _vigiladas(p: Panel, hoy: date) -> str:
         cuerpo = f'<ul class="lista">{filas}</ul>'
         if filtros:
             nada = '<p class="vacio filtro__nada" hidden>Ahora mismo, ninguna.</p>'
-            cuerpo = _filtros(filtros) + cuerpo + nada
+            cuerpo = _filtros(filtros, "vigilo") + cuerpo + nada
     titulo = f"Lo que vigilo{_cuenta(len(p.vigiladas))}"
     junto = ""
     if len(p.vigiladas) > 1:
@@ -3751,7 +3755,7 @@ def _cercania(a: Alerta) -> str:
     )
 
 
-def _alerta(a: Alerta, moneda: str, cerca: bool = False) -> str:
+def _alerta(a: Alerta, moneda: str, cerca: bool = False, sale: str = "") -> str:
     flecha = "↑" if a.sube else "↓"
     nombre = "Tu cartera" if a.coin_id == "cartera" else _nombre(a.coin_id)
     # Sin rojo ni verde: que falte un 5 % no es ni bueno ni malo.
@@ -3788,7 +3792,9 @@ def _alerta(a: Alerta, moneda: str, cerca: bool = False) -> str:
     clase = "fila fila--alerta fila--cerca" if cerca else "fila fila--alerta"
     aviso = ' · <span class="cerca">la más cerca</span>' if cerca else ""
     return f"""
-<li class="{clase}" data-busca="{escape(busca(a.coin_id))}">
+<li class="{clase}" data-busca="{escape(busca(a.coin_id))}"{
+        f' data-sale="{sale}"' if sale else ""
+    }>
   <div class="fila__nombre">
     <strong>{nombre} <span class="flecha">{flecha}</span>
       {_importe(a.objetivo, moneda)}{siempre}</strong>
@@ -3848,8 +3854,14 @@ def _alertas(p: Panel, ahora: datetime) -> str:
             if a.falta is not None and not (a.alcanzada or a.dormida or a.pausada)
         ]
         cerca = pendientes[0] if len(p.alertas) > 1 and pendientes else None
-        filas = "".join(_alerta(a, p.moneda, a is cerca) for a in p.alertas)
+        filtros = filtros_alertas(p.alertas)
+        filas = ""
+        for a in p.alertas:
+            sale = " ".join(k for k, ids in filtros.items() if a.id in ids)
+            filas += _alerta(a, p.moneda, a is cerca, sale)
         cuerpo = f'<ul class="lista">{filas}</ul>'
+        if filtros:
+            cuerpo = _filtros(filtros, "alertas") + cuerpo
     titulo = f"Alertas pendientes{_cuenta(len(p.alertas))}"
     return _tarjeta(titulo, cuerpo + _avisados(p, ahora), 4, clave="alertas")
 
@@ -9523,6 +9535,7 @@ MEDIAS = "panel-medias"
 # De qué va el color del mosaico.
 TINTE = "panel-mosaico"
 FILTRO = "panel-filtro"
+FILTRO_ALERTAS = "panel-filtro-alertas"
 PALETA = "panel-paleta"
 COMPACTO = "panel-compacto"
 FUERA = "panel-fuera"
@@ -10354,7 +10367,8 @@ JS = f"""
       cambiarTinte(e.target.closest('.tinte').dataset.tinte);
     }}
     else if (e.target.closest('.filtro')) {{
-      localStorage.setItem('{FILTRO}', e.target.closest('.filtro').dataset.filtro);
+      var filtro = e.target.closest('.filtro');
+      localStorage.setItem(guardaFiltro(filtro.parentNode), filtro.dataset.filtro);
       filtrar();
     }}
     else if (e.target.closest('.vista')) {{
@@ -10572,17 +10586,22 @@ JS = f"""
     if (b) irDesdeBuscador(b.value);
   }});
   // El guardado, si su botón está: el de las que no tienes a veces no sale.
-  function pintarFiltro() {{
-    var cual = localStorage.getItem('{FILTRO}') || 'todas';
-    if (!document.querySelector('.filtro[data-filtro="' + cual + '"]')) cual = 'todas';
-    document.querySelectorAll('.filtro').forEach(function (b) {{
-      b.setAttribute('aria-pressed', b.dataset.filtro === cual ? 'true' : 'false');
+  function pintarFiltros() {{
+    document.querySelectorAll('.filtros').forEach(function (grupo) {{
+      var cual = localStorage.getItem(guardaFiltro(grupo)) || 'todas';
+      if (!grupo.querySelector('[data-filtro="' + cual + '"]')) cual = 'todas';
+      grupo.querySelectorAll('.filtro').forEach(function (b) {{
+        b.setAttribute('aria-pressed', b.dataset.filtro === cual ? 'true' : 'false');
+      }});
+      grupo.closest('.tarjeta').dataset.cual = cual;
     }});
-    return cual;
+  }}
+  function guardaFiltro(grupo) {{
+    return grupo.dataset.lista === 'alertas' ? '{FILTRO_ALERTAS}' : '{FILTRO}';
   }}
   function filtrar() {{
     var q = sinAcentos(caja.value);
-    var cual = pintarFiltro();
+    pintarFiltros();
     var quedan = 0;
     var hay = 0;
     var suyas = tarjetasCon(q);
@@ -10598,8 +10617,10 @@ JS = f"""
       var fuera = q !== '' && el.dataset.busca.indexOf(q) === -1;
       // Buscando manda lo que buscas, aunque el filtro la tuviera fuera.
       if (q === '' && el.dataset.sale) {{
-        fuera = el.dataset.sale.split(' ').indexOf(cual) === -1;
-        if (!fuera) quedan++;
+        var tarjeta = el.closest('.tarjeta');
+        fuera = el.dataset.sale.split(' ').indexOf(tarjeta.dataset.cual) === -1;
+        // En las alertas no sale ningún botón vacío: el aviso es de las vigiladas.
+        if (!fuera && tarjeta.querySelector('.filtro__nada')) quedan++;
       }}
       el.classList.toggle('fuera', fuera);
       if (!fuera) hay++;
@@ -10634,7 +10655,7 @@ JS = f"""
     buscador.hidden = true;
   }}
   caja.addEventListener('input', filtrar);
-  // Al abrir, por si dejaste puesto un filtro en lo que vigilas.
+  // Al abrir, por si dejaste puesto un filtro.
   filtrar();
   caja.addEventListener('keydown', function (e) {{
     if (e.key === 'Escape') dejarDeBuscar();
