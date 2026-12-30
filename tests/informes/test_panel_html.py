@@ -541,6 +541,25 @@ def test_el_boton_png_lleva_solo_porcentajes():
     assert "€" not in boton
 
 
+def test_el_png_de_una_cripto_no_lleva_lo_tuyo():
+    fila = panel.Fila(
+        "bitcoin", 2, 66000.0, 132000.0, 90000.0, 1.0, 100, larga=[60000.0, 66000.0]
+    )
+
+    html = pagina(_panel(filas=[fila], tramo="30d"), AHORA, parado=False)
+
+    detalle = html[html.index('id="d-bitcoin"') :]
+    boton = detalle[detalle.index('<button class="png"') :]
+    boton = boton[: boton.index("</button>")]
+    assert 'data-titulo="Bitcoin · los últimos 30 días"' in boton
+    assert 'data-cambio="+10,00 %"' in boton
+    assert 'data-precio="€66.000,00"' in boton
+    assert 'data-archivo="bitcoin-2026-11-20.png"' in boton
+    # Ni lo que tienes ni lo que te costó.
+    assert "132.000" not in boton and "45.000" not in boton
+    assert "querySelectorAll('.detalle__medio, .detalle__raya')" in html
+
+
 def test_sin_grafica_no_hay_boton_png():
     html = pagina(_panel(), AHORA, parado=False)
 

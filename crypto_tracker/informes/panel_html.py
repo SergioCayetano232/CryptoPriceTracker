@@ -2713,6 +2713,27 @@ def _boton_png(
         "btc": "1" if btc else "",
         "archivo": f"cartera-{tramo}-{hasta:%Y-%m-%d}.png",
     }
+    return _png(datos)
+
+
+def _png_cripto(f: Fila, moneda: str, tramo: str, hoy: date) -> str:
+    """El de una cripto. Sin tu precio medio ni tus avisos: es para mandarla."""
+    hecho = cambio(f.larga[-1], f.larga[0])
+    tono = _tono(hecho)
+    return _png(
+        {
+            "titulo": f"{_nombre(f.coin_id)} · {tramo.split(' ', 1)[1]}",
+            "cambio": _pct(hecho) if hecho is not None else "",
+            "color": "--acento" if tono == "neutro" else f"--{tono}",
+            "precio": _importe(f.larga[-1], moneda),
+            "desde": f"{f.velas[0].inicio:%d/%m/%Y}" if f.velas else "",
+            "hasta": f"{hoy:%d/%m/%Y}",
+            "archivo": f"{f.coin_id}-{hoy:%Y-%m-%d}.png",
+        }
+    )
+
+
+def _png(datos: dict[str, str]) -> str:
     atributos = " ".join(f'data-{k}="{escape(v)}"' for k, v in datos.items())
     return (
         f'<button class="png" type="button" title="Bajar la gráfica como imagen" '
@@ -2935,14 +2956,14 @@ def _medias(
 VISTAS = {"linea": "Línea", "velas": "Velas"}
 
 
-def _vistas(velas: bool, medias: bool) -> str:
+def _vistas(velas: bool, medias: bool, png: str) -> str:
     grupos = _boton_velas() if velas else ""
     if medias:
         grupos += (
             '<div class="vistas"><button class="ver-medias" type="button" '
             'aria-pressed="true">Medias</button></div>'
         )
-    return f'<div class="detalle__botones">{grupos}</div>' if grupos else ""
+    return f'<div class="detalle__botones">{grupos}{png}</div>'
 
 
 def _boton_velas() -> str:
@@ -2993,7 +3014,8 @@ def _detalle(
         raya += lineas
         leyenda = _leyenda_movs(marcas)
         lineas_medias, de_medias = _medias(medias or [], escala, moneda)
-        botones = _vistas(bool(f.velas), bool(medias))
+        png = _png_cripto(f, moneda, tramo, hoy)
+        botones = _vistas(bool(f.velas), bool(medias), png)
         grafica = f"""
   <div class="detalle__zona">
   <svg class="detalle__grafica detalle__grafica--{_tono(f.larga[-1] - f.larga[0])}"
@@ -9980,9 +10002,11 @@ JS = f"""
   // La gráfica como imagen. Lleva el % y las fechas, ni una cifra en dinero:
   // los picos con el máximo y el mínimo van fuera del SVG y no salen.
   var PROPIAS = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray',
-    'stroke-linejoin', 'stroke-linecap', 'stop-color', 'stop-opacity'];
+    'stroke-linejoin', 'stroke-linecap', 'stop-color', 'stop-opacity', 'display'];
   function guardarPng(boton) {{
-    var original = document.querySelector('.grafica__zona svg');
+    var suya = boton.closest('.detalle-cripto');
+    var original = suya ? suya.querySelector('.detalle__grafica') :
+      document.querySelector('.grafica__zona svg');
     if (!original) return temblar(boton);
     var copia = original.cloneNode(true);
     // Fuera de la página no hay variables de CSS: cada color, ya resuelto.
@@ -10000,8 +10024,34 @@ JS = f"""
     // La gris sin su leyenda no se entiende.
     var gris = copia.querySelector('.grafica__antes');
     if (gris) gris.remove();
+    // Lo tuyo se queda aquí: el precio medio, las alertas y el stop.
+    copia.querySelectorAll('.detalle__medio, .detalle__raya').forEach(function (r) {{
+      r.remove();
+    }});
+    if (suya) {{
+      // Sin tu precio medio sobra su hueco: la imagen se ajusta a lo que se ve.
+      var techo = Infinity, suelo = -Infinity;
+      original.querySelectorAll('path, .detalle__velas, .detalle__media')
+        .forEach(function (el) {{
+          if (getComputedStyle(el).display === 'none') return;
+          var caja = el.getBBox();
+          techo = Math.min(techo, caja.y);
+          suelo = Math.max(suelo, caja.y + caja.height);
+        }});
+      var aire = Math.max((suelo - techo) * 0.05, 1);
+      copia.setAttribute('viewBox', '0 ' + (techo - aire) + ' {ANCHO} ' +
+        (suelo - techo + 2 * aire));
+    }}
+    var medias = [];
+    if (suya) suya.querySelectorAll('.media-de').forEach(function (m) {{
+      var dias = m.className.split('--')[1];
+      var raya = original.querySelector('.detalle__media--' + dias);
+      if (!raya || getComputedStyle(raya).display === 'none') return;
+      medias.push(['media de ' + dias + ' días', getComputedStyle(raya).stroke]);
+    }});
     // Si estabas en "Ver cómo fue" a medias, la imagen va entera.
-    copia.querySelector('.grafica__corte').setAttribute('width', {ANCHO});
+    var corte = copia.querySelector('.grafica__corte');
+    if (corte) corte.setAttribute('width', {ANCHO});
     var ancho = 1200, alto = 630, margen = 56, arriba = 150, abajo = 96;
     copia.setAttribute('width', ancho - 2 * margen);
     copia.setAttribute('height', alto - arriba - abajo);
@@ -10030,6 +10080,13 @@ JS = f"""
       g.fillStyle = color(d.color);
       g.font = '700 48px ' + letra;
       g.fillText(d.cambio, margen, 124);
+      if (d.precio) {{
+        g.textAlign = 'right';
+        g.fillStyle = color('--texto');
+        g.font = '700 32px ' + letra;
+        g.fillText(d.precio, ancho - margen, 124);
+        g.textAlign = 'left';
+      }}
       g.drawImage(imagen, margen, arriba, ancho - 2 * margen, alto - arriba - abajo);
       g.fillStyle = color('--suave');
       g.font = '500 18px ' + letra;
@@ -10040,6 +10097,11 @@ JS = f"""
         g.textAlign = 'center';
         g.fillText('- - -  todo en bitcoin', ancho / 2, alto - 44);
       }}
+      g.textAlign = 'center';
+      medias.forEach(function (m, i) {{
+        g.fillStyle = m[1];
+        g.fillText(m[0], ancho / 2 + (i - (medias.length - 1) / 2) * 180, alto - 44);
+      }});
       lienzo.toBlob(function (blob) {{
         if (!blob) return temblar(boton);
         var archivo = new File([blob], d.archivo, {{ type: 'image/png' }});
