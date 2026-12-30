@@ -21,6 +21,7 @@ from ..indicadores import (
     alma,
     arcoiris,
     aroon,
+    asimetria,
     atr,
     awesome,
     backtest,
@@ -3681,6 +3682,33 @@ def _quieta(config: Config) -> str | comandos.ConBotones:
         )
     texto = alerts.formatear_quieta(quietas, config.vs_currency)
     return comandos.ConBotones(texto, botones.actualizar("/quieta"))
+
+
+def _asimetria(config: Config, argumento: str) -> str:
+    try:
+        coin_id, horas = asimetria.interpretar(argumento)
+    except periodo.PeriodoError as e:
+        return telegram.escape(str(e))
+    if not coin_id:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return f"¿De cuál? Por ejemplo: {asimetria.EJEMPLO}"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(config.database_path, coin_id, horas, config.vs_currency)
+    # Hoy está a medias: contaría como un día tranquilo.
+    hoy = datetime.now().astimezone().date()
+    resultado = asimetria.calcular(
+        [(dia, p) for dia, p in volatilidad.por_dias(serie) if dia < hoy]
+    )
+    if resultado is None:
+        nombre = telegram.escape(coin_id)
+        return (
+            f"Necesito {asimetria.MINIMO + 1} días seguidos de precios de "
+            f"<b>{nombre}</b>, con subidas y bajadas, y no los tengo. Con /rellenar "
+            f"{nombre} los bajo"
+        )
+    return alerts.formatear_asimetria(coin_id, resultado)
 
 
 def _volatilidad(config: Config, argumento: str) -> str:

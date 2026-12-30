@@ -20,6 +20,7 @@ from ..mensajes.analisis import (
     formatear_alma,
     formatear_arcoiris,
     formatear_aroon,
+    formatear_asimetria,
     formatear_atr,
     formatear_aviso_funding,
     formatear_aviso_longshort,

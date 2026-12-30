@@ -25,6 +25,7 @@ from ..indicadores.alma import Alma
 from ..indicadores.arcoiris import FRANJAS, Arcoiris
 from ..indicadores.aroon import PERIODO as PERIODO_AROON
 from ..indicadores.aroon import Aroon
+from ..indicadores.asimetria import Asimetria
 from ..indicadores.atr import PERIODO as PERIODO_ATR
 from ..indicadores.atr import VECES as VECES_ATR
 from ..indicadores.atr import Atr
@@ -1113,6 +1114,35 @@ def formatear_backtest(
 
 # Con más, el mensaje no cabe en la pantalla del móvil.
 MAX_CAIDAS = 8
+
+
+def formatear_asimetria(coin_id: str, a: Asimetria) -> str:
+    """Respuesta de /asimetria."""
+    mas = "" if a.diferencia is None else f", un {_pct(round(a.diferencia))}% más"
+    lectura = {
+        "sustos": f"😱 <b>Sus sustos son más grandes que sus alegrías</b>{mas}: sube "
+        "poco a poco y baja de golpe",
+        "alegrias": f"🎉 <b>Sus alegrías son más grandes que sus sustos</b>{mas}: "
+        "cuando sube fuerte, sube más de lo que cae",
+        "igual": "⚖️ <b>Van a la par</b>: sube de golpe tanto como baja",
+    }[a.lado]
+    return "\n".join(
+        [
+            f"🎭 <b>{_nombre(coin_id)}</b>: sus {a.cuantos} días más fuertes a cada "
+            "lado",
+            f"<i>De los últimos {a.contados} días, sin contar hoy</i>",
+            "",
+            f"🔻 Los que más bajó, de media: <b>{_signo(a.susto)}</b> · el peor, "
+            f"{_signo(a.peor[1])} el {a.peor[0]:%d/%m}",
+            f"🔺 Los que más subió, de media: <b>{_signo(a.alegria)}</b> · el mejor, "
+            f"{_signo(a.mejor[1])} el {a.mejor[0]:%d/%m}",
+            "",
+            lectura,
+            "<i>Es uno de cada diez días por cada lado. No dice si va a subir o a "
+            "bajar, solo de qué lado vienen los golpes. Sale de lo guardado y no es un "
+            "consejo</i>",
+        ]
+    )
 
 
 def formatear_caidas(coin_id: str, c: Caidas) -> str:

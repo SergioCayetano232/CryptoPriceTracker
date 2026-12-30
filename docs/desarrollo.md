@@ -237,6 +237,7 @@ crypto_tracker/
     velas.py            el precio agrupado en velas, para /historico ... velas
     verdes.py           los días que sube y los que baja, para /verdes
     volatilidad.py      lo que se mueve cada día, para /volatilidad
+    asimetria.py        si baja más de golpe de lo que sube, para /asimetria
 
   informes/             el panel web, las gráficas, las tarjetas y los resúmenes periódicos
     aniversario.py      las compras que cumplen años, para el resumen del día

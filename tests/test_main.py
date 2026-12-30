@@ -8961,6 +8961,34 @@ def test_caidas_de_la_cartera_sin_dias_y_mal(config, enviados):
     assert "volvió en 2 días" in enviados[3]
 
 
+# --- /asimetria ---
+
+
+def test_asimetria(config, enviados, monkeypatch):
+    monkeypatch.setattr(coingecko, "get_prices", lambda *a, **k: pytest.fail())
+    precio = 100.0
+    for dias in range(40, 0, -1):
+        precio *= 0.9 if dias % 10 == 0 else 1.01
+        _precio_de(config, "bitcoin", precio, dias * 24 * 60)
+    # Lo de hoy no entra, que no ha acabado.
+    _precio_de(config, "bitcoin", precio * 2, 0)
+
+    main.atender(config, _mensaje("/sustos btc"))
+
+    assert "sus 3 días más fuertes a cada lado" in enviados[0]
+    assert "Los que más bajó, de media: <b>-10,0%</b>" in enviados[0]
+    assert "Los que más subió, de media: <b>+1,0%</b>" in enviados[0]
+    assert "Sus sustos son más grandes que sus alegrías</b>, un 900% más" in enviados[0]
+
+
+def test_asimetria_sin_dias_y_mal(config, enviados):
+    main.atender(config, _mensaje("/asimetria"))
+    main.atender(config, _mensaje("/asimetria btc 7d"))
+
+    assert "Necesito 31 días seguidos de precios de <b>bitcoin</b>" in enviados[0]
+    assert "De más de 30 días" in enviados[1]
+
+
 # --- /probabilidad ---
 
 
