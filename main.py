@@ -3351,6 +3351,9 @@ def datos_panel(
             indices_panel(DIAS_MIEDO, time.time())[:DIAS_MIEDO], key=lambda i: i.dia
         ),
         desde=panel.desde(todos),
+        hitos=panel.hitos(
+            todos, precios, panel.record(historia, valor, datetime.now(timezone.utc))
+        ),
         objetivos=objetivos,
         rebalanceo=panel.rebalanceo(filas, suyo, objetivos, precios),
         huecos=panel.huecos(filas, suyo, faltan, precios),

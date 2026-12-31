@@ -1297,6 +1297,7 @@ def test_sin_nada_que_ahorrar_no_sale_la_tarjeta():
         "lotes",
         "ahorrar",
         "plan",
+        "historia",
         "dura",
         "proxima",
         "compras",
@@ -4525,3 +4526,22 @@ def test_con_casi_nada_no_hay_que_ver_lo_que_dura():
 
     assert 'id="t-dura"' not in pagina(_panel(filas=filas), AHORA, parado=False)
     assert 'id="t-dura"' not in pagina(_panel(filas=[]), AHORA, parado=False)
+
+
+def test_tu_historia():
+    hitos = [
+        panel.Hito(AHORA - timedelta(days=400), "primera", "bitcoin", 600.0, 20.0),
+        panel.Hito(AHORA - timedelta(days=90), "numero", "solana", None, None, 25),
+        panel.Hito(AHORA - timedelta(days=5), "record", None, 7000.0),
+    ]
+    html = pagina(_panel(hitos=hitos), AHORA, parado=False)
+
+    assert "<strong>Tu primera compra: Bitcoin</strong>" in html
+    assert (
+        '<small>por <span class="dinero">€600,00</span> · '
+        '<span class="num--sube">+20,00 %</span> desde entonces</small>' in html
+    )
+    assert "Tu compra número 25: Solana</strong><small></small>" in html
+    assert "Lo más que ha valido tu cartera" in html
+    assert "<strong>Hoy, 1 año y 1 mes después</strong>" in html
+    assert 'id="t-historia"' not in pagina(_panel(), AHORA, parado=False)

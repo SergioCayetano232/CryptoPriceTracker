@@ -8,6 +8,7 @@ import pytest
 from crypto_tracker.avisos.puntuales import Puntual
 from crypto_tracker.informes import panel
 from crypto_tracker.inversion.movimientos import Movimiento
+from crypto_tracker.inversion.record import Record
 from crypto_tracker.nucleo.config import Posicion, Watch
 
 AHORA = datetime(2026, 11, 20, 12, 0, tzinfo=timezone.utc)
@@ -2893,3 +2894,50 @@ def test_huecos_junta_lo_que_tienes_y_lo_que_quieres():
     ]
     assert panel.huecos(filas, None, [], precios) == []
     assert panel.huecos(filas, suyo, ["bitcoin"], precios) == []
+
+
+def _mov(n, coin_id="bitcoin", tipo="compra", coste=100.0):
+    dia = datetime(2026, 1, 1, tzinfo=timezone.utc) + timedelta(days=n)
+    return Movimiento(n, coin_id, tipo, 1.0, coste, None, dia)
+
+
+def test_hitos_cada_movimiento_sale_una_vez():
+    lista = [
+        _mov(1),
+        _mov(2, "solana", coste=900.0),
+        _mov(3, "ethereum", coste=None),
+        _mov(4),
+        _mov(5, tipo="venta"),
+        _mov(6, tipo="venta"),
+    ]
+
+    # La de solana es la más grande y también cuando entró: sale solo como grande.
+    assert [(h.que, h.coin_id) for h in panel.hitos(lista, {"bitcoin": 150}, None)] == [
+        ("primera", "bitcoin"),
+        ("grande", "solana"),
+        ("nueva", "ethereum"),
+        ("venta", "bitcoin"),
+    ]
+    primera, _, _, venta = panel.hitos(lista, {"bitcoin": 150}, None)
+    assert primera.cambio == pytest.approx(50)
+    assert venta.cambio is None
+
+
+def test_hitos_si_no_caben_se_caen_las_nuevas():
+    lista = [_mov(n, f"moneda-{n}") for n in range(1, 31)]
+    mejor = Record(9.0, lista[3].cuando, 8.0, lista[0].cuando)
+
+    hitos = panel.hitos(lista, {}, mejor)
+
+    assert len(hitos) == panel.HITOS
+    assert [h.numero for h in hitos if h.que == "numero"] == [10, 25]
+    # Todas costaron lo mismo: la más grande es la primera, y no se repite.
+    assert {h.que for h in hitos} == {"primera", "record", "numero", "nueva"}
+    assert [h.cuando for h in hitos] == sorted(h.cuando for h in hitos)
+
+
+def test_sin_historia_con_dos_cosas_o_sin_compras():
+    mejor = Record(9.0, _mov(1).cuando, 8.0, _mov(1).cuando)
+
+    assert panel.hitos([_mov(1)], {}, mejor) == []
+    assert panel.hitos([], {}, mejor) == []

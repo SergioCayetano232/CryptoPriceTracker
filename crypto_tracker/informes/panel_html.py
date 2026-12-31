@@ -35,6 +35,7 @@ from ..inversion.hodl import Hodl
 from ..inversion.meta import Meta
 from ..inversion.movimientos import Movimiento
 from ..inversion.pelotazo import Jugada
+from ..inversion.plan import cuanto as cuanto_plan
 from ..inversion.reparto import OTRAS
 from ..inversion.tesis import EnCurso
 from ..mensajes.analisis import PATRONES
@@ -56,6 +57,7 @@ from .panel import (
     Apunte,
     Dia,
     Fila,
+    Hito,
     Marca,
     Media,
     Niveles,
@@ -4812,6 +4814,56 @@ def _plan(p: Panel) -> str:
 </section>"""
 
 
+def _hito(h: Hito, moneda: str) -> tuple[str, str, str]:
+    """(emoji, titular, lo de debajo)"""
+    de = _nombre(h.coin_id) if h.coin_id else ""
+    cuanto = _dinero(h.dinero, moneda) if h.dinero else ""
+    por = f"por {cuanto}" if cuanto else ""
+    if h.que == "primera":
+        return "🌱", f"Tu primera compra: {de}", por
+    if h.que == "grande":
+        return "🐋", f"Tu compra más grande: {de}", por
+    if h.que == "venta":
+        return "👋", f"Tu primera venta: {de}", por
+    if h.que == "recompensa":
+        valian = f"valía {cuanto}" if cuanto else ""
+        return "🪙", f"Tu primera recompensa: {de}", valian
+    if h.que == "numero":
+        return "🔁", f"Tu compra número {h.numero}: {de}", por
+    if h.que == "nueva":
+        return "✨", f"Entra {de} en tu cartera", por
+    return "🏔️", "Lo más que ha valido tu cartera", cuanto
+
+
+def _hitos(p: Panel, hoy: date) -> str:
+    if not p.hitos:
+        return ""
+    filas = []
+    for h in p.hitos:
+        icono, titular, debajo = _hito(h, p.moneda)
+        dia = h.cuando.astimezone().date()
+        if h.cambio is not None:
+            debajo += (
+                f'{" · " if debajo else ""}<span class="num--{_tono(h.cambio)}">'
+                f"{_pct(h.cambio)}</span> desde entonces"
+            )
+        filas.append(
+            f'<li class="hito"><span class="hito__icono" aria-hidden="true">{icono}'
+            f'</span><div><time datetime="{dia}">{dia.day} de {MESES[dia.month - 1]} '
+            f"de {dia.year}</time><strong>{titular}</strong>"
+            f"<small>{debajo}</small></div></li>"
+        )
+    dias = (hoy - p.hitos[0].cuando.astimezone().date()).days
+    van = "Hoy" if dias < 1 else f"Hoy, {cuanto_plan(dias)} después"
+    vale = f"vale {_dinero(p.total, p.moneda)}" if p.total else ""
+    filas.append(
+        '<li class="hito hito--hoy"><span class="hito__icono" aria-hidden="true">📍'
+        f"</span><div><strong>{van}</strong><small>{vale}</small></div></li>"
+    )
+    cuerpo = f'<ol class="hitos">{"".join(filas)}</ol>'
+    return _tarjeta("Tu historia", cuerpo, 5, clave="historia")
+
+
 def datos_dura(p: Panel) -> dict:
     """Los topes del deslizador van con lo que tienes: 10 € al mes no dicen nada
     con 100.000, ni 2.000 con 5.000."""
@@ -5056,6 +5108,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _vigiladas(p, ahora.astimezone().date()),
             _alertas(p, ahora),
             _recientes(p, ahora.astimezone().year),
+            _hitos(p, ahora.astimezone().date()),
             _fechas(p, ahora.astimezone().date()),
             _tesis(p),
             _prediccion(p, ahora),
@@ -8492,6 +8545,38 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 }
 .plan__leyenda b { color: var(--texto); }
 
+.hitos { margin: 0; padding: 0; list-style: none; }
+.hito { position: relative; display: flex; gap: 14px; padding-bottom: 18px; }
+.hito:last-child { padding-bottom: 0; }
+/* El hilo que une cada uno con el siguiente. */
+.hito:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 38px;
+  bottom: 2px;
+  left: 17px;
+  width: 2px;
+  border-radius: 1px;
+  background: linear-gradient(var(--acento), var(--borde));
+  opacity: 0.55;
+}
+.hito__icono {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--neutro-fondo);
+  font-size: 17px;
+}
+.hito--hoy .hito__icono { box-shadow: 0 0 0 2px var(--acento); }
+.hito > div { display: flex; flex-direction: column; min-width: 0; }
+.hito--hoy > div { justify-content: center; }
+.hito time { font-size: 12px; color: var(--suave); }
+.hito strong { font-weight: 650; }
+.hito small { color: var(--suave); font-variant-numeric: tabular-nums; }
+
 .dura__zona svg { display: block; width: 100%; height: 110px; overflow: visible; }
 .dura__area { fill: var(--acento); fill-opacity: 0.16; }
 .dura__linea {
@@ -9771,6 +9856,7 @@ PLEGABLES = (
     "vigilo",
     "alertas",
     "movimientos",
+    "historia",
     "fechas",
     "tesis",
     "prediccion",

@@ -643,6 +643,8 @@ class Panel:
     indices: list[Indice] = field(default_factory=list)
     # El día de tu primera compra; None si no has apuntado ninguna.
     desde: date | None = None
+    # Lo que ha marcado tu cartera, de lo más viejo a lo último.
+    hitos: list["Hito"] = field(default_factory=list)
     # Lo de /ideal junto al anillo; vacío si no tienes.
     objetivos: list["Objetivo"] = field(default_factory=list)
     # La cifra de /meta; None si no tienes.
@@ -1071,6 +1073,71 @@ def dominio(fotos: list[dominancia_.Foto], ahora: datetime) -> Dominio | None:
 def desde(movimientos: list[Movimiento]) -> date | None:
     compra = primera_.buscar(movimientos)
     return None if compra is None else compra.cuando.astimezone().date()
+
+
+@dataclass(frozen=True)
+class Hito:
+    cuando: datetime
+    que: str  # primera, grande, venta, recompensa, nueva, numero o record
+    coin_id: str | None = None
+    dinero: float | None = None
+    cambio: float | None = None  # lo que ha hecho el precio desde esa compra
+    numero: int = 0
+
+
+# Las compras redondas que se celebran.
+REDONDAS = (10, 25, 50, 100, 250, 500, 1000)
+# De la que nunca sobra a la primera que se cae si no caben todos.
+IMPORTAN = ("primera", "record", "grande", "venta", "recompensa", "numero", "nueva")
+HITOS = 8
+
+
+def hitos(
+    movimientos: list[Movimiento],
+    precios: dict[str, float],
+    mejor: record_.Record | None,
+) -> list[Hito]:
+    """Lo que ha marcado tu cartera, de lo más viejo a lo último. Vacío con menos
+    de tres: eso aún no es una historia."""
+    lista = en_orden(movimientos)
+    compras = [m for m in lista if m.tipo == "compra"]
+    que: dict[int, tuple[str, int]] = {}
+
+    def apunta(m: Movimiento | None, nombre: str, numero: int = 0) -> None:
+        # Cada movimiento sale una vez, con lo más importante que fue.
+        if m is not None and m.id not in que:
+            que[m.id] = (nombre, numero)
+
+    apunta(primera_.buscar(lista), "primera")
+    con_coste = [m for m in compras if m.coste]
+    if len(con_coste) > 1:
+        apunta(max(con_coste, key=lambda m: m.coste), "grande")
+    for tipo in ("venta", "recompensa"):
+        apunta(next((m for m in lista if m.tipo == tipo), None), tipo)
+    for n in REDONDAS:
+        if len(compras) >= n:
+            apunta(compras[n - 1], "numero", n)
+    vistas = set()
+    for m in compras:
+        if m.coin_id not in vistas:
+            vistas.add(m.coin_id)
+            apunta(m, "nueva")
+
+    salen = []
+    for m in lista:
+        if m.id not in que:
+            continue
+        nombre, numero = que[m.id]
+        cada = m.coste / m.cantidad if m.coste and m.cantidad else None
+        sube = cambio(precios.get(m.coin_id), cada) if m.tipo == "compra" else None
+        salen.append(Hito(m.cuando, nombre, m.coin_id, m.coste, sube, numero))
+    # Sin compras apuntadas, el récord solo no cuenta nada.
+    if mejor is not None and salen:
+        salen.append(Hito(mejor.cuando, "record", None, mejor.maximo))
+    if len(salen) < 3:
+        return []
+    salen.sort(key=lambda h: IMPORTAN.index(h.que))
+    return sorted(salen[:HITOS], key=lambda h: h.cuando)
 
 
 def hodl(
