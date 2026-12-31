@@ -121,7 +121,7 @@ crypto_tracker/
     objetivo.py         lo que valdría tu cartera, para /objetivo
     pelotazo.py         tu mejor y tu peor compra, para /pelotazo
     pienso.py           las compras que te estás pensando, para /pienso
-    plan.py             cuánto tardas en llegar a una cifra, para /plan
+    plan.py             cuánto tardas en llegar a una cifra, para /plan, y cuánto te dura, para /retirar
     posicion.py         cuánto meter según lo que aceptas perder, para /posicion
     primera.py          tu primera compra, para /primera
     promediar.py        cuánto comprar para bajar tu precio medio, para /promediar

@@ -11686,6 +11686,14 @@ def test_aportar_sin_cartera_es_la_primera_compra(config, enviados, monkeypatch)
     assert "bitcon" in enviados[1]
 
 
+def test_retirar(para_rebalanceo, config, enviados):
+    main.atender(para_rebalanceo, _mensaje("/retirar 1000"))
+    main.atender(config, _mensaje("/sacar 1000"))
+
+    assert "Tus €10.000,00 te duran <b>10 meses</b>" in enviados[0]
+    assert enviados[1] == main.SIN_CARTERA
+
+
 # --- /compras ---
 
 

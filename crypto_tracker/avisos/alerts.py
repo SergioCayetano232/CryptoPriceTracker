@@ -422,6 +422,7 @@ from ..mensajes.planes import (
     formatear_plan,
     formatear_posicion,
     formatear_promediar,
+    formatear_retirar,
     linea_limite,
     linea_racha,
     pie_meta,

@@ -1413,6 +1413,19 @@ def _plan(config: Config, argumento: str) -> str:
     return alerts.formatear_plan(camino, config.vs_currency, date.today())
 
 
+def _retirar(config: Config, argumento: str) -> str:
+    try:
+        peticion = plan.interpretar_retirar(argumento)
+    except plan.PlanError as e:
+        return telegram.escape(str(e))
+    valor = _valor_guardado(config)
+    if isinstance(valor, str):
+        return valor
+    return alerts.formatear_retirar(
+        plan.aguanta(peticion, valor), config.vs_currency, date.today()
+    )
+
+
 def _posicion(config: Config, argumento: str) -> str:
     try:
         peticion = posicion.interpretar(argumento)

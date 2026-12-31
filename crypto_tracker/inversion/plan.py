@@ -1,4 +1,4 @@
-"""/plan: cuánto tardas en llegar a una cifra metiendo lo mismo cada semana."""
+"""/plan y /retirar: cuánto tardas en llegar a una cifra, o cuánto te dura sacando."""
 
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -6,6 +6,7 @@ from datetime import date, timedelta
 from ..avisos.puntuales import numero
 
 EJEMPLO = "/plan 10000 50 semanal"
+EJEMPLO_RETIRAR = "/retirar 200 mensual"
 
 # Como en /dca, un mes son 30 días.
 DIAS = {"diario": 1, "semanal": 7, "mensual": 30}
@@ -51,6 +52,31 @@ class Camino:
 
     def fecha(self, hoy: date) -> date | None:
         return None if self.dias is None else hoy + timedelta(days=self.dias)
+
+
+@dataclass(frozen=True)
+class Retirada:
+    saca: float
+    frecuencia: str = "mensual"
+    anual: float = 0.0
+
+
+@dataclass(frozen=True)
+class Aguante:
+    peticion: Retirada
+    inicio: float
+    veces: int | None  # las que puedes sacar entero; None si pasa de MAX_AÑOS
+    sobra: float = 0.0  # lo que queda para la última, que ya no llega
+
+    @property
+    def dias(self) -> int | None:
+        if self.veces is None:
+            return None
+        return self.veces * DIAS[self.peticion.frecuencia]
+
+    @property
+    def sacado(self) -> float:
+        return (self.veces or 0) * self.peticion.saca + self.sobra
 
 
 def interpretar(argumento: str) -> Peticion:
@@ -117,3 +143,55 @@ def cuanto(dias: int) -> str:
     if meses:
         trozos.append("1 mes" if meses == 1 else f"{meses} meses")
     return " y ".join(trozos)
+
+
+def interpretar_retirar(argumento: str) -> Retirada:
+    """'200 mensual al 5%' -> Retirada(200, 'mensual', 5)."""
+    partes = [
+        p for p in argumento.lower().split() if p not in {"al", "a", "€", "$", "£"}
+    ]
+    saca = numero(partes[0]) if 1 <= len(partes) <= 3 else None
+    if saca is None or saca <= 0:
+        raise PlanError(
+            f"Dime cuánto sacarías cada vez, así: {EJEMPLO_RETIRAR}. Si crees que lo "
+            "que quede va a dar algo al año, añádelo: /retirar 200 mensual 5%"
+        )
+
+    frecuencia, anual = "mensual", 0.0
+    for parte in partes[1:]:
+        leido = numero(parte[:-1]) if parte.endswith("%") else None
+        if parte in DIAS:
+            frecuencia = parte
+        elif leido is None:
+            raise PlanError(
+                f"No entiendo '{parte}': va diario, semanal o mensual, y lo que "
+                "crees que dará al año, en %. Ej: /retirar 200 mensual 5%"
+            )
+        elif not -100 < leido <= 1000:
+            raise PlanError(f"'{parte}' al año no tiene sentido. Ej: 5%")
+        else:
+            anual = leido
+    return Retirada(saca, frecuencia, anual)
+
+
+def aguanta(p: Retirada, inicio: float) -> Aguante:
+    """Cuántas veces puedes sacar eso, empezando hoy."""
+    tramo = (1 + p.anual / 100) ** (1 / POR_AÑO[p.frecuencia]) - 1
+    valor, veces = inicio, 0
+    # El medio céntimo es por los decimales: 0,3 - 0,1 tres veces no da cero.
+    while valor >= p.saca - 0.005:
+        if veces >= MAX_AÑOS * POR_AÑO[p.frecuencia]:
+            return Aguante(p, inicio, None)
+        valor = (valor - p.saca) * (1 + tramo)
+        veces += 1
+    return Aguante(p, inicio, veces, valor if valor >= 0.01 else 0.0)
+
+
+def para_que_dure(p: Retirada, inicio: float, años: int) -> float:
+    """Lo más que puedes sacar cada vez para que llegue a esos años."""
+    veces = años * POR_AÑO[p.frecuencia]
+    tramo = (1 + p.anual / 100) ** (1 / POR_AÑO[p.frecuencia]) - 1
+    if not tramo:
+        return inicio / veces
+    # La cuota de una hipoteca, pero pagando al principio de cada mes.
+    return inicio * tramo / (1 - (1 + tramo) ** -veces) / (1 + tramo)

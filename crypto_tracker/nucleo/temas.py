@@ -296,6 +296,7 @@ TEMAS = [
             "limite",
             "apy",
             "plan",
+            "retirar",
             "meta",
             "equilibrio",
             "doble",

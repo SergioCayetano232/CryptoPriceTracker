@@ -241,6 +241,7 @@ COMANDOS = {
     "limite": "Lo que te permites comprar al mes (ej: /limite 300)",
     "apy": "Cuánta cripto tendrías en staking a un % al año (ej: /apy eth 4%)",
     "plan": "Cuánto tardas en llegar a una cifra (ej: /plan 10000 50 semanal)",
+    "retirar": "Cuánto te dura la cartera si vas sacando (ej: /retirar 200)",
     "meta": "Cuánto te falta para una cifra (ej: /meta 10000 o /meta btc 0.1)",
     "equilibrio": "A qué precio dejas de perder con cada una de tu cartera",
     "doble": "A qué precio doblas lo que metiste en cada una de tu cartera",
@@ -387,6 +388,8 @@ MENU = {
 
 # /start lo manda Telegram solo la primera vez que abres el chat.
 ALIAS = {
+    "retirada": "retirar",
+    "sacar": "retirar",
     "aporte": "aportar",
     "aportacion": "aportar",
     "limpio": "neto",
@@ -1935,6 +1938,11 @@ EJEMPLOS = {
         ("/plan 10000 50", "cuánto tardas en llegar a 10.000 metiendo 50 cada semana"),
         ("/plan 10000 200 mensual", "también diario o mensual"),
         ("/plan 10000 50 semanal 8%", "suponiendo que dé un 8% al año"),
+    ],
+    "retirar": [
+        ("/retirar 200", "cuánto te dura la cartera sacando 200 al mes"),
+        ("/retirar 50 semanal", "también diario o semanal"),
+        ("/retirar 200 mensual 5%", "si lo que queda da un 5% al año"),
     ],
     "meta": [
         ("/meta 10000", "cuánto le falta a tu cartera para llegar a 10.000"),

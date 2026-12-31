@@ -1,6 +1,6 @@
 """Los mensajes de objetivos, planes de compra y metas."""
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from ..indicadores.rango import barra
 from ..informes.mes import MESES
@@ -11,8 +11,8 @@ from ..inversion.meta import Meta, MetaCripto
 from ..inversion.movimientos import texto_cantidad
 from ..inversion.objetivo import Escenario
 from ..inversion.plan import MAX_AÑOS as MAX_AÑOS_PLAN
+from ..inversion.plan import POR_AÑO, Aguante, Camino, para_que_dure
 from ..inversion.plan import TEXTO as TEXTO_PLAN
-from ..inversion.plan import Camino
 from ..inversion.plan import cuanto as cuanto_plan
 from ..inversion.posicion import Entrada
 from ..inversion.promediar import Promedio
@@ -205,6 +205,49 @@ def formatear_plan(c: Camino, currency: str, hoy: date) -> str:
         texto.append(
             "<i>Lo del % al año es suponer mucho: la cripto no va en línea recta</i>"
         )
+    return "\n".join(texto)
+
+
+def formatear_retirar(a: Aguante, currency: str, hoy: date) -> str:
+    """Respuesta de /retirar."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    p = a.peticion
+    saca = f"{simbolo}{_num(p.saca)} {TEXTO_PLAN[p.frecuencia]}"
+    tienes = f"{simbolo}{_num(a.inicio)}"
+    if a.veces == 0:
+        return f"🪫 Tu cartera vale {tienes}: no da ni para sacar {saca} una vez"
+
+    texto = [f"🚰 <b>Sacando {saca}</b>", ""]
+    if a.veces is None:
+        texto.append(f"Tus {tienes} te duran <b>más de {MAX_AÑOS_PLAN} años</b>")
+    else:
+        fecha = hoy + timedelta(days=a.dias)
+        texto += [
+            f"Tus {tienes} te duran <b>{cuanto_plan(a.dias)}</b>, "
+            f"hasta {MESES[fecha.month - 1]} de {fecha.year}",
+            f"En total sacarías {simbolo}{_num(a.sacado)}",
+        ]
+    # Los años redondos que aún no aguanta, para que veas cuánto habría que bajar.
+    años = next(
+        (
+            n
+            for n in (5, 10, 20, 30)
+            if a.veces is not None and a.veces < n * POR_AÑO[p.frecuencia]
+        ),
+        None,
+    )
+    if años:
+        menos = (
+            f"{simbolo}{_num(para_que_dure(p, a.inicio, años))} "
+            f"{TEXTO_PLAN[p.frecuencia]}"
+        )
+        texto.append(f"Para que te dure {años} años, como mucho {menos}")
+    pie = "Sin contar lo que se lleva Hacienda al vender"
+    if p.anual:
+        pie += ", y lo del % al año es suponer mucho"
+    else:
+        pie += " y como si el precio no se moviera"
+    texto += ["", f"<i>{pie}. Para una venta suelta: /neto</i>"]
     return "\n".join(texto)
 
 

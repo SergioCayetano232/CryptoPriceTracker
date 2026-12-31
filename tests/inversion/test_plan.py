@@ -4,13 +4,17 @@ from datetime import date
 
 import pytest
 
-from crypto_tracker.avisos.alerts import formatear_plan
+from crypto_tracker.avisos.alerts import formatear_plan, formatear_retirar
 from crypto_tracker.inversion.plan import (
     Peticion,
     PlanError,
+    Retirada,
+    aguanta,
     calcular,
     cuanto,
     interpretar,
+    interpretar_retirar,
+    para_que_dure,
 )
 
 HOY = date(2026, 11, 11)
@@ -146,3 +150,64 @@ def test_formatear_no_llega():
 
     assert "no llegas a €100.000,00 ni en 100 años" in texto
     assert "Perdiendo un 20% al año" in texto
+
+
+def test_retirar_sin_interes_son_cuentas():
+    a = aguanta(Retirada(200), 1000)
+
+    assert (a.veces, a.dias, a.sobra) == (5, 150, 0)
+    assert a.sacado == 1000
+
+
+def test_retirar_lo_que_sobra_al_final():
+    a = aguanta(Retirada(300), 1000)
+
+    assert a.veces == 3
+    assert a.sobra == pytest.approx(100)
+    assert a.sacado == pytest.approx(1000)
+
+
+def test_retirar_con_decimales_no_pierde_la_ultima():
+    assert aguanta(Retirada(0.1), 0.3).veces == 3
+
+
+def test_retirar_con_interes():
+    assert aguanta(Retirada(200, "mensual", 8), 10000).veces > 50
+    assert aguanta(Retirada(200, "mensual", -30), 10000).veces < 50
+    assert aguanta(Retirada(10, "mensual", 8), 10000).veces is None
+
+
+@pytest.mark.parametrize("anual", [0, 5, -20])
+def test_para_que_dure_justo_eso(anual):
+    saca = para_que_dure(Retirada(1, "mensual", anual), 10000, 10)
+
+    assert aguanta(Retirada(saca, "mensual", anual), 10000).veces == 120
+
+
+def test_interpretar_retirar():
+    assert interpretar_retirar("200") == Retirada(200)
+    assert interpretar_retirar("50 semanal al 5%") == Retirada(50, "semanal", 5)
+
+
+@pytest.mark.parametrize("texto", ["", "0", "mucho", "200 anual", "200 5", "200 -100%"])
+def test_interpretar_retirar_mal(texto):
+    with pytest.raises(PlanError) as e:
+        interpretar_retirar(texto)
+    assert "/plan" not in str(e.value)
+
+
+def test_formatear_retirar():
+    texto = formatear_retirar(aguanta(Retirada(200), 5000), "eur", HOY)
+
+    assert "te duran <b>2 años y 1 mes</b>, hasta noviembre de 2028" in texto
+    assert "sacarías €5.000,00" in texto
+    assert "dure 5 años, como mucho €83,33 cada mes" in texto
+
+    justo = formatear_retirar(aguanta(Retirada(100), 6000), "eur", HOY)
+    assert "dure 10 años, como mucho €50,00 cada mes" in justo
+
+    siempre = formatear_retirar(aguanta(Retirada(1, "mensual", 9), 5000), "eur", HOY)
+    assert "más de 100 años" in siempre
+    assert "como mucho" not in siempre
+
+    assert "ni para sacar" in formatear_retirar(aguanta(Retirada(9), 5), "eur", HOY)
