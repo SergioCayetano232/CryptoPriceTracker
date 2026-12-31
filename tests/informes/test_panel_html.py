@@ -4559,3 +4559,9 @@ def test_llevar_los_ajustes_a_otro_sitio():
     assert panel_html.CLAVE not in panel_html.AJUSTES
     assert "panel-avisos" not in panel_html.AJUSTES
     assert "panel-tramo" in panel_html.AJUSTES
+
+
+def test_el_orden_de_las_tarjetas_no_pisa_el_de_la_cartera():
+    from crypto_tracker.informes import panel_html
+
+    assert panel_html.ORDEN not in [f"panel-{k}" for k in panel_html.RECORDADOS]

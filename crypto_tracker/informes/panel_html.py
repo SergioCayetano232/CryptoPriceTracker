@@ -9879,7 +9879,7 @@ def con_tema(css: str) -> str:
 
 
 PLEGADAS = "panel-plegadas"
-ORDEN = "panel-orden"
+ORDEN = "panel-tarjetas"
 FIESTA = "panel-fiesta"
 # Si has quitado la nieve de Navidad.
 NIEVE = "panel-sin-nieve"
@@ -10020,6 +10020,13 @@ ANTES = (
     "document.documentElement.dataset.medias = 'no';"
     f"if (localStorage.getItem('{TINTE}') === 'gano') "
     "document.documentElement.dataset.mosaico = 'gano';"
+    # Antes las tarjetas se guardaban en panel-orden, que es el de la cartera: si lo
+    # que hay ahí son tarjetas, a su sitio nuevo.
+    "var orden = localStorage.getItem('panel-orden');"
+    f"if (orden && {list(ORDENES)}.indexOf(orden) < 0) {{"
+    f"if (!localStorage.getItem('{ORDEN}')) localStorage.setItem('{ORDEN}', orden);"
+    "localStorage.removeItem('panel-orden');"
+    "}"
     # El tramo y el orden van en la dirección. Si entras sin ellos (la app del
     # móvil abre siempre igual), los pongo yo antes de que se vea nada; si la
     # dirección ya los trae, mandan esos.
