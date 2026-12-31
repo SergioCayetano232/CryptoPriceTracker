@@ -3,6 +3,7 @@
 import json
 import math
 import random
+import re
 from datetime import date, datetime, time, timedelta, timezone
 from html import escape
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
@@ -5196,7 +5197,9 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
   <span class="pie__atajos"> · <button class="ver-atajos" type="button">atajos
     <kbd>?</kbd></button></span> ·
   <button class="colores" type="button" aria-pressed="false">colores para
-    daltónicos</button>{_boton_nieve(ahora.astimezone().date())}
+    daltónicos</button> ·
+  <button class="letra" type="button" aria-pressed="false">letra más
+    grande</button>{_boton_nieve(ahora.astimezone().date())}
   · <button class="plegar-todas" type="button">plegar todas</button>
   · <button class="imprimir" type="button">imprimir o guardar en PDF</button>
   · <button class="llevar-ajustes" type="button">llevar tus ajustes</button>
@@ -7310,7 +7313,7 @@ code {
   letter-spacing: 0.02em;
 }
 .cuenta--ya { font-weight: 700; animation: latido 1.2s var(--muelle) 3; }
-.colores, .quitar-nieve, .plegar-todas, .imprimir {
+.colores, .letra, .quitar-nieve, .plegar-todas, .imprimir, .llevar-ajustes {
   padding: 0;
   border: 0;
   background: none;
@@ -7331,7 +7334,8 @@ code {
   cursor: pointer;
 }
 .de-siempre button:hover { color: var(--acento); }
-.colores[aria-pressed="true"], .quitar-nieve[aria-pressed="true"] {
+.colores[aria-pressed="true"], .letra[aria-pressed="true"],
+.quitar-nieve[aria-pressed="true"] {
   color: var(--acento);
   text-decoration-style: solid;
 }
@@ -9920,6 +9924,7 @@ FILTRO = "panel-filtro"
 FILTRO_ALERTAS = "panel-filtro-alertas"
 PALETA = "panel-paleta"
 COMPACTO = "panel-compacto"
+LETRA = "panel-letra"
 # En qué va el total de arriba.
 TOTAL = "panel-total"
 FUERA = "panel-fuera"
@@ -9982,6 +9987,17 @@ CSS += "".join(
     for k in PLEGABLES
 )
 
+# Todas las letras de una vez, y solo las letras: con zoom crecerían también los
+# huecos y el cursor de las gráficas se descuadraría.
+CSS = re.sub(
+    r"(font(?:-size)?: (?:\d{3} )?)(\d+(?:\.\d+)?px)",
+    r"\1calc(\2 * var(--letra, 1))",
+    CSS,
+)
+CSS += ":root[data-letra] { --letra: 1.2; }"
+# Encima de cada barra no caben más grandes: en el móvil se pisarían.
+CSS += ".metes b { --letra: 1; }"
+
 CLAVE = "panel-oculto"
 TEMA = "panel-tema"
 # Lo último que elegiste en los botones, para abrir igual la próxima vez.
@@ -10029,6 +10045,8 @@ ANTES = (
     "if (tema) document.documentElement.dataset.tema = tema;"
     f"if (localStorage.getItem('{COMPACTO}')) "
     "document.documentElement.dataset.compacto = '1';"
+    f"if (localStorage.getItem('{LETRA}')) "
+    "document.documentElement.dataset.letra = '1';"
     f"if (localStorage.getItem('{COLORES}')) "
     "document.documentElement.dataset.colores = 'daltonico';"
     f"if (localStorage.getItem('{NIEVE}')) "
@@ -10079,6 +10097,7 @@ AJUSTES = (
     PALETA,
     COLORES,
     COMPACTO,
+    LETRA,
     ORDEN,
     FUERA,
     PLEGADAS,
@@ -10924,6 +10943,7 @@ JS = f"""
       return plegar(e.target.closest('.tarjeta'));
     }}
     if (e.target.closest('.colores')) return cambiarColores();
+    if (e.target.closest('.letra')) return cambiarLetra();
     if (e.target.closest('.quitar-nieve')) return cambiarNieve();
     if (e.target.closest('.plegar-todas')) return plegarTodas();
     var color = e.target.closest('.paletas button');
@@ -11447,6 +11467,24 @@ JS = f"""
     if (boton) boton.setAttribute('aria-pressed', si);
   }}
   pintarColores();
+  function cambiarLetra() {{
+    var raiz = document.documentElement;
+    if (raiz.dataset.letra) {{
+      delete raiz.dataset.letra;
+      localStorage.removeItem('{LETRA}');
+    }} else {{
+      raiz.dataset.letra = '1';
+      localStorage.setItem('{LETRA}', '1');
+    }}
+    pintarLetra();
+    // Al crecer lo de arriba, el botón se iría de debajo del dedo.
+    document.querySelector('.letra').scrollIntoView({{ block: 'center' }});
+  }}
+  function pintarLetra() {{
+    document.querySelector('.letra').setAttribute('aria-pressed',
+      !!document.documentElement.dataset.letra);
+  }}
+  pintarLetra();
   function cambiarNieve() {{
     var raiz = document.documentElement;
     if (raiz.dataset.nieve) {{

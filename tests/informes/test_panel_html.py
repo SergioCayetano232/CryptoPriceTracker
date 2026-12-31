@@ -1,5 +1,6 @@
 """Tests de la página del panel."""
 
+import re
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
@@ -4595,3 +4596,15 @@ def test_sin_saber_lo_que_metiste_la_grafica_va_de_un_color():
 
     assert '<div class="grafica grafica--sube">' in html
     assert 'id="dos-linea"' not in html
+
+
+def test_la_letra_mas_grande():
+    from crypto_tracker.informes import panel_html
+
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert '<button class="letra" type="button" aria-pressed="false">' in html
+    # Ninguna se queda fuera por ir en píxeles a secas.
+    assert not re.search(r"font(-size)?: [^;(]*\d+px", panel_html.CSS)
+    assert ":root[data-letra] { --letra: 1.2; }" in panel_html.CSS
+    assert panel_html.LETRA in panel_html.AJUSTES
