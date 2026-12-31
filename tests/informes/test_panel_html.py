@@ -1297,6 +1297,7 @@ def test_sin_nada_que_ahorrar_no_sale_la_tarjeta():
         "lotes",
         "ahorrar",
         "plan",
+        "dura",
         "proxima",
         "compras",
         "dominio",
@@ -4498,3 +4499,29 @@ def test_tu_proxima_compra():
         unescape(html)
     )
     assert 'id="t-proxima"' not in pagina(_panel(), AHORA, parado=False)
+
+
+@pytest.mark.parametrize(
+    "precio, saca, tope, paso",
+    [(60000.0, 100, 600, 5), (2000.0, 3.5, 20, 0.5), (1_000_000.0, 1650, 10000, 50)],
+)
+def test_lo_que_dura_abre_con_unos_cinco_años(precio, saca, tope, paso):
+    from crypto_tracker.informes.panel_html import datos_dura
+
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, None)], {"bitcoin": precio}, {}, {}
+    )
+    p = _panel(filas=filas)
+    d = datos_dura(p)
+
+    assert (d["saca"], d["tope"], d["paso"]) == (saca, tope, paso)
+    assert 'id="t-dura"' in pagina(p, AHORA, parado=False)
+
+
+def test_con_casi_nada_no_hay_que_ver_lo_que_dura():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, None)], {"bitcoin": 900.0}, {}, {}
+    )
+
+    assert 'id="t-dura"' not in pagina(_panel(filas=filas), AHORA, parado=False)
+    assert 'id="t-dura"' not in pagina(_panel(filas=[]), AHORA, parado=False)

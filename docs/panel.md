@@ -63,6 +63,7 @@ Si has vendido algo, «Lo que vendiste», como `/arrepentido`: lo que te dieron 
 Con cinco ventas o más de las que se sabe lo que costaron, «Cuánto meter en cada compra», como `/kelly`: qué parte de tu dinero para cripto meter cada vez, cuántas ventas has acertado y lo que ganas y pierdes de media. Si con tus resultados no compensa, te dice que no metas nada.
 Si apuntas con qué ánimo compras, «Tus emociones», como `/emociones`: con cada una, cuántas veces, lo que van hoy esas compras y lo que hicieron después las que vendiste, en barras a un lado y otro del cero.
 Al final, «¿Cuándo llegas?», como `/plan`: pones a cuánto quieres llegar (abre con tu `/meta`), lo que metes cada mes y lo que crees que dará al año, y te dice cuándo llegas, con lo que pone cada parte.
+Y «¿Cuánto te dura?», como `/retirar`: lo que sacas cada mes y lo que crees que dará al año, y te dice hasta cuándo te llega, con la curva de lo que te va quedando y cuánto podrías sacar para que durara más.
 Las tarjetas se cambian de sitio arrastrando la rayita de arriba (o con ella enfocada y las flechas) y el panel se acuerda del orden; «orden de siempre», abajo, lo deshace.
 Con 📺 (o la P) pasas al modo tele, para dejarlo en una pantalla: la cinta, el total y la gráfica en grande, a pantalla completa y sin que se apague. Se sigue actualizando solo y se sale con Esc o con el botón. En el iPhone no hay pantalla completa, y entrando por la wifi sin `https` el navegador no deja evitar que se apague.
 

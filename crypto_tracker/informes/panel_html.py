@@ -1,6 +1,7 @@
 """La página del panel. Los datos vienen hechos de panel.py."""
 
 import json
+import math
 import random
 from datetime import date, datetime, time, timedelta, timezone
 from html import escape
@@ -4811,6 +4812,60 @@ def _plan(p: Panel) -> str:
 </section>"""
 
 
+def datos_dura(p: Panel) -> dict:
+    """Los topes del deslizador van con lo que tienes: 10 € al mes no dicen nada
+    con 100.000, ni 2.000 con 5.000."""
+    # Como mucho lo que te la dejaría en diez meses, y abre con cinco años.
+    escalon = 10 ** math.floor(math.log10(p.total / 10))
+    if p.total / 10 < escalon * 2:
+        escalon /= 10
+    tope = math.ceil(p.total / 10 / escalon) * escalon
+    paso = escalon / 20
+    return {
+        "simbolo": SIMBOLOS.get(p.moneda, p.moneda.upper() + " "),
+        "inicio": p.total,
+        "max_meses": plan_.MAX_AÑOS * plan_.POR_AÑO["mensual"],
+        "tope": tope,
+        "paso": paso,
+        "saca": max(1, round(p.total / 60 / paso)) * paso,
+    }
+
+
+def _dura(p: Panel) -> str:
+    # Con menos no hay de dónde ir sacando.
+    if not p.total or p.total < 100:
+        return ""
+    d = datos_dura(p)
+    datos = escape(json.dumps(d))
+    cuerpo = f"""
+<div class="plan__mandos">
+  <label class="plan__mando"><span>Saco cada mes
+    <b class="plan__ver num" data-dura-ver="saca"></b></span>
+    <input type="range" data-dura-campo="saca" min="{d["paso"]:g}"
+           max="{d["tope"]:g}" step="{d["paso"]:g}" value="{d["saca"]:g}"></label>
+  <label class="plan__mando"><span>Creo que dará al año
+    <b class="plan__ver num" data-dura-ver="anual"></b></span>
+    <input type="range" data-dura-campo="anual" min="-20" max="20" step="1"
+           value="0"></label>
+</div>
+<p class="plan__dice" aria-live="polite"></p>
+<div class="dura__zona" aria-hidden="true">
+  <svg viewBox="0 0 {ANCHO} 100" preserveAspectRatio="none">
+    <path class="dura__area"/>
+    <path class="dura__linea" vector-effect="non-scaling-stroke"/></svg>
+  <p class="dura__pie"><span>hoy</span><span></span></p>
+</div>
+<p class="dura__mas"></p>
+<p class="nota">Como <code>/retirar</code>: lo que te queda cada mes. No descuenta
+  lo que se lleva Hacienda al vender, y lo que dé al año lo pones tú.</p>"""
+    return f"""
+<section class="tarjeta seccion" style="--i:5" data-dura="{datos}"
+         id="t-dura" data-tarjeta="dura">
+  {ASA}<h2>{_plegable("dura", "¿Cuánto te dura?")}</h2>
+  {cuerpo}
+</section>"""
+
+
 # Fuera de <main>: el refresco de cada minuto lo cerraría.
 ATAJOS = """
 <dialog class="atajos" aria-labelledby="atajos-titulo">
@@ -5007,6 +5062,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _simulador(p),
             _proxima(p),
             _plan(p),
+            _dura(p),
         ]
     )
     return f"""<!doctype html>
@@ -8436,6 +8492,23 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 }
 .plan__leyenda b { color: var(--texto); }
 
+.dura__zona svg { display: block; width: 100%; height: 110px; overflow: visible; }
+.dura__area { fill: var(--acento); fill-opacity: 0.16; }
+.dura__linea {
+  fill: none;
+  stroke: var(--acento);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.dura__pie {
+  display: flex;
+  justify-content: space-between;
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--suave);
+}
+.dura__mas { margin: 12px 0 0; text-wrap: balance; }
+
 .proxima { margin: 16px 0 0; padding: 0; list-style: none; }
 .proxima__fila {
   display: grid;
@@ -9715,6 +9788,7 @@ PLEGABLES = (
     "lotes",
     "ahorrar",
     "plan",
+    "dura",
     "compras",
     "podio",
     "vendido",
@@ -10051,6 +10125,71 @@ JS = f"""
       sec.querySelector('.plan__leyenda--' + k + ' b').textContent = dinero(partes[k]);
     }});
   }}
+  var dura = {{}};
+  function calcularDura() {{
+    var sec = document.querySelector('[data-dura]');
+    if (!sec) return;
+    var d = JSON.parse(sec.dataset.dura), tapado = oculto();
+    function dinero(v) {{
+      return tapado ? '•••' : d.simbolo + escribirCifra(v, v < 100 && v % 1 ? 2 : 0);
+    }}
+    function campo(k) {{
+      var el = sec.querySelector('[data-dura-campo="' + k + '"]');
+      if (k in dura) el.value = dura[k];
+      return parseFloat(el.value);
+    }}
+    var saca = campo('saca'), anual = campo('anual');
+    sec.querySelector('[data-dura-ver="saca"]').textContent = dinero(saca);
+    sec.querySelector('[data-dura-ver="anual"]').textContent = anual + ' %';
+    // Lo mismo que plan.aguanta() con frecuencia mensual: primero sacas y luego
+    // crece lo que queda.
+    var tramo = Math.pow(1 + anual / 100, 1 / 12) - 1;
+    var valor = d.inicio, veces = 0, curva = [valor];
+    while (valor >= saca - 0.005 && veces < d.max_meses) {{
+      valor = (valor - saca) * (1 + tramo);
+      curva.push(valor);
+      veces++;
+    }}
+    var siempre = veces >= d.max_meses;
+    var sacado = veces * saca + (valor >= 0.01 ? valor : 0);
+    // Si no se acaba nunca, con treinta años ya se ve hacia dónde va.
+    if (siempre) curva = curva.slice(0, 361);
+    var cuando = new Date(Date.now() + (curva.length - 1) * 30 * 864e5);
+    var fecha = MESES[cuando.getMonth()] + ' de ' + cuando.getFullYear();
+    sec.querySelector('.plan__dice').textContent = siempre
+      ? 'Te dura más de 100 años.'
+      : 'Te dura ' + cuanto(veces * 30) + ', hasta ' + fecha + '.';
+    var techo = Math.max.apply(null, curva);
+    var trazo = curva.map(function (v, i) {{
+      return (i ? 'L' : 'M') + (i / (curva.length - 1) * {ANCHO}).toFixed(1) + ',' +
+        (100 - Math.max(0, v) / techo * 100).toFixed(1);
+    }}).join(' ');
+    sec.querySelector('.dura__linea').setAttribute('d', trazo);
+    sec.querySelector('.dura__area').setAttribute('d',
+      trazo + ' L{ANCHO},100 L0,100 Z');
+    sec.querySelector('.dura__pie').lastElementChild.textContent = fecha;
+
+    var mas = siempre ? '' : 'En total sacarías ' + dinero(Math.round(sacado)) + '. ';
+    var años = siempre ? 0 : [5, 10, 20, 30].find(function (n) {{
+      return veces < n * 12;
+    }});
+    if (años) {{
+      // plan.para_que_dure().
+      var n = años * 12;
+      var tope = tramo
+        ? d.inicio * tramo / (1 - Math.pow(1 + tramo, -n)) / (1 + tramo)
+        : d.inicio / n;
+      mas += 'Para que te dure ' + años + ' años, como mucho ' +
+        dinero(Math.floor(tope)) + ' al mes.';
+    }}
+    sec.querySelector('.dura__mas').textContent = mas;
+  }}
+  document.addEventListener('input', function (e) {{
+    var campo = e.target.dataset && e.target.dataset.duraCampo;
+    if (!campo) return;
+    dura[campo] = e.target.value;
+    calcularDura();
+  }});
   var proxima = null;
   function calcularProxima() {{
     var sec = document.querySelector('[data-proxima]');
@@ -10275,6 +10414,7 @@ JS = f"""
     simular();
     calcularProxima();
     calcularPlan();
+    calcularDura();
     calcularBanco();
     pintarMedida();
   }}
