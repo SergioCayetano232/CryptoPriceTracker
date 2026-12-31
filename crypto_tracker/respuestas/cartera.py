@@ -563,6 +563,34 @@ def _sivendo(config: Config, argumento: str) -> str:
     )
 
 
+def _neto(config: Config, argumento: str) -> str:
+    try:
+        quieres, coin_id, precio = sivendo.interpretar_neto(argumento)
+        if coin_id is None:
+            if len(config.cartera) > 1:
+                return f"¿Vendiendo cuál? Escríbelo así: {sivendo.EJEMPLO_NETO}"
+            coin_id = config.cartera[0].coin_id
+        antes = movimientos.buscar(config.cartera, coin_id)
+        # Con None da el error de siempre si no la tienes.
+        movimientos.vender(antes, coin_id, None)
+    except movimientos.MovimientoError as e:
+        return telegram.escape(str(e))
+
+    if precio is None:
+        precio = _precio_o_pedirlo(config, coin_id)
+        if isinstance(precio, str):
+            return precio
+    todos = database.get_movimientos(config.database_path, None)
+    venta = sivendo.para_neto(
+        antes,
+        quieres,
+        precio,
+        impuestos.calcular(todos, date.today().year),
+        [m for m in todos if m.coin_id == coin_id],
+    )
+    return alerts.formatear_neto(venta, quieres, config.vs_currency)
+
+
 def _gratis(config: Config, argumento: str) -> str | comandos.ConBotones:
     cartera_ = _con_cambios(config).cartera
     if not cartera_:

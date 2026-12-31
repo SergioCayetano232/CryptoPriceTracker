@@ -4035,6 +4035,40 @@ def test_sivendo_sin_saber_lo_que_costo(config, enviados, monkeypatch):
     assert "Hacienda" not in enviados[0]
 
 
+def test_neto(config, enviados, monkeypatch):
+    config = _con_cartera(config, Posicion("bitcoin", 0.02, 1000))
+    _precio(monkeypatch, {"bitcoin": 100000.0})
+
+    main.atender(config, _mensaje("/neto 905 btc"))
+
+    assert "Para quedarte con €905,00 limpios" in enviados[0]
+    assert "Vende <b>0,01</b> de Bitcoin" in enviados[0]
+    assert "Aparta <b>€95,00</b> para la Renta" in enviados[0]
+    assert "Te quedarían 0,01" in enviados[0]
+    assert database.get_movimientos(config.database_path) == []
+
+
+def test_neto_con_una_sola_no_hace_falta_decirla(config, enviados, monkeypatch):
+    config = _con_cartera(config, Posicion("bitcoin", 0.02, 1000))
+
+    main.atender(config, _mensaje("/limpio 5000 @100000"))
+
+    assert "no llegas a €5.000,00 limpios" in enviados[0]
+    assert "te quedarían <b>€1.810,00</b>" in enviados[0]
+
+
+def test_neto_que_no_se_puede(config, enviados):
+    dos = _con_cartera(
+        config, Posicion("bitcoin", 0.02, None), Posicion("ethereum", 1, 100)
+    )
+    for texto in ("/neto 100", "/neto 100 sol", "/neto 100 btc @90000"):
+        main.atender(dos, _mensaje(texto))
+
+    assert "¿Vendiendo cuál?" in enviados[0]
+    assert "No tienes solana en la cartera" in enviados[1]
+    assert "No sé lo que te costó" in enviados[2]
+
+
 def test_sivendo_mas_de_lo_que_tienes(config, enviados):
     config = _con_cartera(config, Posicion("bitcoin", 0.02, 1000))
 

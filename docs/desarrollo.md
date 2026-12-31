@@ -148,7 +148,7 @@ crypto_tracker/
     modelo721.py        si te toca declarar las criptos de fuera, para /modelo721
     permuta.py          lo que pagas a Hacienda al cambiar una cripto por otra, para /permuta
     renta.py            cada venta con FIFO en un CSV, para /impuestos csv
-    sivendo.py          lo que ganarías y pagarías antes de vender, para /sivendo
+    sivendo.py          lo que ganarías y pagarías antes de vender, para /sivendo y /neto
 
   indicadores/          precios, mercado e indicadores para analizar cada cripto
     acumulacion.py      si compran o venden por debajo del precio, para /acumulacion

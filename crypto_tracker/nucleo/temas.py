@@ -102,6 +102,7 @@ TEMAS = [
             "informe",
             "comisiones",
             "sivendo",
+            "neto",
             "lotes",
             "permuta",
             "compensar",

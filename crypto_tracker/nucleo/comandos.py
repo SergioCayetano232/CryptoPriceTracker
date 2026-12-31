@@ -52,6 +52,7 @@ COMANDOS = {
     "informe": "Tu año fiscal en un PDF, para ti o para el gestor (ej: /informe 2025)",
     "comisiones": "Lo que llevas pagado en comisiones (ej: /comisiones 2026)",
     "sivendo": "Lo que ganarías y pagarías antes de vender (ej: /sivendo btc 0.5)",
+    "neto": "Cuánto vender para quedarte con algo limpio (ej: /neto 1000 btc)",
     "lotes": "Lo que te queda de cada compra y cuál sale primero (ej: /lotes btc)",
     "permuta": "Lo que pagas a Hacienda al cambiar una cripto por otra",
     "compensar": "Qué vender en pérdidas para pagar menos a Hacienda este año",
@@ -385,6 +386,8 @@ MENU = {
 
 # /start lo manda Telegram solo la primera vez que abres el chat.
 ALIAS = {
+    "limpio": "neto",
+    "limpios": "neto",
     "atajos": "atajo",
     "legado": "herencia",
     "escalon": "escalera",
@@ -1313,6 +1316,13 @@ EJEMPLOS = {
         ("/sivendo btc 0.005", "al precio de ahora"),
         ("/sivendo btc todo", "todo lo que tienes"),
         ("/sivendo btc 0.005 @80000", "si la vendes a ese precio"),
+    ],
+    "neto": [
+        (
+            "/neto 1000 btc",
+            "cuánto vender para que te queden 1.000 después de Hacienda",
+        ),
+        ("/neto 1000 btc @80000", "si la vendes a ese precio"),
     ],
     "vsbolsa": [
         ("/vsbolsa", "contra un indexado del S&P 500"),

@@ -2128,6 +2128,57 @@ def formatear_sivendo(s: Simulacion, currency: str) -> str:
     return "\n".join(lineas)
 
 
+def formatear_neto(s: Simulacion, quieres: float, currency: str) -> str:
+    """Respuesta de /neto."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    nombre = _nombre(s.coin_id)
+    meta = f"{simbolo}{_num(quieres)}"
+    if s.limpio is None:
+        return (
+            f"No sé lo que te costó parte de tu {nombre}, así que no puedo sacar lo "
+            "que le tocaría a Hacienda."
+        )
+
+    precio = f"{simbolo}{_num(s.cobrado / s.vendido)}"
+    # Medio céntimo de menos son los decimales, no que falte dinero.
+    if s.limpio < quieres - 0.005:
+        lineas = [
+            f"🔴 <b>Con tu {nombre} no llegas a {meta} limpios</b>",
+            "",
+            f"Vendiendo todo ({texto_cantidad(s.vendido)}) te quedarían "
+            f"<b>{simbolo}{_num(s.limpio)}</b>  <i>(a {precio} cada una)</i>",
+        ]
+    else:
+        lineas = [
+            f"💶 <b>Para quedarte con {meta} limpios</b>",
+            "",
+            f"Vende <b>{texto_cantidad(s.vendido)}</b> de {nombre}  "
+            f"<i>(a {precio} cada una)</i>",
+        ]
+    lineas.append(f"Te darían {simbolo}{_num(s.cobrado)}")
+    if s.hacienda > 0:
+        lineas.append(
+            f"💸 Aparta <b>{simbolo}{_num(s.hacienda)}</b> para la Renta del año que "
+            "viene"
+        )
+    else:
+        lineas.append(_sivendo_hacienda(s, simbolo))
+    if s.queda:
+        lineas.append(f"Te quedarían {texto_cantidad(s.queda)}")
+    else:
+        lineas.append(f"No te quedaría nada de {nombre}")
+
+    if s.sin_datos:
+        cuantas = "1 venta" if s.sin_datos == 1 else f"{s.sin_datos} ventas"
+        lineas.append(f"<i>No cuento {cuantas} de este año: les falta el precio.</i>")
+    if currency.lower() != "eur":
+        lineas.append(
+            f"<i>Ojo: va en {currency.upper()}, y Hacienda lo quiere en euros.</i>"
+        )
+    lineas.append("\n<i>No apunto nada. Es orientativo, con FIFO y sin comisiones.</i>")
+    return "\n".join(lineas)
+
+
 def formatear_permuta(p: Permuta, currency: str) -> str:
     """Respuesta de /permuta."""
     s = p.venta

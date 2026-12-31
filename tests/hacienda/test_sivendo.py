@@ -3,7 +3,12 @@
 import pytest
 
 from crypto_tracker.hacienda.impuestos import Impuestos
-from crypto_tracker.hacienda.sivendo import calcular, interpretar
+from crypto_tracker.hacienda.sivendo import (
+    calcular,
+    interpretar,
+    interpretar_neto,
+    para_neto,
+)
 from crypto_tracker.inversion.movimientos import MovimientoError
 from crypto_tracker.nucleo.config import Posicion
 
@@ -83,3 +88,63 @@ def test_interpretar(texto, sale):
 def test_interpretar_mal_habla_de_sivendo(texto):
     with pytest.raises(MovimientoError, match="/sivendo"):
         interpretar(texto)
+
+
+def _neto(quieres, ganado=0.0, antes=BTC, precio=100_000):
+    return para_neto(antes, quieres, precio, _año(ganado))
+
+
+def test_neto_deja_justo_eso():
+    # Cuesta 50.000 y se vende a 100.000: de cada 100, 50 son ganancia y 9,50 se van.
+    s = _neto(905)
+
+    assert s.vendido == pytest.approx(0.01)
+    assert s.hacienda == pytest.approx(95)
+    assert s.limpio == pytest.approx(905, abs=0.01)
+    assert s.limpio >= 905 - 1e-6
+    assert s.queda == pytest.approx(0.01)
+
+
+def test_neto_cuenta_lo_que_ya_llevas():
+    assert _neto(905, ganado=60_000).vendido > _neto(905).vendido
+    assert _neto(500, ganado=-5000).vendido == pytest.approx(0.005)
+
+
+def test_neto_con_perdidas_no_suma_el_ahorro():
+    s = _neto(200, ganado=1000, precio=40_000)
+
+    assert s.hacienda < 0
+    assert s.limpio == pytest.approx(200)
+    assert s.vendido == pytest.approx(0.005)
+
+
+def test_neto_si_no_llega_es_todo():
+    s = _neto(5000)
+
+    assert s.vendido == 0.02
+    assert s.queda == 0
+    assert s.limpio == pytest.approx(2000 - 190)
+
+
+def test_neto_sin_saber_lo_que_costo():
+    assert _neto(100, antes=Posicion("bitcoin", 0.02, None)).limpio is None
+
+
+@pytest.mark.parametrize(
+    "texto, sale",
+    [
+        ("1000 btc", (1000, "bitcoin", None)),
+        ("btc 1000€", (1000, "bitcoin", None)),
+        ("1.000 € btc", (1000, "bitcoin", None)),
+        ("1k eth @ 4000", (1000, "ethereum", 4000)),
+        ("500", (500, None, None)),
+    ],
+)
+def test_interpretar_neto(texto, sale):
+    assert interpretar_neto(texto) == sale
+
+
+@pytest.mark.parametrize("texto", ["", "btc", "0 btc", "-5 btc", "1 2 3", "9 btc @x"])
+def test_interpretar_neto_mal(texto):
+    with pytest.raises(MovimientoError, match="/neto"):
+        interpretar_neto(texto)

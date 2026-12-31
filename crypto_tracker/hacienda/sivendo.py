@@ -1,20 +1,26 @@
-"""/sivendo: lo que ganarías y lo que le tocaría a Hacienda, antes de vender."""
+"""/sivendo y /neto: lo que ganarías y lo que le tocaría a Hacienda, antes de vender."""
 
+import math
 from dataclasses import dataclass
 
+from ..avisos.puntuales import numero
 from ..inversion.movimientos import (
+    RESTO,
     Movimiento,
     MovimientoError,
     cobrado,
     interpretar_venta,
 )
 from ..nucleo.config import Posicion
+from ..nucleo.simbolos import a_id
 from . import fifo
 from .impuestos import Impuestos, cuota
 
 EJEMPLO = (
     "/sivendo bitcoin 0.005, /sivendo bitcoin todo o /sivendo bitcoin 0.005 @80000"
 )
+
+EJEMPLO_NETO = "/neto 1000 btc o /neto 1000 btc @80000"
 
 
 @dataclass(frozen=True)
@@ -44,6 +50,14 @@ class Simulacion:
         # Sobre lo que ya llevas: vender poco puede caer ya en un tramo más caro.
         llevas = self.ya_ganado - self.pendiente
         return cuota(llevas + self.ganancia) - cuota(llevas)
+
+    @property
+    def limpio(self) -> float | None:
+        """Lo que te queda después de Hacienda."""
+        if self.hacienda is None:
+            return None
+        # Lo que te ahorras con una pérdida no te lo dan al vender: no cuenta.
+        return self.cobrado - max(0.0, self.hacienda)
 
 
 def interpretar(argumento: str) -> tuple[str, float | None, str | None]:
@@ -76,3 +90,53 @@ def calcular(
         este_año.sin_datos,
         este_año.pendiente,
     )
+
+
+def interpretar_neto(argumento: str) -> tuple[float, str | None, float | None]:
+    """'1000 btc @80000' -> (1000, 'bitcoin', 80000). Vale 'btc 1000'."""
+    partes = argumento.replace("@ ", "@").replace("€", "").split()
+    precio = None
+    if partes and partes[-1].startswith("@"):
+        precio = numero(partes.pop()[1:])
+        if precio is None or precio <= 0:
+            raise MovimientoError(f"Escríbelo así: {EJEMPLO_NETO}")
+    if len(partes) == 2 and numero(partes[0]) is None:
+        partes.reverse()
+    quieres = numero(partes[0]) if len(partes) in (1, 2) else None
+    if quieres is None or quieres <= 0:
+        raise MovimientoError(f"Escríbelo así: {EJEMPLO_NETO}")
+    return quieres, a_id(partes[1]) if len(partes) == 2 else None, precio
+
+
+def para_neto(
+    antes: Posicion,
+    quieres: float,
+    precio: float,
+    este_año: Impuestos,
+    historia: list[Movimiento] | tuple = (),
+) -> Simulacion:
+    """La venta que te deja eso limpio. Si no llega, la de venderlo todo."""
+
+    def vender(cantidad: float) -> Simulacion:
+        queda = antes.cantidad - cantidad
+        return calcular(
+            antes,
+            cantidad,
+            cantidad * precio,
+            Posicion(antes.coin_id, queda) if queda > RESTO else None,
+            este_año,
+            historia,
+        )
+
+    # Con FIFO y los tramos no sale de una fórmula, como en /gratis: a mitades.
+    poco, mucho = 0.0, antes.cantidad
+    for _ in range(60):
+        medio = (poco + mucho) / 2
+        limpio = vender(medio).limpio
+        # Sin saber lo que costó un lote, a partir de ahí ya no puedo contar.
+        if limpio is not None and limpio < quieres:
+            poco = medio
+        else:
+            mucho = medio
+    # Hacia arriba en el octavo decimal, que hacia abajo faltaría un céntimo.
+    return vender(min(antes.cantidad, math.ceil(round(mucho * 1e8, 3)) / 1e8))

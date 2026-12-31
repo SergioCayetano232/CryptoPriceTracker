@@ -273,6 +273,7 @@ from ..mensajes.cartera import (
     formatear_lotes,
     formatear_modelo721,
     formatear_movimientos,
+    formatear_neto,
     formatear_nota,
     formatear_pelotazo,
     formatear_permuta,
