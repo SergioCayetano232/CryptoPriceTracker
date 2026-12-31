@@ -4565,3 +4565,33 @@ def test_el_orden_de_las_tarjetas_no_pisa_el_de_la_cartera():
     from crypto_tracker.informes import panel_html
 
     assert panel_html.ORDEN not in [f"panel-{k}" for k in panel_html.RECORDADOS]
+
+
+def _con_grafica(metido, valores):
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 1.0, metido)], {"bitcoin": valores[-1]}, {}, {}
+    )
+    serie = [(AHORA - timedelta(hours=9 - i), v) for i, v in enumerate(valores)]
+    return pagina(_panel(filas=filas, serie=serie), AHORA, parado=False)
+
+
+def test_la_grafica_cambia_de_color_en_lo_que_metiste():
+    html = _con_grafica(150.0, [100.0, 200.0, 180.0])
+
+    assert '<div class="grafica grafica--sube grafica--dos">' in html
+    # A media altura, justo donde va la raya.
+    assert '<stop offset="50.0%" class="dos--sube"/>' in html
+    assert '<stop offset="50.0%" class="dos--baja"/>' in html
+
+
+def test_la_grafica_va_en_rojo_si_pierdes_aunque_hoy_suba():
+    html = _con_grafica(150.0, [100.0, 110.0, 120.0])
+
+    assert '<div class="grafica grafica--baja grafica--dos">' in html
+
+
+def test_sin_saber_lo_que_metiste_la_grafica_va_de_un_color():
+    html = _con_grafica(None, [100.0, 200.0, 180.0])
+
+    assert '<div class="grafica grafica--sube">' in html
+    assert 'id="dos-linea"' not in html

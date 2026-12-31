@@ -952,6 +952,24 @@ def _tramos(elegido: str, hay_largo: bool = False) -> str:
 SILUETA = "M0,120 C60,100 90,135 150,110 S240,60 300,85 S390,130 450,90 S540,40 600,60"
 
 
+def _dos_colores(y: float) -> str:
+    """Los degradados que cambian de golpe en y (en % desde arriba): por encima de
+    lo que metiste vas ganando, y por debajo, perdiendo."""
+    # En unidades de la gráfica y no de la línea: si es plana, su caja no tiene alto.
+    hasta = f'gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="{ALTO}"'
+    return f"""
+      <linearGradient id="dos-linea" {hasta}>
+        <stop offset="{y}%" class="dos--sube"/>
+        <stop offset="{y}%" class="dos--baja"/>
+      </linearGradient>
+      <linearGradient id="dos-relleno" {hasta}>
+        <stop offset="0" class="dos--sube dos--lejos"/>
+        <stop offset="{y}%" class="dos--sube dos--cerca"/>
+        <stop offset="{y}%" class="dos--baja dos--cerca"/>
+        <stop offset="1" class="dos--baja dos--lejos"/>
+      </linearGradient>"""
+
+
 def _grafica(p: Panel) -> str:
     titulo = TITULOS_TRAMO[p.tramo]
     tramos = _tramos(p.tramo, p.hay_largo)
@@ -994,7 +1012,7 @@ def _grafica(p: Panel) -> str:
         linea_antes = (
             f'<path class="grafica__antes" d="{d}" vector-effect="non-scaling-stroke"/>'
         )
-    tono = _tono(valores[-1] - valores[0])
+    tono = _tono(valores[-1] - (metido or valores[0]))
     desde, hasta = puntos[0][0].astimezone(), puntos[-1][0].astimezone()
     movs, etiquetas = _marcas_grafica(p.marcas_cartera, valores, escala, p.moneda)
     datos = escape(
@@ -1004,9 +1022,13 @@ def _grafica(p: Panel) -> str:
         )
     )
     leyenda = _leyenda(valores, btc, desde, p.moneda, metido, _contra_antes(p))
-    raya, etiqueta = "", ""
+    raya, etiqueta, dos, colores = "", "", "", ""
     if metido:
         y = _altura(metido, escala)
+        dos, colores = " grafica--dos", _dos_colores(y)
+        # El relleno, hasta la raya y no hasta abajo: es lo que ganas o pierdes.
+        suelo = f"{y * ALTO / 100:.1f}"
+        area = f"{linea} L{ANCHO},{suelo} L0,{suelo} Z"
         raya = (
             f'<line class="grafica__metido" x1="0" x2="{ANCHO}" y1="{y * ALTO / 100}" '
             f'y2="{y * ALTO / 100}" vector-effect="non-scaling-stroke"/>'
@@ -1017,7 +1039,7 @@ def _grafica(p: Panel) -> str:
     png = _boton_png(p.tramo, en_el_tramo, desde, hasta, bool(btc))
 
     cuerpo = f"""
-<div class="grafica grafica--{tono}">
+<div class="grafica grafica--{tono}{dos}">
   <div class="grafica__zona" data-puntos="{datos}"
        data-medir="{_para_medir(puntos, p.moneda)}">
   {_picos(valores, p.moneda, escala, MEDIDA + movs + etiqueta)}
@@ -1027,7 +1049,7 @@ def _grafica(p: Panel) -> str:
       <linearGradient id="relleno" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" class="grafica__luz"/>
         <stop offset="1" class="grafica__sombra"/>
-      </linearGradient>
+      </linearGradient>{colores}
       <clipPath id="corte"><rect class="grafica__corte" width="{ANCHO}"
         height="{ALTO + 20}" y="-10"/></clipPath>
     </defs>
@@ -6286,6 +6308,12 @@ p, li, dd, small { text-wrap: pretty; }
 .grafica--baja .grafica__luz { stop-color: var(--baja); stop-opacity: 0.28; }
 .grafica--neutro .grafica__luz { stop-color: var(--acento); stop-opacity: 0.28; }
 .grafica__sombra { stop-color: var(--fondo); stop-opacity: 0; }
+.grafica--dos .grafica__linea { stroke: url(#dos-linea); }
+.grafica--dos .grafica__area { fill: url(#dos-relleno); }
+.dos--sube { stop-color: var(--sube); }
+.dos--baja { stop-color: var(--baja); }
+.dos--lejos { stop-opacity: 0.32; }
+.dos--cerca { stop-opacity: 0.06; }
 
 .grafica__picos {
   position: absolute;
@@ -10622,7 +10650,7 @@ JS = f"""
       PROPIAS.forEach(function (k) {{
         var v = estilo.getPropertyValue(k);
         // El degradado sale como dirección entera de la página, y suelto no la tiene.
-        if (v.indexOf('url(') === 0) v = 'url(#relleno)';
+        if (v.indexOf('url(') === 0) v = 'url(#' + /#([\\w-]+)/.exec(v)[1] + ')';
         if (v) a[i].style.setProperty(k, v);
       }});
     }}
