@@ -6,9 +6,12 @@ from crypto_tracker.avisos.alerts import formatear_rebalanceo
 from crypto_tracker.inversion.cartera import Valor
 from crypto_tracker.inversion.rebalanceo import (
     RebalanceoError,
+    aportar,
     calcular,
     iguales,
     interpretar,
+    interpretar_aportar,
+    para_clavarlo,
 )
 
 PRECIOS = {"bitcoin": 60000.0, "ethereum": 3000.0, "solana": 150.0}
@@ -148,3 +151,76 @@ def test_formatear_vender_todo():
     texto = formatear_rebalanceo(pasos, 10000, "eur", iguales=False)
 
     assert "Vende toda la de Solana" in texto
+
+
+UNO = {"bitcoin": 1.0, "ethereum": 1.0, "solana": 1.0}
+
+
+def _aporta(valores, reparto, dinero):
+    compras = aportar(valores, reparto, dinero, UNO)
+    assert sum(c.dinero for c in compras) == pytest.approx(dinero)
+    assert all(c.dinero > 0 for c in compras)
+    return {c.coin_id: round(c.dinero, 2) for c in compras}
+
+
+def test_aportar_va_a_la_que_mas_lejos_esta():
+    valores = _valores(bitcoin=800, ethereum=200)
+
+    assert _aporta(valores, {"bitcoin": 60, "ethereum": 40}, 100) == {"ethereum": 100}
+
+
+def test_aportar_de_sobra_deja_el_reparto_justo():
+    valores = _valores(bitcoin=600, ethereum=100)
+    reparto = {"bitcoin": 60, "ethereum": 40}
+
+    assert para_clavarlo(valores, reparto) == pytest.approx(300)
+    assert _aporta(valores, reparto, 300) == {"ethereum": 300}
+    assert _aporta(valores, reparto, 1300) == {"bitcoin": 600, "ethereum": 700}
+
+
+def test_aportar_iguala_las_dos_que_van_por_detras():
+    valores = _valores(bitcoin=900, ethereum=100, solana=0)
+    reparto = {"bitcoin": 40, "ethereum": 30, "solana": 30}
+
+    assert _aporta(valores, reparto, 300) == {"solana": 200, "ethereum": 100}
+
+
+def test_aportar_empezando_de_cero_y_empatadas():
+    reparto = {"bitcoin": 50, "ethereum": 50}
+
+    assert _aporta([], reparto, 100) == {"bitcoin": 50, "ethereum": 50}
+    assert _aporta(_valores(bitcoin=10, ethereum=10), reparto, 100) == {
+        "bitcoin": 50,
+        "ethereum": 50,
+    }
+
+
+def test_aportar_no_manda_comprar_migajas():
+    valores = _valores(bitcoin=99, ethereum=100)
+    reparto = {"bitcoin": 1, "ethereum": 1, "solana": 98}
+
+    assert _aporta(_valores(), reparto, 100) == {"solana": 100}
+    assert _aporta(valores, reparto, 10) == {"solana": 10}
+
+
+def test_no_se_clava_comprando_si_sobra_una():
+    valores = _valores(bitcoin=100, solana=50)
+
+    assert para_clavarlo(valores, {"bitcoin": 100}) is None
+    assert para_clavarlo(valores, {"bitcoin": 100, "solana": 0}) is None
+    assert _aporta(valores, {"bitcoin": 100, "solana": 0}, 50) == {"bitcoin": 50}
+
+
+def test_interpretar_aportar():
+    assert interpretar_aportar("200€") == (200, None)
+    assert interpretar_aportar("1.000 btc 60 eth 40") == (
+        1000,
+        {"bitcoin": 60, "ethereum": 40},
+    )
+
+
+@pytest.mark.parametrize("texto", ["", "btc", "0", "-5", "200 btc", "200 btc 50"])
+def test_interpretar_aportar_mal(texto):
+    with pytest.raises(RebalanceoError) as e:
+        interpretar_aportar(texto)
+    assert "/rebalanceo" not in str(e.value)

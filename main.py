@@ -311,6 +311,7 @@ from crypto_tracker.respuestas.base import (
 )
 from crypto_tracker.respuestas.cartera import (
     _apodo,
+    _aportar,
     _apy,
     _arrepentido,
     _binance,
@@ -2100,6 +2101,7 @@ COMANDOS: dict[str, Callable[[Config, str], Respuesta]] = {
     "contribucion": _con_cartera(lambda c, a: _contribucion(c, a)),
     "rebalanceo": _con_cartera(lambda c, a: _rebalanceo(c, a)),
     "ideal": _con_cartera(lambda c, a: _ideal(c, a)),
+    "aportar": lambda c, a: _aportar(c, a),
     "compra": lambda c, a: _comprar(c, a),
     "importar": _comando_importar,
     "venta": lambda c, a: _vender(c, a),

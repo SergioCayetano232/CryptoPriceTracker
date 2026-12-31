@@ -48,6 +48,7 @@ TEMAS = [
             "omega",
             "rebalanceo",
             "ideal",
+            "aportar",
             "semana",
             "resumenia",
             "panel",

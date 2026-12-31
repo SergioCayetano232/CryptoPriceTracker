@@ -11663,6 +11663,29 @@ def test_rebalanceo_sin_cartera(config, enviados):
     assert enviados[0] == main.SIN_CARTERA
 
 
+def test_aportar_con_tu_ideal(para_rebalanceo, enviados):
+    main.atender(para_rebalanceo, _mensaje("/aportar 200"))
+    assert "No sé qué reparto quieres" in enviados[0]
+
+    main.atender(para_rebalanceo, _mensaje("/ideal btc 50 eth 30 sol 20"))
+    main.atender(para_rebalanceo, _mensaje("/aportar 500"))
+
+    assert "<b>€500,00</b> de Solana (3,33333333)" in enviados[2]
+    assert "10% → 14%, quieres 20%" in enviados[2]
+    assert "harían falta €2.000,00" in enviados[2]
+
+
+def test_aportar_sin_cartera_es_la_primera_compra(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 60000.0, "ethereum": 3000.0})
+
+    main.atender(config, _mensaje("/aporte 100 btc 60 eth 40"))
+    main.atender(config, _mensaje("/aportar 100 btc 60 bitcon 40"))
+
+    assert "<b>€60,00</b> de Bitcoin (0,001) · 0% → 60%" in enviados[0]
+    assert "te quedas justo en tu reparto" in enviados[0]
+    assert "bitcon" in enviados[1]
+
+
 # --- /compras ---
 
 

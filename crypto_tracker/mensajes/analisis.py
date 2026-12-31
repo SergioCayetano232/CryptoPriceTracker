@@ -286,7 +286,7 @@ from ..inversion.mitad import Cartera as CarteraMitad
 from ..inversion.movimientos import texto_cantidad
 from ..inversion.omega import Omega
 from ..inversion.rebalanceo import EJEMPLO as EJEMPLO_REBALANCEO
-from ..inversion.rebalanceo import Paso
+from ..inversion.rebalanceo import Compra, Paso
 from ..inversion.reparto import OTRAS, Trozo, demasiado
 from ..inversion.sharpe import Sharpe
 from ..nucleo.periodo import nombre as nombre_periodo
@@ -941,6 +941,36 @@ def formatear_rebalanceo(
     if iguales:
         pie += f" Para otro reparto: {EJEMPLO_REBALANCEO}"
     lineas += ["", f"<i>{pie}</i>"]
+    return "\n".join(lineas)
+
+
+def formatear_aportar(
+    compras: list[Compra], dinero: float, clavarlo: float | None, currency: str
+) -> str:
+    """Respuesta de /aportar."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    lineas = [f"🧺 <b>Tus {simbolo}{_num(dinero)}, sin vender nada</b>", ""]
+    for c in compras:
+        lineas.append(
+            f"🛒 <b>{simbolo}{_num(c.dinero)}</b> de {_nombre(c.coin_id)} "
+            f"({texto_cantidad(c.cantidad)}) · {c.peso:.0f}% → {c.queda:.0f}%, "
+            f"quieres {c.objetivo:.0f}%"
+        )
+    lineas.append("")
+    if clavarlo is None:
+        lineas.append(
+            "Tienes alguna que no está en tu reparto: solo comprando no se va, "
+            "pero cada vez pesa menos."
+        )
+    elif clavarlo <= dinero + 0.01:
+        lineas.append("👌 Con esto te quedas justo en tu reparto.")
+    else:
+        lineas.append(
+            f"Para dejarlo clavado sin vender harían falta {simbolo}{_num(clavarlo)}."
+        )
+    lineas.append(
+        "<i>Al precio de ahora y sin comisiones. Sin vender, nada para Hacienda.</i>"
+    )
     return "\n".join(lineas)
 
 

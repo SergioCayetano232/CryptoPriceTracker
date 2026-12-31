@@ -19,6 +19,7 @@ from ..mensajes.analisis import (
     formatear_ahr999,
     formatear_alligator,
     formatear_alma,
+    formatear_aportar,
     formatear_arcoiris,
     formatear_aroon,
     formatear_asimetria,

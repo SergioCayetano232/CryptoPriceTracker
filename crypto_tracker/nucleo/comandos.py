@@ -29,6 +29,7 @@ COMANDOS = {
     "omega": "Lo que ganas en los días buenos por lo que pierdes en los malos",
     "rebalanceo": "Qué mover para un reparto (ej: /rebalanceo btc 60 eth 40)",
     "ideal": "Tu reparto ideal, y aviso si te alejas (ej: /ideal btc 60 eth 40)",
+    "aportar": "Qué comprar para acercarte a tu reparto (ej: /aportar 200)",
     "semana": "Cómo le ha ido a tu cartera esta semana, o a una (ej: /semana btc)",
     "resumenia": "Tu semana contada en cuatro frases por Claude (IA)",
     "panel": "El panel web con tu cartera, sin salir de Telegram",
@@ -386,6 +387,8 @@ MENU = {
 
 # /start lo manda Telegram solo la primera vez que abres el chat.
 ALIAS = {
+    "aporte": "aportar",
+    "aportacion": "aportar",
     "limpio": "neto",
     "limpios": "neto",
     "atajos": "atajo",
@@ -1114,6 +1117,10 @@ EJEMPLOS = {
         ("/ideal btc 60 eth 40 margen 10", "con otro margen"),
         ("/ideal", "a secas, cómo vas contra tu reparto"),
         ("/ideal no", "quitarlo"),
+    ],
+    "aportar": [
+        ("/aportar 200", "qué comprar con 200 para acercarte a tu /ideal"),
+        ("/aportar 200 btc 60 eth 40", "con el reparto que digas"),
     ],
     "rebalanceo": [
         ("/rebalanceo btc 60 eth 40", "qué mover para quedarte con ese reparto"),

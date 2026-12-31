@@ -1799,6 +1799,40 @@ def _rebalanceo(config: Config, argumento: str) -> str:
     )
 
 
+def _aportar(config: Config, argumento: str) -> str:
+    try:
+        dinero, reparto = rebalanceo.interpretar_aportar(argumento)
+    except rebalanceo.RebalanceoError as e:
+        return telegram.escape(str(e))
+    if reparto is None:
+        suyo = ideal.de_texto(database.reparto_ideal(config.database_path))
+        if suyo is None:
+            return (
+                "No sé qué reparto quieres. Guárdalo con "
+                f"<code>{ideal.EJEMPLO}</code> o dímelo aquí: "
+                f"<code>{rebalanceo.EJEMPLO_APORTAR} btc 60 eth 40</code>"
+            )
+        reparto = suyo.reparto
+
+    # Vale también sin cartera: es la primera compra.
+    posiciones = list(_con_cambios(config).cartera)
+    tienes = {p.coin_id for p in posiciones}
+    nuevas = [Posicion(c, 0, None) for c in reparto if c not in tienes]
+    precios = _precios_guardados(config, [*posiciones, *nuevas])
+    if any(p.coin_id not in precios for p in posiciones):
+        return "No he podido consultar los precios. Prueba en un rato."
+    faltan = [p.coin_id for p in nuevas if p.coin_id not in precios]
+    if faltan:
+        return alerts.formatear_no_encuentro(faltan)
+    valores, _ = cartera.valorar(posiciones, precios)
+    return alerts.formatear_aportar(
+        rebalanceo.aportar(valores, reparto, dinero, precios),
+        dinero,
+        rebalanceo.para_clavarlo(valores, reparto),
+        config.vs_currency,
+    )
+
+
 def _ideal(config: Config, argumento: str) -> str:
     try:
         orden = ideal.interpretar(argumento)

@@ -125,7 +125,7 @@ crypto_tracker/
     posicion.py         cuánto meter según lo que aceptas perder, para /posicion
     primera.py          tu primera compra, para /primera
     promediar.py        cuánto comprar para bajar tu precio medio, para /promediar
-    rebalanceo.py       /rebalanceo: qué comprar y qué vender para dejar la cartera como digas
+    rebalanceo.py       /rebalanceo y /aportar: qué mover o qué comprar para dejar la cartera como digas
     record.py           lo máximo que ha valido tu cartera, para /record
     rentabilidad.py     /rentabilidad: lo que ganas al año, contando cuándo metiste y sacaste cada euro
     reparto.py          qué parte de la cartera es cada una, para /reparto
