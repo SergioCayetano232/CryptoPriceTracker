@@ -154,6 +154,29 @@ def _total(valor: float, moneda: str) -> str:
     return f'<span class="dinero">{entero}{cent}</span>'
 
 
+def _en_btc(p: Panel) -> str:
+    """El total en bitcoin para que lo ponga el JS. Vacío sin su precio."""
+    if p.total is None or not p.serie_btc or not p.serie_btc[-1][1]:
+        return ""
+    btc = p.total / p.serie_btc[-1][1]
+    # Cinco decimales son unos céntimos de euro; con muy poco no se vería nada.
+    texto = f"{btc:,.5f}" if btc >= 0.001 else f"{btc:.8f}"
+    return texto.replace(",", "@").replace(".", ",").replace("@", ".") + " BTC"
+
+
+def _total_cabecera(p: Panel) -> str:
+    total = _total(p.total, p.moneda)
+    btc = _en_btc(p)
+    if not btc:
+        return f'<p class="total" data-k="total">{total}</p>'
+    return (
+        f'<p class="total" data-k="total" data-en-btc="{btc}">'
+        '<button class="total__cambia" type="button" aria-pressed="false" '
+        f'title="Verlo en bitcoin (B)">{total}'
+        '<span class="total__moneda" aria-hidden="true">₿</span></button></p>'
+    )
+
+
 def _pct(valor: float | None, signo: bool = True) -> str:
     if valor is None:
         return "—"
@@ -443,7 +466,7 @@ def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
             "<code>PORTFOLIO</code> del <code>.env</code>.</p>"
         )
     else:
-        grande = f'<p class="total" data-k="total">{_total(p.total, p.moneda)}</p>'
+        grande = _total_cabecera(p)
         partes = []
         if p.ganancia is not None:
             t = _tono(p.ganancia)
@@ -613,10 +636,12 @@ def _fija(p: Panel) -> str:
         if p.cambio_24h is not None
         else ""
     )
+    btc = _en_btc(p)
+    en_btc = f' data-en-btc="{btc}"' if btc else ""
     return (
         '<div class="fija" aria-hidden="true">'
         f'<span class="fija__que">Tu cartera</span>'
-        f"<strong>{_dinero(p.total, p.moneda)}</strong>"
+        f"<strong{en_btc}>{_dinero(p.total, p.moneda)}</strong>"
         f"{cambio_}</div>"
     )
 
@@ -4752,6 +4777,7 @@ ATAJOS = """
   <dl>
     <dt><kbd>R</kbd></dt><dd>Actualizar ahora</dd>
     <dt><kbd>O</kbd></dt><dd>Ocultar o enseñar las cifras</dd>
+    <dt><kbd>B</kbd></dt><dd>El total en bitcoin, o como siempre</dd>
     <dt><kbd>T</kbd></dt><dd>Claro, oscuro o el del sistema</dd>
     <dt><kbd>D</kbd></dt><dd>Colores para daltónicos</dd>
     <dt><kbd>C</kbd></dt><dd>Más junto, para verlo de un vistazo</dd>
@@ -5565,6 +5591,42 @@ p, li, dd, small { text-wrap: pretty; }
   font-weight: 650;
   letter-spacing: 0;
   color: color-mix(in srgb, currentColor 55%, transparent);
+}
+
+.total__cambia {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22em;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.total__cambia:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+.total__moneda {
+  display: inline-grid;
+  place-items: center;
+  width: 1.9em;
+  height: 1.9em;
+  border-radius: 50%;
+  background: var(--neutro-fondo);
+  color: var(--suave);
+  font-size: max(12px, 0.3em);
+  font-weight: 650;
+  letter-spacing: 0;
+  transition: color var(--rapido), background var(--rapido);
+}
+.total__cambia:hover .total__moneda {
+  background: var(--acento);
+  color: #fff;
 }
 
 .cabecera__cuerpo {
@@ -9077,6 +9139,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   .leido, .arriba { display: none; }
   .lupa, .compacto, .elegir, .tele, .abrir, .asa, .entera { display: none; }
   .descargar, .ver-todos, .ver-medias, .pie__botones { display: none; }
+  .total__moneda { display: none; }
   /* A media página, las minigráficas pisaban las pastillas. */
   #t-vigilo { grid-column: 1 / -1; }
   .fila { break-inside: avoid; }
@@ -9538,6 +9601,8 @@ FILTRO = "panel-filtro"
 FILTRO_ALERTAS = "panel-filtro-alertas"
 PALETA = "panel-paleta"
 COMPACTO = "panel-compacto"
+# En qué va el total de arriba.
+TOTAL = "panel-total"
 FUERA = "panel-fuera"
 # Las tarjetas que se pliegan. Van con nombre: la regla de CSS de cada una sale de aquí.
 PLEGABLES = (
@@ -9985,12 +10050,42 @@ JS = f"""
   // céntimos, como los trae la página.
   function partirTotal(el) {{
     if (!el.closest('.total') || oculto()) return;
-    var m = /^(.*),(\\d+)(\\D*)$/.exec(el.textContent);
+    // En bitcoin los decimales son la cifra: lo pequeño es el «BTC».
+    var b = /^(.*)( BTC)$/.exec(el.textContent);
+    var m = b ? [0, b[1], b[2], ''] : /^(.*)(,\\d+)(\\D*)$/.exec(el.textContent);
     if (!m) return;
     var cent = document.createElement('span');
     cent.className = 'total__cent';
-    cent.textContent = ',' + m[2];
+    cent.textContent = m[2];
     el.replaceChildren(m[1], cent, m[3]);
+  }}
+  function enBtc() {{ return localStorage.getItem('{TOTAL}') === 'btc'; }}
+  // Antes de tapar(), que es quien escribe la cifra (o los puntos).
+  function pintarTotal() {{
+    document.querySelectorAll('[data-en-btc]').forEach(function (p) {{
+      var el = p.querySelector('.dinero'), boton = p.querySelector('.total__cambia');
+      if (!('moneda' in el.dataset)) el.dataset.moneda = el.textContent;
+      el.dataset.v = enBtc() ? p.dataset.enBtc : el.dataset.moneda;
+      if (!boton) return;
+      boton.setAttribute('aria-pressed', enBtc() ? 'true' : 'false');
+      boton.title = enBtc() ? 'Verlo como siempre (B)' : 'Verlo en bitcoin (B)';
+      // El botón enseña a lo que vas a cambiar, no en lo que estás.
+      boton.querySelector('.total__moneda').textContent = enBtc()
+        ? el.dataset.moneda.replace(/[-\\d.,\\s]/g, '') : '₿';
+    }});
+  }}
+  function cambiarTotal() {{
+    var el = document.querySelector('.total[data-en-btc] .dinero');
+    if (!el) return;
+    if (enBtc()) localStorage.removeItem('{TOTAL}');
+    else localStorage.setItem('{TOTAL}', 'btc');
+    pintarTotal();
+    tapar();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    el.animate(
+      [{{ opacity: 0, transform: 'translateY(0.25em)' }}, {{ opacity: 1 }}],
+      {{ duration: 260, easing: 'ease-out' }}
+    );
   }}
   function tapar() {{
     var si = oculto();
@@ -10340,6 +10435,7 @@ JS = f"""
     if (color) {{
       return enCirculo(color, function () {{ cambiarPaleta(color.dataset.color); }});
     }}
+    if (e.target.closest('.total__cambia')) return cambiarTotal();
     if (e.target.closest('.compacto')) return cambiarCompacto();
     if (e.target.closest('.elegir')) return elegirTarjetas();
     if (e.target.closest('.tele')) return ponerTele();
@@ -10692,6 +10788,7 @@ JS = f"""
     var tecla = e.key.toLowerCase();
     if (tecla === 'r') refrescar();
     else if (tecla === 'o') alternar();
+    else if (tecla === 'b') cambiarTotal();
     else if (tecla === 't') cambiarTema();
     else if (tecla === 'd') cambiarColores();
     else if (tecla === 'c') cambiarCompacto();
@@ -11293,6 +11390,7 @@ JS = f"""
     var v = vista();
     return Math.min(1, Math.max(0, (g - v[0]) / (v[1] - v[0])));
   }}
+  pintarTotal();
   tapar();
   // La gráfica se cambia entera en cada refresco: hay que volver a engancharla.
   function enganchar() {{
@@ -11661,24 +11759,18 @@ JS = f"""
     var quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!el || oculto() || quieto) return;
     var texto = el.dataset.v;
-    var m = texto.match(/\\d[\\d.]*,\\d{{2}}/);
-    if (!m) return;
-    var fin = parseFloat(m[0].replace(/\\./g, '').replace(',', '.'));
-    var antes = texto.slice(0, m.index);
-    var despues = texto.slice(m.index + m[0].length);
+    var c = leerCifra(texto);
+    if (!c) return;
     var inicio = Date.now();
-    function cifra(v) {{
-      var p = v.toFixed(2).split('.');
-      return p[0].replace(/\\B(?=(\\d{{3}})+(?!\\d))/g, '.') + ',' + p[1];
-    }}
     // Con setTimeout y no requestAnimationFrame: sin fotogramas (pestaña de fondo,
     // Chrome sin ventana) este se quedaba a medias y la página no terminaba de entrar.
     function paso() {{
       // Si lo tapas a mitad, que no siga escribiendo la cifra encima.
-      if (oculto()) return;
+      if (oculto() || el.dataset.v !== texto) return;
       var x = Math.min(1, (Date.now() - inicio) / 700);
       var suave = 1 - Math.pow(1 - x, 3);
-      el.textContent = x < 1 ? antes + cifra(fin * suave) + despues : texto;
+      el.textContent = x < 1
+        ? c.antes + escribirCifra(c.n * suave, c.dec) + c.despues : texto;
       partirTotal(el);
       if (x < 1) setTimeout(paso, 16);
     }}
@@ -11781,11 +11873,11 @@ JS = f"""
       // Si cambia el signo, de -3 a +2 pasaría por un "+0" raro: mejor de golpe.
       if (!viejo || !nuevo || viejo.n === nuevo.n) return;
       if (viejo.antes !== nuevo.antes) return;
-      var final = r.textContent;
+      var final = r.textContent, puesta = r.dataset.v;
       var inicio = performance.now();
       (function paso(ahora) {{
         // Si tapas las cifras a medias, que no las vuelva a destapar.
-        if (oculto() || !r.isConnected) return;
+        if (oculto() || !r.isConnected || r.dataset.v !== puesta) return;
         var t = Math.min(1, (ahora - inicio) / 700);
         var suave = 1 - Math.pow(1 - t, 3);
         var n = viejo.n + (nuevo.n - viejo.n) * suave;
@@ -11857,6 +11949,7 @@ JS = f"""
         marcarAsoma();
         document.querySelector('link[rel=icon]').href =
           nuevo.querySelector('link[rel=icon]').href;
+        pintarTotal();
         tapar();
         rodar(antesRueda);
         document.querySelectorAll('[data-k]').forEach(function (el) {{

@@ -84,6 +84,30 @@ def test_las_cifras_van_marcadas_para_poder_ocultarlas():
     assert '<span class="dinero">+20' not in html
 
 
+@pytest.mark.parametrize(
+    "precio, sale", [(60000.0, "0,10000 BTC"), (2.0, "3.000,00000 BTC")]
+)
+def test_el_total_se_puede_ver_en_bitcoin(precio, sale):
+    html = pagina(_panel(serie_btc=[(AHORA, 1.0), (AHORA, precio)]), AHORA, False)
+
+    assert f'data-k="total" data-en-btc="{sale}"><button class="total__cambia"' in html
+    assert f'<strong data-en-btc="{sale}">' in html
+    assert "<dt><kbd>B</kbd></dt>" in html
+
+
+def test_con_muy_poco_el_total_en_bitcoin_lleva_mas_decimales():
+    html = pagina(_panel(serie_btc=[(AHORA, 60_000_000.0)]), AHORA, False)
+
+    assert 'data-en-btc="0,00010000 BTC"' in html
+
+
+def test_sin_el_precio_de_bitcoin_el_total_no_se_toca():
+    for serie in ([], [(AHORA, 0.0)]):
+        assert 'class="total__cambia"' not in pagina(
+            _panel(serie_btc=serie), AHORA, False
+        )
+
+
 def test_el_icono_va_en_verde_si_sube_en_el_dia():
     html = pagina(_panel(total_antes=5000.0), AHORA, parado=False)
 
