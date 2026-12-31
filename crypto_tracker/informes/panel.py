@@ -657,6 +657,8 @@ class Panel:
     al_año: float | None = None
     # Qué mover para volver a /ideal; vacío si ninguna se sale del margen.
     rebalanceo: list[rebalanceo_.Paso] = field(default_factory=list)
+    # Para repartir lo próximo que metas, como /aportar; vacío sin /ideal.
+    huecos: list["Hueco"] = field(default_factory=list)
     # La peor caída de la cartera en lo guardado, la de /caida cartera.
     caida: caida_.Caida | None = None
     bajo_record: BajoRecord | None = None
@@ -2474,6 +2476,31 @@ def meta_plan(total: float | None, meta: float | None) -> float:
     doble = total * 2
     escalon = 10 ** math.floor(math.log10(doble))
     return math.ceil(doble / escalon) * escalon
+
+
+@dataclass(frozen=True)
+class Hueco:
+    coin_id: str
+    valor: float
+    objetivo: float  # el % de /ideal
+    precio: float | None
+
+
+def huecos(
+    filas: list[Fila],
+    suyo: ideal_.Ideal | None,
+    faltan: list[str],
+    precios: dict[str, float],
+) -> list[Hueco]:
+    """Lo que necesita la calculadora de /aportar: lo de /ideal y lo que tienes."""
+    if suyo is None or faltan or not filas:
+        return []
+    tienes = {f.coin_id: f.valor for f in filas}
+    lista = [
+        Hueco(c, tienes.get(c, 0.0), suyo.reparto.get(c, 0.0), precios.get(c))
+        for c in dict.fromkeys([*tienes, *suyo.reparto])
+    ]
+    return sorted(lista, key=lambda h: -h.objetivo)
 
 
 def equilibrio(filas: list[Fila]) -> equilibrio_.Cartera | None:

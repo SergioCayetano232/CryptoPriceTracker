@@ -2869,3 +2869,27 @@ def test_mosaico_con_lo_que_ganas():
     assert piezas["solana"] is None
     # Dos de 10 que costaron 8 cada una.
     assert piezas["otras"] == pytest.approx(25)
+
+
+def test_huecos_junta_lo_que_tienes_y_lo_que_quieres():
+    from crypto_tracker.inversion.ideal import Ideal
+
+    precios = {"bitcoin": 60000.0, "cardano": 1.0, "solana": 150.0}
+    filas, _ = panel.filas_cartera(
+        [Posicion("cardano", 100, None), Posicion("bitcoin", 0.1, None)],
+        precios,
+        {},
+        {},
+    )
+    suyo = Ideal({"solana": 30.0, "bitcoin": 60.0, "ethereum": 10.0})
+
+    lista = panel.huecos(filas, suyo, [], precios)
+
+    assert [(h.coin_id, h.valor, h.objetivo, h.precio) for h in lista] == [
+        ("bitcoin", 6000.0, 60.0, 60000.0),
+        ("solana", 0.0, 30.0, 150.0),
+        ("ethereum", 0.0, 10.0, None),
+        ("cardano", 100.0, 0.0, 1.0),
+    ]
+    assert panel.huecos(filas, None, [], precios) == []
+    assert panel.huecos(filas, suyo, ["bitcoin"], precios) == []

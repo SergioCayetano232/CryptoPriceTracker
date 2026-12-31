@@ -24,6 +24,7 @@ from ..inversion import deposito as deposito_
 from ..inversion import doble as doble_
 from ..inversion import mitad as mitad_
 from ..inversion import plan as plan_
+from ..inversion import rebalanceo as rebalanceo_
 from ..inversion import riesgo as riesgo_
 from ..inversion import sharpe as sharpe_
 from ..inversion import timing as timing_
@@ -4720,6 +4721,46 @@ def _simulador(p: Panel) -> str:
 </section>"""
 
 
+def datos_proxima(p: Panel) -> dict:
+    """Con lo que abre la calculadora; las cuentas las hace el JS."""
+    return {
+        "simbolo": SIMBOLOS.get(p.moneda, p.moneda.upper() + " "),
+        "migaja": rebalanceo_.MIGAJA,
+        "monedas": [
+            {"valor": h.valor, "objetivo": h.objetivo, "precio": h.precio}
+            for h in p.huecos
+        ],
+    }
+
+
+def _proxima(p: Panel) -> str:
+    if not p.huecos:
+        return ""
+    datos = escape(json.dumps(datos_proxima(p)))
+    filas = "".join(
+        f'<li class="proxima__fila"><span>{_nombre(h.coin_id)}</span>'
+        '<b class="num"></b>'
+        '<span class="proxima__barra" aria-hidden="true"><span></span><span></span>'
+        "<i></i></span><small></small></li>"
+        for h in p.huecos
+    )
+    cuerpo = f"""
+<label class="plan__mando"><span>Voy a meter
+    <b class="plan__ver num" data-proxima-ver></b></span>
+  <input type="range" data-proxima-dinero min="10" max="2000" step="10"
+         value="200" aria-label="Lo que vas a meter"></label>
+<ul class="proxima">{filas}</ul>
+<p class="proxima__dice" aria-live="polite"></p>
+<p class="nota">Como <code>/aportar</code>: hacia tu <code>/ideal</code> (la rayita)
+  sin vender nada, así que nada para Hacienda. Sin comisiones.</p>"""
+    return f"""
+<section class="tarjeta seccion" style="--i:5" data-proxima="{datos}"
+         id="t-proxima" data-tarjeta="proxima">
+  {ASA}<h2>{_plegable("proxima", "Tu próxima compra")}</h2>
+  {cuerpo}
+</section>"""
+
+
 def datos_plan(p: Panel) -> dict:
     """Con lo que abre la calculadora; las cuentas las hace el JS."""
     return {
@@ -4964,6 +5005,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _tesis(p),
             _prediccion(p, ahora),
             _simulador(p),
+            _proxima(p),
             _plan(p),
         ]
     )
@@ -8394,6 +8436,47 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 }
 .plan__leyenda b { color: var(--texto); }
 
+.proxima { margin: 16px 0 0; padding: 0; list-style: none; }
+.proxima__fila {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--linea-fila);
+}
+.proxima__fila:first-child { border-top: 0; }
+.proxima__fila--quieta { color: var(--suave); }
+.proxima__fila b { font-weight: 650; }
+.proxima__fila small { grid-column: 1 / -1; color: var(--suave); }
+.proxima__barra {
+  position: relative;
+  grid-column: 1 / -1;
+  display: flex;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--neutro-fondo);
+}
+.proxima__barra span { transition: width var(--rapido) var(--suave-curva); }
+.proxima__barra span:first-child {
+  border-radius: 5px 0 0 5px;
+  background: color-mix(in srgb, var(--acento) 45%, transparent);
+}
+.proxima__barra span:nth-child(2) {
+  border-radius: 0 5px 5px 0;
+  background: var(--acento);
+}
+/* La rayita es a lo que quieres llegar. */
+.proxima__barra i {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--texto);
+}
+.proxima__dice { margin: 12px 0 0; font-weight: 600; text-wrap: balance; }
+
 .anual__total {
   display: flex;
   flex-wrap: wrap;
@@ -9619,6 +9702,7 @@ PLEGABLES = (
     "tesis",
     "prediccion",
     "simulador",
+    "proxima",
     "abanico",
     "banco",
     "contrabtc",
@@ -9967,6 +10051,87 @@ JS = f"""
       sec.querySelector('.plan__leyenda--' + k + ' b').textContent = dinero(partes[k]);
     }});
   }}
+  var proxima = null;
+  function calcularProxima() {{
+    var sec = document.querySelector('[data-proxima]');
+    if (!sec) return;
+    var d = JSON.parse(sec.dataset.proxima), tapado = oculto();
+    var input = sec.querySelector('[data-proxima-dinero]');
+    if (proxima === null) proxima = parseFloat(input.value);
+    input.value = proxima;
+    function dinero(v, dec) {{
+      return tapado ? '•••' : d.simbolo + escribirCifra(v, dec);
+    }}
+    function pct(v) {{ return v.toFixed(1).replace('.', ','); }}
+    // Lo mismo que rebalanceo._rellenar(): primero la que más lejos está de lo suyo
+    // y, cuando llega a la altura de la siguiente, las dos.
+    function rellenar(cuales) {{
+      var orden = cuales.slice().sort(function (a, b) {{
+        return a.valor / a.objetivo - b.valor / b.objetivo;
+      }});
+      var valor = 0, peso = 0, nivel = 0, dentro = [];
+      orden.every(function (m) {{
+        if (dentro.length && m.valor / m.objetivo >= nivel) return false;
+        dentro.push(m);
+        valor += m.valor;
+        peso += m.objetivo;
+        nivel = (valor + proxima) / peso;
+        return true;
+      }});
+      d.monedas.forEach(function (m) {{
+        m.mete = dentro.indexOf(m) < 0 ? 0 : nivel * m.objetivo - m.valor;
+      }});
+      return dentro;
+    }}
+    var quieres = d.monedas.filter(function (m) {{ return m.objetivo > 0; }});
+    var dentro = rellenar(quieres);
+    var gordas = dentro.filter(function (m) {{ return m.mete >= proxima * d.migaja; }});
+    if (gordas.length < dentro.length) rellenar(gordas);
+
+    var total = 0, suma = 0, techo = 0;
+    d.monedas.forEach(function (m) {{ total += m.valor; suma += m.objetivo; }});
+    d.monedas.forEach(function (m) {{
+      m.ahora = m.valor / total * 100;
+      m.queda = (m.valor + m.mete) / (total + proxima) * 100;
+      techo = Math.max(techo, m.ahora, m.objetivo);
+    }});
+    // Con sitio de sobra, para que la barra no baile de escala al mover el dinero.
+    techo = Math.min(100, techo * 1.1);
+    sec.querySelector('[data-proxima-ver]').textContent = dinero(proxima, 0);
+    sec.querySelectorAll('.proxima__fila').forEach(function (fila, i) {{
+      var m = d.monedas[i], partes = fila.querySelectorAll('.proxima__barra > *');
+      var tenia = m.valor / (total + proxima) * 100;
+      partes[0].style.width = tenia / techo * 100 + '%';
+      partes[1].style.width = (m.queda - tenia) / techo * 100 + '%';
+      partes[2].style.left = m.objetivo / techo * 100 + '%';
+      partes[2].hidden = !m.objetivo;
+      fila.classList.toggle('proxima__fila--quieta', !m.mete);
+      fila.querySelector('b').textContent = m.mete ? dinero(m.mete, 2) : '—';
+      var cuanta = m.mete && m.precio && !tapado
+        ? ' · ' + (m.mete / m.precio).toLocaleString('es-ES',
+          {{ maximumSignificantDigits: 5 }}) + ' uds.' : '';
+      fila.querySelector('small').textContent = 'del ' + pct(m.ahora) + ' al ' +
+        pct(m.queda) + ' %, ' +
+        (m.objetivo ? 'quieres ' + pct(m.objetivo) + ' %' : 'no está en tu reparto') +
+        cuanta;
+    }});
+
+    // Lo de rebalanceo.para_clavarlo().
+    var sobra = d.monedas.some(function (m) {{ return m.valor && !m.objetivo; }});
+    var hasta = Math.max.apply(null, quieres.map(function (m) {{
+      return m.valor / m.objetivo;
+    }}));
+    var clavarlo = hasta * suma - total;
+    sec.querySelector('.proxima__dice').textContent = sobra
+      ? 'Tienes alguna fuera de tu reparto: solo comprando no se va, pero pesa menos.'
+      : clavarlo <= proxima + 0.01 ? 'Con esto te quedas justo en tu reparto.'
+      : 'Para dejarlo clavado sin vender harían falta ' + dinero(clavarlo, 0) + '.';
+  }}
+  document.addEventListener('input', function (e) {{
+    if (!e.target.matches || !e.target.matches('[data-proxima-dinero]')) return;
+    proxima = parseFloat(e.target.value);
+    calcularProxima();
+  }});
   // Fuera de <main>, como el plan: el refresco no te devuelve al 3 %.
   var bancoTipo = null;
   function calcularBanco() {{
@@ -10108,6 +10273,7 @@ JS = f"""
       ojo.textContent = si ? '🙈' : '👁';
     }}
     simular();
+    calcularProxima();
     calcularPlan();
     calcularBanco();
     pintarMedida();

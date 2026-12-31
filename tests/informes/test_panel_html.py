@@ -1290,7 +1290,17 @@ def test_sin_nada_que_ahorrar_no_sale_la_tarjeta():
 
 
 @pytest.mark.parametrize(
-    "clave", ["abanico", "equilibrio", "lotes", "ahorrar", "plan", "compras", "dominio"]
+    "clave",
+    [
+        "abanico",
+        "equilibrio",
+        "lotes",
+        "ahorrar",
+        "plan",
+        "proxima",
+        "compras",
+        "dominio",
+    ],
 )
 def test_las_tarjetas_nuevas_se_pliegan(clave):
     from crypto_tracker.informes.panel_html import CSS
@@ -4471,3 +4481,20 @@ def test_lo_que_vigilo_con_la_vela_de_ayer():
         'pastilla--neutro pastilla--rsi" title="Como /patron: la vela de ayer, doji'
         in html
     )
+
+
+def test_tu_proxima_compra():
+    from html import unescape
+
+    huecos = [
+        panel.Hueco("bitcoin", 6000.0, 60.0, 60000.0),
+        panel.Hueco("solana", 0.0, 40.0, None),
+    ]
+    html = pagina(_panel(huecos=huecos), AHORA, parado=False)
+
+    assert 'id="t-proxima"' in html
+    assert html.count('class="proxima__fila"') == 2
+    assert '"monedas": [{"valor": 6000.0, "objetivo": 60.0, "precio": 60000.0}' in (
+        unescape(html)
+    )
+    assert 'id="t-proxima"' not in pagina(_panel(), AHORA, parado=False)

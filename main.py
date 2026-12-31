@@ -3353,6 +3353,7 @@ def datos_panel(
         desde=panel.desde(todos),
         objetivos=objetivos,
         rebalanceo=panel.rebalanceo(filas, suyo, objetivos, precios),
+        huecos=panel.huecos(filas, suyo, faltan, precios),
         caida=panel.caida(historia, valor, datetime.now(timezone.utc)),
         bajo_record=panel.bajo_record(historia, valor, datetime.now(timezone.utc)),
         meta=meta_panel(config),
