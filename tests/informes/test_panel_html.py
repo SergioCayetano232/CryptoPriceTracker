@@ -4545,3 +4545,17 @@ def test_tu_historia():
     assert "Lo más que ha valido tu cartera" in html
     assert "<strong>Hoy, 1 año y 1 mes después</strong>" in html
     assert 'id="t-historia"' not in pagina(_panel(), AHORA, parado=False)
+
+
+def test_llevar_los_ajustes_a_otro_sitio():
+    from crypto_tracker.informes import panel_html
+
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert 'class="llevar-ajustes"' in html
+    # Fuera de <main>, o el refresco lo cerraría a medias.
+    assert html.index("</main>") < html.index('<dialog class="atajos llevar"')
+    # Lo que es de cada dispositivo se queda en él.
+    assert panel_html.CLAVE not in panel_html.AJUSTES
+    assert "panel-avisos" not in panel_html.AJUSTES
+    assert "panel-tramo" in panel_html.AJUSTES

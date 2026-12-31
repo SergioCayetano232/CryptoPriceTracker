@@ -4955,6 +4955,28 @@ ELEGIR = """
   </p>
 </dialog>"""
 
+# Para que el móvil y el ordenador se vean igual sin tener que tocarlo todo dos veces.
+LLEVAR = """
+<dialog class="atajos llevar" aria-labelledby="llevar-titulo" tabindex="-1">
+  <h2 id="llevar-titulo">Llevar tus ajustes</h2>
+  <p>El orden de las tarjetas, las que has quitado, los colores, el tema… Copia el
+    código aquí y pégalo en el otro sitio. No lleva nada de tu cartera ni la clave
+    del panel.</p>
+  <label>Los de aquí
+    <textarea class="llevar__codigo" rows="3" readonly spellcheck="false"></textarea>
+  </label>
+  <button class="llevar__copiar descargar" type="button">Copiar</button>
+  <label>Los de otro sitio
+    <textarea class="llevar__pegar" rows="3" spellcheck="false" autocomplete="off"
+              autocapitalize="off" placeholder="Pega aquí el código"></textarea>
+  </label>
+  <p class="llevar__dice" role="status"></p>
+  <p class="elige__pie">
+    <button class="llevar__cerrar descargar" type="button">Cerrar</button>
+    <button class="llevar__poner descargar" type="button">Ponerlos aquí</button>
+  </p>
+</dialog>"""
+
 # Lo de dentro se pide al abrirlo, con movimientos.html.
 TODOS = """
 <dialog class="atajos todos" aria-labelledby="todos-titulo">
@@ -5155,12 +5177,14 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
     daltónicos</button>{_boton_nieve(ahora.astimezone().date())}
   · <button class="plegar-todas" type="button">plegar todas</button>
   · <button class="imprimir" type="button">imprimir o guardar en PDF</button>
+  · <button class="llevar-ajustes" type="button">llevar tus ajustes</button>
   <span class="de-siempre" hidden> · <button type="button">orden
     de siempre</button></span></span>
   {_botones_paleta()}
 </footer>
 {ATAJOS}
 {ELEGIR}
+{LLEVAR}
 {TODOS}
 {_historias(p, ahora.astimezone().date())}
 {BUSCADOR}
@@ -7588,6 +7612,32 @@ kbd {
 .elige__pie button { border: 0; color: inherit; font: inherit; cursor: pointer; }
 .elige__pie button:disabled { opacity: 0.4; cursor: default; }
 
+.llevar { width: min(440px, calc(100% - 32px)); }
+.llevar > p:not(.elige__pie) { margin: 0 0 14px; color: var(--suave); }
+.llevar label { display: block; font-size: 13px; font-weight: 600; }
+.llevar textarea {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 6px 0 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-medio);
+  background: var(--neutro-fondo);
+  color: var(--texto);
+  /* Con menos de 16, Safari acerca la página al tocarlo. */
+  font: 16px/1.35 ui-monospace, Menlo, Consolas, monospace;
+  word-break: break-all;
+  resize: none;
+}
+.llevar textarea:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 1px;
+}
+.llevar button { border: 0; font-family: inherit; cursor: pointer; }
+.llevar .llevar__copiar { margin-bottom: 18px; }
+.llevar .llevar__dice { min-height: 1.4em; margin: 4px 0 0; font-weight: 600; }
+.llevar .llevar__poner { background: var(--acento); color: var(--fondo); }
+
 .ver-todos { margin: 12px 0 0; text-align: center; }
 .ver-todos button, .todos__cerrar { border: 0; font-family: inherit; cursor: pointer; }
 .todos {
@@ -9986,6 +10036,26 @@ ANTES = (
     "'manifest.webmanifest' + location.search;"
 )
 
+# Lo que se lleva a otro dispositivo. Ni las cifras tapadas ni los avisos: eso lo
+# decides en cada uno.
+AJUSTES = (
+    *(f"panel-{k}" for k in RECORDADOS),
+    TEMA,
+    PALETA,
+    COLORES,
+    COMPACTO,
+    ORDEN,
+    FUERA,
+    PLEGADAS,
+    VISTA,
+    MEDIAS,
+    TINTE,
+    FILTRO,
+    FILTRO_ALERTAS,
+    TOTAL,
+    NIEVE,
+)
+
 # La marca que pone sw.js a la copia guardada, para que la página lo diga.
 SIN_CONEXION = "data-sin-conexion"
 
@@ -10832,6 +10902,7 @@ JS = f"""
     if (e.target.closest('.elegir')) return elegirTarjetas();
     if (e.target.closest('.tele')) return ponerTele();
     if (e.target.closest('.imprimir')) return print();
+    if (e.target.closest('.llevar-ajustes')) return abrirLlevar();
     if (e.target.closest('.salir-tele')) return quitarTele();
     if (e.target.closest('.de-siempre')) return volverAlDeSiempre();
     var salto = e.target.closest('[data-salto]');
@@ -11578,6 +11649,78 @@ JS = f"""
       guardarFuera([]);
       elige.querySelectorAll('input').forEach(function (c) {{ c.checked = true; }});
     }}
+  }});
+  var llevar = document.querySelector('.llevar');
+  var AJUSTES = {json.dumps(AJUSTES)}, MARCA = 'panel1:';
+  function decirLlevar(texto) {{
+    llevar.querySelector('.llevar__dice').textContent = texto;
+  }}
+  function codigoAjustes() {{
+    var d = {{}};
+    AJUSTES.forEach(function (k) {{
+      var v = localStorage.getItem(k);
+      if (v !== null) d[k] = v;
+    }});
+    return MARCA + btoa(JSON.stringify(d));
+  }}
+  // Lo que se pega puede venir de cualquiera, y las tarjetas quitadas acaban en una
+  // hoja de estilos: solo pasan las claves que conozco y con letras de nombre. Vacío
+  // vale: así se queda lo plegado cuando lo despliegas todo.
+  function leerAjustes(texto) {{
+    var t = texto.replace(/\\s+/g, '');
+    if (t.indexOf(MARCA) !== 0) return null;
+    try {{
+      var d = JSON.parse(atob(t.slice(MARCA.length)));
+      if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+      var bien = Object.keys(d).every(function (k) {{
+        return AJUSTES.indexOf(k) >= 0 && typeof d[k] === 'string' &&
+          /^[a-z0-9 -]{{0,2000}}$/i.test(d[k]);
+      }});
+      return bien ? d : null;
+    }} catch (e) {{ return null; }}
+  }}
+  function abrirLlevar() {{
+    llevar.querySelector('.llevar__codigo').value = codigoAjustes();
+    llevar.querySelector('.llevar__pegar').value = '';
+    decirLlevar('');
+    llevar.showModal();
+    // Si no, el foco cae en el código y en el móvil sale el teclado.
+    llevar.focus();
+  }}
+  function copiarAjustes() {{
+    var caja = llevar.querySelector('.llevar__codigo');
+    // Por la wifi, sin https, el navegador no deja copiar: se queda seleccionado.
+    function aMano() {{
+      caja.focus();
+      caja.select();
+      decirLlevar('No me deja copiarlo. Lo tienes seleccionado: cópialo tú.');
+    }}
+    if (!navigator.clipboard) return aMano();
+    navigator.clipboard.writeText(caja.value).then(function () {{
+      decirLlevar('Copiado. Ábrelo en el otro sitio y pégalo abajo.');
+    }}, aMano);
+  }}
+  function ponerAjustes() {{
+    var pegado = llevar.querySelector('.llevar__pegar');
+    var d = leerAjustes(pegado.value);
+    if (!d) {{
+      temblar(pegado);
+      return decirLlevar('Ese código no vale. Cópialo entero, empieza por ' + MARCA);
+    }}
+    AJUSTES.forEach(function (k) {{
+      if (k in d) localStorage.setItem(k, d[k]);
+      else localStorage.removeItem(k);
+    }});
+    // Lo que va en la dirección manda sobre lo guardado: fuera, y que lo ponga él.
+    var url = new URL(location.href);
+    {list(RECORDADOS)}.forEach(function (k) {{ url.searchParams.delete(k); }});
+    url.hash = '';
+    location.replace(url);
+  }}
+  llevar.addEventListener('click', function (e) {{
+    if (e.target === llevar || e.target.closest('.llevar__cerrar')) llevar.close();
+    else if (e.target.closest('.llevar__copiar')) copiarAjustes();
+    else if (e.target.closest('.llevar__poner')) ponerAjustes();
   }});
   var todos = document.querySelector('.todos');
   function verTodos() {{
