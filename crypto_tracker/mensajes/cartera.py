@@ -33,7 +33,7 @@ from ..inversion.arrepentido import Arrepentido
 from ..inversion.cartera import Entonces, Valor, mejor_y_peor, peso
 from ..inversion.comisiones import Comisiones
 from ..inversion.compras import Compra, Resumen
-from ..inversion.contribucion import Contribucion
+from ..inversion.contribucion import Contribucion, Sin
 from ..inversion.corregir import CANTIDAD, FECHA, Correccion
 from ..inversion.cuenta_binance import Comparacion
 from ..inversion.deposito import Contra as ContraDeposito
@@ -976,6 +976,59 @@ def formatear_contribucion(
     if incompleto:
         texto.append(
             f"<i>Solo tengo precios de todas desde el {c.desde:%d/%m}. "
+            "Con /rellenar bajo los que faltan</i>"
+        )
+    return "\n".join(texto)
+
+
+def _puntos_de(s: Sin) -> str:
+    puntos = f"{abs(s.aporta):.1f}".replace(".", ",")
+    if puntos == "0,0":
+        return "⚪ da igual tenerla"
+    return f"🟢 suma {puntos} puntos" if s.aporta > 0 else f"🔴 resta {puntos} puntos"
+
+
+def formatear_sin(lista: list[Sin], horas: float, incompleto: bool = False) -> str:
+    """Respuesta de /sin: una sola con detalle, o todas."""
+    primera = lista[0]
+    if len(lista) == 1:
+        nombre = _nombre(primera.coin_id)
+        texto = [
+            f"✂️ <b>Tu cartera sin {nombre}</b>, {nombre_periodo(horas)}",
+            "",
+            f"Con ella: {_signo(primera.con)}",
+            f"Sin ella: <b>{_signo(primera.sin)}</b>",
+            f"Tenerla {_puntos_de(primera)}",
+        ]
+        if primera.mueve_con is not None and primera.mueve_sin is not None:
+            texto += [
+                "",
+                f"Se mueve un {_decimal(primera.mueve_con)}% al día de media; sin "
+                f"ella, un {_decimal(primera.mueve_sin)}%",
+            ]
+        if primera.compra:
+            con, sin = primera.compra
+            texto.append(
+                f"Desde que compraste: {_signo(con)} con ella, {_signo(sin)} sin ella"
+            )
+    else:
+        texto = [
+            f"✂️ <b>Tu cartera quitando una</b>, {nombre_periodo(horas)}",
+            f"Con todas: {_signo(primera.con)}",
+            "",
+        ]
+        for s in lista:
+            texto.append(
+                f"Sin {_nombre(s.coin_id)}: <b>{_signo(s.sin)}</b> · {_puntos_de(s)}"
+            )
+    texto += [
+        "",
+        "<i>Con lo que tienes hoy, y como si ese dinero no lo hubieras metido en otra. "
+        "Sale de lo guardado y no gasta consultas</i>",
+    ]
+    if incompleto:
+        texto.append(
+            f"<i>Solo tengo precios de todas desde el {primera.desde:%d/%m}. "
             "Con /rellenar bajo los que faltan</i>"
         )
     return "\n".join(texto)

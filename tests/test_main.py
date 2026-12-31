@@ -12056,6 +12056,37 @@ def test_contribucion_sin_precios_y_mal_escrito(con_semana, config):
     assert main.responder(config, "contribucion", "") == main.SIN_CARTERA
 
 
+def test_sin_una(con_semana):
+    # 0,1 BTC y 10 SOL: bitcoin de 60.000 a 63.000 y solana de 100 a 95
+    _semana_guardada(con_semana)
+
+    texto = main.responder(con_semana, "sin", "sol 7d")
+
+    assert "✂️ <b>Tu cartera sin Solana</b>, últimos 7 días" in texto
+    assert "Con ella: +3,6%" in texto
+    assert "Sin ella: <b>+5,0%</b>" in texto
+    assert "Tenerla 🔴 resta 1,4 puntos" in texto
+
+
+def test_sin_todas_primero_la_que_resta(con_semana):
+    _semana_guardada(con_semana)
+
+    texto = main.responder(con_semana, "sin", "")
+
+    assert "Con todas: +3,6%" in texto
+    assert "Sin Bitcoin: <b>-5,0%</b> · 🟢 suma 8,6 puntos" in texto
+    assert texto.index("Solana") < texto.index("Bitcoin")
+    assert "Solo tengo precios de todas desde el" in texto
+
+
+def test_sin_lo_que_no_se_puede(con_semana, config):
+    assert "Con /rellenar" in main.responder(con_semana, "sin", "sol")
+    assert "No tienes <b>ethereum</b>" in main.responder(con_semana, "sin", "eth")
+    assert "Escríbelo así" in main.responder(con_semana, "sin", "sol btc")
+    una = _con_cartera(config, Posicion("bitcoin", 1, 100))
+    assert "Solo tienes una" in main.responder(una, "sin", "")
+
+
 # --- /escenario ---
 
 

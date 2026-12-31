@@ -1727,6 +1727,53 @@ def _contribucion(config: Config, argumento: str) -> str:
     )
 
 
+def _sin(config: Config, argumento: str) -> str:
+    try:
+        coin_id, horas = contribucion.interpretar_sin(argumento)
+    except periodo.PeriodoError as e:
+        return telegram.escape(str(e))
+    posiciones = list(config.cartera)
+    tienes = [p.coin_id for p in posiciones]
+    if coin_id and coin_id not in tienes:
+        return (
+            f"No tienes <b>{telegram.escape(coin_id)}</b> en la cartera. "
+            "Mira lo que tienes con /cartera"
+        )
+    if len(tienes) == 1:
+        return "Solo tienes una cripto: sin ella no queda cartera que mirar."
+
+    serie = cartera.serie_por_cripto(
+        posiciones,
+        database.get_series(config.database_path, tienes, horas, config.vs_currency),
+    )
+    ultimos = serie[-1][1] if serie else {}
+    valores = [
+        cartera.Valor(p.coin_id, ultimos.get(p.coin_id, 0.0), p.invertido, p.cantidad)
+        for p in posiciones
+    ]
+
+    def mueve(una: list) -> float | None:
+        v = volatilidad.calcular(una)
+        return v.media if v else None
+
+    lista = [
+        s
+        for c in ([coin_id] if coin_id else tienes)
+        if (s := contribucion.sin_ella(serie, c, valores, mueve))
+    ]
+    if not lista:
+        return (
+            "Aún no tengo precios guardados de todas las tuyas "
+            f"({periodo.nombre(horas)}). Con /rellenar bajo los que faltan."
+        )
+    # La que más resta, primero: es la que has venido a buscar.
+    lista.sort(key=lambda s: s.aporta)
+    incompleto = periodo.falta_principio(
+        lista[0].desde, datetime.now(timezone.utc), horas
+    )
+    return alerts.formatear_sin(lista, horas, incompleto)
+
+
 def betas(config: Config, coin_ids: list[str]) -> dict[str, float | None]:
     """La beta de 90 días de cada una contra bitcoin. None si no hay días bastantes."""
 

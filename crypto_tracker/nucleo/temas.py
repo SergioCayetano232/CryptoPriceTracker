@@ -42,6 +42,7 @@ TEMAS = [
             "riesgo",
             "escenario",
             "contribucion",
+            "sin",
             "futuro",
             "sharpe",
             "calmar",

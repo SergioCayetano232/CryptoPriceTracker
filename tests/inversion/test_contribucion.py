@@ -4,7 +4,13 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from crypto_tracker.inversion.contribucion import calcular
+from crypto_tracker.inversion.cartera import Valor
+from crypto_tracker.inversion.contribucion import (
+    calcular,
+    interpretar_sin,
+    sin_ella,
+)
+from crypto_tracker.nucleo.periodo import PeriodoError
 
 INICIO = datetime(2026, 11, 1, 12)
 
@@ -55,3 +61,46 @@ def test_dos_consultas_seguidas_no_valen():
     ]
 
     assert calcular(serie) is None
+
+
+VALORES = [Valor("bitcoin", 1100, 1000), Valor("solana", 900, 1000)]
+
+
+def test_sin_la_que_resta():
+    s = sin_ella(
+        _serie({"bitcoin": 1000, "solana": 1000}, {"bitcoin": 1100, "solana": 900}),
+        "solana",
+        VALORES,
+        lambda serie: serie[-1][1],
+    )
+
+    assert s.con == pytest.approx(0)
+    assert s.sin == pytest.approx(10)
+    assert s.aporta == pytest.approx(-10)
+    # Le llega la serie de cada una: la entera y la de sin ella.
+    assert (s.mueve_con, s.mueve_sin) == (2000, 1100)
+    assert s.compra == pytest.approx((0, 10))
+
+
+def test_sin_saber_lo_que_costo_una_no_hay_desde_que_compraste():
+    serie = _serie({"bitcoin": 1, "solana": 1}, {"bitcoin": 2, "solana": 1})
+    valores = [Valor("bitcoin", 2, None), Valor("solana", 1, 1)]
+
+    assert sin_ella(serie, "solana", valores, lambda s: None).compra is None
+
+
+def test_sin_nada_con_que_comparar():
+    una = _serie({"bitcoin": 1000}, {"bitcoin": 1100})
+
+    assert sin_ella(una, "bitcoin", VALORES, lambda s: None) is None
+    assert sin_ella(una[:1], "solana", VALORES, lambda s: None) is None
+    assert sin_ella([], "solana", VALORES, lambda s: None) is None
+
+
+def test_interpretar_sin():
+    assert interpretar_sin("") == (None, 720)
+    assert interpretar_sin("sol") == ("solana", 720)
+    assert interpretar_sin("7d") == (None, 168)
+    assert interpretar_sin("sol 7d") == ("solana", 168)
+    with pytest.raises(PeriodoError, match="/sin sol"):
+        interpretar_sin("sol eth 7d")
