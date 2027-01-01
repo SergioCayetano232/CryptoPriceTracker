@@ -458,7 +458,9 @@ def test_historico_en_heikin(config, fotos_con_botones, monkeypatch):
     serie = database.get_serie(config.database_path, "bitcoin", 24, "eur")
     # La cabecera, con el precio de verdad y no con el cierre de Heikin.
     assert kw["reales"] == (serie[0][1], serie[-1][1])
-    assert lista[-1].cierre != serie[-1][1]
+    # No vale mirar solo la última: recién abierta lleva un precio y sale igual.
+    precios = {precio for _, precio in serie}
+    assert any(vela.cierre not in precios for vela in lista)
     assert kw["subtitulo"] == "últimas 24 h · Heikin Ashi"
     assert botones[0][0] == ("📈 En línea", "/historico btc")
     assert botones[1][1] == ("🕯️ Velas normales", "/historico btc velas")
