@@ -3367,6 +3367,16 @@ def test_la_grafica_de_comparar_de_la_mejor_a_la_peor():
     assert 'class="comparar__cien"' in html
 
 
+def test_en_la_de_comparar_se_pueden_quitar_lineas():
+    html = pagina(_panel(comparadas=_comparadas(), tramo="7d"), AHORA, parado=False)
+
+    assert (
+        '<li data-linea="solana" tabindex="0" role="button" aria-pressed="true"' in html
+    )
+    # Con tres decimales, que al estirarlas no se vean a saltos.
+    assert re.search(r'class="comparar__linea"[^>]* d="M0\.0,\d+\.\d{3} ', html)
+
+
 def test_sin_comparar_con_una_sola():
     html = pagina(_panel(comparadas=_comparadas()[:1]), AHORA, parado=False)
 

@@ -2765,6 +2765,7 @@ def trazo_en_tiempo(
     ancho: float,
     alto: float,
     escala: tuple[float, float],
+    decimales: int = 1,
 ) -> str:
     """Como trazo, pero cada punto en su hora: con un hueco en los precios de
     una, las demás no se descolocan."""
@@ -2775,7 +2776,7 @@ def trazo_en_tiempo(
     for cuando, v in puntos:
         x = (cuando - desde).total_seconds() / total * ancho
         y = alto * (1 - (v - suelo) / rango)
-        partes.append(f"{x:.1f},{y:.1f}")
+        partes.append(f"{x:.1f},{y:.{decimales}f}")
     return "M" + " L".join(partes)
 
 

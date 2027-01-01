@@ -2632,13 +2632,16 @@ def _comparadas(p: Panel) -> str:
         c = "otras" if color is None else color + 1
         puntos = muestrear(serie, PUNTOS_GRAFICA)
         cambio_ = puntos[-1][1] - 100
+        # Con más decimales: al quitar la que más se mueve, las otras se estiran.
+        d = trazo_en_tiempo(puntos, desde, hasta, ANCHO, ALTO, escala, 3)
         lineas.append(
             f'<path class="comparar__linea" data-linea="{escape(coin_id)}" '
             f'style="--c:var(--reparto-{c})" vector-effect="non-scaling-stroke" '
-            f'd="{trazo_en_tiempo(puntos, desde, hasta, ANCHO, ALTO, escala)}"/>'
+            f'd="{d}"/>'
         )
         leyenda.append(
-            f'<li data-linea="{escape(coin_id)}" tabindex="0" '
+            f'<li data-linea="{escape(coin_id)}" tabindex="0" role="button" '
+            f'aria-pressed="true" title="Quitar o poner su línea" '
             f'style="--c:var(--reparto-{c})"><span>{_nombre(coin_id)}</span>'
             f'<b class="num--{_tono(cambio_)}">{_pct(cambio_)}</b></li>'
         )
@@ -2659,9 +2662,11 @@ def _comparadas(p: Panel) -> str:
   <div class="grafica__fechas">
     <span>{_dia_del_punto(desde, _es_largo(desde, hasta))}</span>
     <span>{_dia_del_punto(hasta, _es_largo(desde, hasta))}</span></div>
-  <ol class="comparar__leyenda">{"".join(leyenda)}</ol>
+  <ol class="comparar__leyenda" role="group"
+      aria-label="Qué líneas se ven">{"".join(leyenda)}</ol>
   <p class="nota">Todas empiezan en el mismo punto, así un bitcoin y una de
-    céntimos se pueden comparar. De la que mejor va a la que peor.</p>
+    céntimos se pueden comparar. De la que mejor va a la que peor. Toca una para
+    quitar su línea y ver mejor las demás.</p>
 </div>"""
     titulo = f"Cómo les ha ido · {_tramo_corto(p.tramo)}"
     return _tarjeta(titulo, cuerpo, 2, "ancha", clave="comparar")
@@ -6774,9 +6779,12 @@ p, li, dd, small { text-wrap: pretty; }
   stroke-linejoin: round;
   stroke-linecap: round;
   transition: opacity var(--rapido) var(--suave-curva),
-    stroke-width var(--rapido) var(--suave-curva);
+    stroke-width var(--rapido) var(--suave-curva),
+    transform var(--lento) var(--suave-curva);
 }
+.comparar .comparar__linea--quitada { opacity: 0; }
 .comparar__cien {
+  transition: transform var(--lento) var(--suave-curva);
   stroke: var(--suave);
   stroke-opacity: 0.45;
   stroke-dasharray: 4 5;
@@ -6799,9 +6807,11 @@ p, li, dd, small { text-wrap: pretty; }
   padding: 5px 12px 5px 10px;
   border-radius: var(--radio-chico);
   background: var(--neutro-fondo);
-  cursor: default;
+  cursor: pointer;
   transition: background var(--rapido) var(--suave-curva);
 }
+.comparar__leyenda li[aria-pressed="false"] { opacity: 0.5; }
+.comparar__leyenda li[aria-pressed="false"] span { text-decoration: line-through; }
 .comparar__leyenda li::before {
   content: "";
   width: 10px;
@@ -11233,6 +11243,9 @@ JS = f"""
     else if (e.target.closest('.cal__dia[data-dia]')) {{
       verDia(e.target.closest('.cal__dia[data-dia]'));
     }}
+    else if (e.target.closest('.comparar__leyenda li')) {{
+      quitarLinea(e.target.closest('.comparar__leyenda li'));
+    }}
     else if (e.target.closest('.vecina')) pasarA(e.target.closest('.vecina'));
     else if (e.target.closest('.estrella')) fijar(e.target.closest('.estrella'));
     else if (!e.target.closest('a') && e.target.closest('.fila--abre')) {{
@@ -11244,13 +11257,63 @@ JS = f"""
     var li = e.target.closest && e.target.closest('.comparar__leyenda li');
     var caja = document.querySelector('.comparar');
     if (!caja) return;
-    var cual = li ? li.dataset.linea : null;
+    var cual = li && !quitadas[li.dataset.linea] ? li.dataset.linea : null;
     if (cual) caja.dataset.activa = cual;
     else delete caja.dataset.activa;
     caja.querySelectorAll('.comparar__linea').forEach(function (l) {{
       l.classList.toggle('activa', l.dataset.linea === cual);
     }});
   }}
+  // Aquí fuera, para que el refresco no las vuelva a poner.
+  var quitadas = {{}};
+  function pintarLineas() {{
+    var caja = document.querySelector('.comparar');
+    if (!caja) return;
+    var suelo = Infinity, techo = -Infinity;
+    var lineas = [].slice.call(caja.querySelectorAll('.comparar__linea'));
+    // Las de otro tramo pueden no estar: si no queda ninguna a la vista, todas.
+    if (lineas.every(function (l) {{ return quitadas[l.dataset.linea]; }})) {{
+      quitadas = {{}};
+    }}
+    lineas.forEach(function (l) {{
+      var fuera = !!quitadas[l.dataset.linea];
+      l.classList.toggle('comparar__linea--quitada', fuera);
+      if (fuera) return;
+      l.getAttribute('d').slice(1).split(' L').forEach(function (p) {{
+        var y = parseFloat(p.split(',')[1]);
+        suelo = Math.min(suelo, y);
+        techo = Math.max(techo, y);
+      }});
+    }});
+    // Todas se estiran igual, con la del 100: siguen siendo comparables.
+    var k = techo > suelo ? {ALTO} / (techo - suelo) : 1;
+    var mueve = k === 1 ? '' : 'translateY(' + -suelo * k + 'px) scaleY(' + k + ')';
+    lineas.forEach(function (l) {{ l.style.transform = mueve; }});
+    var cien = caja.querySelector('.comparar__cien');
+    if (cien) {{
+      var y = parseFloat(cien.getAttribute('d').split(',')[1]);
+      cien.style.transform = mueve;
+      cien.style.visibility = y < suelo || y > techo ? 'hidden' : '';
+    }}
+    caja.querySelectorAll('.comparar__leyenda li').forEach(function (li) {{
+      li.setAttribute('aria-pressed', !quitadas[li.dataset.linea]);
+    }});
+  }}
+  function quitarLinea(li) {{
+    var cual = li.dataset.linea;
+    var quedan = document.querySelectorAll('.comparar__leyenda [aria-pressed="true"]');
+    if (!quitadas[cual] && quedan.length < 2) return temblar(li);
+    if (quitadas[cual]) delete quitadas[cual];
+    else quitadas[cual] = true;
+    pintarLineas();
+    resaltar({{ target: li }});
+  }}
+  document.addEventListener('keydown', function (e) {{
+    var li = e.target.closest && e.target.closest('.comparar__leyenda li');
+    if (!li || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    quitarLinea(li);
+  }});
   document.addEventListener('pointerover', resaltar);
   document.addEventListener('focusin', resaltar);
   function atajos() {{
@@ -12859,6 +12922,7 @@ JS = f"""
         pintarVista();
         pintarTinte();
         ponerEstrellas();
+        pintarLineas();
         filtrar();
         destellar(antesPrecios);
         deslizar(antesSitio);
