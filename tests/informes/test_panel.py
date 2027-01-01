@@ -1526,6 +1526,45 @@ def test_hacienda_sin_ventas_que_contar_o_en_dolares_es_none():
     assert panel.hacienda([sin_cobro], 2026, "eur") is None
 
 
+def _mov_medio(hace, antes, tipo="compra"):
+    cuando = AHORA - timedelta(days=hace)
+    return Movimiento(hace, "bitcoin", tipo, 0.1, 5000, antes, cuando)
+
+
+def _pasos(lista, ahora=50000.0):
+    tramo = {"bitcoin": (AHORA - timedelta(days=10), AHORA)}
+    return [
+        (round(e.desde, 2), round(e.hasta, 2), round(e.medio))
+        for e in panel.pasos_medio(lista, tramo, {"bitcoin": ahora}).get("bitcoin", [])
+    ]
+
+
+def test_el_precio_medio_cambia_con_cada_compra():
+    lista = [
+        _mov_medio(20, None),
+        _mov_medio(5, Posicion("bitcoin", 0.1, 4000.0)),
+        # Vender no lo mueve.
+        _mov_medio(2, Posicion("bitcoin", 0.2, 10000.0), "venta"),
+    ]
+    assert _pasos(lista) == [(0, 0.5, 40000), (0.5, 1, 50000)]
+
+
+def test_el_precio_medio_si_entras_a_mitad_o_sales_y_vuelves():
+    assert _pasos([_mov_medio(5, None)]) == [(0.5, 1, 50000)]
+    lista = [
+        _mov_medio(8, Posicion("bitcoin", 0.1, 4000.0), "venta"),
+        _mov_medio(5, None),
+    ]
+    assert _pasos(lista) == [(0, 0.2, 40000), (0.5, 1, 50000)]
+
+
+def test_sin_cambios_de_precio_medio_no_hay_escalones():
+    igual = Posicion("bitcoin", 0.1, 5000.0)
+    assert _pasos([_mov_medio(20, None)]) == []
+    assert _pasos([_mov_medio(5, igual)]) == []
+    assert _pasos([_mov_medio(5, None)], ahora=None) == []
+
+
 def test_marcas_solo_las_del_tramo_y_en_su_sitio():
     desde, hasta = AHORA - timedelta(days=10), AHORA
     lista = [

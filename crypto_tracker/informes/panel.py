@@ -80,7 +80,7 @@ from ..inversion import tesis as tesis_
 from ..inversion import timing as timing_
 from ..inversion import vsbtc as vsbtc_
 from ..inversion.cartera import Entonces, Valor
-from ..inversion.movimientos import Movimiento, en_orden
+from ..inversion.movimientos import Movimiento, en_orden, precio_medio
 from ..mensajes.base import SIMBOLOS, _num
 from ..nucleo.config import Posicion, Watch
 from ..nucleo.simbolos import de_id
@@ -354,6 +354,15 @@ class Marca:
     cuando: datetime
     x: float  # de 0 (el principio del tramo) a 1 (ahora)
     coin_id: str = ""
+
+
+@dataclass(frozen=True)
+class PasoMedio:
+    """Un rato de la gráfica del detalle con el mismo precio medio."""
+
+    desde: float  # de 0 (el principio del tramo) a 1 (ahora)
+    hasta: float
+    medio: float
 
 
 @dataclass(frozen=True)
@@ -651,6 +660,8 @@ class Panel:
     meta: float | None = None
     # Las compras y ventas del tramo de cada una, para su detalle.
     marcas: dict[str, list[Marca]] = field(default_factory=dict)
+    # Solo las que han cambiado de precio medio en el tramo.
+    pasos_medio: dict[str, list[PasoMedio]] = field(default_factory=dict)
     # Las mismas, todas juntas, para la gráfica de la cartera.
     marcas_cartera: list[Marca] = field(default_factory=list)
     # Lo de /impuestos de este año; None sin ventas o en otra moneda que el euro.
@@ -1442,6 +1453,49 @@ def marcas(
     return salen
 
 
+def pasos_medio(
+    movimientos: list[Movimiento],
+    tramos: dict[str, tuple[datetime, datetime]],
+    ahora: dict[str, float | None],
+) -> dict[str, list[PasoMedio]]:
+    """Cómo ha ido tu precio medio en el tramo. ahora es el de hoy de cada una.
+
+    Las que no han cambiado no salen: para esas basta una raya."""
+    suyos: dict[str, list[Movimiento]] = {}
+    for m in en_orden(movimientos):
+        suyos.setdefault(m.coin_id, []).append(m)
+    salen = {}
+    for coin_id, lista in suyos.items():
+        if coin_id not in tramos or not ahora.get(coin_id):
+            continue
+        desde, hasta = tramos[coin_id]
+        if hasta <= desde:
+            continue
+        dentro = [m for m in lista if desde < m.cuando <= hasta]
+        # Cada movimiento guarda cómo estabas antes: eso vale hasta que llega él.
+        cortes = [((m.cuando - desde) / (hasta - desde), m.antes) for m in dentro]
+        # Lo apuntado después del último precio guardado ya cuenta para hoy.
+        ratos = [(x, precio_medio(antes)) for x, antes in cortes]
+        ratos.append((1.0, ahora[coin_id]))
+        pasos: list[PasoMedio] = []
+        x = 0.0
+        for fin, medio in ratos:
+            # Vender no cambia el medio: se alarga el escalón que había.
+            if (
+                pasos
+                and medio
+                and pasos[-1].hasta == x
+                and math.isclose(pasos[-1].medio, medio, rel_tol=1e-6)
+            ):
+                pasos[-1] = PasoMedio(pasos[-1].desde, fin, medio)
+            elif medio and fin > x:
+                pasos.append(PasoMedio(x, fin, medio))
+            x = fin
+        if len(pasos) > 1 or (pasos and pasos[0].desde > 0):
+            salen[coin_id] = pasos
+    return salen
+
+
 def marcas_cartera(
     movimientos: list[Movimiento], serie: list[tuple[datetime, float]]
 ) -> list[Marca]:
@@ -1601,11 +1655,15 @@ def velas_detalle(serie: list[tuple[datetime, float]], horas: float) -> list[Vel
 
 
 def escala_detalle(
-    larga: list[float], medio: float | None, velas: list[Vela] | None = None
+    larga: list[float],
+    medio: float | None,
+    velas: list[Vela] | None = None,
+    pasos: list[PasoMedio] | None = None,
 ) -> tuple[float, float]:
     """(suelo, techo) de la gráfica del detalle, con tu precio medio dentro."""
     # Es justo lo que interesa ver, aunque quede lejos y aplaste la línea.
     valores = larga + ([medio] if medio else [])
+    valores += [e.medio for e in pasos or []]
     # La línea va muestreada y se salta picos que las mechas sí tienen.
     for v in velas or []:
         valores += [v.alto, v.bajo]

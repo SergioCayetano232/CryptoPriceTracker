@@ -3355,6 +3355,9 @@ def datos_panel(
         comisiones=panel.comisiones(todos, date.today().year),
         hodl=panel.hodl(posiciones, todos, date.today()),
         marcas=panel.marcas(todos, tramos),
+        pasos_medio=panel.pasos_medio(
+            todos, tramos, {f.coin_id: f.medio for f in filas}
+        ),
         marcas_cartera=panel.marcas_cartera(todos, serie),
         dominio=dominio_panel(config),
         indices=sorted(

@@ -4486,6 +4486,42 @@ def test_lo_que_vigilo_con_la_vela_de_ayer():
     )
 
 
+def test_el_precio_medio_en_escalones():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, 5000.0)],
+        {"bitcoin": 60000.0},
+        {},
+        {},
+        {"bitcoin": [60000.0, 50000.0, 60000.0]},
+    )
+    pasos = [panel.PasoMedio(0, 0.5, 40000.0), panel.PasoMedio(0.5, 1, 50000.0)]
+    html = pagina(
+        _panel(filas=filas, pasos_medio={"bitcoin": pasos}), AHORA, parado=False
+    )
+
+    # Un solo trazo con el salto en medio, y la escala le hace sitio al de antes.
+    assert html.count('<polyline class="detalle__medio"') == 1
+    assert ",120.0 300.0,120.0 300.0,60.0 600.0,60.0" in html
+    assert "la raya; al empezar, €40.000,00" in html
+
+
+def test_el_precio_medio_con_un_hueco_son_dos_trazos():
+    filas, _ = panel.filas_cartera(
+        [Posicion("bitcoin", 0.1, 5000.0)],
+        {"bitcoin": 60000.0},
+        {},
+        {},
+        {"bitcoin": [60000.0, 50000.0]},
+    )
+    pasos = [panel.PasoMedio(0.1, 0.2, 40000.0), panel.PasoMedio(0.5, 1, 50000.0)]
+    html = pagina(
+        _panel(filas=filas, pasos_medio={"bitcoin": pasos}), AHORA, parado=False
+    )
+
+    assert html.count('<polyline class="detalle__medio"') == 2
+    assert "la raya, desde que entraste" in html
+
+
 def test_conversor_con_las_tuyas_y_las_que_vigilas():
     vigiladas = [
         panel.Vigilada("bitcoin", Watch("bitcoin", percent=5), 60001.0, None),

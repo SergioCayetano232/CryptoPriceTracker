@@ -64,6 +64,7 @@ from .panel import (
     Niveles,
     Objetivo,
     Panel,
+    PasoMedio,
     Pieza,
     Raya,
     Reciente,
@@ -3029,6 +3030,37 @@ def _boton_velas() -> str:
     return f'<div class="vistas" role="group" aria-label="Ver como">{botones}</div>'
 
 
+def _raya_medio(pasos: list[PasoMedio], escala: tuple[float, float]) -> str:
+    """Tu precio medio, con un escalón en cada compra que lo movió."""
+    lineas: list[list[str]] = []
+    antes = None
+    for e in pasos:
+        y = _altura(e.medio, escala) * DETALLE_ALTO / 100
+        # Si lo vendiste todo y volviste a entrar, en medio no hay raya.
+        if antes is None or antes.hasta != e.desde:
+            lineas.append([])
+        lineas[-1] += [
+            f"{e.desde * ANCHO:.1f},{y:.1f}",
+            f"{e.hasta * ANCHO:.1f},{y:.1f}",
+        ]
+        antes = e
+    # Con polyline y no con path: los path de la gráfica son el precio y las medias,
+    # y la imagen que se baja se ajusta a ellos.
+    return "".join(
+        f'<polyline class="detalle__medio" points="{" ".join(puntos)}" '
+        'vector-effect="non-scaling-stroke"/>'
+        for puntos in lineas
+    )
+
+
+def _antes_medio(pasos: list[PasoMedio] | None, moneda: str) -> str:
+    if not pasos:
+        return "la raya de la gráfica"
+    if pasos[0].desde > 0:
+        return "la raya, desde que entraste"
+    return f"la raya; al empezar, {_importe(pasos[0].medio, moneda)}"
+
+
 def _detalle(
     f: Fila,
     moneda: str,
@@ -3043,16 +3075,17 @@ def _detalle(
     rsi: list[tuple[date, float]] | None = None,
     donde: str = "d",
     medias: list[Media] | None = None,
+    pasos: list[PasoMedio] | None = None,
 ) -> str:
     """Lo que se abre debajo de la fila al pulsarla."""
     id_ = f"{donde}-{escape(f.coin_id)}"
     medio = f.medio
     marcas = marcas or []
     if len(f.larga) >= 2:
-        escala = escala_detalle(f.larga, medio, f.velas)
+        escala = escala_detalle(f.larga, medio, f.velas, pasos)
         linea = trazo(f.larga, ANCHO, DETALLE_ALTO, escala)
-        raya = ""
-        if medio:
+        raya = _raya_medio(pasos or [], escala)
+        if medio and not raya:
             y = _altura(medio, escala) * DETALLE_ALTO / 100
             raya = (
                 f'<line class="detalle__medio" x1="0" x2="{ANCHO}" y1="{y:.1f}" '
@@ -3088,7 +3121,12 @@ def _detalle(
     if medio:
         frente = cambio(f.precio, medio)
         datos += [
-            ("Tu precio medio", _importe(medio, moneda), "la raya de la gráfica", ""),
+            (
+                "Tu precio medio",
+                _importe(medio, moneda),
+                _antes_medio(pasos, moneda),
+                "",
+            ),
             ("Ahora, frente a él", _pct(frente), "", _tono(frente)),
         ]
     if f.larga:
@@ -3146,6 +3184,7 @@ def _su_detalle(p: Panel, f: Fila, hoy: date, donde: str = "d") -> str:
         p.rsi_cartera.get(f.coin_id),
         donde,
         p.medias.get(f.coin_id),
+        p.pasos_medio.get(f.coin_id),
     )
 
 
@@ -6794,7 +6833,12 @@ p, li, dd, small { text-wrap: pretty; }
 .detalle__grafica--sube path { stroke: var(--sube); }
 .detalle__grafica--baja path { stroke: var(--baja); }
 .detalle__grafica--neutro path { stroke: var(--acento); }
-.detalle__medio { stroke: var(--suave); stroke-width: 1; stroke-dasharray: 5 4; }
+.detalle__medio {
+  fill: none;
+  stroke: var(--suave);
+  stroke-width: 1;
+  stroke-dasharray: 5 4;
+}
 .detalle__zona { position: relative; }
 .detalle__raya { stroke-width: 1; stroke-dasharray: 2 4; }
 .detalle__raya--alerta { stroke: var(--acento); }
