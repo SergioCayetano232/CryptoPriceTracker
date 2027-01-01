@@ -126,6 +126,16 @@ def _importe(valor: float | None, moneda: str) -> str:
     return f"{signo}{simbolo}{_num(abs(valor))}"
 
 
+def _copiable(valor: float | None, moneda: str) -> str:
+    """Un precio que se copia al tocarlo, para llevarlo al exchange o a /alerta."""
+    if valor is None:
+        return _importe(valor, moneda)
+    return (
+        '<button class="precio-copia" type="button" title="Copiar">'
+        f"{_importe(valor, moneda)}</button>"
+    )
+
+
 def _enlace(coin_id: str) -> str:
     # Los ids son los de CoinGecko, así que la página de cada una sale directa.
     url = f"https://www.coingecko.com/es/monedas/{quote(coin_id)}"
@@ -3135,7 +3145,7 @@ def _detalle(
         datos += [
             (
                 "Tu precio medio",
-                _importe(medio, moneda),
+                _copiable(medio, moneda),
                 _antes_medio(pasos, moneda),
                 "",
             ),
@@ -3143,21 +3153,26 @@ def _detalle(
         ]
     if f.larga:
         datos += [
-            ("Máximo", _importe(max(f.larga), moneda), tramo, ""),
-            ("Mínimo", _importe(min(f.larga), moneda), tramo, ""),
+            ("Máximo", _copiable(max(f.larga), moneda), tramo, ""),
+            ("Mínimo", _copiable(min(f.larga), moneda), tramo, ""),
         ]
     if stop:
         datos.append(
-            ("Stop sugerido", _importe(stop, moneda), "dos veces el ATR, como /atr", "")
+            (
+                "Stop sugerido",
+                _copiable(stop, moneda),
+                "dos veces el ATR, como /atr",
+                "",
+            )
         )
     if niveles and niveles.soporte:
-        datos.append(("Soporte", _importe(niveles.soporte, moneda), "90 días", ""))
+        datos.append(("Soporte", _copiable(niveles.soporte, moneda), "90 días", ""))
     if niveles and niveles.resistencia:
         datos.append(
-            ("Resistencia", _importe(niveles.resistencia, moneda), "90 días", "")
+            ("Resistencia", _copiable(niveles.resistencia, moneda), "90 días", "")
         )
     if niveles and niveles.pivote:
-        datos.append(("Pivote", _importe(niveles.pivote, moneda), "de hoy", ""))
+        datos.append(("Pivote", _copiable(niveles.pivote, moneda), "de hoy", ""))
     if volumen:
         veces = f"{volumen.veces:.1f}".replace(".", ",")
         datos.append(
@@ -3229,7 +3244,7 @@ def _fila(f: Fila, moneda: str) -> str:
   <div class="fila__nombre">
     <strong>{_enlace(f.coin_id)}{_boton_abrir(f.coin_id, id_)}</strong>
     <small><span class="dinero">{_cantidad(f.cantidad)}</span> ·
-      {_importe(f.precio, moneda)}</small>
+      {_copiable(f.precio, moneda)}</small>
   </div>
   {_mini(f.linea, _tono(f.cambio_24h), _medio_mini(f, moneda))}
   <span class="num" data-k="v-{escape(f.coin_id)}">{_dinero(f.valor, moneda)}
@@ -3797,7 +3812,7 @@ def _vigilada(
     {_insignias(v, moneda)}
   </div>
   {_mini(v.linea, tono)}
-  <span class="num" data-k="p-{escape(v.coin_id)}">{_importe(v.precio, moneda)}
+  <span class="num" data-k="p-{escape(v.coin_id)}">{_copiable(v.precio, moneda)}
     <small class="num--{tono}">{_pct(v.cambio_24h)}</small>
     {_rango_dia(v, moneda)}</span>
 </li>"""
@@ -6856,6 +6871,26 @@ p, li, dd, small { text-wrap: pretty; }
 .abrir[aria-expanded="true"] { transform: rotate(180deg); color: var(--acento); }
 .fila--abre:hover .abrir { color: var(--acento); }
 .abrir:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.precio-copia {
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: inherit;
+  letter-spacing: inherit;
+  cursor: copy;
+  transition: color var(--rapido);
+}
+.precio-copia:hover { color: var(--acento); }
+/* Subrayado y no contorno: en la cartera su línea recorta lo que se sale. */
+.precio-copia:focus-visible {
+  outline: none;
+  color: var(--acento);
+  text-decoration: underline 2px;
+  text-underline-offset: 2px;
+}
 .estrella {
   width: 22px;
   height: 22px;
@@ -10889,6 +10924,28 @@ JS = f"""
     }}
     alPortapapeles(boton, texto);
   }}
+  // Sin € ni puntos de miles: así lo entienden el exchange, el Excel y el bot.
+  function copiarPrecio(boton) {{
+    var m = /\\d[\\d.]*(,\\d+)?/.exec(boton.textContent);
+    if (!m) return;
+    var texto = m[0].replace(/\\./g, '');
+    function hecho() {{ ponerBurbuja(boton, 'Copiado: ' + texto); }}
+    function aMano() {{
+      // Por http, como en el móvil de casa, no hay portapapeles del moderno.
+      var caja = document.createElement('textarea');
+      caja.value = texto;
+      caja.style.cssText = 'position:fixed;top:0;opacity:0';
+      document.body.appendChild(caja);
+      caja.select();
+      var va = document.execCommand('copy');
+      caja.remove();
+      boton.focus({{ preventScroll: true }});
+      if (va) hecho();
+      else temblar(boton);
+    }}
+    if (!navigator.clipboard) return aMano();
+    navigator.clipboard.writeText(texto).then(hecho, aMano);
+  }}
   function alPortapapeles(boton, texto) {{
     navigator.clipboard.writeText(texto).then(function () {{
       boton.textContent = '✓';
@@ -11248,6 +11305,9 @@ JS = f"""
     }}
     else if (e.target.closest('.comparar__leyenda li')) {{
       quitarLinea(e.target.closest('.comparar__leyenda li'));
+    }}
+    else if (e.target.closest('.precio-copia')) {{
+      copiarPrecio(e.target.closest('.precio-copia'));
     }}
     else if (e.target.closest('.vecina')) pasarA(e.target.closest('.vecina'));
     else if (e.target.closest('.estrella')) fijar(e.target.closest('.estrella'));
@@ -13141,6 +13201,7 @@ JS = f"""
   document.body.appendChild(burbuja);
   var conBurbuja = null;
   var conDedo = false;
+  var seVa;
   function deBurbuja(el) {{
     var con = el && el.closest && el.closest('[title], [data-burbuja]');
     if (!con || con === document.documentElement) return null;
@@ -13159,9 +13220,12 @@ JS = f"""
     }}
     return con.dataset.burbuja ? con : null;
   }}
-  function ponerBurbuja(con) {{
+  // texto es para decir algo una vez, sin cambiar lo que pone la suya.
+  function ponerBurbuja(con, texto) {{
     conBurbuja = con;
-    burbuja.textContent = con.dataset.burbuja;
+    clearTimeout(seVa);
+    if (texto) seVa = setTimeout(quitarBurbuja, 1500);
+    burbuja.textContent = texto || con.dataset.burbuja;
     burbuja.hidden = false;
     var r = con.getBoundingClientRect();
     var b = burbuja.getBoundingClientRect();

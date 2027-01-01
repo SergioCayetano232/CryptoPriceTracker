@@ -16,6 +16,8 @@ AHORA = datetime(2026, 11, 20, 12, 0, tzinfo=timezone.utc)
 VERDE = '<span class="si-normal">verde</span><span class="si-daltonico">azul</span>'
 ROJO = '<span class="si-normal">rojo</span><span class="si-daltonico">naranja</span>'
 
+COPIA = '<button class="precio-copia" type="button" title="Copiar">'
+
 
 def _panel(**cambios):
     filas, _ = panel.filas_cartera(
@@ -403,11 +405,11 @@ def test_cada_cripto_trae_su_detalle_cerrado():
 
     assert 'aria-expanded="false" aria-controls="d-bitcoin"' in html
     assert '<li class="detalle-cripto" id="d-bitcoin" hidden>' in html
-    assert "<dt>Tu precio medio</dt><dd>€50.000,00</dd>" in html
+    assert f"<dt>Tu precio medio</dt><dd>{COPIA}€50.000,00</button></dd>" in html
     assert '<dd class="num--sube">+20,00 %</dd>' in html
     assert (
-        "<dt>Máximo</dt><dd>€62.000,00</dd><small>en los últimos 30 días</small>"
-        in html
+        f"<dt>Máximo</dt><dd>{COPIA}€62.000,00</button></dd>"
+        "<small>en los últimos 30 días</small>" in html
     )
     assert 'class="detalle__medio"' in html
 
@@ -3502,7 +3504,7 @@ def test_el_detalle_lleva_el_stop_que_sugiere_el_atr():
 
     assert 'class="detalle__raya detalle__raya--atr"' in html
     assert 'title="Stop sugerido por el ATR a €58.500,00">📏 €58.500,00' in html
-    assert "<dt>Stop sugerido</dt><dd>€58.500,00</dd>" in html
+    assert f"<dt>Stop sugerido</dt><dd>{COPIA}€58.500,00</button></dd>" in html
 
 
 def _matriz(**valores):
@@ -3597,8 +3599,8 @@ def test_el_detalle_lleva_soporte_resistencia_y_pivote():
     assert 'class="detalle__raya detalle__raya--pivote"' in html
     assert "detalle__raya--resistencia" not in html.split("</style>")[1]
     assert "como /soporte" in html and ">S €58.500,00</span>" in html
-    assert "<dt>Resistencia</dt><dd>€65.000,00</dd>" in html
-    assert "<dt>Pivote</dt><dd>€60.500,00</dd>" in html
+    assert f"<dt>Resistencia</dt><dd>{COPIA}€65.000,00</button></dd>" in html
+    assert f"<dt>Pivote</dt><dd>{COPIA}€60.500,00</button></dd>" in html
 
 
 def test_sin_niveles_el_detalle_sigue_igual():
@@ -4503,6 +4505,18 @@ def test_el_detalle_lleva_los_botones_para_pasar_a_otra():
     # Escondidos hasta que el JS sepa cuáles hay al lado.
     assert detalle.index('<div class="vecinas" hidden>') < detalle.index("</li>")
     assert 'data-paso="-1" hidden' in detalle and 'data-paso="1" hidden' in detalle
+
+
+def test_los_precios_se_copian_al_tocarlos():
+    vigiladas = [
+        panel.Vigilada("bitcoin", Watch("bitcoin", percent=5), 60000.0, None),
+        panel.Vigilada("solana", Watch("solana", percent=5), None, None),
+    ]
+    html = pagina(_panel(vigiladas=vigiladas), AHORA, parado=False)
+
+    assert f'data-k="p-bitcoin">{COPIA}€60.000,00</button>' in html
+    # Sin precio no hay nada que copiar.
+    assert 'data-k="p-solana">—' in html
 
 
 def test_la_estrella_para_fijar_lo_que_vigilas():
