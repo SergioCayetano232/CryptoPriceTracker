@@ -53,6 +53,7 @@ from ..inversion import (
     objetivo,
     pelotazo,
     plan,
+    poranos,
     posicion,
     primera,
     promediar,
@@ -430,6 +431,18 @@ def _cobrado_ahora(config: Config, coin_id: str, vendido: float) -> float | None
         return None
     precio = precios.get(coin_id)
     return None if precio is None else precio * vendido
+
+
+def _poranos(config: Config) -> str:
+    todos = database.get_movimientos(config.database_path, None)
+    resultado = poranos.calcular(todos)
+    if resultado is None:
+        return (
+            "No has apuntado ninguna compra ni venta con lo que costó. Lo del "
+            "PORTFOLIO del .env no lleva fecha. Se apunta así: "
+            f"{movimientos.EJEMPLO_COMPRA}"
+        )
+    return alerts.formatear_poranos(resultado, config.vs_currency, date.today().year)
 
 
 def _ganancias(config: Config) -> str:

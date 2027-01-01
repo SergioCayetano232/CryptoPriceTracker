@@ -86,6 +86,7 @@ TEMAS = [
             "compras",
             "timing",
             "ganancias",
+            "poranos",
             "kelly",
             "arrepentido",
             "rentabilidad",

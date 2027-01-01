@@ -281,6 +281,7 @@ from ..mensajes.cartera import (
     formatear_nota,
     formatear_pelotazo,
     formatear_permuta,
+    formatear_poranos,
     formatear_primera,
     formatear_recompensa,
     formatear_record,

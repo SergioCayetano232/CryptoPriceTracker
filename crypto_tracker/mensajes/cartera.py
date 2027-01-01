@@ -57,6 +57,7 @@ from ..inversion.movimientos import (
     totales,
 )
 from ..inversion.pelotazo import Jugada, Pelotazo
+from ..inversion.poranos import PorAños
 from ..inversion.primera import Primera
 from ..inversion.record import Record
 from ..inversion.rentabilidad import MIN_DIAS as MIN_DIAS_RENTABILIDAD
@@ -1761,6 +1762,44 @@ def formatear_kelly(k: Kelly | None) -> str:
         "consejo</i>"
     )
     return "\n".join(lineas)
+
+
+def formatear_poranos(p: PorAños, currency: str, este_año: int) -> str:
+    """Respuesta de /poranos."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    texto = ["🗓️ <b>Tus números, año a año</b>"]
+    for a in p.años:
+        va = " <i>(lo que va)</i>" if a.año == este_año else ""
+        texto += ["", f"<b>{a.año}</b>{va}"]
+        if a.compras:
+            compras = _veces(a.compras, "compra", "compras")
+            texto.append(f"📥 Metiste {simbolo}{_num(a.metido)} en {compras}")
+        if a.ventas:
+            ventas = _veces(a.ventas, "venta", "ventas")
+            texto.append(f"📤 Sacaste {simbolo}{_num(a.sacado)} en {ventas}")
+        if a.ganado is not None:
+            texto.append(
+                f"{_flecha(a.ganado)} Vendiendo, <b>{_ganancia(a.ganado, simbolo)}</b>"
+            )
+        if a.recibido:
+            texto.append(f"🎁 En recompensas, {simbolo}{_num(a.recibido)}")
+
+    if len(p.años) > 1:
+        total = f"Metido {simbolo}{_num(p.metido)} · sacado {simbolo}{_num(p.sacado)}"
+        if p.ganado is not None:
+            total += f" · vendiendo, {_ganancia(p.ganado, simbolo)}"
+        texto += ["", "<b>En total</b>", total]
+    notas = []
+    if p.sin_importe:
+        cuantos = _veces(p.sin_importe, "apunte no dice", "apuntes no dicen")
+        notas.append(f"{cuantos} cuánto fue y no cuenta: búscalo con /revisar")
+    if p.sin_coste:
+        cuantas = _veces(p.sin_coste, "venta", "ventas")
+        notas.append(
+            f"De {cuantas} no sé lo que te costó ni, por tanto, lo que ganaste"
+        )
+    notas.append("Lo que aún no has vendido no sale aquí, está en /cartera")
+    return "\n".join([*texto, "", f"<i>{'. '.join(notas)}</i>"])
 
 
 def formatear_ganancias(g: Ganancias, currency: str) -> str:

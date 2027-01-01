@@ -11829,6 +11829,29 @@ def test_revisar_sin_coingecko(config, enviados, monkeypatch):
     assert "De 1 apunte no tengo el precio de ese día" in enviados[0]
 
 
+# --- /poranos ---
+
+
+def test_poranos(config, enviados, monkeypatch):
+    monkeypatch.setattr(coingecko, "get_prices", lambda *a, **k: pytest.fail())
+    _movimiento_hace(config, "bitcoin", "compra", 0.01, 600, 400 * 24)
+    _movimiento_hace(config, "bitcoin", "compra", 0.01, 400, 0)
+    _movimiento_hace(config, "bitcoin", "compra", 0.01, None, 0)
+
+    main.atender(config, _mensaje("/poraños"))
+
+    assert "Metiste €600,00 en 1 compra" in enviados[0]
+    assert "(lo que va)</i>\n📥 Metiste €400,00 en 1 compra" in enviados[0]
+    assert "Metido €1.000,00 · sacado €0,00" in enviados[0]
+    assert "1 apunte no dice cuánto fue" in enviados[0]
+
+
+def test_poranos_sin_nada(config, enviados):
+    main.atender(config, _mensaje("/poranos"))
+
+    assert "No has apuntado ninguna compra ni venta" in enviados[0]
+
+
 # --- /compras ---
 
 

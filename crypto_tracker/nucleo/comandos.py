@@ -49,6 +49,7 @@ COMANDOS = {
     "revisar": "Si has apuntado algo mal: repetidas, ceros de más (ej: /revisar btc)",
     "timing": "Si aciertas el momento de comprar o da igual (ej: /timing btc)",
     "ganancias": "Lo que has ganado o perdido con lo que ya vendiste",
+    "poranos": "Lo que metiste, sacaste y ganaste vendiendo, año a año",
     "kelly": "Qué parte meter en cada compra, según tus ventas",
     "arrepentido": "Lo que valdría hoy lo que vendiste, ¿hiciste bien?",
     "rentabilidad": "Lo que ganas al año, contando cuándo metiste cada euro",
@@ -922,6 +923,10 @@ ALIAS = {
     "susto": "normal",
     "porencima": "encima",
     "alpha": "alfa",
+    "poraños": "poranos",
+    "poraño": "poranos",
+    "porano": "poranos",
+    "años": "poranos",
 }
 
 
@@ -2015,6 +2020,9 @@ EJEMPLOS = {
     "alfa": [
         ("/alfa", "si lo que has elegido suma o solo sigues a bitcoin, en 90 días"),
         ("/alfa 180d", "en el tramo que digas"),
+    ],
+    "poranos": [
+        ("/poranos", "lo que metiste, sacaste y ganaste vendiendo cada año"),
     ],
 }
 
