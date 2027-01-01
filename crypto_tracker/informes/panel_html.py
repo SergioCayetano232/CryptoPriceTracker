@@ -3733,6 +3733,15 @@ def _boton_abrir(coin_id: str, id_: str) -> str:
       aria-label="Ver el detalle de {_nombre(coin_id)}"></button>"""
 
 
+def _boton_estrella(coin_id: str) -> str:
+    nombre = _nombre(coin_id)
+    return (
+        f'<button class="estrella" type="button" data-estrella="{escape(coin_id)}" '
+        f'aria-pressed="false" aria-label="Fijar {nombre} arriba" '
+        'title="Fijarla arriba">★</button>'
+    )
+
+
 def _rango_dia(v: Vigilada, moneda: str) -> str:
     r = v.rango
     if r is None:
@@ -3749,7 +3758,12 @@ def _rango_dia(v: Vigilada, moneda: str) -> str:
 
 
 def _vigilada(
-    v: Vigilada, moneda: str, marca: str = "", abre: bool = False, sale: str = ""
+    v: Vigilada,
+    moneda: str,
+    marca: str = "",
+    abre: bool = False,
+    sale: str = "",
+    fijable: bool = False,
 ) -> str:
     """sale son los filtros con los que se queda en la lista."""
     tono = _tono(v.cambio_24h)
@@ -3759,6 +3773,8 @@ def _vigilada(
     if abre:
         clase += f' fila--abre" data-abre="{id_}'
         boton = _boton_abrir(v.coin_id, id_)
+    if fijable:
+        boton += _boton_estrella(v.coin_id)
     return f"""
 <li class="{clase}" data-busca="{escape(busca(v.coin_id))}"
     data-pk="v-{escape(v.coin_id)}"{precio}{f' data-sale="{sale}"' if sale else ""}>
@@ -3819,12 +3835,12 @@ def _vigiladas(p: Panel, hoy: date) -> str:
         for v in ordenar_vigiladas(p.vigiladas, p.orden_vigilo):
             f = conocidas.get(v.coin_id)
             sale = " ".join(k for k, ids in filtros.items() if v.coin_id in ids)
-            filas += _vigilada(
-                v, p.moneda, marcas.get(v.coin_id, ""), f is not None, sale
-            )
+            marca = marcas.get(v.coin_id, "")
+            varias = len(p.vigiladas) > 1
+            filas += _vigilada(v, p.moneda, marca, f is not None, sale, varias)
             if f:
                 filas += _su_detalle(p, f, hoy, "dv")
-        cuerpo = f'<ul class="lista">{filas}</ul>'
+        cuerpo = f'<ul class="lista lista--vigilo">{filas}</ul>'
         if filtros:
             nada = '<p class="vacio filtro__nada" hidden>Ahora mismo, ninguna.</p>'
             cuerpo = _filtros(filtros, "vigilo") + cuerpo + nada
@@ -6823,6 +6839,26 @@ p, li, dd, small { text-wrap: pretty; }
 .abrir[aria-expanded="true"] { transform: rotate(180deg); color: var(--acento); }
 .fila--abre:hover .abrir { color: var(--acento); }
 .abrir:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.estrella {
+  width: 22px;
+  height: 22px;
+  margin-left: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radio-chico);
+  background: none;
+  color: var(--suave);
+  font-size: 14px;
+  line-height: 1;
+  opacity: 0.45;
+  cursor: pointer;
+  transition: opacity var(--rapido), color var(--rapido),
+    transform var(--rapido) var(--muelle);
+}
+.estrella:hover { opacity: 1; }
+.estrella:active { transform: scale(1.25); }
+.estrella[aria-pressed="true"] { color: var(--aviso); opacity: 1; }
+.estrella:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 .detalle-cripto {
   padding: 4px 0 18px;
   animation: aparece 450ms var(--muelle) both;
@@ -9549,7 +9585,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   body::after, .nieve, .fuegos, .tarjeta::before, .cabecera::before,
   .tarjeta::after, .cabecera::after,
   .filtros, .detalle__botones,
-  .conversor,
+  .conversor, .estrella,
   .ojo, .copiar, .campana, .tema, .simulador, .repetir, .png, .tramos, .ordenes {
     display: none;
   }
@@ -10019,6 +10055,8 @@ MEDIAS = "panel-medias"
 TINTE = "panel-mosaico"
 FILTRO = "panel-filtro"
 FILTRO_ALERTAS = "panel-filtro-alertas"
+# Las que has fijado arriba en lo que vigilas.
+ESTRELLAS = "panel-estrellas"
 PALETA = "panel-paleta"
 COMPACTO = "panel-compacto"
 LETRA = "panel-letra"
@@ -10204,6 +10242,7 @@ AJUSTES = (
     TINTE,
     FILTRO,
     FILTRO_ALERTAS,
+    ESTRELLAS,
     TOTAL,
     NIEVE,
 )
@@ -11169,6 +11208,7 @@ JS = f"""
     else if (e.target.closest('.cal__dia[data-dia]')) {{
       verDia(e.target.closest('.cal__dia[data-dia]'));
     }}
+    else if (e.target.closest('.estrella')) fijar(e.target.closest('.estrella'));
     else if (!e.target.closest('a') && e.target.closest('.fila--abre')) {{
       abrir(e.target.closest('.fila--abre').querySelector('.abrir'));
     }}
@@ -11381,6 +11421,44 @@ JS = f"""
       grupo.closest('.tarjeta').dataset.cual = cual;
     }});
   }}
+  function estrellas() {{
+    return (localStorage.getItem('{ESTRELLAS}') || '').split(' ').filter(Boolean);
+  }}
+  // Las fijadas primero, y dentro de cada grupo como las manda el orden elegido.
+  function ponerEstrellas() {{
+    var lista = document.querySelector('.lista--vigilo');
+    if (!lista) return;
+    var suyas = estrellas();
+    var filas = [].slice.call(lista.querySelectorAll('.fila')).map(function (el, i) {{
+      // Su sitio sin estrellas, para volver a él al quitarla.
+      if (!el.dataset.sitio) el.dataset.sitio = i;
+      var b = el.querySelector('.estrella');
+      var si = !!b && suyas.indexOf(b.dataset.estrella) >= 0;
+      if (b) {{
+        b.setAttribute('aria-pressed', si);
+        b.title = si ? 'Dejar de fijarla' : 'Fijarla arriba';
+      }}
+      return {{ el: el, va: (si ? 0 : 1e4) + Number(el.dataset.sitio) }};
+    }});
+    filas.sort(function (a, b) {{ return a.va - b.va; }}).forEach(function (f) {{
+      var detalle = f.el.dataset.abre && document.getElementById(f.el.dataset.abre);
+      lista.appendChild(f.el);
+      if (detalle) lista.appendChild(detalle);
+    }});
+  }}
+  function fijar(boton) {{
+    var cual = boton.dataset.estrella, suyas = estrellas(), antes = posiciones();
+    var donde = suyas.indexOf(cual);
+    if (donde >= 0) suyas.splice(donde, 1);
+    else suyas.push(cual);
+    if (suyas.length) localStorage.setItem('{ESTRELLAS}', suyas.join(' '));
+    else localStorage.removeItem('{ESTRELLAS}');
+    ponerEstrellas();
+    filtrar();
+    deslizar(antes);
+    // Al cambiarla de sitio se pierde el foco, y con el teclado te quedarías fuera.
+    boton.focus({{ preventScroll: true }});
+  }}
   function guardaFiltro(grupo) {{
     return grupo.dataset.lista === 'alertas' ? '{FILTRO_ALERTAS}' : '{FILTRO}';
   }}
@@ -11441,6 +11519,7 @@ JS = f"""
   }}
   caja.addEventListener('input', filtrar);
   // Al abrir, por si dejaste puesto un filtro.
+  ponerEstrellas();
   filtrar();
   caja.addEventListener('keydown', function (e) {{
     if (e.key === 'Escape') dejarDeBuscar();
@@ -12574,9 +12653,10 @@ JS = f"""
   }}
   // Al cambiar el orden, cada fila sale de donde estaba y se desliza a su sitio
   // nuevo, en vez de saltar.
+  var LISTAS = '.lista--cartera > li, .lista--vigilo > li';
   function posiciones() {{
     var mapa = {{}};
-    document.querySelectorAll('.lista--cartera > li').forEach(function (el) {{
+    document.querySelectorAll(LISTAS).forEach(function (el) {{
       var k = el.dataset.pk || el.id;
       if (k) mapa[k] = el.getBoundingClientRect().top;
     }});
@@ -12588,7 +12668,7 @@ JS = f"""
     var ahora = posiciones();
     if (Object.keys(ahora).join() === Object.keys(antes).join()) return;
     var mover = [];
-    document.querySelectorAll('.lista--cartera > li').forEach(function (el) {{
+    document.querySelectorAll(LISTAS).forEach(function (el) {{
       var k = el.dataset.pk || el.id;
       var dy = k in antes ? antes[k] - el.getBoundingClientRect().top : 0;
       if (Math.abs(dy) < 1) return;
@@ -12710,6 +12790,7 @@ JS = f"""
         reabrir();
         pintarVista();
         pintarTinte();
+        ponerEstrellas();
         filtrar();
         destellar(antesPrecios);
         deslizar(antesSitio);

@@ -4486,6 +4486,22 @@ def test_lo_que_vigilo_con_la_vela_de_ayer():
     )
 
 
+def test_la_estrella_para_fijar_lo_que_vigilas():
+    dos = [
+        panel.Vigilada("bitcoin", Watch("bitcoin", percent=5), 60000.0, None),
+        panel.Vigilada("solana", Watch("solana", percent=5), 120.5, None),
+    ]
+    html = pagina(_panel(vigiladas=dos), AHORA, parado=False)
+
+    assert 'data-estrella="solana" aria-pressed="false"' in html
+    assert 'aria-label="Fijar Solana arriba"' in html
+    # Va en el código de llevar los ajustes a otro sitio.
+    assert '"panel-estrellas"' in html
+    # Con una sola no hay nada que ordenar.
+    sola = pagina(_panel(vigiladas=dos[:1]), AHORA, parado=False)
+    assert "data-estrella=" not in sola
+
+
 def test_el_precio_medio_en_escalones():
     filas, _ = panel.filas_cartera(
         [Posicion("bitcoin", 0.1, 5000.0)],
