@@ -17651,6 +17651,29 @@ def test_tesis_mal_escrita(config, enviados):
     assert "¿Y por qué?" in enviados[0]
 
 
+# --- /habito ---
+
+
+def test_habito(config, enviados, monkeypatch):
+    monkeypatch.setattr(coingecko, "historico", lambda *a, **k: pytest.fail())
+    for semanas in range(1, 7):
+        _movimiento_hace(config, "bitcoin", "compra", 0.01, 600, semanas * 7 * 24)
+
+    main.atender(config, _mensaje("/hábito btc"))
+
+    hoy = datetime.now().astimezone()
+    dia = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábados", "domingos"]
+    assert "Cuándo compras Bitcoin</b> · 6 compras" in enviados[0]
+    assert f"Sueles comprar los <b>{dia[hoy.weekday()]}</b>" in enviados[0]
+    assert "De 6 compras no tengo el importe o los precios" in enviados[0]
+
+
+def test_habito_sin_compras(config, enviados):
+    main.atender(config, _mensaje("/habito"))
+
+    assert "No has apuntado ninguna compra" in enviados[0]
+
+
 # --- /timing ---
 
 

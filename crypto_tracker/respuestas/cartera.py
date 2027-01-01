@@ -40,6 +40,7 @@ from ..inversion import (
     fantasma,
     ganancias,
     gratis,
+    habito,
     herencia,
     hodl,
     ideal,
@@ -1113,6 +1114,28 @@ def _compras(config: Config, argumento: str) -> str:
     return alerts.con_fuente(
         alerts.formatear_compras(resultado, config.vs_currency, coin_id)
     )
+
+
+def _habito(config: Config, argumento: str) -> str:
+    coin_id = simbolos.a_id(argumento) if argumento else None
+    todos = database.get_movimientos(config.database_path, None, coin_id)
+    precios = {
+        (cid, dia_): precio
+        for dia_, cid, precio in database.cierres_diarios(
+            config.database_path,
+            list({m.coin_id for m in todos}),
+            periodo.MAXIMO // 24,
+            config.vs_currency,
+        )
+    }
+    resultado = habito.calcular(todos, precios)
+    if resultado is None:
+        de = f" de <b>{telegram.escape(coin_id)}</b>" if coin_id else ""
+        return (
+            f"No has apuntado ninguna compra{de}. "
+            f"Se apunta así: {movimientos.EJEMPLO_COMPRA}"
+        )
+    return alerts.formatear_habito(resultado, coin_id)
 
 
 def _timing(config: Config, argumento: str) -> str:

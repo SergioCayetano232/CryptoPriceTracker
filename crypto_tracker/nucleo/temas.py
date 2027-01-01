@@ -86,6 +86,7 @@ TEMAS = [
             "exportar",
             "compras",
             "timing",
+            "habito",
             "ganancias",
             "poranos",
             "kelly",

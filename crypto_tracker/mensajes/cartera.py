@@ -41,6 +41,8 @@ from ..inversion.deposito import Contra as ContraDeposito
 from ..inversion.escenario import Escenario
 from ..inversion.ganancias import Ganancias
 from ..inversion.gratis import Gratis
+from ..inversion.habito import MINIMO as MINIMO_HABITO
+from ..inversion.habito import MINIMO_GRUPO, Grupo, Habito
 from ..inversion.hodl import Hodl
 from ..inversion.ideal import Ideal, Parte, fuera
 from ..inversion.ideal import comando as comando_ideal
@@ -1368,6 +1370,69 @@ VEREDICTO_TIMING = {
     "azar": "Más o menos como comprar un día cualquiera: el momento ni te da ni te "
     "quita",
 }
+
+
+def _los_grupos(grupos: list[Grupo]) -> list[str]:
+    mas = max(g.compras for g in grupos)
+    lineas = []
+    for g in grupos:
+        barra = "▇" * max(1, round(g.compras / mas * 8))
+        linea = f"{barra} {g.nombre.capitalize()}: <b>{g.compras}</b>"
+        if g.desvio is not None:
+            linea += f" · {_pct_coma(g.desvio)}"
+        lineas.append(linea)
+    return lineas
+
+
+def _pct_coma(valor: float) -> str:
+    return f"{valor:+.1f}%".replace(".", ",")
+
+
+def _si_sale_caro(g: Grupo, cuando: str) -> str:
+    """Si comprar en su día o a su hora de siempre le cuesta más."""
+    if g.desvio is None or g.comparadas < MINIMO_GRUPO:
+        return f"Aún no tengo precios para saber si {cuando} te sale más caro."
+    cuanto = f"{abs(g.desvio):.1f}%".replace(".", ",")
+    # Por debajo de medio punto es ruido.
+    if abs(g.desvio) < 0.5:
+        return f"Comprando {cuando} pagas lo normal de esa semana."
+    que = "más" if g.desvio > 0 else "menos"
+    icono = "🔺" if g.desvio > 0 else "🔻"
+    return f"{icono} Comprando {cuando} pagas un <b>{cuanto} {que}</b> que la media."
+
+
+def formatear_habito(h: Habito, coin_id: str | None) -> str:
+    """Respuesta de /habito."""
+    de = f" {_nombre(coin_id)}" if coin_id else ""
+    texto = [f"🕰️ <b>Cuándo compras{de}</b> · {_veces(h.compras, 'compra', 'compras')}"]
+    texto += ["", *_los_grupos(h.dias)]
+    if h.horas:
+        texto += ["", *_los_grupos(h.horas)]
+
+    texto.append("")
+    if h.compras < MINIMO_HABITO:
+        texto.append(f"Con menos de {MINIMO_HABITO} compras aún no es una costumbre.")
+    elif h.dia is None:
+        texto.append("No tienes un día fijo para comprar.")
+    else:
+        # Los de diario ya acaban en s.
+        dia = h.dia.nombre.removesuffix("s") + "s"
+        texto.append(f"Sueles comprar los <b>{dia}</b>.")
+        texto.append(_si_sale_caro(h.dia, f"los {dia}"))
+    if h.hora is not None:
+        hora = h.hora.nombre
+        cuando = "de madrugada" if hora == "madrugada" else f"por la {hora}"
+        texto.append(f"La hora, sobre todo <b>{cuando}</b>.")
+        texto.append(_si_sale_caro(h.hora, cuando))
+
+    notas = ["El % es lo que pagaste contra la media de esa semana, de lunes a domingo"]
+    if h.sin_hora:
+        cuantas = _veces(h.sin_hora, "compra", "compras")
+        notas.append(f"De {cuantas} no sé la hora: las apuntaste con la fecha")
+    if h.sin_comparar:
+        cuantas = _veces(h.sin_comparar, "compra", "compras")
+        notas.append(f"De {cuantas} no tengo el importe o los precios de esa semana")
+    return "\n".join([*texto, "", f"<i>{'. '.join(notas)}</i>"])
 
 
 def formatear_timing(t: "Timing", currency: str, coin_id: str | None) -> str:
