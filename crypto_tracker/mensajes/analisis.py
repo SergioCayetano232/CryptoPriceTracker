@@ -280,6 +280,7 @@ from ..indicadores.zlema import RETRASO as RETRASO_ZLEMA
 from ..indicadores.zlema import Zlema
 from ..informes.mes import MESES as NOMBRES_MESES
 from ..informes.tarjeta import Tarjeta
+from ..inversion.alfa import Alfa
 from ..inversion.calmar import Calmar
 from ..inversion.doble import Cartera as CarteraDoble
 from ..inversion.equilibrio import Cartera, Equilibrio
@@ -5091,6 +5092,39 @@ def formatear_omega(o: Omega, btc: Omega | None, currency: str) -> str:
         "",
         "<i>Con lo que tienes hoy y el valor al final de cada día. Por encima de 1 has "
         "ganado; cuanto más alto, menos te cuesta aguantar los malos</i>",
+    ]
+    return "\n".join(texto)
+
+
+def formatear_alfa(a: Alfa) -> str:
+    """Respuesta de /alfa."""
+    puntos = f"{abs(a.alfa):.1f}".replace(".", ",")
+    beta = f"{a.beta:.2f}".replace(".", ",")
+    lectura = {
+        "mejor": f"🌟 <b>{puntos} puntos de más</b>: lo que has elegido ha sumado, "
+        "no es solo que bitcoin se moviera",
+        "peor": f"🪨 <b>{puntos} puntos de menos</b>: para lo que se mueve, lo que "
+        "has elegido ha restado",
+        "igual": "⚖️ <b>Lo que tocaba</b>: tu cartera ha hecho lo mismo que seguir a "
+        "bitcoin",
+    }[a.lado]
+    texto = [
+        f"🧭 <b>Tu alfa de {a.dias} días: {_signo(a.alfa)}</b>",
+        "",
+        f"{_flecha(a.gana)} Tu cartera: {_signo(a.gana)}",
+        f"₿ Bitcoin: {_signo(a.bitcoin)}",
+        f"🎯 Lo que te tocaba: {_signo(a.tocaba)}, que cuando bitcoin se mueve un 1% "
+        f"lo tuyo se mueve un {beta}%",
+        "",
+        lectura,
+    ]
+    if a.correlacion < POCO_JUNTAS:
+        texto.append("Ojo: se mueven poco juntos, así que esto dice poco")
+    texto += [
+        "",
+        "<i>Con lo que tienes hoy. Es lo que has ganado menos tu beta por lo de "
+        "bitcoin; con subidas o bajadas muy grandes es aproximado. Que haya salido "
+        "bien no dice que vaya a repetirse</i>",
     ]
     return "\n".join(texto)
 

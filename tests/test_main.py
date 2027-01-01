@@ -9256,6 +9256,40 @@ def test_mejoresdias_sin_dias_y_mal(config, enviados):
     assert "De 30 días en adelante" in enviados[1]
 
 
+# --- /alfa ---
+
+
+def test_alfa(config, monkeypatch):
+    from dataclasses import replace
+
+    monkeypatch.setattr(coingecko, "get_prices", lambda *a, **k: pytest.fail())
+    config = replace(config, cartera=[Posicion("solana", 2.0)])
+    sol = btc = 100.0
+    for dias in range(40, -1, -1):
+        _precio_de(config, "solana", sol, dias * 24 * 60)
+        _precio_de(config, "bitcoin", btc, dias * 24 * 60)
+        cambio = 2 if dias % 2 else -2
+        btc *= 1 + cambio / 100
+        sol *= 1 + (cambio + 0.5) / 100
+
+    texto = main.responder(config, "alfa", "")
+
+    assert "Tu alfa de 41 días: +" in texto
+    assert "lo tuyo se mueve un 1,00%" in texto
+    assert "puntos de más" in texto
+
+
+def test_alfa_sin_cartera_solo_bitcoin_sin_dias_y_mal(config):
+    from dataclasses import replace
+
+    assert "/alfa 90d" in main.responder(config, "alfa", "5d")
+    assert "/compra" in main.responder(config, "alfa", "")
+    solo = replace(config, cartera=[Posicion("bitcoin", 1.0)])
+    assert "Solo tienes bitcoin" in main.responder(solo, "alfa", "")
+    con = replace(config, cartera=[Posicion("solana", 1.0)])
+    assert "Necesito 30 días" in main.responder(con, "alfa", "")
+
+
 # --- /calmar ---
 
 

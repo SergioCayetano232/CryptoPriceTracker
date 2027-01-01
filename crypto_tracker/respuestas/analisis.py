@@ -149,7 +149,17 @@ from ..indicadores import (
     zlema,
 )
 from ..informes import grafica, mes
-from ..inversion import calmar, cartera, dca, futuro, hubiera, omega, record, sharpe
+from ..inversion import (
+    alfa,
+    calmar,
+    cartera,
+    dca,
+    futuro,
+    hubiera,
+    omega,
+    record,
+    sharpe,
+)
 from ..nucleo import botones, comandos, database, periodo, simbolos, telegram
 from ..nucleo.config import Config
 from .base import (
@@ -1002,6 +1012,39 @@ def _omega(config: Config, argumento: str) -> str:
             [(dia, p) for dia, p in volatilidad.por_dias(serie) if dia in cuales]
         )
     return alerts.formatear_omega(resultado, btc, config.vs_currency)
+
+
+def _alfa(config: Config, argumento: str) -> str:
+    try:
+        dias = alfa.interpretar(argumento)
+    except sharpe.SharpeError as e:
+        return telegram.escape(str(e))
+    posiciones = list(_con_cambios(config).cartera)
+    if not posiciones:
+        return SIN_CARTERA
+    coin_ids = [p.coin_id for p in posiciones]
+    if coin_ids == ["bitcoin"]:
+        return (
+            "Solo tienes bitcoin, así que haces lo mismo que él: tu alfa es cero. "
+            "Sale en cuanto tengas otra"
+        )
+
+    filas = database.get_series(
+        config.database_path, coin_ids, dias * 24, config.vs_currency
+    )
+    serie = database.get_serie(
+        config.database_path, "bitcoin", dias * 24, config.vs_currency
+    )
+    resultado = alfa.calcular(
+        volatilidad.por_dias(cartera.serie_valor(posiciones, filas)),
+        volatilidad.por_dias(serie),
+    )
+    if resultado is None:
+        return (
+            f"Necesito {alfa.MIN_DIAS} días con el precio de bitcoin y de todo lo que "
+            "tienes, y que se hayan movido. Con /rellenar bajo los que faltan"
+        )
+    return alerts.formatear_alfa(resultado)
 
 
 def _calmar(config: Config, argumento: str) -> str:

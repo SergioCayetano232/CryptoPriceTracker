@@ -47,6 +47,7 @@ TEMAS = [
             "sharpe",
             "calmar",
             "omega",
+            "alfa",
             "rebalanceo",
             "ideal",
             "aportar",

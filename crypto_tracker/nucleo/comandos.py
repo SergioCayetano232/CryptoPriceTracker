@@ -28,6 +28,7 @@ COMANDOS = {
     "sharpe": "Cuánto gana tu cartera para lo que se mueve (ej: /sharpe 90d)",
     "calmar": "Cuánto gana tu cartera por punto de su peor caída (ej: /calmar 90d)",
     "omega": "Lo que ganas en los días buenos por lo que pierdes en los malos",
+    "alfa": "Lo que hace tu cartera aparte de seguir a bitcoin (ej: /alfa 90d)",
     "rebalanceo": "Qué mover para un reparto (ej: /rebalanceo btc 60 eth 40)",
     "ideal": "Tu reparto ideal, y aviso si te alejas (ej: /ideal btc 60 eth 40)",
     "aportar": "Qué comprar para acercarte a tu reparto (ej: /aportar 200)",
@@ -920,6 +921,7 @@ ALIAS = {
     "esnormal": "normal",
     "susto": "normal",
     "porencima": "encima",
+    "alpha": "alfa",
 }
 
 
@@ -2009,6 +2011,10 @@ EJEMPLOS = {
             "cuántos días ha cerrado por encima y la racha más larga",
         ),
         ("/encima eth 2500 90d", "solo en el tramo que digas"),
+    ],
+    "alfa": [
+        ("/alfa", "si lo que has elegido suma o solo sigues a bitcoin, en 90 días"),
+        ("/alfa 180d", "en el tramo que digas"),
     ],
 }
 
