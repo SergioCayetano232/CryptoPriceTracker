@@ -9523,6 +9523,9 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   /* Con tres botones al lado el estado se quedaba en tres líneas: los botones
      suben a la fila del nombre y el estado baja a todo lo ancho. */
   .cabecera__lado { display: contents; }
+  /* Los ocho en una fila, encogiendo lo justo si la pantalla es estrecha. */
+  .botones { flex: 1 1 100%; min-width: 0; justify-content: space-between; gap: 4px; }
+  .botones > button { flex: 0 1 34px; min-width: 0; height: auto; aspect-ratio: 1; }
   .estado { order: 1; flex-basis: 100%; }
   .sim__fila { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
   .sim__fila input { grid-column: 1 / -1; grid-row: 2; }
