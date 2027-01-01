@@ -23,6 +23,7 @@ from ..informes import grafica, tarjeta
 from ..inversion import (
     apy,
     arrepentido,
+    borrar,
     cartera,
     comision,
     comisiones,
@@ -824,6 +825,35 @@ def _corregir(config: Config, argumento: str) -> str:
     )
     logger.info("Cartera: corrige el movimiento %s (%s)", numero, campo)
     return alerts.formatear_corregido(correccion, config.vs_currency)
+
+
+def _borrar(config: Config, argumento: str) -> str | comandos.ConBotones:
+    try:
+        numero, seguro = borrar.interpretar(argumento)
+    except movimientos.MovimientoError as e:
+        return telegram.escape(str(e))
+    if seguro is False:
+        return f"Vale, el #{numero} se queda como está."
+
+    todos = database.get_movimientos(config.database_path, None)
+    elegido = next((m for m in todos if m.id == numero), None)
+    if elegido is None:
+        return f"No tengo el movimiento #{numero}. Mira /movimientos"
+    historia = [m for m in todos if m.coin_id == elegido.coin_id]
+    actual = movimientos.buscar(_con_cambios(config).cartera, elegido.coin_id)
+    try:
+        b = borrar.calcular(historia, numero, actual)
+    except movimientos.MovimientoError as e:
+        return telegram.escape(str(e))
+
+    if not seguro:
+        return comandos.ConBotones(
+            alerts.formatear_por_borrar(b, config.vs_currency),
+            botones.para_borrar(numero),
+        )
+    database.borrar_movimiento(config.database_path, elegido, b.detras, b.final)
+    logger.info("Cartera: borra el movimiento %s", numero)
+    return alerts.formatear_borrado(b, config.vs_currency)
 
 
 def _corregir_nota(config: Config, m: movimientos.Movimiento, texto: str) -> str:

@@ -2703,6 +2703,16 @@ def deshacer_ultimo(
     return movimiento
 
 
+def borrar_movimiento(
+    db_path: str, m: Movimiento, detras: list[Movimiento], final: Posicion | None
+) -> None:
+    """Uno cualquiera. detras y final son como queda todo sin él."""
+    with _connect(db_path) as conn:
+        conn.execute("DELETE FROM movimientos WHERE id = ?", (m.id,))
+        _reescribir(conn, detras)
+        _escribir_posicion(conn, m.coin_id, final)
+
+
 def reescribir_movimientos(
     db_path: str, coin_id: str, historia: list[Movimiento], final: Posicion | None
 ) -> None:

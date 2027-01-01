@@ -30,6 +30,7 @@ from ..informes.aniversario import Aniversario
 from ..informes.anual import Año
 from ..informes.mes import MESES
 from ..inversion.arrepentido import Arrepentido
+from ..inversion.borrar import Borrado, para_volver
 from ..inversion.cartera import Entonces, Valor, mejor_y_peor, peso
 from ..inversion.comisiones import Comisiones
 from ..inversion.compras import Compra, Resumen
@@ -499,6 +500,50 @@ def _sin_movimientos(f: Filtro, de: str) -> str:
     if f.texto:
         texto += f" con «{escape(f.texto)}» en la nota"
     return f"{texto}. Las últimas, en /movimientos"
+
+
+def _cual_borro(b: Borrado, simbolo: str) -> str:
+    m = b.movimiento
+    importe = "" if m.coste is None else f", por {simbolo}{_num(m.coste)}"
+    return (
+        f"{_el_movimiento(m)} <b>#{m.id}</b>: {texto_cantidad(m.cantidad)} de "
+        f"{_nombre(m.coin_id)} el {m.cuando.astimezone():%d/%m/%Y}{importe}"
+    )
+
+
+def _lo_que_hay(posicion: Posicion | None, simbolo: str) -> str:
+    if posicion is None:
+        return "nada"
+    texto = texto_cantidad(posicion.cantidad)
+    if posicion.invertido is not None:
+        texto += f" ({simbolo}{_num(posicion.invertido)})"
+    return texto
+
+
+def formatear_por_borrar(b: Borrado, currency: str) -> str:
+    """Antes de borrar: cuál es y cómo se quedaría la cripto."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    lineas = [
+        f"🗑️ ¿Borro {_cual_borro(b, simbolo)}?",
+        "",
+        f"Tienes {_lo_que_hay(b.tenias, simbolo)} y te quedaría "
+        f"<b>{_lo_que_hay(b.final, simbolo)}</b>.",
+    ]
+    if b.detras:
+        cuantos = _veces(len(b.detras), "movimiento", "movimientos")
+        lineas.append(f"Rehago las cuentas de {cuantos} de después.")
+    return "\n".join(lineas)
+
+
+def formatear_borrado(b: Borrado, currency: str) -> str:
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    lineas = [
+        f"🗑️ Borro {_cual_borro(b, simbolo)}.",
+        f"Ahora tienes {_lo_que_hay(b.final, simbolo)}. Mira /cartera",
+    ]
+    if volver := para_volver(b.movimiento):
+        lineas += ["", f"Para apuntarlo otra vez:\n<code>{escape(volver)}</code>"]
+    return "\n".join(lineas)
 
 
 def formatear_corregido(c: Correccion, currency: str) -> str:
@@ -1209,7 +1254,7 @@ MAX_DUDAS = 8
 
 
 def formatear_revisar(r: Revision, currency: str, ultimo: int) -> str:
-    """Respuesta de /revisar. ultimo es el único que se puede deshacer."""
+    """Respuesta de /revisar. ultimo es el que se quita con /deshacer."""
     simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
     mirados = _veces(r.mirados, "apunte", "apuntes")
     if r.dudas:
@@ -1246,7 +1291,7 @@ def _una_duda(d: Duda, simbolo: str, ultimo: int) -> list[str]:
         arreglo = (
             "Si sobra, quítala con /deshacer"
             if m.id == ultimo
-            else "Mira las dos en /movimientos"
+            else f"Si sobra, quítala con <code>/borrar {m.id}</code>"
         )
         return [f"👯 {que}", f"Es igual que la #{d.otra.id}. {arreglo}"]
     # Con el precio de ese día ya sale lo que fue, más o menos.

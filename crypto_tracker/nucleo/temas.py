@@ -79,6 +79,7 @@ TEMAS = [
             "movimientos",
             "deshacer",
             "corregir",
+            "borrar",
             "revisar",
             "importar",
             "binance",

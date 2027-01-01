@@ -340,6 +340,15 @@ def deshacer_movimiento(
     return [[(texto, f"/deshacer {movimiento_id}")]]
 
 
+def para_borrar(movimiento_id: int) -> list[list[tuple[str, str]]]:
+    return [
+        [
+            ("🗑️ Sí, fuera", f"/borrar {movimiento_id} si"),
+            ("❌ Déjalo", f"/borrar {movimiento_id} no"),
+        ]
+    ]
+
+
 def deshacer_quitar(primera: int) -> list[list[tuple[str, str]]]:
     # Con la primera: el botón de un /quitar viejo no recupera las del último.
     return [[("↩️ Deshacer", f"/quitar deshacer {primera}")]]

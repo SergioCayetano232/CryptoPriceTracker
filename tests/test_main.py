@@ -3673,6 +3673,64 @@ def test_corregir_si_no_cuadra_no_cambia_nada(config, enviados, monkeypatch):
     assert main._con_cambios(config).cartera[0].cantidad == 7
 
 
+def test_borrar_pregunta_antes(config, enviados, monkeypatch):
+    _tres_movimientos(config, monkeypatch)
+
+    r = main.responder(config, "borrar", "1")
+
+    assert "¿Borro la compra <b>#1</b>: 1 de Bitcoin" in r.texto
+    assert "Tienes 1 (€2.000,00) y te quedaría <b>nada</b>" in r.texto
+    assert "Rehago las cuentas de 2 movimientos de después" in r.texto
+    assert [b[1] for b in r.botones[0]] == ["/borrar 1 si", "/borrar 1 no"]
+    assert len(database.get_movimientos(config.database_path, None)) == 3
+
+    main.atender(config, _mensaje("/borrar 1 no"))
+    assert "se queda como está" in enviados[-1]
+    assert len(database.get_movimientos(config.database_path, None)) == 3
+
+
+def test_borrar_una_antigua_rehace_las_de_detras(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 2000.0})
+    for orden in ("compra bitcoin 1 1000", "compra bitcoin 1 1000"):
+        main.atender(config, _mensaje(f"/{orden}"))
+    main.atender(config, _mensaje("/compra bitcoin 2 6000"))
+    main.atender(config, _mensaje("/venta bitcoin 1 3000"))
+
+    main.atender(config, _mensaje("/borrar #2 si"))
+
+    # Quedan 1 por 1.000 y 2 por 6.000, menos un tercio de lo que costaron.
+    posicion = main._con_cambios(config).cartera[0]
+    assert posicion.cantidad == pytest.approx(2)
+    assert posicion.invertido == pytest.approx(7000 * 2 / 3)
+    quedan = database.get_movimientos(config.database_path, None)
+    assert [m.id for m in quedan] == [4, 3, 1]
+    assert quedan[0].antes.invertido == pytest.approx(7000)
+    assert "<code>/compra bitcoin 1 1000 el " in enviados[-1]
+
+    main.atender(config, _mensaje("/borrar 2 si"))
+    assert "No tengo el movimiento #2" in enviados[-1]
+
+
+def test_borrar_lo_que_deja_una_venta_sin_saldo_no_quita_nada(
+    config, enviados, monkeypatch
+):
+    _precio(monkeypatch, {"bitcoin": 2000.0})
+    main.atender(config, _mensaje("/compra bitcoin 1 1000"))
+    main.atender(config, _mensaje("/venta bitcoin 0.8 1500"))
+    antes = database.get_movimientos(config.database_path, None)
+
+    main.atender(config, _mensaje("/borrar 1 si"))
+
+    assert "Así no cuadra" in enviados[-1]
+    assert database.get_movimientos(config.database_path, None) == antes
+
+
+def test_borrar_mal_escrito(config, enviados):
+    for mal in ("", "btc", "1 2", "1 quizas"):
+        main.atender(config, _mensaje(f"/borrar {mal}".strip()))
+        assert "Escríbelo así: /borrar 12" in enviados[-1]
+
+
 def test_corregir_la_fecha(config, enviados, monkeypatch):
     _precio(monkeypatch, {"solana": 150.0})
     main.atender(config, _mensaje("/compra solana 1 100 la primera"))

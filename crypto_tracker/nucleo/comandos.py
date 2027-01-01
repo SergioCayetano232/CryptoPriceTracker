@@ -90,6 +90,7 @@ COMANDOS = {
     "prediccion": "A cuánto estará el domingo, y tu marcador (ej: /prediccion btc 70k)",
     "deshacer": "Quitar la última compra o venta que apuntaste",
     "corregir": "Cambiar una compra o venta antigua (ej: /corregir 12 importe 700)",
+    "borrar": "Quitar una compra o venta antigua por su número (ej: /borrar 12)",
     "alerta": "Avísame una vez a un precio o un % (ej: /alerta btc 70000 o +10% 7d)",
     "escalera": "Vender por tramos al subir, o comprar al bajar (ej: /ayuda escalera)",
     "stop": "Avísame al perder o ganar un % sobre lo que pagué (ej: /stop eth -15%)",
@@ -442,6 +443,8 @@ ALIAS = {
     "undo": "deshacer",
     "editar": "corregir",
     "corrige": "corregir",
+    "borra": "borrar",
+    "eliminar": "borrar",
     "alert": "alerta",
     "alerts": "alertas",
     "watch": "vigilar",
@@ -1162,6 +1165,9 @@ EJEMPLOS = {
         ("/corregir 12 importe @60000", "con el precio de cada una"),
         ("/corregir 12 fecha 01/12", "si la apuntaste con el día mal"),
         ("/corregir 12 nota por el halving", "el porqué (o quitar, para borrarlo)"),
+    ],
+    "borrar": [
+        ("/borrar 12", "el número sale en /movimientos; antes te pregunta"),
     ],
     "traspaso": [
         ("/traspaso btc 0.0002", "lo que cobró la red al pasarla a tu monedero"),

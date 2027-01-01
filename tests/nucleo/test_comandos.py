@@ -117,7 +117,7 @@ def test_no_entiendo_escapa_el_texto_pero_no_el_boton():
     assert r.botones[0][0][1] == "/alerta btc 60000 si miedo<20"
 
 
-@pytest.mark.parametrize("nombre", ["xyzzy", "bailar", "borrar", "saludo"])
+@pytest.mark.parametrize("nombre", ["xyzzy", "bailar", "saludo"])
 def test_no_entiendo_sin_nada_parecido(nombre):
     assert no_entiendo(nombre) == NO_ENTIENDO
 
