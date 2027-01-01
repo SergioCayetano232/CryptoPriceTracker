@@ -9029,6 +9029,31 @@ def test_omega_sin_cartera_sin_dias_y_mal(config):
     assert "Necesito 31 días" in main.responder(con, "omega", "")
 
 
+# --- /normal ---
+
+
+def test_normal(config, enviados, monkeypatch):
+    monkeypatch.setattr(coingecko, "get_prices", lambda *a, **k: pytest.fail())
+    for dias in range(40, 0, -1):
+        _precio_de(config, "bitcoin", 100.0 + dias % 2, dias * 24 * 60)
+    _precio_de(config, "bitcoin", 90.0, 0)
+
+    main.atender(config, _mensaje("/normal btc"))
+
+    assert "<b>Bitcoin</b>: -10,9% en 24 h" in enviados[0]
+    assert "Hoy no es un día normal" in enviados[0]
+    assert "Más que cualquier otro día, de los últimos 39" in enviados[0]
+    assert "La mitad de los días se mueve menos de un 1%" in enviados[0]
+
+
+def test_normal_sin_dias_y_mal(config, enviados):
+    main.atender(config, _mensaje("/normal"))
+    main.atender(config, _mensaje("/normal btc 7d"))
+
+    assert "31 días seguidos" in enviados[0]
+    assert "De más de 30 días" in enviados[1]
+
+
 # --- /asimetria ---
 
 

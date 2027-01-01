@@ -223,6 +223,7 @@ COMANDOS = {
     "backtest": "Vender al +% y recomprar al -%, contra no tocar (ej: /backtest btc)",
     "sube": "Cuánto ha subido desde el mínimo (ej: /sube btc 30d)",
     "volatilidad": "Cuánto se mueve, para elegir el % (ej: /volatilidad btc 30d)",
+    "normal": "Si lo que se mueve hoy es raro o lo de siempre (ej: /normal btc)",
     "asimetria": "Si sus sustos son más grandes que sus subidas (ej: /asimetria btc)",
     "ruido": "Cuántos avisos fueron en falso y un % mejor (ej: /ruido btc 30d)",
     "voto": "Si un aviso te sirvió: va con los 👍 👎 de debajo, no escrito",
@@ -914,6 +915,9 @@ ALIAS = {
     "revision": "revisar",
     "revisión": "revisar",
     "errores": "revisar",
+    "raro": "normal",
+    "esnormal": "normal",
+    "susto": "normal",
 }
 
 
@@ -1991,6 +1995,11 @@ EJEMPLOS = {
     "revisar": [
         ("/revisar", "si hay algo repetido, sin importe o con un cero de más"),
         ("/revisar btc", "solo lo de una"),
+    ],
+    "normal": [
+        ("/normal bitcoin", "si hoy se mueve más que de costumbre, contra 90 días"),
+        ("/normal eth 180d", "contra el tramo que digas, de más de 30 días"),
+        ("/normal", "a secas, la primera que vigilo"),
     ],
 }
 

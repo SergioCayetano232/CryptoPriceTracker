@@ -106,6 +106,7 @@ from ..mensajes.analisis import (
     formatear_mfi,
     formatear_mitad,
     formatear_movimiento_direccion,
+    formatear_normal,
     formatear_nvi,
     formatear_obv,
     formatear_oi,

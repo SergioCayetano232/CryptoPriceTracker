@@ -90,6 +90,7 @@ from ..indicadores import (
     mfi,
     miedo,
     mvrv,
+    normal,
     nvi,
     obv,
     paciencia,
@@ -3746,6 +3747,33 @@ def _quieta(config: Config) -> str | comandos.ConBotones:
         )
     texto = alerts.formatear_quieta(quietas, config.vs_currency)
     return comandos.ConBotones(texto, botones.actualizar("/quieta"))
+
+
+def _normal(config: Config, argumento: str) -> str:
+    try:
+        coin_id, horas = normal.interpretar(argumento)
+    except periodo.PeriodoError as e:
+        return telegram.escape(str(e))
+    if not coin_id:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return f"¿De cuál? Por ejemplo: {normal.EJEMPLO}"
+        coin_id = vigiladas[0].coin_id
+
+    serie = database.get_serie(config.database_path, coin_id, horas, config.vs_currency)
+    hoy = datetime.now().astimezone().date()
+    resultado = normal.calcular(
+        normal.en_24h(serie),
+        [(dia, p) for dia, p in volatilidad.por_dias(serie) if dia < hoy],
+    )
+    if resultado is None:
+        nombre = telegram.escape(coin_id)
+        return (
+            f"Necesito el precio de <b>{nombre}</b> de ahora, el de hace 24 h y "
+            f"{normal.MINIMO + 1} días seguidos, y no los tengo. Con /rellenar "
+            f"{nombre} bajo los que faltan"
+        )
+    return alerts.formatear_normal(coin_id, resultado)
 
 
 def _asimetria(config: Config, argumento: str) -> str:

@@ -163,6 +163,7 @@ from ..indicadores.mfi import PERIODO as PERIODO_MFI
 from ..indicadores.mfi import SOBRECOMPRA as SOBRECOMPRA_MFI
 from ..indicadores.mfi import SOBREVENTA as SOBREVENTA_MFI
 from ..indicadores.mfi import Mfi
+from ..indicadores.normal import Normal
 from ..indicadores.nvi import DIAS as DIAS_NVI
 from ..indicadores.nvi import MEDIA as MEDIA_NVI
 from ..indicadores.nvi import Nvi
@@ -1148,6 +1149,41 @@ def formatear_backtest(
 
 # Con más, el mensaje no cabe en la pantalla del móvil.
 MAX_CAIDAS = 8
+
+
+def formatear_normal(coin_id: str, n: Normal) -> str:
+    """Respuesta de /normal."""
+    parte = min(99, round(n.parte))
+    lectura = {
+        "quieto": "😴 <b>Hoy está más quieta que de costumbre</b>",
+        "normal": "😌 <b>Es un día normal</b>, de los de siempre",
+        "movido": "👀 <b>Está más movida que de costumbre</b>, pero días así los hay",
+        "raro": "🚨 <b>Hoy no es un día normal</b>",
+    }[n.nivel]
+    if n.menos == n.contados:
+        contra = "Más que cualquier otro día"
+    else:
+        contra = f"Más que <b>{parte} de cada 100 días</b>"
+    if n.ultimo is None:
+        ultimo = "No se había movido tanto en todo ese tiempo"
+    else:
+        ultimo = (
+            f"La última vez que se movió así o más fue el {n.ultimo[0]:%d/%m}: "
+            f"{_signo(n.ultimo[1])}"
+        )
+    return "\n".join(
+        [
+            f"📏 <b>{_nombre(coin_id)}</b>: {_signo(n.hoy)} en 24 h",
+            "",
+            lectura,
+            f"{contra}, de los últimos {n.contados}",
+            f"La mitad de los días se mueve menos de un {_decimal(n.tipico)}%",
+            ultimo,
+            "",
+            "<i>Da igual si sube o si baja: cuenta cuánto. No dice lo que hará "
+            "mañana y no es un consejo</i>",
+        ]
+    )
 
 
 def formatear_asimetria(coin_id: str, a: Asimetria) -> str:

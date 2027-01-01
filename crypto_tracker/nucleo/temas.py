@@ -276,6 +276,7 @@ TEMAS = [
             "ulcer",
             "sube",
             "volatilidad",
+            "normal",
             "asimetria",
             "backtest",
             "quieta",
