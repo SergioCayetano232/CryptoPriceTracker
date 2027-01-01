@@ -3030,6 +3030,13 @@ def _boton_velas() -> str:
     return f'<div class="vistas" role="group" aria-label="Ver como">{botones}</div>'
 
 
+# Cuáles son las de al lado lo sabe el JS, que depende del filtro y de las fijadas.
+_VECINAS = """<div class="vecinas" hidden>
+    <button class="vecina" type="button" data-paso="-1" hidden>‹ <span></span></button>
+    <button class="vecina" type="button" data-paso="1" hidden><span></span> ›</button>
+  </div>"""
+
+
 def _raya_medio(pasos: list[PasoMedio], escala: tuple[float, float]) -> str:
     """Tu precio medio, con un escalón en cada compra que lo movió."""
     lineas: list[list[str]] = []
@@ -3163,7 +3170,7 @@ def _detalle(
     celdas = "".join(_celda(*d) for d in datos)
     return f"""
 <li class="detalle-cripto" id="{id_}" hidden>
-  {grafica}
+  {_VECINAS}{grafica}
   <dl class="detalle__datos">{celdas}</dl>
 </li>"""
 
@@ -6864,6 +6871,24 @@ p, li, dd, small { text-wrap: pretty; }
   animation: aparece 450ms var(--muelle) both;
 }
 .detalle-cripto[hidden] { display: none; }
+.vecinas { display: flex; justify-content: space-between; margin-bottom: 10px; }
+.vecinas[hidden], .vecina[hidden] { display: none; }
+.vecina {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--neutro-fondo);
+  color: var(--suave);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color var(--rapido);
+}
+/* La siguiente siempre a la derecha, aunque no haya anterior. */
+.vecina[data-paso="1"] { margin-left: auto; }
+.vecina:hover { color: var(--acento); }
+.vecina:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 .detalle__grafica { display: block; width: 100%; height: 120px; overflow: visible; }
 .detalle__grafica path { fill: none; stroke-width: 2; stroke-linejoin: round; }
 .detalle__grafica--sube path { stroke: var(--sube); }
@@ -9585,7 +9610,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   body::after, .nieve, .fuegos, .tarjeta::before, .cabecera::before,
   .tarjeta::after, .cabecera::after,
   .filtros, .detalle__botones,
-  .conversor, .estrella,
+  .conversor, .estrella, .vecinas,
   .ojo, .copiar, .campana, .tema, .simulador, .repetir, .png, .tramos, .ordenes {
     display: none;
   }
@@ -11208,6 +11233,7 @@ JS = f"""
     else if (e.target.closest('.cal__dia[data-dia]')) {{
       verDia(e.target.closest('.cal__dia[data-dia]'));
     }}
+    else if (e.target.closest('.vecina')) pasarA(e.target.closest('.vecina'));
     else if (e.target.closest('.estrella')) fijar(e.target.closest('.estrella'));
     else if (!e.target.closest('a') && e.target.closest('.fila--abre')) {{
       abrir(e.target.closest('.fila--abre').querySelector('.abrir'));
@@ -11288,6 +11314,47 @@ JS = f"""
     boton.setAttribute('aria-expanded', abierto ? 'true' : 'false');
     if (abierto) abiertos[detalle.id] = true;
     else delete abiertos[detalle.id];
+    pintarVecinas();
+  }}
+  // La de antes o la de después de las que se ven en su lista.
+  function vecina(detalle, paso) {{
+    var filas = [].filter.call(detalle.parentNode.children, function (el) {{
+      return el.dataset.abre && !el.classList.contains('fuera');
+    }});
+    var suya = filas.findIndex(function (el) {{
+      return el.dataset.abre === detalle.id;
+    }});
+    return suya < 0 ? null : filas[suya + paso];
+  }}
+  function pintarVecinas() {{
+    document.querySelectorAll('.detalle-cripto:not([hidden])').forEach(function (d) {{
+      var hay = false;
+      d.querySelectorAll('.vecina').forEach(function (b) {{
+        var otra = vecina(d, Number(b.dataset.paso));
+        b.hidden = !otra;
+        if (!otra) return;
+        hay = true;
+        var nombre = otra.querySelector('strong > :first-child').textContent;
+        b.querySelector('span').textContent = nombre;
+        b.setAttribute('aria-label', 'Pasar a ' + nombre);
+      }});
+      d.querySelector('.vecinas').hidden = !hay;
+    }});
+  }}
+  function pasarA(boton) {{
+    var detalle = boton.closest('.detalle-cripto');
+    var otra = vecina(detalle, Number(boton.dataset.paso));
+    if (!otra) return;
+    var fila = document.querySelector('[data-abre="' + detalle.id + '"].fila');
+    var estaba = fila.getBoundingClientRect().top;
+    abrir(fila.querySelector('.abrir'), false);
+    abrir(otra.querySelector('.abrir'), true);
+    // La nueva donde estaba la otra: así puedes seguir pulsando sin mover el ratón.
+    scrollBy({{ top: otra.getBoundingClientRect().top - estaba, behavior: 'instant' }});
+    var nuevo = document.getElementById(otra.dataset.abre);
+    var mismo = '.vecina[data-paso="' + boton.dataset.paso + '"]:not([hidden])';
+    (nuevo.querySelector(mismo) || nuevo.querySelector('.vecina:not([hidden])'))
+      .focus({{ preventScroll: true }});
   }}
   // Una para todas las criptos: si te gustan las velas, te gustan en todas.
   function pintarVista() {{
@@ -11504,6 +11571,7 @@ JS = f"""
       }});
       if (primera) primera.classList.add('fila--primera');
     }});
+    pintarVecinas();
     buscador.querySelector('.buscador__cuenta').textContent =
       q === '' ? '' : hay === 0 ? 'ninguna' : hay === 1 ? '1 fila' : hay + ' filas';
   }}

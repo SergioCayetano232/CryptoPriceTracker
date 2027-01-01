@@ -4486,6 +4486,15 @@ def test_lo_que_vigilo_con_la_vela_de_ayer():
     )
 
 
+def test_el_detalle_lleva_los_botones_para_pasar_a_otra():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    detalle = html[html.index('id="d-bitcoin"') :]
+    # Escondidos hasta que el JS sepa cuáles hay al lado.
+    assert detalle.index('<div class="vecinas" hidden>') < detalle.index("</li>")
+    assert 'data-paso="-1" hidden' in detalle and 'data-paso="1" hidden' in detalle
+
+
 def test_la_estrella_para_fijar_lo_que_vigilas():
     dos = [
         panel.Vigilada("bitcoin", Watch("bitcoin", percent=5), 60000.0, None),
