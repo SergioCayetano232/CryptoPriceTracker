@@ -284,6 +284,7 @@ from ..mensajes.cartera import (
     formatear_rellenar,
     formatear_rentabilidad,
     formatear_resumen,
+    formatear_revisar,
     formatear_riesgo,
     formatear_sin,
     formatear_sivendo,

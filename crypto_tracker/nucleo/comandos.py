@@ -45,6 +45,7 @@ COMANDOS = {
     "recompensa": "Apuntar staking o un airdrop (ej: /recompensa eth 0.02)",
     "movimientos": "Tus últimas compras y ventas (ej: /movimientos btc)",
     "compras": "Tu mejor y tu peor compra (ej: /compras o /compras btc)",
+    "revisar": "Si has apuntado algo mal: repetidas, ceros de más (ej: /revisar btc)",
     "timing": "Si aciertas el momento de comprar o da igual (ej: /timing btc)",
     "ganancias": "Lo que has ganado o perdido con lo que ya vendiste",
     "kelly": "Qué parte meter en cada compra, según tus ventas",
@@ -909,6 +910,10 @@ ALIAS = {
     "cumpleaños": "cumple",
     "edad": "cumple",
     "paper": "whitepaper",
+    "repasar": "revisar",
+    "revision": "revisar",
+    "revisión": "revisar",
+    "errores": "revisar",
 }
 
 
@@ -1982,6 +1987,10 @@ EJEMPLOS = {
     "envivo": [
         ("/envivo", "lo pongo y lo fijo arriba; si ya estaba, lo bajo al final"),
         ("/envivo no", "quitarlo"),
+    ],
+    "revisar": [
+        ("/revisar", "si hay algo repetido, sin importe o con un cero de más"),
+        ("/revisar btc", "solo lo de una"),
     ],
 }
 

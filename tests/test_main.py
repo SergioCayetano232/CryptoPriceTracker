@@ -11694,6 +11694,56 @@ def test_retirar(para_rebalanceo, config, enviados):
     assert enviados[1] == main.SIN_CARTERA
 
 
+# --- /revisar ---
+
+
+def test_revisar(config, enviados, monkeypatch):
+    _guardar(config, "bitcoin", 60000.0, 48)
+    _movimiento_hace(config, "bitcoin", "compra", 0.01, 6000, 48)
+    _movimiento_hace(config, "solana", "compra", 1, 100, 48)
+    _movimiento_hace(config, "solana", "compra", 1, 100, 48)
+    pedidas = []
+
+    def historico(coin_id, dias, cur):
+        pedidas.append(coin_id)
+        hace = datetime.now(timezone.utc) - timedelta(hours=48)
+        return [(hace, 100.0)]
+
+    monkeypatch.setattr(coingecko, "historico", historico)
+
+    main.atender(config, _mensaje("/revisar"))
+
+    # La de bitcoin ya la tenía guardada.
+    assert pedidas == ["solana"]
+    assert "He visto 2 cosas raras</b> en 3 apuntes" in enviados[0]
+    assert "¿Un cero de más?" in enviados[0]
+    assert "<code>/corregir 1 importe 600.00</code>" in enviados[0]
+    assert "Es igual que la #2. Si sobra, quítala con /deshacer" in enviados[0]
+
+
+def test_revisar_sin_nada_raro_y_sin_nada(config, enviados, monkeypatch):
+    monkeypatch.setattr(coingecko, "historico", lambda *a: pytest.fail())
+    main.atender(config, _mensaje("/revisar"))
+    _guardar(config, "bitcoin", 60000.0, 48)
+    _movimiento_hace(config, "bitcoin", "compra", 0.01, 610, 48)
+    main.atender(config, _mensaje("/revisar btc"))
+
+    assert "no hay nada que revisar" in enviados[0]
+    assert "No veo nada raro</b> en 1 apunte" in enviados[1]
+
+
+def test_revisar_sin_coingecko(config, enviados, monkeypatch):
+    def caido(*a):
+        raise coingecko.CoinGeckoError("no")
+
+    monkeypatch.setattr(coingecko, "historico", caido)
+    _movimiento_hace(config, "bitcoin", "compra", 0.01, 6000, 48)
+
+    main.atender(config, _mensaje("/revisar"))
+
+    assert "De 1 apunte no tengo el precio de ese día" in enviados[0]
+
+
 # --- /compras ---
 
 

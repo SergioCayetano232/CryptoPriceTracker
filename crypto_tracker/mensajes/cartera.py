@@ -61,6 +61,7 @@ from ..inversion.primera import Primera
 from ..inversion.record import Record
 from ..inversion.rentabilidad import MIN_DIAS as MIN_DIAS_RENTABILIDAD
 from ..inversion.rentabilidad import Rentabilidad
+from ..inversion.revisar import SIN_IMPORTE, Duda, Revision
 from ..inversion.riesgo import CAIDA as CAIDA_RIESGO
 from ..inversion.riesgo import Riesgo
 from ..inversion.vsbolsa import Contra as ContraBolsa
@@ -1200,6 +1201,72 @@ def formatear_rentabilidad(r: Rentabilidad, currency: str) -> str:
             f"<i>{cuantos}: sin precio, o ventas de lo que tenías en el .env</i>"
         )
     return "\n".join(texto)
+
+
+# Con más, el mensaje no cabe en la pantalla del móvil.
+MAX_DUDAS = 8
+
+
+def formatear_revisar(r: Revision, currency: str, ultimo: int) -> str:
+    """Respuesta de /revisar. ultimo es el único que se puede deshacer."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    mirados = _veces(r.mirados, "apunte", "apuntes")
+    if r.dudas:
+        cosas = _veces(len(r.dudas), "cosa rara", "cosas raras")
+        texto = [f"🔍 <b>He visto {cosas}</b> en {mirados}"]
+    else:
+        texto = [f"✅ <b>No veo nada raro</b> en {mirados}"]
+    for d in r.dudas[:MAX_DUDAS]:
+        texto += ["", *_una_duda(d, simbolo, ultimo)]
+    if len(r.dudas) > MAX_DUDAS:
+        texto += [
+            "",
+            f"<i>Y {len(r.dudas) - MAX_DUDAS} más. Arregla estas y repite</i>",
+        ]
+
+    texto.append("")
+    if r.sin_comparar:
+        cuantos = _veces(r.sin_comparar, "apunte", "apuntes")
+        texto.append(f"<i>De {cuantos} no tengo el precio de ese día</i>")
+    texto.append(
+        "<i>Miro si hay repetidos, si falta el importe y si el precio se va más de un "
+        "30% del de ese día. Puede que esté bien: eso lo sabes tú</i>"
+    )
+    return "\n".join(texto)
+
+
+def _una_duda(d: Duda, simbolo: str, ultimo: int) -> list[str]:
+    m = d.movimiento
+    que = (
+        f"<b>#{m.id}</b> · {m.tipo} de {texto_cantidad(m.cantidad)} de "
+        f"{_nombre(m.coin_id)} el {m.cuando.astimezone():%d/%m/%Y}"
+    )
+    if d.otra is not None:
+        arreglo = (
+            "Si sobra, quítala con /deshacer"
+            if m.id == ultimo
+            else "Mira las dos en /movimientos"
+        )
+        return [f"👯 {que}", f"Es igual que la #{d.otra.id}. {arreglo}"]
+    # Con el precio de ese día ya sale lo que fue, más o menos.
+    importe = m.cantidad * d.precio if d.precio else 600
+    orden = f"<code>/corregir {m.id} importe {importe:.2f}</code>"
+    if d.motivo == SIN_IMPORTE:
+        nota = "A precio de ese día" if d.precio else "Ponle lo que fuera"
+        return [f"❔ {que}", f"No dice cuánto fue. {nota}:", orden]
+    veces = d.veces
+    pista = ""
+    # Con margen: el precio de ese día no es justo el de cuando compraste.
+    if 7 < veces < 13:
+        pista = " ¿Un cero de más?"
+    elif 0.07 < veces < 0.13:
+        pista = " ¿Un cero de menos?"
+    return [
+        f"💸 {que}",
+        f"Sale a {simbolo}{_num(m.coste / m.cantidad)} cada una y ese día estaba a "
+        f"{simbolo}{_num(d.precio)}.{pista}",
+        orden,
+    ]
 
 
 def formatear_compras(r: Resumen, currency: str, coin_id: str | None) -> str:

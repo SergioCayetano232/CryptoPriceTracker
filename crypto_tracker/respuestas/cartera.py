@@ -60,6 +60,7 @@ from ..inversion import (
     record,
     rentabilidad,
     reparto,
+    revisar,
     riesgo,
     sesgo,
     timing,
@@ -1009,6 +1010,43 @@ def _deposito(config: Config, argumento: str) -> str:
             )
         return "No he podido consultar los precios. Prueba en un rato."
     return alerts.formatear_deposito(resultado, config.vs_currency)
+
+
+def _revisar(config: Config, argumento: str) -> str:
+    coin_id = simbolos.a_id(argumento) if argumento else None
+    todos = database.get_movimientos(config.database_path, None, coin_id)
+    if not todos:
+        de = f" de <b>{telegram.escape(coin_id)}</b>" if coin_id else ""
+        return (
+            f"No has apuntado nada{de} por aquí, así que no hay nada que revisar. "
+            f"Se apunta así: {movimientos.EJEMPLO_COMPRA}"
+        )
+    precios = {
+        (cid, dia_): precio
+        for dia_, cid, precio in database.cierres_diarios(
+            config.database_path,
+            list({m.coin_id for m in todos}),
+            periodo.MAXIMO // 24,
+            config.vs_currency,
+        )
+    }
+    # Solo pregunto por las que no tengo guardadas.
+    pedidos = revisar.a_pedir(todos, precios, date.today())
+    for cid, dias in pedidos.items():
+        try:
+            serie = coingecko.historico(cid, dias, config.vs_currency)
+        except coingecko.CoinGeckoError as e:
+            logger.warning("/revisar sin precios de %s: %s", cid, e)
+            continue
+        for dia_, precio in volatilidad.por_dias(serie):
+            precios.setdefault((cid, dia_), precio)
+
+    # El último de todos, no el último de esa cripto: es el que quita /deshacer.
+    ultimo = database.get_movimientos(config.database_path, 1)[0].id
+    texto = alerts.formatear_revisar(
+        revisar.calcular(todos, precios), config.vs_currency, ultimo
+    )
+    return alerts.con_fuente(texto) if pedidos else texto
 
 
 def _compras(config: Config, argumento: str) -> str:
