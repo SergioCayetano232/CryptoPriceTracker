@@ -54,6 +54,7 @@ from ..indicadores import (
     dpo,
     dvol,
     elder,
+    encima,
     eom,
     estacional,
     estocastico,
@@ -3219,6 +3220,27 @@ def _probabilidad(config: Config, argumento: str) -> str:
             f"tengo. Con /rellenar {telegram.escape(coin_id)} los bajo"
         )
     return alerts.formatear_probabilidad(coin_id, resultado, config.vs_currency)
+
+
+def _encima(config: Config, argumento: str) -> str:
+    try:
+        coin_id, objetivo, horas = encima.interpretar(argumento)
+    except (encima.EncimaError, periodo.PeriodoError) as e:
+        return telegram.escape(str(e))
+
+    cierres = database.cierres_diarios(
+        config.database_path, [coin_id], round(horas / 24), config.vs_currency
+    )
+    # El día de hoy aún no ha cerrado.
+    hoy = date.today()
+    resultado = encima.calcular([(d, p) for d, _, p in cierres if d < hoy], objetivo)
+    if resultado is None:
+        nombre = telegram.escape(coin_id)
+        return (
+            f"No tengo días guardados de <b>{nombre}</b>. Con /rellenar {nombre} "
+            "los bajo"
+        )
+    return alerts.formatear_encima(coin_id, resultado, config.vs_currency)
 
 
 def _cuando(config: Config, argumento: str) -> str:

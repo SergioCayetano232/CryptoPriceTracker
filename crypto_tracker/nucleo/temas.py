@@ -182,6 +182,7 @@ TEMAS = [
             "pivotes",
             "dia",
             "cuando",
+            "encima",
             "probabilidad",
             "redondo",
             "rsi",

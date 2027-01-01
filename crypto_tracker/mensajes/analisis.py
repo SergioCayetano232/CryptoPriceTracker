@@ -89,6 +89,7 @@ from ..indicadores.dpo import Dpo
 from ..indicadores.dvol import Dvol
 from ..indicadores.elder import PERIODO as PERIODO_ELDER
 from ..indicadores.elder import Elder
+from ..indicadores.encima import Encima
 from ..indicadores.eom import PERIODO as PERIODO_EOM
 from ..indicadores.eom import Eom
 from ..indicadores.estacional import MESES as MESES_ESTACIONAL
@@ -663,6 +664,48 @@ def formatear_probabilidad(coin_id: str, p: Probabilidad, currency: str) -> str:
             "bajar. No es una predicción: una noticia gorda se lo salta</i>",
         ]
     )
+
+
+def formatear_encima(coin_id: str, e: Encima, currency: str) -> str:
+    """Respuesta de /encima."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    nombre, objetivo = _nombre(coin_id), f"{simbolo}{_num(e.objetivo)}"
+    dias = _veces(e.contados, "día", "días")
+    if not e.encima:
+        cabecera = f"📐 <b>{nombre}</b> no ha cerrado ningún día por encima de "
+        cabecera += f"<b>{objetivo}</b>"
+    elif e.encima == e.contados:
+        cabecera = f"📐 <b>{nombre}</b> ha cerrado todos los días por encima de "
+        cabecera += f"<b>{objetivo}</b>"
+    else:
+        cerrado = _veces(e.encima, "día", "días")
+        cabecera = (
+            f"📐 <b>{nombre}</b> ha cerrado <b>{cerrado} de {e.contados}</b> por "
+            f"encima de <b>{objetivo}</b>, {_de_cada(e.parte)}"
+        )
+    texto = [cabecera, ""]
+    if e.larga is not None and e.encima < e.contados:
+        r = e.larga
+        cuando = (
+            f"el {r.desde:%d/%m/%y}"
+            if r.dias == 1
+            else f"del {r.desde:%d/%m/%y} al {r.hasta:%d/%m/%y}"
+        )
+        seguidos = _veces(r.dias, "día", "días seguidos")
+        texto.append(f"🏅 La racha más larga: <b>{seguidos}</b>, {cuando}")
+    flecha, lado = ("🔺", "encima") if e.arriba else ("🔻", "debajo")
+    lleva = _veces(e.ahora.dias, "día", "días seguidos")
+    texto.append(f"{flecha} Ahora lleva {lleva} cerrando por {lado}")
+    texto += [
+        "",
+        f"<i>Son los cierres de {dias}, desde el {e.desde:%d/%m/%Y} y sin contar hoy. "
+        "Sale de lo guardado</i>",
+    ]
+    return "\n".join(texto)
+
+
+def _de_cada(parte: float) -> str:
+    return "menos de un 1%" if parte < 1 else f"un {min(99, round(parte))}%"
 
 
 def formatear_cuando(

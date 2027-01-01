@@ -9108,6 +9108,32 @@ def test_probabilidad_sin_dias_y_mal(config, enviados):
     assert "/probabilidad bitcoin 70000 30d" in enviados[1]
 
 
+# --- /encima ---
+
+
+def test_encima(config, enviados, monkeypatch):
+    monkeypatch.setattr(coingecko, "get_prices", lambda *a, **k: pytest.fail())
+    for dias, precio in ((5, 61000), (4, 62000), (3, 59000), (2, 61000), (1, 58000)):
+        _precio_de(config, "bitcoin", precio, dias * 24 * 60)
+    _precio_de(config, "bitcoin", 70000, 0)
+
+    main.atender(config, _mensaje("/encima btc 60k"))
+    main.atender(config, _mensaje("/encima btc 90000"))
+
+    assert "<b>3 días de 5</b> por encima de <b>€60.000,00</b>, un 60%" in enviados[0]
+    assert "La racha más larga: <b>2 días seguidos</b>" in enviados[0]
+    assert "Ahora lleva 1 día cerrando por debajo" in enviados[0]
+    assert "no ha cerrado ningún día por encima" in enviados[1]
+
+
+def test_encima_sin_dias_y_mal(config, enviados):
+    main.atender(config, _mensaje("/encima sol 100"))
+    main.atender(config, _mensaje("/encima btc"))
+
+    assert "No tengo días guardados de <b>solana</b>" in enviados[0]
+    assert "/encima bitcoin 60000" in enviados[1]
+
+
 # --- /cuando ---
 
 
