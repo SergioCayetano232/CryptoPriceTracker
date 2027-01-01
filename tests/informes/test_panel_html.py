@@ -4486,6 +4486,26 @@ def test_lo_que_vigilo_con_la_vela_de_ayer():
     )
 
 
+def test_conversor_con_las_tuyas_y_las_que_vigilas():
+    vigiladas = [
+        panel.Vigilada("bitcoin", Watch("bitcoin", percent=5), 60001.0, None),
+        panel.Vigilada("solana", Watch("solana", percent=5), 120.5, None),
+        panel.Vigilada("cardano", Watch("cardano", percent=5), None, None),
+    ]
+    html = pagina(_panel(vigiladas=vigiladas), AHORA, parado=False)
+
+    assert 'id="t-conversor"' in html
+    assert '<option value="bitcoin" data-cuesta="60000.0">Bitcoin</option>' in html
+    assert '<option value="solana" data-cuesta="120.5">Solana</option>' in html
+    assert html.count("data-cuesta=") == 2
+
+
+def test_conversor_sin_precios_no_sale():
+    html = pagina(_panel(filas=[]), AHORA, parado=False)
+
+    assert 'id="t-conversor"' not in html
+
+
 def test_tu_proxima_compra():
     from html import unescape
 

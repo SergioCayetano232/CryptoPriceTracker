@@ -4787,6 +4787,46 @@ def _proxima(p: Panel) -> str:
 </section>"""
 
 
+def monedas_conversor(p: Panel) -> list[tuple[str, float]]:
+    """Las tuyas y luego las que vigilas, con su precio y sin repetir."""
+    precios: dict[str, float] = {}
+    for f in [*p.filas, *p.vigiladas]:
+        if f.precio:
+            precios.setdefault(f.coin_id, f.precio)
+    return list(precios.items())
+
+
+def _conversor(p: Panel) -> str:
+    monedas = monedas_conversor(p)
+    if not monedas:
+        return ""
+    opciones = "".join(
+        f'<option value="{escape(c)}" data-cuesta="{precio!r}">{_nombre(c)}</option>'
+        for c, precio in monedas
+    )
+    simbolo = escape(SIMBOLOS.get(p.moneda, p.moneda.upper()))
+    campo = 'type="text" inputmode="decimal" autocomplete="off" class="plan__meta num"'
+    cuerpo = f"""
+<div class="conversor__campos">
+  <label class="plan__mando"><span>En {simbolo}</span>
+    <input {campo} data-conv="dinero" value="100"></label>
+  <span class="conversor__igual" aria-hidden="true">=</span>
+  <label class="plan__mando"><span>En cripto</span>
+    <input {campo} data-conv="cantidad"></label>
+  <label class="plan__mando conversor__cual"><span>Cuál</span>
+    <select class="plan__meta" data-conv="cual">{opciones}</select></label>
+</div>
+<p class="conversor__dice" aria-live="polite"></p>
+<p class="nota">Como <code>/convertir</code>, con el último precio del panel y sin
+  comisiones. Escribe en el lado que quieras.</p>"""
+    return f"""
+<section class="tarjeta seccion conversor" style="--i:5"
+         data-conversor="{simbolo}" id="t-conversor" data-tarjeta="conversor">
+  {ASA}<h2>{_plegable("conversor", "Conversor")}</h2>
+  {cuerpo}
+</section>"""
+
+
 def datos_plan(p: Panel) -> dict:
     """Con lo que abre la calculadora; las cuentas las hace el JS."""
     return {
@@ -5158,6 +5198,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _tesis(p),
             _prediccion(p, ahora),
             _simulador(p),
+            _conversor(p),
             _proxima(p),
             _plan(p),
             _dura(p),
@@ -8597,6 +8638,17 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
 }
 .plan__meta:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 .plan__dice { margin: 18px 0 10px; font-size: 18px; font-weight: 650; }
+.conversor__campos {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 12px;
+}
+.conversor .plan__meta { width: 100%; min-width: 0; box-sizing: border-box; }
+.conversor__igual { padding-bottom: 9px; color: var(--suave); font-size: 18px; }
+.conversor__cual { grid-column: 1 / -1; }
+.conversor__mal { border-color: var(--baja); }
+.conversor__dice { margin: 16px 0 0; font-weight: 600; text-wrap: balance; }
 .plan__barra {
   display: flex;
   gap: 3px;
@@ -9453,6 +9505,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   body::after, .nieve, .fuegos, .tarjeta::before, .cabecera::before,
   .tarjeta::after, .cabecera::after,
   .filtros, .detalle__botones,
+  .conversor,
   .ojo, .copiar, .campana, .tema, .simulador, .repetir, .png, .tramos, .ordenes {
     display: none;
   }
@@ -9944,6 +9997,7 @@ PLEGABLES = (
     "tesis",
     "prediccion",
     "simulador",
+    "conversor",
     "proxima",
     "abanico",
     "banco",
@@ -10481,6 +10535,78 @@ JS = f"""
     proxima = parseFloat(e.target.value);
     calcularProxima();
   }});
+  // Lo último que has escrito y en qué lado: el otro sale con el precio nuevo.
+  var conv = {{ lado: 'dinero', texto: null, cual: null }};
+  // Lo mismo que puntuales.numero(): 1.500 son mil quinientos y 0.005, lo que pone.
+  function leerNumero(t) {{
+    t = t.replace(/[\\s€$£]/g, '');
+    if (t.indexOf(',') >= 0) t = t.replace(/\\./g, '').replace(',', '.');
+    else if (/^[1-9]\\d{{0,2}}(\\.\\d{{3}})+$/.test(t)) t = t.replace(/\\./g, '');
+    return /^(\\d+\\.?\\d*|\\.\\d+)$/.test(t) ? parseFloat(t) : null;
+  }}
+  function convertir() {{
+    var sec = document.querySelector('[data-conversor]');
+    if (!sec) return;
+    var campos = {{}};
+    sec.querySelectorAll('[data-conv]').forEach(function (c) {{
+      campos[c.dataset.conv] = c;
+    }});
+    if (conv.texto === null) conv.texto = campos.dinero.value;
+    var opciones = Array.from(campos.cual.options);
+    // Si la has dejado de vigilar, ya no está en la lista: se queda la primera.
+    if (opciones.some(function (o) {{ return o.value === conv.cual; }})) {{
+      campos.cual.value = conv.cual;
+    }}
+    var elegida = campos.cual.selectedOptions[0];
+    var precio = parseFloat(elegida.dataset.cuesta), n = leerNumero(conv.texto);
+    var otro = conv.lado === 'dinero' ? 'cantidad' : 'dinero';
+    if (campos[conv.lado].value !== conv.texto) campos[conv.lado].value = conv.texto;
+    campos[conv.lado].classList.toggle('conversor__mal', n === null && !!conv.texto);
+    campos[otro].classList.remove('conversor__mal');
+    function dinero(v) {{
+      return v && v < 1
+        ? v.toLocaleString('es-ES', {{ maximumSignificantDigits: 4 }})
+        : escribirCifra(v, 2);
+    }}
+    function cantidad(v) {{
+      return v.toLocaleString('es-ES',
+        {{ maximumFractionDigits: v < 1 ? 8 : 6, useGrouping: 'always' }});
+    }}
+    var dice = sec.querySelector('.conversor__dice');
+    if (n === null) {{
+      campos[otro].value = '';
+      dice.textContent = conv.texto ? 'Eso no es un número.' : 'Escribe una cifra.';
+      return;
+    }}
+    var euros = conv.lado === 'dinero' ? n : n * precio;
+    var cuanta = conv.lado === 'dinero' ? n / precio : n;
+    campos[otro].value = otro === 'dinero' ? dinero(euros) : cantidad(cuanta);
+    var simbolo = sec.dataset.conversor;
+    dice.textContent = simbolo + dinero(euros) + ' son ' + cantidad(cuanta) + ' de ' +
+      elegida.textContent + ', a ' + simbolo + dinero(precio) + ' cada una.';
+  }}
+  document.addEventListener('input', function (e) {{
+    var campo = e.target.dataset && e.target.dataset.conv;
+    if (!campo) return;
+    if (campo === 'cual') conv.cual = e.target.value;
+    else {{
+      conv.lado = campo;
+      conv.texto = e.target.value;
+    }}
+    convertir();
+  }});
+  // El refresco cambia el <main> entero: sin esto te quita el cursor a medio escribir.
+  function dondeEscribes() {{
+    var el = document.activeElement;
+    if (!el || !el.dataset || !el.dataset.conv) return function () {{}};
+    var cual = el.dataset.conv, desde = el.selectionStart, hasta = el.selectionEnd;
+    return function () {{
+      var nuevo = document.querySelector('[data-conv="' + cual + '"]');
+      if (!nuevo) return;
+      nuevo.focus({{ preventScroll: true }});
+      if (nuevo.setSelectionRange) nuevo.setSelectionRange(desde, hasta);
+    }};
+  }}
   // Fuera de <main>, como el plan: el refresco no te devuelve al 3 %.
   var bancoTipo = null;
   function calcularBanco() {{
@@ -10622,6 +10748,7 @@ JS = f"""
       ojo.textContent = si ? '🙈' : '👁';
     }}
     simular();
+    convertir();
     calcularProxima();
     calcularPlan();
     calcularDura();
@@ -12523,6 +12650,7 @@ JS = f"""
         var antesPrecios = precios();
         var antesSitio = posiciones();
         document.documentElement.classList.add('recargado');
+        var seguirEscribiendo = dondeEscribes();
         document.querySelector('main').replaceWith(nuevo.querySelector('main'));
         // El fondo va en body, que no se cambia: el tono del día, a mano.
         document.body.className = nuevo.body.className;
@@ -12547,6 +12675,8 @@ JS = f"""
         verFija();
         seguirCinta();
         simular();
+        convertir();
+        seguirEscribiendo();
         calcularPlan();
         pintarCampana();
         pintarPlegadas();
