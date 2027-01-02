@@ -3449,6 +3449,7 @@ def datos_panel(
         ),
         anterior=panel.tramo_anterior(historia, serie, horas),
         metido=panel.metido_por_mes(todos, date.today()),
+        juntado=panel.juntado(filas, todos, ahora),
         orden_vigilo=vigilo,
         sin_tener=panel.filas_vigiladas(otras, precios, antes, series, horas),
         correlacion=correlacion_panel(config, posiciones),

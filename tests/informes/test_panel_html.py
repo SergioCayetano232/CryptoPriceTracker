@@ -4774,3 +4774,19 @@ def test_el_buscador_tambien_hace_cosas():
         assert f"'{orden}'" in html
     # Con una cripto encontrada, Intro no cambia nada.
     assert "if (!filas || !van.firstChild.dataset.orden)" in html
+
+
+def test_lo_que_has_ido_juntando():
+    hace = [AHORA - timedelta(days=d) for d in (100, 50, 0)]
+    btc = panel.Juntado("bitcoin", list(zip(hace, (0, 2, 2), strict=True)), 2, 2)
+    eth = panel.Juntado("ethereum", list(zip(hace, (0, 1, 4), strict=True)), 4, 1)
+
+    html = pagina(_panel(juntado=[btc, eth]), AHORA, parado=False)
+    tarjeta = html.split('id="t-juntado"')[1].split("</section>")[0]
+
+    assert "En los últimos 30 días tienes más <b>Ethereum</b>." in tarjeta
+    # A mitad de tramo pasa de nada a todo lo que tiene.
+    assert 'd="M0,56.0H0.0V56.0H150.0V0.0H300.0V0.0"' in tarjeta
+    assert "igual que hace 30 días" in tarjeta
+    assert '<span class="dinero">+3</span> en 30 días' in tarjeta
+    assert 'id="t-juntado"' not in pagina(_panel(), AHORA, parado=False)

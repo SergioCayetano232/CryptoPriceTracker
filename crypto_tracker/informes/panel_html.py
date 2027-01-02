@@ -59,6 +59,7 @@ from .panel import (
     Dia,
     Fila,
     Hito,
+    Juntado,
     Marca,
     Media,
     Niveles,
@@ -2320,6 +2321,66 @@ def _metido(p: Panel) -> str:
 <p class="nota">En total has metido {_dinero(comprado, p.moneda)}{sacado}. El último es
   este mes, que aún no ha acabado. Las recompensas no cuentan.</p>"""
     return _tarjeta("Lo que metes cada mes", cuerpo, 2, "ancha", clave="metido")
+
+
+JUNTADO_ANCHO, JUNTADO_ALTO = 300, 56
+
+
+def _una_juntada(j: Juntado, desde: datetime, hasta: datetime) -> str:
+    total = (hasta - desde).total_seconds() or 1
+    techo = max(q for _, q in j.pasos) or 1
+
+    def x(t: datetime) -> str:
+        return f"{(t - desde).total_seconds() / total * JUNTADO_ANCHO:.1f}"
+
+    def y(q: float) -> str:
+        # Desde cero y no desde lo más bajo: aquí importa cuánto hay, no cuánto oscila.
+        return f"{JUNTADO_ALTO * (1 - q / techo):.1f}"
+
+    # En escalones: entre una compra y otra tienes lo mismo.
+    linea = f"M0,{y(j.pasos[0][1])}" + "".join(f"H{x(t)}V{y(q)}" for t, q in j.pasos)
+    cambia = j.ahora - j.hace_un_mes
+    if abs(cambia) < 1e-9:
+        mes = '<span class="junta__mes">igual que hace 30 días</span>'
+    else:
+        signo = "+" if cambia > 0 else "-"
+        mes = (
+            f'<span class="junta__mes {_tono(cambia)}"><span class="dinero">{signo}'
+            f"{_cantidad(abs(cambia))}</span> en 30 días</span>"
+        )
+    return f"""
+<li class="junta">
+  <p class="junta__cabeza"><b>{_nombre(j.coin_id)}</b>
+    <span class="dinero">{_cantidad(j.ahora)}</span></p>
+  <svg viewBox="0 0 {JUNTADO_ANCHO} {JUNTADO_ALTO}" preserveAspectRatio="none"
+       aria-hidden="true">
+    <path class="junta__area" d="{linea}V{JUNTADO_ALTO}H0Z"/>
+    <path class="junta__linea" d="{linea}" vector-effect="non-scaling-stroke"/>
+  </svg>
+  {mes}
+</li>"""
+
+
+def _juntado(p: Panel) -> str:
+    """La cantidad de cada una con el tiempo: lo que depende de ti y no del precio."""
+    if not p.juntado:
+        return ""
+    # Todas con las mismas fechas, para ver cuál empezaste antes.
+    desde = min(j.pasos[0][0] for j in p.juntado)
+    hasta = max(j.pasos[-1][0] for j in p.juntado)
+    mas = [j for j in p.juntado if j.ahora > j.hace_un_mes + 1e-9]
+    if not mas:
+        dice = "En los últimos 30 días no has juntado más de ninguna."
+    else:
+        nombres = [_nombre(j.coin_id) for j in mas]
+        juntas = " y ".join([", ".join(nombres[:-1]), nombres[-1]]).removeprefix(" y ")
+        dice = f"En los últimos 30 días tienes más <b>{juntas}</b>."
+    cuerpo = f"""
+<p class="histo__hoy">{dice}</p>
+<ul class="juntado">{"".join(_una_juntada(j, desde, hasta) for j in p.juntado)}</ul>
+<p class="nota">La cantidad de cada una, valga lo que valga, desde el
+  {desde.astimezone():%d/%m/%Y} hasta hoy. Sube al comprar y baja al vender.</p>"""
+    return _tarjeta("Lo que has ido juntando", cuerpo, 2, "ancha", clave="juntado")
 
 
 def _grupo_animo(g: Grupo, tope: float, venta: bool) -> str:
@@ -5293,6 +5354,7 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _lotes(p),
             _ahorrar(p, ahora.astimezone().date()),
             _metido(p),
+            _juntado(p),
             _compras(p),
             _podio(p),
             _vendido(p),
@@ -8236,6 +8298,33 @@ kbd {
 .metes--semana .metes__mes--este .metes__abajo span { background: var(--baja); }
 .recargado .metes span { animation: none; }
 
+.juntado {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+  margin: 16px 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.junta {
+  padding: 12px 14px;
+  border-radius: var(--radio-medio);
+  background: var(--neutro-fondo);
+}
+.junta__cabeza {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-variant-numeric: tabular-nums;
+}
+.junta svg { display: block; width: 100%; height: 56px; overflow: visible; }
+.junta__area { fill: color-mix(in srgb, var(--acento) 16%, transparent); }
+.junta__linea { fill: none; stroke: var(--acento); stroke-width: 2; }
+.junta__mes { display: block; margin-top: 8px; color: var(--suave); font-size: 12px; }
+.junta__mes.sube { color: var(--sube); }
+.junta__mes.baja { color: var(--baja); }
+
 /* La página de cuando algo falla: una tarjeta sola en medio. */
 .error {
   min-height: 100vh;
@@ -10276,6 +10365,7 @@ PLEGABLES = (
     "kelly",
     "emociones",
     "metido",
+    "juntado",
     "dominio",
     "miedo",
     "riesgo",
@@ -10331,6 +10421,7 @@ APARTADOS = {
         [
             "movimientos",
             "metido",
+            "juntado",
             "compras",
             "podio",
             "vendido",

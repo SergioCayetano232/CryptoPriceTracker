@@ -461,6 +461,16 @@ class Metido:
 
 
 @dataclass(frozen=True)
+class Juntado:
+    """La cantidad que has tenido de una cripto, a saltos."""
+
+    coin_id: str
+    pasos: list[tuple[datetime, float]]  # desde cuándo tienes cada cantidad
+    ahora: float
+    hace_un_mes: float
+
+
+@dataclass(frozen=True)
 class LotesPanel:
     lotes: lotes_.Lotes  # el que sale primero, delante
     ganancia: float | None  # vendiéndola entera hoy; None sin lo que costó
@@ -736,6 +746,8 @@ class Panel:
     anterior: list[tuple[datetime, float]] = field(default_factory=list)
     # Lo que compras y vendes cada mes; vacío con uno solo.
     metido: list[Metido] = field(default_factory=list)
+    # Cuánta cripto has ido teniendo de cada una, sin el precio de por medio.
+    juntado: list[Juntado] = field(default_factory=list)
     # Las que vigilas y no tienes, para abrir también su gráfica.
     sin_tener: dict[str, Fila] = field(default_factory=dict)
     # Cuántos movimientos hay en total, para el botón que los abre todos.
@@ -1229,6 +1241,38 @@ def metido_por_mes(movimientos: list[Movimiento], hoy: date) -> list[Metido]:
     if len(lista) < 2 or not any(m.comprado or m.vendido for m in lista):
         return []
     return lista[::-1]
+
+
+# Las que caben en la tarjeta sin que sea una lista sin fin.
+JUNTADAS = 6
+
+
+def juntado(
+    filas: list[Fila], movimientos: list[Movimiento], ahora: datetime
+) -> list[Juntado]:
+    """En el orden de la cartera. Con un solo movimiento no hay nada que ver."""
+    mes = ahora - timedelta(days=30)
+    lista = []
+    for f in filas:
+        suyos = en_orden([m for m in movimientos if m.coin_id == f.coin_id])
+        if len(suyos) < 2:
+            continue
+        # Lo que tenías antes del primero: lo del .env, o nada.
+        pasos = [(suyos[0].cuando, _tenias(suyos[0]))]
+        for m in suyos:
+            suma = m.tipo in ("compra", "recompensa")
+            pasos.append((m.cuando, _tenias(m) + (m.cantidad if suma else -m.cantidad)))
+        # Por si lo cambiaste a mano en el .env después del último.
+        pasos.append((ahora, f.cantidad))
+        antes = [q for t, q in pasos if t <= mes]
+        lista.append(
+            Juntado(f.coin_id, pasos, f.cantidad, antes[-1] if antes else pasos[0][1])
+        )
+    return lista[:JUNTADAS]
+
+
+def _tenias(m: Movimiento) -> float:
+    return m.antes.cantidad if m.antes else 0.0
 
 
 def filas_vigiladas(

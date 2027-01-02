@@ -2980,3 +2980,40 @@ def test_sin_historia_con_dos_cosas_o_sin_compras():
 
     assert panel.hitos([_mov(1)], {}, mejor) == []
     assert panel.hitos([], {}, mejor) == []
+
+
+def _mov_cantidad(id_, hace, cantidad, tenia, tipo="compra"):
+    antes = Posicion("bitcoin", tenia, None) if tenia else None
+    cuando = AHORA - timedelta(days=hace)
+    return Movimiento(id_, "bitcoin", tipo, cantidad, 100, antes, cuando)
+
+
+def test_lo_juntado_va_a_saltos():
+    filas, _ = panel.filas_cartera([Posicion("bitcoin", 3)], {"bitcoin": 10.0}, {}, {})
+    movs = [
+        _mov_cantidad(3, 10, 2, 2),
+        _mov_cantidad(1, 90, 3, 0),
+        _mov_cantidad(2, 50, 1, 3, "venta"),
+        _mov_cantidad(4, 5, 1, 4, "traspaso"),
+    ]
+
+    [j] = panel.juntado(filas, movs, AHORA)
+
+    assert [q for _, q in j.pasos] == [0, 3, 2, 4, 3, 3]
+    assert (j.hace_un_mes, j.ahora) == (2, 3)
+
+
+def test_lo_juntado_cuenta_lo_que_ya_tenias():
+    filas, _ = panel.filas_cartera([Posicion("bitcoin", 8)], {"bitcoin": 10.0}, {}, {})
+
+    [j] = panel.juntado(
+        filas, [_mov_cantidad(1, 9, 1, 5), _mov_cantidad(2, 3, 2, 6)], AHORA
+    )
+
+    assert j.pasos[0][1] == 5 and j.hace_un_mes == 5
+
+
+def test_con_un_solo_movimiento_no_hay_nada_juntado():
+    filas, _ = panel.filas_cartera([Posicion("bitcoin", 1)], {"bitcoin": 10.0}, {}, {})
+
+    assert panel.juntado(filas, [_mov_cantidad(1, 9, 1, 0)], AHORA) == []
