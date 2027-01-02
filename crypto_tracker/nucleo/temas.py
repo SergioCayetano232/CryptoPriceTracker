@@ -88,6 +88,7 @@ TEMAS = [
             "compras",
             "timing",
             "habito",
+            "constancia",
             "ganancias",
             "ventas",
             "poranos",

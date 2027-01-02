@@ -6,6 +6,8 @@ from ..indicadores.rango import barra
 from ..informes.mes import MESES
 from ..informes.panel import Hito
 from ..inversion.apy import Tramo
+from ..inversion.constancia import AÑOS as AÑOS_CONSTANCIA
+from ..inversion.constancia import Constancia
 from ..inversion.limite import Limite
 from ..inversion.liquidacion import MANTENIMIENTO, Liquidacion
 from ..inversion.meta import Meta, MetaCripto
@@ -461,6 +463,52 @@ def linea_limite(lim: Limite, currency: str) -> str | None:
 def linea_racha(meses: int) -> str:
     """Lo que se añade a la primera /compra del mes si llevas racha."""
     return f"🔥 Llevas <b>{meses} meses seguidos</b> comprando"
+
+
+def formatear_constancia(c: Constancia, hoy: date, coin_id: str | None) -> str:
+    """Respuesta de /constancia."""
+    veces = dict(c.meses)
+    de = f" con {_nombre(coin_id)}" if coin_id else ""
+    texto = [f"🗓️ <b>Tu constancia{de}</b>", ""]
+    for año in range(hoy.year, c.meses[0][0].year - 1, -1)[:AÑOS_CONSTANCIA][::-1]:
+        cuadros = ""
+        for mes in range(1, 13):
+            n = veces.get(date(año, mes, 1))
+            # Lo de antes de empezar y lo que queda de año no son fallos.
+            cuadros += "▫️" if n is None else "🟩" if n else "⬜"
+        texto.append(f"{año} {cuadros}")
+    texto.append("")
+    if c.contados:
+        parte = f"{c.con / c.contados * 100:.0f}"
+        texto.append(
+            f"Has comprado en <b>{c.con} de {_cuantos_meses(c.contados)}</b>, "
+            f"un {parte}%"
+        )
+    r = c.mejor
+    cuando = _mes_año(r.desde)
+    if r.meses > 1:
+        cuando = f"de {cuando} a {_mes_año(r.hasta)}"
+    texto.append(f"🏅 Tu mejor racha: <b>{_cuantos_meses(r.meses)}</b>, {cuando}")
+    if c.ahora > 1:
+        texto.append(f"🔥 Ahora llevas <b>{c.ahora} meses seguidos</b>")
+    if not c.este:
+        texto.append("Este mes aún no has comprado, así que no cuenta")
+    return "\n".join(
+        [
+            *texto,
+            "",
+            "<i>Cada cuadro es un mes, de enero a diciembre. Cuenta lo "
+            "apuntado con /compra, sin las recompensas</i>",
+        ]
+    )
+
+
+def _cuantos_meses(n: int) -> str:
+    return "1 mes" if n == 1 else f"{n} meses"
+
+
+def _mes_año(mes: date) -> str:
+    return f"{MESES[mes.month - 1]} de {mes.year}"
 
 
 def formatear_meta(m: Meta, currency: str) -> str:

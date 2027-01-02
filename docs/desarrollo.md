@@ -118,6 +118,7 @@ crypto_tracker/
     meta.py             cuánto te falta para una cifra o para 0,1 bitcoin, para /meta
     mitad.py            a qué precio pierdes la mitad, para /mitad
     movimientos.py      las compras y ventas de /compra y /venta
+    constancia.py       los meses que has comprado y tu mejor racha, para /constancia
     municion.py         lo que tienes en estables y cuánto comprarías, para /municion
     nota.py             el porqué de una /compra o /venta: lo que va detrás de los números
     objetivo.py         lo que valdría tu cartera, para /objetivo

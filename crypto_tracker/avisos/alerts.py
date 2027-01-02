@@ -423,6 +423,7 @@ from ..mensajes.planes import (
     formatear_apy,
     formatear_aviso_meta,
     formatear_aviso_meta_cripto,
+    formatear_constancia,
     formatear_dca,
     formatear_historia,
     formatear_hubiera,

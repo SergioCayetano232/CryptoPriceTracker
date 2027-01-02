@@ -12361,6 +12361,21 @@ def test_volver_con_poco_guardado_lo_dice(con_semana, monkeypatch):
     assert "Como mucho un año" in main.responder(con_semana, "volver", "900d")
 
 
+# --- /constancia ---
+
+
+def test_constancia(config):
+    assert "No has apuntado ninguna compra" in main.responder(config, "constancia", "")
+
+    _movimiento_hace(config, "bitcoin", "compra", 0.1, 5000, 0)
+    _movimiento_hace(config, "solana", "venta", 1, 100, 0)
+
+    texto = main.responder(config, "constancia", "btc")
+    assert "Tu constancia con Bitcoin" in texto
+    assert "<b>1 de 1 mes</b>, un 100%" in texto and "🟩" in texto
+    assert "de <b>solana</b>" in main.responder(config, "constancia", "sol")
+
+
 # --- /historia ---
 
 

@@ -48,6 +48,7 @@ COMANDOS = {
     "compras": "Tu mejor y tu peor compra (ej: /compras o /compras btc)",
     "revisar": "Si has apuntado algo mal: repetidas, ceros de más (ej: /revisar btc)",
     "timing": "Si aciertas el momento de comprar o da igual (ej: /timing btc)",
+    "constancia": "En qué meses has comprado y tu mejor racha (ej: /constancia btc)",
     "habito": "Qué día y a qué hora sueles comprar, y si sale caro (ej: /habito btc)",
     "ganancias": "Lo que has ganado o perdido con lo que ya vendiste",
     "ventas": "Cuánto aguantas lo que vendes y cómo te sale (ej: /ventas btc)",
@@ -940,6 +941,7 @@ ALIAS = {
     "porano": "poranos",
     "años": "poranos",
     "hábito": "habito",
+    "constante": "constancia",
     "habitos": "habito",
     "costumbre": "habito",
     "vendidas": "ventas",
@@ -2064,6 +2066,10 @@ EJEMPLOS = {
     ],
     "poranos": [
         ("/poranos", "lo que metiste, sacaste y ganaste vendiendo cada año"),
+    ],
+    "constancia": [
+        ("/constancia", "tus meses con compras, en cuadraditos, y tu mejor racha"),
+        ("/constancia btc", "solo con las de esa"),
     ],
     "habito": [
         ("/habito", "qué día y a qué hora sueles comprar, y si te sale más caro"),

@@ -29,6 +29,7 @@ from ..inversion import (
     comisiones,
     compras,
     confecha,
+    constancia,
     contribucion,
     corregir,
     cuenta_binance,
@@ -1124,6 +1125,20 @@ def _compras(config: Config, argumento: str) -> str:
     return alerts.con_fuente(
         alerts.formatear_compras(resultado, config.vs_currency, coin_id)
     )
+
+
+def _constancia(config: Config, argumento: str) -> str:
+    coin_id = simbolos.a_id(argumento) if argumento else None
+    todos = database.get_movimientos(config.database_path, None, coin_id)
+    hoy = date.today()
+    resultado = constancia.calcular(todos, hoy)
+    if resultado is None:
+        de = f" de <b>{telegram.escape(coin_id)}</b>" if coin_id else ""
+        return (
+            f"No has apuntado ninguna compra{de} por aquí, y lo del PORTFOLIO del "
+            f".env no lleva fecha. Apúntalas así: {movimientos.EJEMPLO_COMPRA}"
+        )
+    return alerts.formatear_constancia(resultado, hoy, coin_id)
 
 
 def _habito(config: Config, argumento: str) -> str:
