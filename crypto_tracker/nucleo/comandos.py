@@ -50,6 +50,7 @@ COMANDOS = {
     "timing": "Si aciertas el momento de comprar o da igual (ej: /timing btc)",
     "habito": "Qué día y a qué hora sueles comprar, y si sale caro (ej: /habito btc)",
     "ganancias": "Lo que has ganado o perdido con lo que ya vendiste",
+    "ventas": "Cuánto aguantas lo que vendes y cómo te sale (ej: /ventas btc)",
     "poranos": "Lo que metiste, sacaste y ganaste vendiendo, año a año",
     "kelly": "Qué parte meter en cada compra, según tus ventas",
     "arrepentido": "Lo que valdría hoy lo que vendiste, ¿hiciste bien?",
@@ -934,6 +935,7 @@ ALIAS = {
     "hábito": "habito",
     "habitos": "habito",
     "costumbre": "habito",
+    "vendidas": "ventas",
 }
 
 
@@ -2037,6 +2039,10 @@ EJEMPLOS = {
     "habito": [
         ("/habito", "qué día y a qué hora sueles comprar, y si te sale más caro"),
         ("/habito btc", "solo con las de una"),
+    ],
+    "ventas": [
+        ("/ventas", "cuánto aguantas lo que vendes, ganando y perdiendo"),
+        ("/ventas btc", "solo con las de una"),
     ],
 }
 

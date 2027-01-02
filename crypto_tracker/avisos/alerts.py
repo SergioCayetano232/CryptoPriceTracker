@@ -298,6 +298,7 @@ from ..mensajes.cartera import (
     formatear_timing,
     formatear_traspaso,
     formatear_venta,
+    formatear_ventas,
     formatear_volumen,
     formatear_vsbolsa,
     formatear_vsbtc,

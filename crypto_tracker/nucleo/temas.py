@@ -88,6 +88,7 @@ TEMAS = [
             "timing",
             "habito",
             "ganancias",
+            "ventas",
             "poranos",
             "kelly",
             "arrepentido",

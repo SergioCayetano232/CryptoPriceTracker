@@ -67,6 +67,7 @@ from ..inversion import (
     riesgo,
     sesgo,
     timing,
+    ventas,
     vsbolsa,
     vsbtc,
 )
@@ -450,6 +451,13 @@ def _poranos(config: Config) -> str:
 def _ganancias(config: Config) -> str:
     ventas = database.get_ventas(config.database_path)
     return alerts.formatear_ganancias(ganancias.calcular(ventas), config.vs_currency)
+
+
+def _ventas(config: Config, argumento: str) -> str:
+    coin_id = simbolos.a_id(argumento) if argumento else None
+    todos = database.get_movimientos(config.database_path, None)
+    resultado = ventas.calcular(todos, coin_id)
+    return alerts.formatear_ventas(resultado, config.vs_currency, coin_id)
 
 
 def _kelly(config: Config) -> str:

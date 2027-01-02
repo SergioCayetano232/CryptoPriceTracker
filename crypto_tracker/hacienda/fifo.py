@@ -18,6 +18,13 @@ class Lote:
 
 def ventas(movimientos: list[Movimiento]) -> list[tuple[Movimiento, float | None]]:
     """Cada venta con lo que costó lo vendido. None si no se puede saber."""
+    return [(m, coste) for m, coste, _ in _repasar(movimientos)[0]]
+
+
+def ventas_con_dias(
+    movimientos: list[Movimiento],
+) -> list[tuple[Movimiento, float | None, float | None]]:
+    """Lo mismo, y los días que llevaba comprado lo que se vendió."""
     return _repasar(movimientos)[0]
 
 
@@ -45,19 +52,34 @@ def lotes(
 
 def _repasar(
     movimientos: list[Movimiento],
-) -> tuple[list[tuple[Movimiento, float | None]], dict[str, deque[Lote]]]:
+) -> tuple[list[tuple[Movimiento, float | None, float | None]], dict[str, deque[Lote]]]:
     lotes: dict[str, deque[Lote]] = {}
     vendidas = []
     for m in en_orden(movimientos):
         cola = lotes.setdefault(m.coin_id, deque())
         _cuadrar(cola, m.antes)
         if m.tipo == "venta":
-            vendidas.append((m, _sacar(cola, m.cantidad)))
+            dias = _dias(cola, m)
+            vendidas.append((m, _sacar(cola, m.cantidad), dias))
         elif m.tipo == "traspaso":
             _gastar(cola, m.cantidad)
         else:
             cola.append(Lote(m.cantidad, m.coste, m.cuando))
     return vendidas, lotes
+
+
+def _dias(cola: deque[Lote], venta: Movimiento) -> float | None:
+    """Si sale de varias compras, la media pesando lo que se saca de cada una."""
+    queda, suma = venta.cantidad, 0.0
+    for lote in cola:
+        if queda <= RESTO:
+            break
+        if lote.cuando is None:
+            return None
+        parte = min(lote.cantidad, queda)
+        suma += parte * (venta.cuando - lote.cuando).total_seconds() / 86400
+        queda -= parte
+    return None if queda > RESTO else suma / venta.cantidad
 
 
 def _cuadrar(cola: deque[Lote], posicion: Posicion | None) -> None:

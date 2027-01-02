@@ -51,6 +51,7 @@ from ..inversion.inflacion import Inflacion
 from ..inversion.kelly import MINIMO as MINIMO_KELLY
 from ..inversion.kelly import Kelly
 from ..inversion.movimientos import (
+    EJEMPLO_VENTA,
     Filtro,
     Movimiento,
     descuadre,
@@ -68,6 +69,9 @@ from ..inversion.rentabilidad import Rentabilidad
 from ..inversion.revisar import SIN_IMPORTE, Duda, Revision
 from ..inversion.riesgo import CAIDA as CAIDA_RIESGO
 from ..inversion.riesgo import Riesgo
+from ..inversion.ventas import MINIMO as MINIMO_VENTAS
+from ..inversion.ventas import Grupo as GrupoVentas
+from ..inversion.ventas import Venta, Ventas
 from ..inversion.vsbolsa import Contra as ContraBolsa
 from ..inversion.vsbtc import Contra
 from ..nucleo.config import Posicion
@@ -1947,6 +1951,83 @@ def formatear_ganancias(g: Ganancias, currency: str) -> str:
         )
     lineas.append("\nLo que aún tienes no entra, eso está en /cartera")
     return "\n".join(lineas)
+
+
+COSTUMBRE_VENTAS = {
+    "pronto": "✂️ Sueltas <b>antes las que ganan</b> que las que pierden. Le pasa a "
+    "casi todo el mundo: cortas lo que sube y esperas a que lo malo se arregle.",
+    "tarde": "💎 Aguantas <b>más las que ganan</b> que las que pierden. Es lo difícil.",
+    "igual": "⚖️ Aguantas <b>más o menos lo mismo</b> las que ganan y las que pierden.",
+}
+# Las que salen una a una; las demás solo cuentan arriba.
+ULTIMAS_VENTAS = 5
+
+
+def _dias_guardada(dias: float | None) -> str:
+    if dias is None:
+        return "no sé cuánto"
+    enteros = round(dias)
+    return "menos de un día" if enteros < 1 else _veces(enteros, "día", "días")
+
+
+def _grupo_ventas(icono: str, que: str, g: GrupoVentas) -> str:
+    texto = f"{icono} {que}: <b>{len(g.ventas)}</b>"
+    if g.ventas:
+        texto += f" · {_pct_coma(g.porcentaje)}"
+        if g.dias is not None:
+            texto += f" · guardadas <b>{_dias_guardada(g.dias)}</b>"
+    return texto
+
+
+def _una_venta(v: Venta, simbolo: str) -> str:
+    return (
+        f"{_flecha(v.ganancia)} <b>{_nombre(v.coin_id)}</b>  "
+        f"{_ganancia(v.ganancia, simbolo)}  <i>{_pct_coma(v.porcentaje)}</i>\n"
+        f"   <i>el {v.cuando.astimezone():%d/%m/%Y}, guardada "
+        f"{_dias_guardada(v.dias)}</i>"
+    )
+
+
+def formatear_ventas(v: Ventas, currency: str, coin_id: str | None) -> str:
+    """Respuesta de /ventas."""
+    de = f" de {_nombre(coin_id)}" if coin_id else ""
+    if not v.todas:
+        if v.sin_datos:
+            return (
+                f"De tus ventas{de} no sé lo que te dieron o lo que te costó, así que "
+                "no puedo sacar cuentas. Las nuevas ya sí: /venta bitcoin 0.005 350"
+            )
+        return f"Todavía no has apuntado ninguna venta{de}. Así: {EJEMPLO_VENTA}"
+
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    texto = [
+        f"🏷️ <b>Tus ventas{de}</b> · {_veces(len(v.todas), 'venta', 'ventas')}",
+        "",
+        _grupo_ventas("🟢", "Ganando", v.ganando),
+        _grupo_ventas("🔴", "Perdiendo", v.perdiendo),
+        "",
+    ]
+    if v.costumbre:
+        texto.append(COSTUMBRE_VENTAS[v.costumbre])
+    else:
+        texto.append(
+            f"Con {MINIMO_VENTAS} de cada te digo si sueltas antes las que ganan."
+        )
+    if len(v.todas) > 1:
+        texto += ["", "<b>La mejor</b>", _una_venta(v.mejor, simbolo)]
+        texto += ["<b>La peor</b>", _una_venta(v.peor, simbolo)]
+    # Con dos ya han salido las dos arriba.
+    if len(v.todas) != 2:
+        texto += ["", "<b>Las últimas</b>"]
+        texto += [_una_venta(una, simbolo) for una in v.todas[:ULTIMAS_VENTAS]]
+
+    notas = ["Contando que vendes primero lo más viejo, como Hacienda"]
+    if len(v.todas) > 1:
+        notas.append("El % y los días de arriba son lo típico (la mediana)")
+    if v.sin_datos:
+        cuantas = _veces(v.sin_datos, "venta", "ventas")
+        notas.append(f"No cuento {cuantas}: sin lo que te dieron o lo que costó")
+    return "\n".join([*texto, "", f"<i>{'. '.join(notas)}</i>"])
 
 
 def formatear_arrepentido(a: Arrepentido, currency: str) -> str:

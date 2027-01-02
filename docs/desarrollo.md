@@ -108,6 +108,7 @@ crypto_tracker/
     gratis.py           cuánto vender para recuperar lo que metiste, para /gratis
     herencia.py         lo que tienes y dónde, para /herencia, sin claves
     hodl.py             los días que llevas sin vender, para /hodl
+    ventas.py           cuánto aguantas lo que vendes, para /ventas
     hubiera.py          entiende lo que le pides a /si
     ideal.py            el reparto que quieres y cuándo avisar de que te alejas, para /ideal
     importar.py         lee el CSV de Binance, Kraken o Coinbase, para /importar

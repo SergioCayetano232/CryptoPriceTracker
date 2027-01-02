@@ -17674,6 +17674,28 @@ def test_habito_sin_compras(config, enviados):
     assert "No has apuntado ninguna compra" in enviados[0]
 
 
+# --- /ventas ---
+
+
+def test_ventas(config, enviados, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 60000.0})
+    main.atender(config, _mensaje("/compra bitcoin 0.02 1000 el 01/12/2025"))
+    main.atender(config, _mensaje("/venta bitcoin 0.01 600 el 11/12/2025"))
+    monkeypatch.setattr(coingecko, "get_prices", lambda *a, **k: pytest.fail())
+
+    main.atender(config, _mensaje("/ventas btc"))
+
+    assert "Tus ventas de Bitcoin</b> · 1 venta" in enviados[-1]
+    assert "+€100,00" in enviados[-1] and "+20,0%" in enviados[-1]
+    assert "el 11/12/2025, guardada 10 días" in enviados[-1]
+
+
+def test_ventas_sin_ninguna(config, enviados):
+    main.atender(config, _mensaje("/ventas"))
+
+    assert "Todavía no has apuntado ninguna venta" in enviados[0]
+
+
 # --- /timing ---
 
 
