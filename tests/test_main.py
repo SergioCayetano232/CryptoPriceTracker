@@ -12305,6 +12305,36 @@ def test_sin_lo_que_no_se_puede(con_semana, config):
     assert "Solo tienes una" in main.responder(una, "sin", "")
 
 
+# --- /volver ---
+
+
+def test_volver(con_semana, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 60000.0, "solana": 100.0})
+    for horas, btc, sol in ((89 * 24, 50000, 100), (240, 80000, 60), (48, 55000, 90)):
+        _guardar(con_semana, "bitcoin", btc, horas)
+        _guardar(con_semana, "solana", sol, horas)
+
+    texto = main.responder(con_semana, "volver", "")
+
+    # 0,1 BTC y 10 SOL: hoy 7.000; arriba 8.000 + 1.000 y abajo 5.000 + 600.
+    assert "Hoy tu cartera vale €7.000,00" in texto
+    assert "A su máximo: €9.000,00</b> (+28,6%)" in texto
+    assert "Solana</b>  ya está ahí" in texto
+    assert "A su mínimo: €5.600,00</b> (-20,0%)" in texto
+    assert "No tengo el tramo entero" not in texto
+
+
+def test_volver_con_poco_guardado_lo_dice(con_semana, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 60000.0, "solana": 100.0})
+    _guardar(con_semana, "bitcoin", 70000, 48)
+
+    texto = main.responder(con_semana, "volver", "30d")
+
+    assert "últimos 30 días" in texto
+    assert "No tengo el tramo entero de Bitcoin, Solana" in texto
+    assert "Como mucho un año" in main.responder(con_semana, "volver", "900d")
+
+
 # --- /escenario ---
 
 

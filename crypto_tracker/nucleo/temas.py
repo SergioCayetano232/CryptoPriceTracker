@@ -299,6 +299,7 @@ TEMAS = [
             "si",
             "dca",
             "objetivo",
+            "volver",
             "promediar",
             "posicion",
             "liquidacion",

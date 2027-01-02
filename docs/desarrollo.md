@@ -135,6 +135,7 @@ crypto_tracker/
     sharpe.py           lo que gana la cartera para lo que se mueve, para /sharpe
     tesis.py            por qué compraste y si acertaste, para /tesis
     timing.py           /timing: si aciertas el momento o daría igual comprar un día cualquiera
+    volver.py           tu cartera con cada una en su máximo o mínimo, para /volver
     vsbolsa.py          tu cartera contra un indexado, con Yahoo, para /vsbolsa
     vsbtc.py            /vsbtc: tu cartera contra haber metido lo mismo en bitcoin, en las mismas fechas
 

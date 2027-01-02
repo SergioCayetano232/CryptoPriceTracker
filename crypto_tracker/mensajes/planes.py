@@ -16,6 +16,8 @@ from ..inversion.plan import TEXTO as TEXTO_PLAN
 from ..inversion.plan import cuanto as cuanto_plan
 from ..inversion.posicion import Entrada
 from ..inversion.promediar import Promedio
+from ..inversion.volver import Volver
+from ..nucleo import periodo
 from ..nucleo.telegram import escape
 from .base import (
     SIMBOLOS,
@@ -26,6 +28,7 @@ from .base import (
     _hace,
     _nombre,
     _num,
+    _signo,
 )
 
 
@@ -52,6 +55,56 @@ def formatear_objetivo(e: Escenario, currency: str) -> str:
         f"{simbolo}{_num(e.cantidad * e.precio)} a "
         f"{simbolo}{_num(e.cantidad * e.objetivo)}</i>"
     )
+
+
+def _lado_volver(v: Volver, que: str, simbolo: str) -> list[str]:
+    """Las que más dinero mueven primero."""
+    a = {f.coin_id: getattr(f, que) for f in v.filas}
+    lineas = []
+    for f in sorted(v.filas, key=lambda f: -abs(f.cambia(a[f.coin_id]))):
+        punto = a[f.coin_id]
+        if punto.precio == f.precio:
+            lineas.append(f"<b>{_nombre(f.coin_id)}</b>  ya está ahí")
+            continue
+        lineas.append(
+            f"<b>{_nombre(f.coin_id)}</b>  {_ganancia(f.cambia(punto), simbolo)} · "
+            f"{_signo(f.porcentaje(punto))}\n"
+            f"   <i>a {simbolo}{_num(punto.precio)}, como el "
+            f"{punto.cuando.astimezone():%d/%m/%Y}</i>"
+        )
+    return lineas
+
+
+def formatear_volver(
+    v: Volver, horas: float, currency: str, cortas: list[str] | None = None
+) -> str:
+    """Respuesta de /volver. cortas son las que no tienen el tramo entero guardado."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    texto = [
+        f"↩️ <b>Si cada una volviera a…</b> · {periodo.nombre(horas)}",
+        f"Hoy tu cartera vale {simbolo}{_num(v.ahora)}",
+    ]
+    for icono, nombre, que, total in (
+        ("🏔️", "su máximo", "maximo", v.arriba),
+        ("🕳️", "su mínimo", "minimo", v.abajo),
+    ):
+        texto += [
+            "",
+            f"{icono} <b>A {nombre}: {simbolo}{_num(total)}</b> "
+            f"({_signo((total / v.ahora - 1) * 100)})",
+            *_lado_volver(v, que, simbolo),
+        ]
+
+    notas = ["Cada una tuvo el suyo un día distinto: no es lo que llegaste a tener"]
+    if v.quietas:
+        notas.append(f"{', '.join(map(_nombre, v.quietas))}: se queda como está")
+    if v.sin_precios:
+        nombres = ", ".join(map(_nombre, v.sin_precios))
+        notas.append(f"Sin precios guardados, no la muevo: {nombres}")
+    if cortas:
+        nombres = ", ".join(map(_nombre, cortas))
+        notas.append(f"No tengo el tramo entero de {nombres}: se baja con /rellenar")
+    return "\n".join([*texto, "", f"<i>{'. '.join(notas)}</i>"])
 
 
 def formatear_promediar(p: Promedio, currency: str) -> str:

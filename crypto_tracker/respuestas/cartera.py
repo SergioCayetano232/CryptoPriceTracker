@@ -68,6 +68,7 @@ from ..inversion import (
     sesgo,
     timing,
     ventas,
+    volver,
     vsbolsa,
     vsbtc,
 )
@@ -1418,6 +1419,39 @@ def _objetivo(config: Config, argumento: str) -> str:
             "Ahora mismo no tengo el precio de todo lo que tienes. Prueba en un rato."
         )
     return alerts.con_fuente(alerts.formatear_objetivo(escenario, config.vs_currency))
+
+
+def _volver(config: Config, argumento: str) -> str:
+    try:
+        horas = periodo.leer(argumento) if argumento else volver.POR_DEFECTO
+    except periodo.PeriodoError as e:
+        return telegram.escape(str(e))
+    posiciones = list(config.cartera)
+    ids = [p.coin_id for p in posiciones]
+    precios = _consultar(config, ids)
+    if precios is None:
+        return "No he podido consultar los precios. Prueba en un rato."
+    valores, faltan = cartera.valorar(posiciones, precios)
+    if faltan:
+        return (
+            "Ahora mismo no tengo el precio de todo lo que tienes. Prueba en un rato."
+        )
+    ahora = datetime.now(timezone.utc)
+    series = {
+        c: database.get_serie(config.database_path, c, horas, config.vs_currency)
+        for c in ids
+    }
+    resultado = volver.calcular(valores, series, ahora)
+    if resultado is None:
+        return "Solo tienes estables, que no tienen a dónde volver."
+    cortas = [
+        f.coin_id
+        for f in resultado.filas
+        if periodo.falta_principio(series[f.coin_id][0][0], ahora, horas)
+    ]
+    return alerts.con_fuente(
+        alerts.formatear_volver(resultado, horas, config.vs_currency, cortas)
+    )
 
 
 def _promediar(config: Config, argumento: str) -> str:
