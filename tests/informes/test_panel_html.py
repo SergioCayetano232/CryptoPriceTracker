@@ -4835,3 +4835,13 @@ def test_cada_pieza_del_mosaico_lleva_su_ficha():
     assert '<span class="dinero">€100,00</span> · -25,00 %' in sol
     assert "En 24 h" not in sol and "<svg" not in sol
     assert "Ganas" not in ada and "Pierdes" not in ada
+
+
+def test_cada_tarjeta_tiene_su_icono_y_no_se_repite():
+    from crypto_tracker.informes import panel_html
+
+    assert set(panel_html.ICONOS) == set(panel_html.PLEGABLES)
+    assert len(set(panel_html.ICONOS.values())) == len(panel_html.ICONOS)
+
+    html = pagina(_panel(), AHORA, parado=False)
+    assert '[data-tarjeta="cartera"] { --icono: "💼"; }' in html

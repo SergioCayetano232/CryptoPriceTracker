@@ -5846,6 +5846,24 @@ p, li, dd, small { text-wrap: pretty; }
   text-transform: inherit;
   cursor: pointer;
 }
+.plegar::before {
+  content: var(--icono, none);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-right: 3px;
+  border-radius: 9px;
+  background: var(--neutro-fondo);
+  font-size: 14px;
+  line-height: 1;
+  letter-spacing: 0;
+}
+/* Con el texto de la barra vacío, el lector de pantalla no dice «maletín». */
+@supports (content: "x" / "") {
+  .plegar::before { content: var(--icono, none) / ""; }
+}
 .plegar::after {
   content: "";
   width: 6px;
@@ -10468,6 +10486,56 @@ PLEGABLES = (
     "mapa",
     "semana",
 )
+# El de la cabecera de cada una, distinto en todas. En CSS y no en el título: el
+# buscador y los lectores de pantalla siguen leyendo solo el nombre.
+ICONOS = {
+    "grafica": "📈",
+    "cartera": "💼",
+    "mosaico": "🖼️",
+    "correlacion": "🔗",
+    "calendario": "🗓️",
+    "histograma": "📊",
+    "vigilo": "🔭",
+    "alertas": "🔔",
+    "movimientos": "🛍️",
+    "historia": "📖",
+    "fechas": "📅",
+    "tesis": "🧠",
+    "prediccion": "🔮",
+    "simulador": "🎛️",
+    "conversor": "💱",
+    "proxima": "⏭️",
+    "abanico": "🌈",
+    "banco": "🏦",
+    "contrabtc": "🥊",
+    "inflacion": "🥖",
+    "anual": "🎆",
+    "equilibrio": "⚖️",
+    "gratis": "🎁",
+    "fantasma": "👻",
+    "salirse": "🚪",
+    "lotes": "📦",
+    "ahorrar": "🐷",
+    "plan": "🏁",
+    "dura": "⏳",
+    "compras": "🎯",
+    "podio": "🏆",
+    "vendido": "👋",
+    "kelly": "🎲",
+    "emociones": "🎭",
+    "metido": "💶",
+    "juntado": "🧱",
+    "dominio": "👑",
+    "miedo": "😱",
+    "riesgo": "🧯",
+    "meneo": "🎢",
+    "bajo": "🏔️",
+    "apilada": "🍰",
+    "cascada": "🌊",
+    "comparar": "🏎️",
+    "mapa": "🕰️",
+    "semana": "☀️",
+}
 # En qué botón sale cada una. Todas tienen que estar en alguno, y solo en uno.
 APARTADOS = {
     "cartera": (
@@ -10531,6 +10599,7 @@ APARTADOS = {
 CSS = con_tema(CSS.replace("__GRANO__", GRANO))
 # Una regla por tarjeta: CSS no sabe mirar si una lista contiene el nombre de otra.
 # Plegada se queda el título, y lo que va junto (tramos, CSV) también se va.
+CSS += "".join(f'[data-tarjeta="{k}"] {{ --icono: "{i}"; }}' for k, i in ICONOS.items())
 _PLEGADA = 'html:not(.buscando, .en-tele)[data-plegadas~="{k}"] [data-tarjeta="{k}"]'
 CSS += "".join(
     f"{_PLEGADA.format(k=k)} > :not(h2, .tarjeta__cabeza),"
