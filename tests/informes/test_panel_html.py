@@ -4813,3 +4813,25 @@ def test_el_ancho_de_las_tarjetas_se_recuerda():
     assert "localStorage.getItem('panel-anchos')" in cabeza
     assert "function ponerAnchos(lista)" in cabeza
     assert panel_html.ANCHOS in panel_html.AJUSTES
+
+
+def test_cada_pieza_del_mosaico_lleva_su_ficha():
+    filas = [
+        panel.Fila("bitcoin", 2, 300, 600, 300, 7.0, 60, [1.0, 2.0]),
+        panel.Fila("solana", 1, 300, 300, 400, None, 30),
+        panel.Fila("cardano", 1, 100, 100, None, 1.0, 10),
+    ]
+
+    html = pagina(_panel(filas=filas), AHORA, parado=False)
+    btc, sol, ada = re.findall(
+        r'<button class="pieza .*?<template>(.*?)</template></button>', html, re.S
+    )
+
+    assert "<dt>Precio</dt><dd>€300,00</dd>" in btc
+    assert "<dt>Ganas</dt>" in btc and "+100,00 %" in btc and "<svg" in btc
+    # Lo que es tuyo, con su clase para que se tape con el ojo.
+    assert '<dt>Lo que tienes</dt><dd><span class="dinero">€600,00</span>' in btc
+    assert '<dt>Pierdes</dt><dd><span class="num--baja">' in sol
+    assert '<span class="dinero">€100,00</span> · -25,00 %' in sol
+    assert "En 24 h" not in sol and "<svg" not in sol
+    assert "Ganas" not in ada and "Pierdes" not in ada

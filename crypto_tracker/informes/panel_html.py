@@ -3453,7 +3453,38 @@ def _cartera(p: Panel, hoy: date) -> str:
     return _tarjeta(titulo, cuerpo, 2, "ancha", junto, "cartera")
 
 
-def _pieza(i: int, z: Pieza) -> str:
+def _ficha_pieza(f: Fila, z: Pieza, moneda: str) -> str:
+    """Lo que sale en la burbuja al pasar por encima. En un template, que dentro de
+    la pieza no se ve ni lo lee nadie."""
+    filas = [
+        ("Precio", _importe(f.precio, moneda)),
+        ("Lo que tienes", _dinero(f.valor, moneda)),
+        ("Pesa", _pct(z.peso, signo=False)),
+    ]
+    if f.cambio_24h is not None:
+        filas.append(
+            (
+                "En 24 h",
+                f'<span class="num--{_tono(f.cambio_24h)}">{_pct(f.cambio_24h)}</span>',
+            )
+        )
+    if f.ganancia is not None and f.porcentaje is not None:
+        filas.append(
+            (
+                "Ganas" if f.ganancia >= 0 else "Pierdes",
+                f'<span class="num--{_tono(f.ganancia)}">'
+                f"{_dinero(abs(f.ganancia), moneda)} · {_pct(f.porcentaje)}</span>",
+            )
+        )
+    linea = _mini(f.linea, _tono(f.cambio_24h)) if len(f.linea) > 1 else ""
+    datos = "".join(f"<dt>{k}</dt><dd>{v}</dd>" for k, v in filas)
+    return (
+        f"<template><strong>{_nombre(f.coin_id)}</strong>{linea}"
+        f"<dl>{datos}</dl></template>"
+    )
+
+
+def _pieza(i: int, z: Pieza, ficha: str = "") -> str:
     otras = z.coin_id == OTRAS
     nombre = "Otras" if otras else _nombre(z.coin_id)
     corto = nombre if otras else escape((de_id(z.coin_id) or nombre).upper())
@@ -3483,7 +3514,7 @@ def _pieza(i: int, z: Pieza) -> str:
     return (
         f'<button class="{clase}" type="button" style="{estilo}" {tinte} '
         f'title="{titulo}" data-abre="d-{escape(z.coin_id)}" '
-        f'aria-label="{titulo}">{dentro}</button>'
+        f'aria-label="{titulo}">{dentro}{ficha}</button>'
     )
 
 
@@ -3501,6 +3532,11 @@ def _mosaico(p: Panel) -> str:
     piezas = mosaico(p.filas)
     if not piezas:
         return ""
+    suyas = {f.coin_id: f for f in p.filas}
+    fichas = [
+        _ficha_pieza(suyas[z.coin_id], z, p.moneda) if z.coin_id in suyas else ""
+        for z in piezas
+    ]
     # Sin lo que costó ninguna, el otro color saldría todo gris.
     junto = _TINTES if any(z.gana is not None for z in piezas) else ""
     cuerpo = f"""
@@ -3508,7 +3544,7 @@ def _mosaico(p: Panel) -> str:
   <span class="si-hoy">cómo va en 24 h</span><span class="si-gano">lo que ganas o
   pierdes con ella desde que compraste</span>. Tócala para ver su detalle.</p>
 <div class="mosaico" role="group" aria-label="Tu cartera en un mosaico">
-  {"".join(_pieza(i, z) for i, z in enumerate(piezas))}
+  {"".join(_pieza(i, z, fichas[i]) for i, z in enumerate(piezas))}
 </div>"""
     return _tarjeta("Cómo va cada una", cuerpo, 2, "ancha", junto, "mosaico")
 
@@ -10187,6 +10223,30 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   border-top-color: transparent;
   border-bottom-color: color-mix(in srgb, var(--texto) 88%, transparent);
 }
+/* La del mosaico lleva verdes y rojos, que con el fondo al revés no se leen. */
+.burbuja--ficha {
+  min-width: 190px;
+  padding: 12px 14px;
+  border: 1px solid var(--borde);
+  background: var(--fondo);
+  color: var(--texto);
+}
+.burbuja--ficha::after { border-top-color: var(--fondo); }
+.burbuja--abajo.burbuja--ficha::after {
+  border-top-color: transparent;
+  border-bottom-color: var(--fondo);
+}
+.burbuja--suelta::after { display: none; }
+.burbuja strong { display: block; font-size: 14px; }
+.burbuja .mini { display: block; width: 100%; height: 30px; margin: 8px 0 2px; }
+.burbuja dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 3px 16px;
+  margin: 8px 0 0;
+}
+.burbuja dt { color: var(--suave); }
+.burbuja dd { margin: 0; text-align: right; font-weight: 600; white-space: nowrap; }
 .burbuja--sale { animation: burbuja var(--rapido) var(--muelle) both; }
 @keyframes burbuja {
   from { opacity: 0; transform: scale(0.92) translateY(3px); }
@@ -13799,7 +13859,10 @@ JS = f"""
     conBurbuja = con;
     clearTimeout(seVa);
     if (texto) seVa = setTimeout(quitarBurbuja, 1500);
-    burbuja.textContent = texto || con.dataset.burbuja;
+    var ficha = !texto && con.querySelector(':scope > template');
+    burbuja.classList.toggle('burbuja--ficha', !!ficha);
+    if (ficha) burbuja.replaceChildren(ficha.content.cloneNode(true));
+    else burbuja.textContent = texto || con.dataset.burbuja;
     burbuja.hidden = false;
     var r = con.getBoundingClientRect();
     var b = burbuja.getBoundingClientRect();
@@ -13809,7 +13872,10 @@ JS = f"""
     var abajo = arriba < 8;
     burbuja.classList.toggle('burbuja--abajo', abajo);
     burbuja.style.left = x + 'px';
-    burbuja.style.top = (abajo ? r.bottom + 9 : arriba) + 'px';
+    // Una pieza grande del mosaico no deja sitio en ningún lado: va encima de ella.
+    var tope = innerHeight - b.height - 8, cabe = !abajo || r.bottom + 9 <= tope;
+    burbuja.classList.toggle('burbuja--suelta', !cabe);
+    burbuja.style.top = (!abajo ? arriba : cabe ? r.bottom + 9 : tope) + 'px';
     // La flecha apunta al centro de lo que la saca, aunque la burbuja se arrime.
     var punta = Math.min(Math.max(12, r.left + r.width / 2 - x), b.width - 12);
     burbuja.style.setProperty('--flecha', punta + 'px');
