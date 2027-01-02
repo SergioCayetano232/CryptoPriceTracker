@@ -188,6 +188,7 @@ TEMAS = [
             "dia",
             "cuando",
             "encima",
+            "zonas",
             "probabilidad",
             "redondo",
             "rsi",

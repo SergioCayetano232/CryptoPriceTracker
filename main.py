@@ -299,6 +299,7 @@ from crypto_tracker.respuestas.analisis import (
     _williams,
     _zigzag,
     _zlema,
+    _zonas,
 )
 from crypto_tracker.respuestas.base import (
     SIN_CARTERA,
@@ -2391,6 +2392,7 @@ COMANDOS: dict[str, Callable[[Config, str], Respuesta]] = {
     "restaurar": lambda c, a: _restaurar(c, a),
     "cuando": lambda c, a: _cuando(c, a),
     "encima": lambda c, a: _encima(c, a),
+    "zonas": lambda c, a: _zonas(c, a),
     "probabilidad": lambda c, a: _probabilidad(c, a),
     "redondo": lambda c, a: _redondo(c, a),
     "dia": lambda c, a: _dia(c, a),

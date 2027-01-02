@@ -9194,6 +9194,32 @@ def test_encima_sin_dias_y_mal(config, enviados):
     assert "/encima bitcoin 60000" in enviados[1]
 
 
+# --- /zonas ---
+
+
+def test_zonas(config, enviados, monkeypatch):
+    monkeypatch.setattr(coingecko, "get_prices", lambda *a, **k: pytest.fail())
+    precios = [61000, 61500, 61200, 58000, 64000, 61900, 50000, 61100]
+    for dias, precio in enumerate(precios, 1):
+        _precio_de(config, "bitcoin", precio, dias * 24 * 60)
+    _precio_de(config, "bitcoin", 63000, 0)
+
+    main.atender(config, _mensaje("/zona btc"))
+
+    assert "entre <b>€60.000 y €62.000</b>\n5 días de 8, un 62%" in enviados[0]
+    assert "60.000-62.000 ██████████ 5\n" in enviados[0]
+    assert "62.000-64.000 0 ◀" in enviados[0]
+    assert "más cara que un 88% de esos días" in enviados[0]
+
+
+def test_zonas_sin_dias_y_mal(config, enviados):
+    main.atender(config, _mensaje("/zonas sol"))
+    main.atender(config, _mensaje("/zonas btc 2d"))
+
+    assert "Me faltan días guardados de <b>solana</b>" in enviados[0]
+    assert "Como poco 7 días" in enviados[1]
+
+
 # --- /cuando ---
 
 

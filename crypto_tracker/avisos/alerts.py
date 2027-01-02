@@ -180,6 +180,7 @@ from ..mensajes.analisis import (
     formatear_williams,
     formatear_zigzag,
     formatear_zlema,
+    formatear_zonas,
 )
 from ..mensajes.avisos import (
     Alert,

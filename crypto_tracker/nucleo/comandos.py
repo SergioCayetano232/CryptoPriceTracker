@@ -132,6 +132,7 @@ COMANDOS = {
     "pivotes": "Los niveles del día con los precios de ayer (ej: /pivotes btc)",
     "dia": "A cuánto estaba un día concreto (ej: /dia btc 01/09 o ayer)",
     "cuando": "La última vez que estuvo a un precio (ej: /cuando btc 60000)",
+    "zonas": "A qué precios ha pasado más días, en barras (ej: /zonas btc)",
     "encima": "Cuántos días ha cerrado por encima de un precio (ej: /encima btc 60k)",
     "probabilidad": "Qué opciones tiene de tocar un precio (ej: /probabilidad btc 70k)",
     "redondo": "Cuánto le falta para la siguiente cifra redonda (ej: /redondo btc)",
@@ -929,6 +930,7 @@ ALIAS = {
     "esnormal": "normal",
     "susto": "normal",
     "porencima": "encima",
+    "zona": "zonas",
     "alpha": "alfa",
     "poraños": "poranos",
     "poraño": "poranos",
@@ -2040,6 +2042,11 @@ EJEMPLOS = {
         ("/normal bitcoin", "si hoy se mueve más que de costumbre, contra 90 días"),
         ("/normal eth 180d", "contra el tramo que digas, de más de 30 días"),
         ("/normal", "a secas, la primera que vigilo"),
+    ],
+    "zonas": [
+        ("/zonas bitcoin", "a qué precios ha cerrado más días de los últimos 90"),
+        ("/zonas eth 30d", "en el tramo que digas, de 7 días para arriba"),
+        ("/zonas", "a secas, la primera que vigilo"),
     ],
     "encima": [
         (

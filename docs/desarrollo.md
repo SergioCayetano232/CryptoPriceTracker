@@ -243,6 +243,7 @@ crypto_tracker/
     verdes.py           los días que sube y los que baja, para /verdes
     volatilidad.py      lo que se mueve cada día, para /volatilidad
     asimetria.py        si baja más de golpe de lo que sube, para /asimetria
+    zonas.py            a qué precios ha pasado más días, para /zonas
 
   informes/             el panel web, las gráficas, las tarjetas y los resúmenes periódicos
     aniversario.py      las compras que cumplen años, para el resumen del día

@@ -278,6 +278,7 @@ from ..indicadores.zigzag import ZigZag
 from ..indicadores.zlema import PERIODO as PERIODO_ZLEMA
 from ..indicadores.zlema import RETRASO as RETRASO_ZLEMA
 from ..indicadores.zlema import Zlema
+from ..indicadores.zonas import Zonas
 from ..informes.mes import MESES as NOMBRES_MESES
 from ..informes.tarjeta import Tarjeta
 from ..inversion.alfa import Alfa
@@ -701,6 +702,65 @@ def formatear_encima(coin_id: str, e: Encima, currency: str) -> str:
         "",
         f"<i>Son los cierres de {dias}, desde el {e.desde:%d/%m/%Y} y sin contar hoy. "
         "Sale de lo guardado</i>",
+    ]
+    return "\n".join(texto)
+
+
+ANCHO_ZONA = 10
+
+
+def formatear_zonas(coin_id: str, z: Zonas, currency: str) -> str:
+    """Respuesta de /zonas."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    mayor = z.mayor
+    # Los límites son redondos: solo los decimales que hagan falta.
+    paso = mayor.hasta - mayor.desde
+    decimales = next(
+        (d for d in range(12) if abs(round(paso, d) / paso - 1) < 1e-6), 12
+    )
+
+    def limite(valor: float) -> str:
+        texto = f"{valor:,.{decimales}f}"
+        return texto.replace(",", "@").replace(".", ",").replace("@", ".")
+
+    nombres = [f"{limite(s.desde)}-{limite(s.hasta)}" for s in z.zonas]
+    ancho = max(map(len, nombres))
+    lineas = []
+    # La más cara arriba, como en una gráfica.
+    for nombre, s in reversed(list(zip(nombres, z.zonas, strict=True))):
+        barra_ = "█" * round(s.dias / mayor.dias * ANCHO_ZONA)
+        if s.dias and not barra_:
+            barra_ = "▏"
+        aqui = " ◀" if z.es_la_de_ahora(s) else ""
+        lineas.append(
+            f"{nombre:>{ancho}} {barra_}{' ' if barra_ else ''}{s.dias}{aqui}"
+        )
+
+    entre = f"{simbolo}{limite(mayor.desde)} y {simbolo}{limite(mayor.hasta)}"
+    texto = [
+        f"🧱 Donde más ha estado <b>{_nombre(coin_id)}</b>: entre <b>{entre}</b>",
+        f"{_veces(mayor.dias, 'día', 'días')} de {z.contados}, "
+        f"{_de_cada(mayor.dias / z.contados * 100)}",
+        "",
+        "<code>" + "\n".join(lineas) + "</code>",
+        "",
+    ]
+    ahora = f"Ahora, a <b>{simbolo}{_num(z.ahora)}</b>,"
+    if z.ahora >= z.zonas[-1].hasta:
+        texto.append(f"🔺 {ahora} está por encima de todas")
+    elif z.ahora < z.zonas[0].desde:
+        texto.append(f"🔻 {ahora} está por debajo de todas")
+    elif not z.debajo:
+        texto.append(f"📍 {ahora} está más barata que en todos esos días")
+    elif z.debajo == z.contados:
+        texto.append(f"📍 {ahora} está más cara que en todos esos días")
+    else:
+        parte = _de_cada(z.debajo / z.contados * 100)
+        texto.append(f"📍 {ahora} está más cara que {parte} de esos días")
+    texto += [
+        "",
+        f"<i>Con el precio al final de cada día, desde el {z.primero:%d/%m/%Y} y sin "
+        "contar hoy. Dice dónde ha estado, no adónde va</i>",
     ]
     return "\n".join(texto)
 

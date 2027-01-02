@@ -147,6 +147,7 @@ from ..indicadores import (
     williams,
     zigzag,
     zlema,
+    zonas,
 )
 from ..informes import grafica, mes
 from ..inversion import (
@@ -3284,6 +3285,33 @@ def _encima(config: Config, argumento: str) -> str:
             "los bajo"
         )
     return alerts.formatear_encima(coin_id, resultado, config.vs_currency)
+
+
+def _zonas(config: Config, argumento: str) -> str:
+    try:
+        coin_id, horas = zonas.interpretar(argumento)
+    except periodo.PeriodoError as e:
+        return telegram.escape(str(e))
+    if not coin_id:
+        vigiladas = _con_cambios(config).watchlist
+        if not vigiladas:
+            return f"¿De cuál? Por ejemplo: {zonas.EJEMPLO}"
+        coin_id = vigiladas[0].coin_id
+
+    cierres = database.cierres_diarios(
+        config.database_path, [coin_id], round(horas / 24), config.vs_currency
+    )
+    # El de hoy no es un cierre, pero dice por dónde va ahora.
+    hoy = date.today()
+    dias = [(d, p) for d, _, p in cierres if d < hoy]
+    resultado = zonas.calcular(dias, cierres[-1][2]) if cierres else None
+    if resultado is None:
+        nombre = telegram.escape(coin_id)
+        return (
+            f"Me faltan días guardados de <b>{nombre}</b>: hacen falta al menos "
+            f"{zonas.MINIMO}. Con /rellenar {nombre} los bajo"
+        )
+    return alerts.formatear_zonas(coin_id, resultado, config.vs_currency)
 
 
 def _cuando(config: Config, argumento: str) -> str:
