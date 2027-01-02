@@ -4713,3 +4713,30 @@ def test_la_letra_mas_grande():
     assert not re.search(r"font(-size)?: [^;(]*\d+px", panel_html.CSS)
     assert ":root[data-letra] { --letra: 1.2; }" in panel_html.CSS
     assert panel_html.LETRA in panel_html.AJUSTES
+
+
+def test_cada_tarjeta_sale_en_un_solo_apartado():
+    from crypto_tracker.informes import panel_html
+
+    puestas = [k for _, suyas in panel_html.APARTADOS.values() for k in suyas]
+
+    assert sorted(puestas) == sorted(panel_html.PLEGABLES)
+
+
+def test_los_apartados_sin_tarjetas_no_salen():
+    html = pagina(_panel(), AHORA, parado=False)
+    nav = html.split('<nav class="apartados')[1].split("</nav>")[0]
+
+    assert 'data-apartado="" aria-pressed="true">Todo<' in nav
+    assert 'data-apartado="cartera"' in nav and 'data-apartado="mercado"' in nav
+    # Sin compras apuntadas no hay nada que vender ni que ahorrar.
+    assert 'data-apartado="hacienda"' not in nav
+
+
+def test_el_apartado_se_pone_antes_de_pintar_y_se_lleva():
+    from crypto_tracker.informes import panel_html
+
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert html.index("dataset.apartado = apartado") < html.index("<style>")
+    assert panel_html.APARTADO in panel_html.AJUSTES

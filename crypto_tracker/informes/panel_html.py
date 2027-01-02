@@ -565,6 +565,22 @@ def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
 </header>"""
 
 
+def _apartados(tarjetas: str) -> str:
+    """Los botones para ver solo las de un tema. Uno sin ninguna tarjeta no sale."""
+    hay = set(re.findall(r'data-tarjeta="([a-z]+)"', tarjetas))
+    botones = "".join(
+        f'<button class="apartado" type="button" data-apartado="{clave}" '
+        f'aria-pressed="false">{nombre}</button>'
+        for clave, (nombre, suyas) in APARTADOS.items()
+        if hay.intersection(suyas)
+    )
+    return (
+        '<nav class="apartados seccion" style="--i:1" aria-label="Tarjetas que ves">'
+        '<button class="apartado" type="button" data-apartado="" '
+        f'aria-pressed="true">Todo</button>{botones}</nav>'
+    )
+
+
 def _saltos(p: Panel) -> str:
     """La barra de abajo del móvil, para ir a cada tarjeta sin bajar a dedo."""
     saltos = [
@@ -5234,11 +5250,8 @@ def _boton_nieve(hoy: date) -> str:
 
 
 def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
-    contenido = "".join(
+    tarjetas = "".join(
         [
-            _fija(p),
-            _cinta(p),
-            _cabecera(p, ahora, parado),
             _anual(p),
             _grafica(p),
             _cartera(p, ahora.astimezone().date()),
@@ -5286,6 +5299,8 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
             _dura(p),
         ]
     )
+    arriba = _fija(p) + _cinta(p) + _cabecera(p, ahora, parado)
+    contenido = arriba + _apartados(tarjetas) + tarjetas
     return f"""<!doctype html>
 <html lang="es">
 <head>
@@ -5759,6 +5774,45 @@ p, li, dd, small { text-wrap: pretty; }
   outline-offset: 2px;
 }
 .filtros { flex-wrap: wrap; margin-bottom: 8px; }
+.apartados {
+  grid-column: 1 / -1;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  justify-content: safe center;
+  gap: 8px;
+  /* El hueco de los lados es para que el contorno del foco no se corte. */
+  margin: 0 -16px;
+  padding: 3px 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.apartados::-webkit-scrollbar { display: none; }
+.apartado {
+  flex: none;
+  padding: 8px 16px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-chico);
+  background: var(--cristal);
+  color: var(--suave);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--rapido) var(--suave-curva),
+    color var(--rapido) var(--suave-curva),
+    transform var(--rapido) var(--muelle);
+}
+.apartado[hidden] { display: none; }
+.apartado:hover { color: var(--texto); }
+.apartado:active { transform: scale(0.96); }
+.apartado[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--acento);
+  color: var(--fondo);
+}
+.apartado:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 .filtro small { margin-left: 2px; font-size: 11px; opacity: 0.7; }
 .h2__cuenta {
   display: inline-block;
@@ -9657,7 +9711,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   }
   body::after, .nieve, .fuegos, .tarjeta::before, .cabecera::before,
   .tarjeta::after, .cabecera::after,
-  .filtros, .detalle__botones,
+  .filtros, .apartados, .detalle__botones,
   .conversor, .estrella, .vecinas,
   .ojo, .copiar, .campana, .tema, .simulador, .repetir, .png, .tramos, .ordenes {
     display: none;
@@ -10136,6 +10190,7 @@ LETRA = "panel-letra"
 # En qué va el total de arriba.
 TOTAL = "panel-total"
 FUERA = "panel-fuera"
+APARTADO = "panel-apartado"
 # Las tarjetas que se pliegan. Van con nombre: la regla de CSS de cada una sale de aquí.
 PLEGABLES = (
     "grafica",
@@ -10184,6 +10239,65 @@ PLEGABLES = (
     "mapa",
     "semana",
 )
+# En qué botón sale cada una. Todas tienen que estar en alguno, y solo en uno.
+APARTADOS = {
+    "cartera": (
+        "💼 Cartera",
+        [
+            "anual",
+            "grafica",
+            "cartera",
+            "mosaico",
+            "calendario",
+            "histograma",
+            "abanico",
+            "riesgo",
+            "meneo",
+            "banco",
+            "contrabtc",
+            "inflacion",
+            "bajo",
+            "apilada",
+            "cascada",
+            "historia",
+            "fechas",
+        ],
+    ),
+    "mercado": (
+        "🔭 Mercado",
+        [
+            "vigilo",
+            "alertas",
+            "comparar",
+            "correlacion",
+            "mapa",
+            "semana",
+            "dominio",
+            "miedo",
+            "salirse",
+            "prediccion",
+        ],
+    ),
+    "compras": (
+        "🛒 Compras",
+        [
+            "movimientos",
+            "metido",
+            "compras",
+            "podio",
+            "vendido",
+            "kelly",
+            "emociones",
+            "tesis",
+            "fantasma",
+        ],
+    ),
+    "hacienda": ("🧾 Hacienda", ["lotes", "ahorrar"]),
+    "cuentas": (
+        "🧮 Cuentas",
+        ["simulador", "conversor", "proxima", "plan", "dura", "equilibrio", "gratis"],
+    ),
+}
 CSS = con_tema(CSS.replace("__GRANO__", GRANO))
 # Una regla por tarjeta: CSS no sabe mirar si una lista contiene el nombre de otra.
 # Plegada se queda el título, y lo que va junto (tramos, CSV) también se va.
@@ -10194,6 +10308,14 @@ CSS += "".join(
     f"{_PLEGADA.format(k=k)} h2,"
     f"{_PLEGADA.format(k=k)} .tarjeta__cabeza {{ margin-bottom: 0; }}"
     for k in PLEGABLES
+)
+
+_SIN_APARTAR = 'html:not(.buscando, .en-tele)[data-apartado="{a}"]'
+CSS += "".join(
+    f"{_SIN_APARTAR.format(a=a)} [data-tarjeta]:not("
+    + ", ".join(f'[data-tarjeta="{k}"]' for k in suyas)
+    + ") { display: none; }"
+    for a, (_, suyas) in APARTADOS.items()
 )
 
 # Todas las letras de una vez, y solo las letras: con zoom crecerían también los
@@ -10269,6 +10391,8 @@ ANTES = (
     f"{PONER_FUERA}"
     f"var fuera = localStorage.getItem('{FUERA}');"
     "if (fuera) ponerFuera(fuera.split(' '));"
+    f"var apartado = localStorage.getItem('{APARTADO}');"
+    "if (apartado) document.documentElement.dataset.apartado = apartado;"
     f"if (localStorage.getItem('{VISTA}') === 'velas') "
     "document.documentElement.dataset.vista = 'velas';"
     f"if (localStorage.getItem('{MEDIAS}') === 'no') "
@@ -10309,6 +10433,7 @@ AJUSTES = (
     LETRA,
     ORDEN,
     FUERA,
+    APARTADO,
     PLEGADAS,
     VISTA,
     MEDIAS,
@@ -10327,7 +10452,7 @@ SIN_CONEXION = "data-sin-conexion"
 # texto subrayado del pie no: ahí una mancha quedaría rara.
 CON_ONDA = (
     ".ojo, .copiar, .campana, .tema, .lupa, .compacto, .elegir, .tele, "
-    ".tramo, .orden, .tinte, .vista, .ver-medias, .filtro, .repetir, .png, "
+    ".tramo, .orden, .tinte, .vista, .ver-medias, .filtro, .repetir, .png, .apartado, "
     ".descargar, .saltos a"
 )
 
@@ -11298,6 +11423,9 @@ JS = f"""
       enlace.href = enlace.getAttribute('href').split('?')[0] + location.search;
     }}
     else if (e.target.closest('.ver-atajos')) atajos();
+    else if (e.target.closest('.apartado')) {{
+      ponerApartado(e.target.closest('.apartado').dataset.apartado);
+    }}
     else if (e.target.closest('.ver-todos button')) verTodos();
     else if (e.target.closest('.png')) guardarPng(e.target.closest('.png'));
     else if (e.target.closest('.cal__dia[data-dia]')) {{
@@ -12127,7 +12255,46 @@ JS = f"""
     if (lista.length) localStorage.setItem('{FUERA}', lista.join(' '));
     else localStorage.removeItem('{FUERA}');
     elige.querySelector('.elige__todas').disabled = !lista.length;
+    pintarApartados();
   }}
+  function ponerApartado(cual) {{
+    var raiz = document.documentElement;
+    if (cual) {{
+      raiz.dataset.apartado = cual;
+      localStorage.setItem('{APARTADO}', cual);
+    }} else {{
+      delete raiz.dataset.apartado;
+      localStorage.removeItem('{APARTADO}');
+    }}
+    pintarApartados();
+  }}
+  // El botón se va si no queda ninguna suya: las has quitado todas con 🧩.
+  function pintarApartados() {{
+    var quitadas = fuera(), hay = claves();
+    var suyas = {json.dumps({a: k for a, (_, k) in APARTADOS.items()})};
+    var raiz = document.documentElement, puesto = raiz.dataset.apartado || '';
+    var esta = false;
+    document.querySelectorAll('.apartado').forEach(function (b) {{
+      var cual = b.dataset.apartado;
+      b.hidden = !!cual && !suyas[cual].some(function (k) {{
+        return hay.indexOf(k) >= 0 && quitadas.indexOf(k) < 0;
+      }});
+      if (cual === puesto && !b.hidden) esta = true;
+    }});
+    // Sin olvidarlo: el de Hacienda puede volver en cuanto compres algo.
+    if (!esta) {{
+      delete raiz.dataset.apartado;
+      puesto = '';
+    }}
+    document.querySelectorAll('.apartado').forEach(function (b) {{
+      var si = b.dataset.apartado === puesto;
+      b.setAttribute('aria-pressed', si);
+      // En el móvil no caben todos: el elegido, a la vista.
+      var nav = b.parentNode;
+      if (si) nav.scrollLeft = b.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2;
+    }});
+  }}
+  pintarApartados();
   // Solo el nombre: ni lo de los span (la cuenta, el cambio de hoy) ni el «· 7 d».
   function nombreTarjeta(t) {{
     return [].map.call(t.querySelector('.plegar').childNodes, function (n) {{
@@ -12352,6 +12519,8 @@ JS = f"""
   function irA(tarjeta, suave) {{
     // Si la tenías plegada, a lo que vas es a verla.
     if (plegadas().indexOf(tarjeta.dataset.tarjeta) >= 0) plegar(tarjeta);
+    // Y si es de otro tema, se ven todas: si no, no habría a dónde bajar.
+    if (!seVe(tarjeta)) ponerApartado('');
     var quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
     tarjeta.scrollIntoView({{ behavior: quieto || !suave ? 'auto' : 'smooth' }});
   }}
@@ -13000,6 +13169,7 @@ JS = f"""
         calcularPlan();
         pintarCampana();
         pintarPlegadas();
+        pintarApartados();
         avisarNuevos();
         celebrar();
         pintarNumero();
