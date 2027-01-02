@@ -12335,6 +12335,37 @@ def test_volver_con_poco_guardado_lo_dice(con_semana, monkeypatch):
     assert "Como mucho un año" in main.responder(con_semana, "volver", "900d")
 
 
+# --- /municion ---
+
+
+def test_municion(config, monkeypatch):
+    from dataclasses import replace
+
+    from crypto_tracker.nucleo.config import parse_cartera
+
+    cartera = parse_cartera("bitcoin:0.1:5000,tether:1000:900")
+    config = replace(config, cartera=cartera)
+    _precio(monkeypatch, {"bitcoin": 60000.0, "tether": 0.9, "ethereum": 3000.0})
+
+    texto = main.responder(config, "municion", "")
+
+    assert "Tu munición: €900,00" in texto
+    assert "Es el 13,0% de tu cartera" in texto
+    assert "• hoy, a €60.000,00: <b>0,015</b>" in texto
+    # 0,1 por 5.000 más 0,01875 por 900.
+    assert "• si cae un 20%, a €48.000,00: <b>0,01875</b>" in texto
+    assert "te quedaría a €49.684,21 de media" in texto
+    otra = main.responder(config, "municion", "eth")
+    assert "toda en <b>Ethereum</b>" in otra and "de media" not in otra
+    assert "se compra otra cosa" in main.responder(config, "municion", "usdt")
+
+
+def test_municion_sin_estables_no_consulta(con_semana, monkeypatch):
+    monkeypatch.setattr(coingecko, "get_prices", lambda *a, **k: pytest.fail())
+
+    assert "no hay munición" in main.responder(con_semana, "municion", "")
+
+
 # --- /escenario ---
 
 

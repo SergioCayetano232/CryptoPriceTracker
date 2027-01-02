@@ -428,6 +428,7 @@ from ..mensajes.planes import (
     formatear_liquidacion,
     formatear_meta,
     formatear_meta_cripto,
+    formatear_municion,
     formatear_objetivo,
     formatear_plan,
     formatear_posicion,

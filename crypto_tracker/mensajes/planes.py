@@ -9,6 +9,7 @@ from ..inversion.limite import Limite
 from ..inversion.liquidacion import MANTENIMIENTO, Liquidacion
 from ..inversion.meta import Meta, MetaCripto
 from ..inversion.movimientos import texto_cantidad
+from ..inversion.municion import Municion
 from ..inversion.objetivo import Escenario
 from ..inversion.plan import MAX_AÑOS as MAX_AÑOS_PLAN
 from ..inversion.plan import POR_AÑO, Aguante, Camino, para_que_dure
@@ -104,6 +105,38 @@ def formatear_volver(
     if cortas:
         nombres = ", ".join(map(_nombre, cortas))
         notas.append(f"No tengo el tramo entero de {nombres}: se baja con /rellenar")
+    return "\n".join([*texto, "", f"<i>{'. '.join(notas)}</i>"])
+
+
+def formatear_municion(m: Municion, currency: str) -> str:
+    """Respuesta de /municion."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    nombre = _nombre(m.coin_id)
+    parte = f"{m.porcentaje:.1f}".replace(".", ",")
+    texto = [
+        f"💣 <b>Tu munición: {simbolo}{_num(m.total)}</b>",
+        f"Es el {parte}% de tu cartera",
+    ]
+    if len(m.estables) > 1:
+        texto += [
+            f"   {_nombre(v.coin_id)}  {simbolo}{_num(v.valor)}" for v in m.estables
+        ]
+    texto += ["", f"Si la metes toda en <b>{nombre}</b>:"]
+    for d in m.disparos:
+        cuando = f"si cae un {d.caida}%" if d.caida else "hoy"
+        # Ocho decimales de ethereum no los lee nadie.
+        cuanto = texto_cantidad(round(d.compras, 6) or d.compras)
+        linea = f"• {cuando}, a {simbolo}{_num(d.precio)}: <b>{cuanto}</b>"
+        if d.medio is not None:
+            linea += f"\n   <i>te quedaría a {simbolo}{_num(d.medio)} de media</i>"
+        texto.append(linea)
+
+    hoy, peor = m.disparos[0], m.disparos[-1]
+    mas = f"{(peor.compras / hoy.compras - 1) * 100:.0f}"
+    notas = [f"Con un {peor.caida}% menos de precio compras un {mas}% más"]
+    if m.medio is not None:
+        notas.append(f"Ahora te sale a {simbolo}{_num(m.medio)} de media")
+    notas.append("Sin comisiones, y cambiar estables también cuenta para Hacienda")
     return "\n".join([*texto, "", f"<i>{'. '.join(notas)}</i>"])
 
 

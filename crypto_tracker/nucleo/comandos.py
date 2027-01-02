@@ -245,6 +245,7 @@ COMANDOS = {
     "dca": "Lo mismo, metiendo un poco cada semana (ej: /dca 50 bitcoin 90d)",
     "objetivo": "Cuánto valdría tu cartera a ese precio (ej: /objetivo btc 100000)",
     "volver": "Tu cartera con cada una en su máximo o su mínimo (ej: /volver 30d)",
+    "municion": "Lo que tienes en estables y cuánto comprarías (ej: /municion eth)",
     "promediar": "Cuánto comprar para bajar tu precio medio (ej: /promediar btc 50000)",
     "posicion": "Cuánto meter según lo que aceptas perder (ej: /posicion 1000 2% -10%)",
     "liquidacion": "A qué precio te liquidan apalancado (ej: /liquidacion btc x10)",
@@ -938,6 +939,9 @@ ALIAS = {
     "costumbre": "habito",
     "vendidas": "ventas",
     "vuelve": "volver",
+    "munición": "municion",
+    "balas": "municion",
+    "estables": "municion",
     "maximos": "volver",
     "máximos": "volver",
 }
@@ -1949,6 +1953,10 @@ EJEMPLOS = {
             "tu cartera con cada una en su máximo de 90 días, o su mínimo",
         ),
         ("/volver 30d", "con los del tramo que digas, hasta un año"),
+    ],
+    "municion": [
+        ("/municion", "lo que tienes en estables y cuánto bitcoin comprarías si cae"),
+        ("/municion eth", "lo mismo para comprar otra"),
     ],
     "promediar": [
         ("/promediar bitcoin 50000", "cuánto comprar hoy para que te salga a 50.000"),

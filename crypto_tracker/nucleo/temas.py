@@ -300,6 +300,7 @@ TEMAS = [
             "dca",
             "objetivo",
             "volver",
+            "municion",
             "promediar",
             "posicion",
             "liquidacion",

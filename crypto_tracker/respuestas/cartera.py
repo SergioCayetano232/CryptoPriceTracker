@@ -4,7 +4,7 @@ import logging
 from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 
-from ..avisos import alerts
+from ..avisos import alerts, estables
 from ..curiosidades import apodo
 from ..hacienda import (
     compensar,
@@ -51,6 +51,7 @@ from ..inversion import (
     meta,
     mitad,
     movimientos,
+    municion,
     nota,
     objetivo,
     pelotazo,
@@ -1452,6 +1453,38 @@ def _volver(config: Config, argumento: str) -> str:
     return alerts.con_fuente(
         alerts.formatear_volver(resultado, horas, config.vs_currency, cortas)
     )
+
+
+def _municion(config: Config, argumento: str) -> str:
+    coin_id = simbolos.a_id(argumento) if argumento else municion.BITCOIN
+    if coin_id in estables.ESTABLES:
+        return "Con estables se compra otra cosa: prueba con /municion eth"
+    posiciones = list(config.cartera)
+    tuyas = [p.coin_id for p in posiciones]
+    if not estables.de_las_tuyas(tuyas):
+        cuales = ", ".join(estables.ESTABLES.values())
+        return (
+            f"No tienes estables en la cartera ({cuales}), así que no hay munición. "
+            "Si guardas algo para comprar en las caídas, apúntalo: "
+            "/compra tether 200 185"
+        )
+    precios = _consultar(config, list(dict.fromkeys([*tuyas, coin_id])))
+    if precios is None:
+        return "No he podido consultar los precios. Prueba en un rato."
+    if coin_id not in precios:
+        return (
+            f"No tengo el precio de <b>{telegram.escape(coin_id)}</b>. "
+            "Mira cómo se llama con /buscar"
+        )
+    valores, faltan = cartera.valorar(posiciones, precios)
+    if faltan:
+        return (
+            "Ahora mismo no tengo el precio de todo lo que tienes. Prueba en un rato."
+        )
+    resultado = municion.calcular(valores, coin_id, precios[coin_id])
+    if resultado is None:
+        return "Tus estables ahora mismo no valen nada."
+    return alerts.con_fuente(alerts.formatear_municion(resultado, config.vs_currency))
 
 
 def _promediar(config: Config, argumento: str) -> str:
