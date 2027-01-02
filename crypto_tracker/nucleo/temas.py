@@ -59,6 +59,7 @@ TEMAS = [
             "anual",
             "record",
             "primera",
+            "historia",
             "pelotazo",
             "hodl",
             "apodo",

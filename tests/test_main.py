@@ -12361,6 +12361,41 @@ def test_volver_con_poco_guardado_lo_dice(con_semana, monkeypatch):
     assert "Como mucho un año" in main.responder(con_semana, "volver", "900d")
 
 
+# --- /historia ---
+
+
+def test_historia(config, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 60000.0, "solana": 100.0})
+    _movimiento_hace(config, "bitcoin", "compra", 0.1, 5000, 24 * 100)
+    _movimiento_hace(config, "solana", "compra", 10, 2000, 24 * 50)
+    _movimiento_hace(config, "bitcoin", "compra", 0.1, 7500, 24 * 20)
+    _movimiento_hace(config, "solana", "venta", 5, 600, 24 * 2)
+
+    texto = main.responder(config, "historia", "")
+
+    orden = [
+        "Tu primera compra: Bitcoin",
+        "Entra Solana en tu cartera",
+        "Tu compra más grande: Bitcoin",
+        "Tu primera venta: Solana",
+        "Hoy, 3 meses después",
+    ]
+    assert [texto.index(t) for t in orden] == sorted(texto.index(t) for t in orden)
+    # Pagó 50.000, 200 y 75.000 por cada una.
+    assert "por €5.000,00 · 🔺 +20,0% desde entonces" in texto
+    assert "por €2.000,00 · 🔻 -50,0% desde entonces" in texto
+    assert "por €7.500,00 · 🔻 -20,0% desde entonces" in texto
+
+
+def test_historia_sin_compras_o_con_muy_poco(config, monkeypatch):
+    _precio(monkeypatch, {"bitcoin": 60000.0})
+    assert "No has apuntado ninguna compra" in main.responder(config, "historia", "")
+
+    _movimiento_hace(config, "bitcoin", "compra", 0.1, 5000, 48)
+
+    assert "Aún te falta historia" in main.responder(config, "historia", "")
+
+
 # --- /municion ---
 
 

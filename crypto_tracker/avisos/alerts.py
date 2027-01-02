@@ -424,6 +424,7 @@ from ..mensajes.planes import (
     formatear_aviso_meta,
     formatear_aviso_meta_cripto,
     formatear_dca,
+    formatear_historia,
     formatear_hubiera,
     formatear_limite,
     formatear_liquidacion,

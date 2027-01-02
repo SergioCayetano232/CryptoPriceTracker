@@ -4,6 +4,7 @@ from datetime import date, datetime, timedelta
 
 from ..indicadores.rango import barra
 from ..informes.mes import MESES
+from ..informes.panel import Hito
 from ..inversion.apy import Tramo
 from ..inversion.limite import Limite
 from ..inversion.liquidacion import MANTENIMIENTO, Liquidacion
@@ -106,6 +107,47 @@ def formatear_volver(
         nombres = ", ".join(map(_nombre, cortas))
         notas.append(f"No tengo el tramo entero de {nombres}: se baja con /rellenar")
     return "\n".join([*texto, "", f"<i>{'. '.join(notas)}</i>"])
+
+
+HITOS = {
+    "primera": ("🌱", "Tu primera compra: {}"),
+    "grande": ("🐋", "Tu compra más grande: {}"),
+    "venta": ("👋", "Tu primera venta: {}"),
+    "recompensa": ("🪙", "Tu primera recompensa: {}"),
+    "numero": ("🔁", "Tu compra número {n}: {}"),
+    "nueva": ("✨", "Entra {} en tu cartera"),
+    "record": ("🏔️", "Lo más que ha valido tu cartera"),
+}
+
+
+def formatear_historia(
+    hitos: list[Hito], valor: float | None, hoy: date, currency: str
+) -> str:
+    """Respuesta de /historia."""
+    simbolo = SIMBOLOS.get(currency.lower(), currency.upper() + " ")
+    texto = ["📖 <b>Tu historia</b>"]
+    for h in hitos:
+        icono, titular = HITOS[h.que]
+        dia = h.cuando.astimezone().date()
+        nombre = _nombre(h.coin_id) if h.coin_id else ""
+        debajo = []
+        if h.dinero:
+            # El récord es lo que valía, y una recompensa no la pagaste.
+            por = {"record": "", "recompensa": "valía "}.get(h.que, "por ")
+            debajo.append(f"{por}{simbolo}{_num(h.dinero)}")
+        if h.cambio is not None:
+            debajo.append(f"{_flecha(h.cambio)} {_signo(h.cambio)} desde entonces")
+        texto += [
+            "",
+            f"<i>{dia.day} de {MESES[dia.month - 1]} de {dia.year}</i>",
+            f"{icono} <b>{titular.format(nombre, n=h.numero)}</b>",
+        ]
+        if debajo:
+            texto.append(" · ".join(debajo))
+    dias = (hoy - hitos[0].cuando.astimezone().date()).days
+    van = "Hoy" if dias < 1 else f"Hoy, {cuanto_plan(dias)} después"
+    vale = f", tu cartera vale {simbolo}{_num(valor)}" if valor else ""
+    return "\n".join([*texto, "", f"📍 <b>{van}</b>{vale}"])
 
 
 def formatear_municion(m: Municion, currency: str) -> str:

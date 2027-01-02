@@ -19,7 +19,7 @@ from ..hacienda import (
     sivendo,
 )
 from ..indicadores import beta, dia, miedo, volatilidad
-from ..informes import grafica, tarjeta
+from ..informes import grafica, panel, tarjeta
 from ..inversion import (
     apy,
     arrepentido,
@@ -1453,6 +1453,32 @@ def _volver(config: Config, argumento: str) -> str:
     return alerts.con_fuente(
         alerts.formatear_volver(resultado, horas, config.vs_currency, cortas)
     )
+
+
+def _historia(config: Config) -> str:
+    posiciones = list(_con_cambios(config).cartera)
+    todos = database.get_movimientos(config.database_path, None)
+    if not any(m.tipo == "compra" for m in todos):
+        return (
+            "No has apuntado ninguna compra por aquí, y lo del PORTFOLIO del .env "
+            f"no lleva fecha. Apúntalas así: {movimientos.EJEMPLO_COMPRA}"
+        )
+    ids = [p.coin_id for p in posiciones]
+    compradas = [m.coin_id for m in todos if m.tipo == "compra"]
+    # Sin precios sale igual, solo sin lo que ha hecho cada compra.
+    precios = _consultar(config, list(dict.fromkeys(ids + compradas))) or {}
+    filas = database.get_series(
+        config.database_path, ids, record.horas(config.history_days), config.vs_currency
+    )
+    valor = cartera.valor_total(posiciones, precios)
+    mejor = panel.record(
+        cartera.serie_valor(posiciones, filas), valor, datetime.now(timezone.utc)
+    )
+    hitos = panel.hitos(todos, precios, mejor)
+    if not hitos:
+        return "Aún te falta historia que contar: con un par de compras más, ya sale."
+    texto = alerts.formatear_historia(hitos, valor, date.today(), config.vs_currency)
+    return alerts.con_fuente(texto) if precios else texto
 
 
 def _municion(config: Config, argumento: str) -> str:
