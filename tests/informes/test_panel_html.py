@@ -2777,7 +2777,7 @@ def test_el_buscador_y_su_atajo():
 
     assert 'class="buscador" role="search" hidden' in html
     assert 'class="lupa"' in html
-    assert "<kbd>/</kbd></dt><dd>Buscar una cripto o una tarjeta" in html
+    assert "<kbd>/</kbd></dt><dd>Buscar una cripto, una tarjeta" in html
     assert 'class="buscador__tarjetas" role="group"' in html
 
 
@@ -4764,3 +4764,13 @@ def test_con_el_precio_plano_no_hay_alerta_que_copiar():
 
     assert 'class="detalle__zona">' in html
     assert 'data-alerta="bitcoin"' not in html
+
+
+def test_el_buscador_tambien_hace_cosas():
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert "Una cripto, una tarjeta u «oscuro»" in html
+    for orden in ("Tema oscuro", "Tapar las cifras", "Imprimir o guardar en PDF"):
+        assert f"'{orden}'" in html
+    # Con una cripto encontrada, Intro no cambia nada.
+    assert "if (!filas || !van.firstChild.dataset.orden)" in html

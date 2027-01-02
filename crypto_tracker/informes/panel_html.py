@@ -533,7 +533,7 @@ def _cabecera(p: Panel, ahora: datetime, parado: bool) -> str:
       </button>
       <span class="botones">
         <button class="lupa" type="button"
-          title="Buscar una cripto o una tarjeta (/)">🔍</button>
+          title="Buscar una cripto, una tarjeta o algo que hacer (/)">🔍</button>
         <button class="campana" type="button" aria-pressed="false" hidden>🔕</button>
         {_copiar(p, ahora)}
         <button class="tema" type="button" title="Claro u oscuro (T)">🌗</button>
@@ -5117,7 +5117,8 @@ ATAJOS = """
       (con <kbd>5</kbd>, la del año, si la hay)</dd>
     <dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>La tarjeta siguiente o la anterior</dd>
     <dt><kbd>A</kbd></dt><dd>Plegar o desplegar todas las tarjetas</dd>
-    <dt><kbd>/</kbd></dt><dd>Buscar una cripto o una tarjeta</dd>
+    <dt><kbd>/</kbd></dt><dd>Buscar una cripto, una tarjeta o algo que
+      hacer («oscuro», «imprimir»…)</dd>
     <dt><kbd>?</kbd></dt><dd>Esta ayuda</dd>
     <dt>↔</dt><dd>Arrastrar por la gráfica: lo que cambió entre dos puntos</dd>
     <dt><kbd>Ctrl</kbd> + rueda</dt><dd>Acercar la gráfica (en el móvil, pellizcando);
@@ -5172,11 +5173,11 @@ TODOS = """
 # También fuera de <main>, para que el refresco no borre lo que estás escribiendo.
 BUSCADOR = """
 <div class="buscador" role="search" hidden>
-  <input type="search" placeholder="Una cripto o una tarjeta"
-         aria-label="Buscar una cripto o una tarjeta"
+  <input type="search" placeholder="Una cripto, una tarjeta u «oscuro»"
+         aria-label="Buscar una cripto, una tarjeta o algo que hacer"
          autocomplete="off" spellcheck="false" enterkeyhint="search">
   <span class="buscador__cuenta" aria-live="polite"></span>
-  <div class="buscador__tarjetas" role="group" aria-label="Ir a la tarjeta"
+  <div class="buscador__tarjetas" role="group" aria-label="Ir o hacer"
        hidden></div>
 </div>"""
 
@@ -11442,7 +11443,9 @@ JS = f"""
   function ponerTema() {{
     var orden = ['', 'claro', 'oscuro'];
     var ahora = document.documentElement.dataset.tema || '';
-    var tema = orden[(orden.indexOf(ahora) + 1) % orden.length];
+    fijarTema(orden[(orden.indexOf(ahora) + 1) % orden.length]);
+  }}
+  function fijarTema(tema) {{
     if (tema) {{
       document.documentElement.dataset.tema = tema;
       localStorage.setItem('{TEMA}', tema);
@@ -11800,19 +11803,92 @@ JS = f"""
       return como.indexOf(q) !== -1;
     }}).slice(0, 4);
   }}
+  function pulsar(donde) {{
+    return function () {{ document.querySelector(donde).click(); }};
+  }}
+  function temaA(cual) {{
+    return function () {{
+      enCirculo(document.querySelector('.tema'), function () {{ fijarTema(cual); }});
+    }};
+  }}
+  // Lo que se puede hacer escribiéndolo. [nombre, otras palabras, qué hace, si sale]
+  function ordenes() {{
+    var raiz = document.documentElement, d = raiz.dataset;
+    function hay(donde) {{
+      var el = document.querySelector(donde);
+      return !!el && !el.closest('[hidden]');
+    }}
+    var lista = [
+      ['Tema oscuro', 'noche negro dark', temaA('oscuro'), d.tema !== 'oscuro'],
+      ['Tema claro', 'dia blanco light', temaA('claro'), d.tema !== 'claro'],
+      ['Tema del sistema', 'automatico', temaA(''), !!d.tema],
+      [oculto() ? 'Enseñar las cifras' : 'Tapar las cifras',
+        'ocultar esconder privado dinero ver', alternar, true],
+      ['Actualizar', 'refrescar recargar precios', refrescar, true],
+      ['El total en ' + (enBtc() ? 'dinero' : 'bitcoin'), 'euros', cambiarTotal,
+        hay('.total__cambia')],
+      [d.compacto ? 'Más separado' : 'Más junto', 'compacto apretado', cambiarCompacto,
+        true],
+      ['Modo tele', 'pantalla completa grande', ponerTele, true],
+      ['Elegir tarjetas', 'quitar esconder poner', elegirTarjetas, true],
+      [(todasPlegadas() ? 'Desplegar' : 'Plegar') + ' todas',
+        'plegar cerrar abrir tarjetas', plegarTodas, true],
+      ['Orden de siempre', 'tarjetas ordenar', volverAlDeSiempre,
+        hay('.de-siempre button')],
+      [d.letra ? 'Letra normal' : 'Letra más grande', 'tamaño texto', cambiarLetra,
+        true],
+      [d.colores ? 'Colores de siempre' : 'Colores para daltónicos',
+        'daltonismo azul naranja', cambiarColores, true],
+      ['Ver todos los movimientos', 'compras ventas historial', verTodos,
+        hay('.ver-todos button')],
+      ['Imprimir o guardar en PDF', 'papel', function () {{ print(); }}, true],
+      ['Llevar tus ajustes', 'exportar movil codigo copiar', abrirLlevar, true],
+      [d.nieve ? 'Que nieve' : 'Quitar la nieve', 'navidad', cambiarNieve,
+        hay('.quitar-nieve')],
+      ['Atajos de teclado', 'ayuda teclas', atajos, true]
+    ];
+    document.querySelectorAll('.paletas button').forEach(function (b) {{
+      lista.push(['Color ' + b.getAttribute('aria-label'), 'panel paleta',
+        pulsar('.paletas [data-color="' + b.dataset.color + '"]'),
+        b.getAttribute('aria-pressed') !== 'true']);
+    }});
+    return lista.filter(function (o) {{ return o[3]; }});
+  }}
+  // Por principio de palabra: con «sol» buscas solana, no «consola».
+  function ordenesCon(q) {{
+    if (q.length < 3 || q[0] === '/') return [];
+    function va(texto) {{ return (' ' + sinAcentos(texto)).indexOf(' ' + q) !== -1; }}
+    var lista = ordenes().filter(function (o) {{ return va(o[0] + ' ' + o[1]); }});
+    // Las que se llaman así, delante de las que solo se le parecen.
+    return lista.filter(function (o) {{ return va(o[0]); }})
+      .concat(lista.filter(function (o) {{ return !va(o[0]); }})).slice(0, 6);
+  }}
+  function hacerOrden(nombre) {{
+    var cual = ordenes().filter(function (o) {{ return o[0] === nombre; }})[0];
+    dejarDeBuscar();
+    if (cual) cual[2]();
+  }}
   var van = buscador.querySelector('.buscador__tarjetas');
-  function pintarTarjetas(lista) {{
-    var nombres = lista.map(function (t) {{ return t.dataset.tarjeta; }}).join(' ');
+  function pintarTarjetas(lista, hacer) {{
+    var nombres = lista.map(function (t) {{ return t.dataset.tarjeta; }})
+      .concat(hacer.map(function (o) {{ return o[0]; }})).join(' ');
     // Si son las mismas no las toco: el refresco te quitaría el foco.
     if (van.dataset.son === nombres) return;
     van.dataset.son = nombres;
-    van.hidden = !lista.length;
+    van.hidden = !lista.length && !hacer.length;
     van.textContent = '';
     lista.forEach(function (t) {{
       var b = document.createElement('button');
       b.type = 'button';
       b.value = t.dataset.tarjeta;
       b.textContent = '→ ' + nombreTarjeta(t);
+      van.append(b);
+    }});
+    hacer.forEach(function (o) {{
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.orden = o[0];
+      b.textContent = '⚡ ' + o[0];
       van.append(b);
     }});
   }}
@@ -11828,9 +11904,13 @@ JS = f"""
     irA(tarjeta, true);
     tarjeta.querySelector('.plegar').focus({{ preventScroll: true }});
   }}
+  function elegido(b) {{
+    if (b.dataset.orden) hacerOrden(b.dataset.orden);
+    else irDesdeBuscador(b.value);
+  }}
   van.addEventListener('click', function (e) {{
     var b = e.target.closest('button');
-    if (b) irDesdeBuscador(b.value);
+    if (b) elegido(b);
   }});
   // El guardado, si su botón está: el de las que no tienes a veces no sale.
   function pintarFiltros() {{
@@ -11890,9 +11970,10 @@ JS = f"""
     var quedan = 0;
     var hay = 0;
     var suyas = tarjetasCon(q);
-    pintarTarjetas(suyas);
+    var hacer = ordenesCon(q);
+    pintarTarjetas(suyas, hacer);
     // Si solo buscas una tarjeta, las filas se quedan: no las buscabas a ellas.
-    if (suyas.length && ![].some.call(
+    if ((suyas.length || hacer.length) && ![].some.call(
       document.querySelectorAll('[data-busca]'),
       function (el) {{ return el.dataset.busca.indexOf(q) !== -1; }}
     )) q = '';
@@ -11949,7 +12030,9 @@ JS = f"""
     else if (e.key === 'Enter' && !van.hidden) {{
       // Si no, el mismo Intro plegaría la tarjeta al llegar a ella.
       e.preventDefault();
-      irDesdeBuscador(van.firstChild.value);
+      // Si has encontrado una cripto, Intro no puede ponerse a cambiar cosas.
+      var filas = buscador.querySelector('.buscador__cuenta').textContent;
+      if (!filas || !van.firstChild.dataset.orden) elegido(van.firstChild);
     }}
   }});
   document.addEventListener('keydown', function (e) {{
