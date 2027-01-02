@@ -4790,3 +4790,14 @@ def test_lo_que_has_ido_juntando():
     assert "igual que hace 30 días" in tarjeta
     assert '<span class="dinero">+3</span> en 30 días' in tarjeta
     assert 'id="t-juntado"' not in pagina(_panel(), AHORA, parado=False)
+
+
+def test_el_boton_de_taparse_solo():
+    from crypto_tracker.informes import panel_html
+
+    html = pagina(_panel(), AHORA, parado=False)
+
+    assert '<button class="taparse-solo" type="button" aria-pressed="false"' in html
+    assert "pasas 5 minutos sin tocar nada" in html
+    # Como las cifras tapadas: lo decides en cada dispositivo.
+    assert panel_html.SOLO not in panel_html.AJUSTES

@@ -5422,6 +5422,9 @@ def pagina(p: Panel, ahora: datetime, parado: bool) -> str:
     daltónicos</button> ·
   <button class="letra" type="button" aria-pressed="false">letra más
     grande</button>{_boton_nieve(ahora.astimezone().date())}
+  · <button class="taparse-solo" type="button" aria-pressed="false"
+    title="Si pasas {MINUTOS_SOLO} minutos sin tocar nada, las cifras se tapan">taparse
+    solo</button>
   · <button class="plegar-todas" type="button">plegar todas</button>
   · <button class="imprimir" type="button">imprimir o guardar en PDF</button>
   · <button class="llevar-ajustes" type="button">llevar tus ajustes</button>
@@ -7668,7 +7671,8 @@ code {
   letter-spacing: 0.02em;
 }
 .cuenta--ya { font-weight: 700; animation: latido 1.2s var(--muelle) 3; }
-.colores, .letra, .quitar-nieve, .plegar-todas, .imprimir, .llevar-ajustes {
+.colores, .letra, .quitar-nieve, .plegar-todas, .imprimir, .llevar-ajustes,
+.taparse-solo {
   padding: 0;
   border: 0;
   background: none;
@@ -10469,6 +10473,9 @@ CSS += ":root[data-letra] { --letra: 1.2; }"
 CSS += ".metes b { --letra: 1; }"
 
 CLAVE = "panel-oculto"
+# Que se tapen solas, y los minutos sin tocar nada que esperan.
+SOLO = "panel-solo"
+MINUTOS_SOLO = 5
 TEMA = "panel-tema"
 # Lo último que elegiste en los botones, para abrir igual la próxima vez.
 RECORDADOS = ("tramo", "orden", "vigilo")
@@ -11563,6 +11570,7 @@ JS = f"""
     }}
     if (e.target.closest('.colores')) return cambiarColores();
     if (e.target.closest('.letra')) return cambiarLetra();
+    if (e.target.closest('.taparse-solo')) return cambiarSolo();
     if (e.target.closest('.quitar-nieve')) return cambiarNieve();
     if (e.target.closest('.plegar-todas')) return plegarTodas();
     var color = e.target.closest('.paletas button');
@@ -11915,6 +11923,8 @@ JS = f"""
       ['Tema del sistema', 'automatico', temaA(''), !!d.tema],
       [oculto() ? 'Enseñar las cifras' : 'Tapar las cifras',
         'ocultar esconder privado dinero ver', alternar, true],
+      [seTapaSolo() ? 'No taparse solo' : 'Taparse solo', 'ocultar privado tapar',
+        cambiarSolo, true],
       ['Actualizar', 'refrescar recargar precios', refrescar, true],
       ['El total en ' + (enBtc() ? 'dinero' : 'bitcoin'), 'euros', cambiarTotal,
         hay('.total__cambia')],
@@ -12332,6 +12342,39 @@ JS = f"""
       !!document.documentElement.dataset.letra);
   }}
   pintarLetra();
+  // Se tapan y se quedan tapadas: si se destaparan al mover el ratón, las vería
+  // cualquiera que se acerque.
+  var tocado = Date.now();
+  function seTapaSolo() {{ return localStorage.getItem('{SOLO}') === '1'; }}
+  function cambiarSolo() {{
+    if (seTapaSolo()) localStorage.removeItem('{SOLO}');
+    else localStorage.setItem('{SOLO}', '1');
+    tocado = Date.now();
+    pintarSolo();
+  }}
+  function pintarSolo() {{
+    document.querySelector('.taparse-solo').setAttribute('aria-pressed', seTapaSolo());
+  }}
+  function taparSiToca() {{
+    // En la tele no hay nadie tocando nada: se taparía siempre.
+    if (!seTapaSolo() || oculto() || enTele()) return;
+    if (Date.now() - tocado < {MINUTOS_SOLO} * 60000) return;
+    alternar();
+  }}
+  var toques = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchmove'];
+  toques.forEach(function (k) {{
+    addEventListener(k, function () {{
+      // Si el portátil ha estado dormido, antes de contar este toque hay que mirar.
+      taparSiToca();
+      tocado = Date.now();
+    }}, {{ passive: true, capture: true }});
+  }});
+  setInterval(taparSiToca, 5000);
+  // Con la pestaña detrás el reloj va a tirones: al volver, lo primero es mirar.
+  document.addEventListener('visibilitychange', function () {{
+    if (!document.hidden) taparSiToca();
+  }});
+  pintarSolo();
   function cambiarNieve() {{
     var raiz = document.documentElement;
     if (raiz.dataset.nieve) {{
