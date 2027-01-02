@@ -1,6 +1,7 @@
 """Tests de la página del panel."""
 
 import re
+from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
@@ -4740,3 +4741,26 @@ def test_el_apartado_se_pone_antes_de_pintar_y_se_lleva():
 
     assert html.index("dataset.apartado = apartado") < html.index("<style>")
     assert panel_html.APARTADO in panel_html.AJUSTES
+
+
+def _con_linea(linea):
+    [fila] = _panel().filas
+    return pagina(_panel(filas=[replace(fila, larga=linea)]), AHORA, parado=False)
+
+
+def test_la_grafica_del_detalle_lleva_con_que_hacer_la_alerta():
+    html = _con_linea([58000.0, 62000.0, 60000.0])
+
+    # El suelo es tu precio medio, que también cabe en la gráfica.
+    assert (
+        'data-alerta="bitcoin" data-suelo="50000.0" data-techo="62000.0" '
+        'data-simbolo="€"' in html
+    )
+    assert "se copia su <code>/alerta</code>" in html
+
+
+def test_con_el_precio_plano_no_hay_alerta_que_copiar():
+    html = _con_linea([50000.0, 50000.0])
+
+    assert 'class="detalle__zona">' in html
+    assert 'data-alerta="bitcoin"' not in html

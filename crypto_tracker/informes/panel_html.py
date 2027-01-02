@@ -3099,6 +3099,22 @@ def _antes_medio(pasos: list[PasoMedio] | None, moneda: str) -> str:
     return f"la raya; al empezar, {_importe(pasos[0].medio, moneda)}"
 
 
+# La raya que sigue al ratón por la gráfica del detalle, con su precio.
+MIRA = '<span class="mira" aria-hidden="true"><b></b></span>'
+PISTA_ALERTA = (
+    '<p class="detalle__pista">Toca la gráfica a la altura que quieras y se copia su '
+    "<code>/alerta</code></p>"
+)
+
+
+def _para_alerta(coin_id: str, escala: tuple[float, float], moneda: str) -> str:
+    simbolo = SIMBOLOS.get(moneda, moneda.upper() + " ")
+    return (
+        f' data-alerta="{escape(coin_id)}" data-suelo="{escala[0]!r}" '
+        f'data-techo="{escala[1]!r}" data-simbolo="{escape(simbolo)}"'
+    )
+
+
 def _detalle(
     f: Fila,
     moneda: str,
@@ -3140,8 +3156,13 @@ def _detalle(
         lineas_medias, de_medias = _medias(medias or [], escala, moneda)
         png = _png_cripto(f, moneda, tramo, hoy)
         botones = _vistas(bool(f.velas), bool(medias), png)
+        # Con todos los precios iguales no hay alturas entre las que elegir.
+        zona, mira, pista = "", "", ""
+        if escala[1] > escala[0]:
+            zona = _para_alerta(f.coin_id, escala, moneda)
+            mira, pista = MIRA, PISTA_ALERTA
         grafica = f"""
-  <div class="detalle__zona">
+  <div class="detalle__zona"{zona}>
   <svg class="detalle__grafica detalle__grafica--{_tono(f.larga[-1] - f.larga[0])}"
        viewBox="0 0 {ANCHO} {DETALLE_ALTO}" preserveAspectRatio="none" role="img"
        aria-label="El precio de {_nombre(f.coin_id)} {tramo}">
@@ -3149,8 +3170,8 @@ def _detalle(
     <path d="{linea}" vector-effect="non-scaling-stroke"/>
     {_velas(f.velas, escala) if f.velas else ""}{lineas_medias}
   </svg>
-  {_marcas(marcas, escala, moneda)}{cifras}
-  </div>{_volumen(volumen)}{_rsi_detalle(rsi)}{botones}{de_medias}{leyenda}"""
+  {_marcas(marcas, escala, moneda)}{cifras}{mira}
+  </div>{_volumen(volumen)}{_rsi_detalle(rsi)}{pista}{botones}{de_medias}{leyenda}"""
     else:
         grafica = '<p class="vacio">Aún no hay precios de este tramo.</p>'
 
@@ -7000,6 +7021,32 @@ p, li, dd, small { text-wrap: pretty; }
   stroke-dasharray: 5 4;
 }
 .detalle__zona { position: relative; }
+.detalle__zona[data-alerta] { cursor: copy; }
+.mira {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed var(--acento);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--rapido) var(--suave-curva);
+}
+.mira--ve { opacity: 1; }
+/* En medio: a los lados están las cifras del stop, el soporte y las alertas. */
+.mira b {
+  position: absolute;
+  left: 50%;
+  padding: 2px 8px;
+  border-radius: var(--radio-chico);
+  background: var(--acento);
+  color: var(--fondo);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+.detalle__pista { margin: 8px 0 0; color: var(--suave); font-size: 12px; }
 .detalle__raya { stroke-width: 1; stroke-dasharray: 2 4; }
 .detalle__raya--alerta { stroke: var(--acento); }
 .detalle__raya--stop { stroke: var(--aviso); }
@@ -9711,7 +9758,7 @@ button.pieza:focus-visible { outline: 2px solid var(--acento); outline-offset: -
   }
   body::after, .nieve, .fuegos, .tarjeta::before, .cabecera::before,
   .tarjeta::after, .cabecera::after,
-  .filtros, .apartados, .detalle__botones,
+  .filtros, .apartados, .detalle__botones, .detalle__pista, .mira,
   .conversor, .estrella, .vecinas,
   .ojo, .copiar, .campana, .tema, .simulador, .repetir, .png, .tramos, .ordenes {
     display: none;
@@ -11053,7 +11100,9 @@ JS = f"""
   function copiarPrecio(boton) {{
     var m = /\\d[\\d.]*(,\\d+)?/.exec(boton.textContent);
     if (!m) return;
-    var texto = m[0].replace(/\\./g, '');
+    copiarTexto(boton, m[0].replace(/\\./g, ''));
+  }}
+  function copiarTexto(boton, texto) {{
     function hecho() {{ ponerBurbuja(boton, 'Copiado: ' + texto); }}
     function aMano() {{
       // Por http, como en el móvil de casa, no hay portapapeles del moderno.
@@ -11070,6 +11119,52 @@ JS = f"""
     }}
     if (!navigator.clipboard) return aMano();
     navigator.clipboard.writeText(texto).then(hecho, aMano);
+  }}
+  // A cuánto está la altura que tocas, redondeado a lo que se distingue con el dedo:
+  // nadie pone una alerta a 65.412,37.
+  function precioEn(zona, y) {{
+    var r = zona.getBoundingClientRect();
+    var suelo = +zona.dataset.suelo, techo = +zona.dataset.techo;
+    var parte = Math.min(Math.max((y - r.top) / r.height, 0), 1);
+    var salto = Math.floor(Math.log10((techo - suelo) / 40));
+    var paso = Math.pow(10, salto), decimales = Math.max(0, -salto);
+    var v = Math.round((techo - parte * (techo - suelo)) / paso) * paso;
+    return {{ parte: parte, valor: v, decimales: decimales }};
+  }}
+  function apuntar(zona, y) {{
+    var p = precioEn(zona, y), mira = zona.querySelector('.mira');
+    mira.style.top = p.parte * 100 + '%';
+    mira.firstChild.textContent = '🔔 ' + zona.dataset.simbolo +
+      p.valor.toLocaleString('es-ES', {{
+        minimumFractionDigits: p.decimales, maximumFractionDigits: p.decimales,
+        useGrouping: true
+      }});
+    mira.classList.add('mira--ve');
+    return p;
+  }}
+  function dejarDeApuntar(zona) {{
+    zona.querySelector('.mira').classList.remove('mira--ve');
+  }}
+  document.addEventListener('pointermove', function (e) {{
+    if (e.pointerType !== 'mouse' || !e.target.closest) return;
+    var zona = e.target.closest('.detalle__zona[data-alerta]');
+    if (zona) apuntar(zona, e.clientY);
+  }});
+  document.addEventListener('pointerout', function (e) {{
+    var zona = e.pointerType === 'mouse' && e.target.closest &&
+      e.target.closest('.detalle__zona[data-alerta]');
+    if (zona && !zona.contains(e.relatedTarget)) dejarDeApuntar(zona);
+  }});
+  function copiarAlerta(zona, e) {{
+    var p = apuntar(zona, e.clientY);
+    // Con coma: el bot lee 1.234 como mil doscientos.
+    var precio = p.valor.toFixed(p.decimales).replace('.', ',');
+    copiarTexto(zona.querySelector('.mira b'),
+      '/alerta ' + zona.dataset.alerta + ' ' + precio);
+    // Con el dedo no hay quien la quite al salir.
+    if (e.pointerType !== 'mouse') {{
+      setTimeout(function () {{ dejarDeApuntar(zona); }}, 1600);
+    }}
   }}
   function alPortapapeles(boton, texto) {{
     navigator.clipboard.writeText(texto).then(function () {{
@@ -11436,6 +11531,12 @@ JS = f"""
     }}
     else if (e.target.closest('.precio-copia')) {{
       copiarPrecio(e.target.closest('.precio-copia'));
+    }}
+    else if (e.target.closest('.detalle__zona[data-alerta]')) {{
+      // Las compras y las rayas ya dicen lo suyo al tocarlas.
+      if (!e.target.closest('[title], [data-burbuja]')) {{
+        copiarAlerta(e.target.closest('.detalle__zona'), e);
+      }}
     }}
     else if (e.target.closest('.vecina')) pasarA(e.target.closest('.vecina'));
     else if (e.target.closest('.estrella')) fijar(e.target.closest('.estrella'));
