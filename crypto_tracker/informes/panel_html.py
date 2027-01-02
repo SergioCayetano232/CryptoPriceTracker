@@ -7952,7 +7952,32 @@ kbd {
   overscroll-behavior: contain;
   list-style: none;
 }
+.elige__lista li { display: flex; align-items: center; gap: 4px; }
+.elige__ancho {
+  flex: none;
+  order: -1;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radio-medio);
+  background: none;
+  color: var(--suave);
+  font: inherit;
+  cursor: pointer;
+}
+.elige__ancho:hover { background: var(--neutro-fondo); }
+.elige__ancho[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--acento) 18%, transparent);
+  color: var(--acento);
+}
+/* En el móvil todas ocupan lo mismo, y no sale. */
+@media (max-width: 760px) { .elige__ancho { display: none; } }
+@media (min-width: 761px) {
+  .elige__lista li:not(:has(.elige__ancho)) { padding-left: 36px; }
+}
 .elige__lista label {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -10331,6 +10356,8 @@ LETRA = "panel-letra"
 # En qué va el total de arriba.
 TOTAL = "panel-total"
 FUERA = "panel-fuera"
+# Las que has hecho anchas o estrechas: «riesgo-2 metido-1».
+ANCHOS = "panel-anchos"
 APARTADO = "panel-apartado"
 # Las tarjetas que se pliegan. Van con nombre: la regla de CSS de cada una sale de aquí.
 PLEGABLES = (
@@ -10497,6 +10524,23 @@ function ponerFuera(lista) {
   }).join('');
 }"""
 
+# En el móvil todas van a lo ancho, y en la tele solo hay una.
+PONER_ANCHOS = """
+function ponerAnchos(lista) {
+  var hoja = document.getElementById('anchos');
+  if (!hoja) {
+    hoja = document.createElement('style');
+    hoja.id = 'anchos';
+    document.head.appendChild(hoja);
+  }
+  document.documentElement.dataset.anchos = lista.join(' ');
+  hoja.textContent = '@media (min-width: 761px) {' + lista.map(function (v) {
+    var k = v.split('-');
+    return 'html:not(.en-tele) .panel > .tarjeta[data-tarjeta="' + k[0] + '"] ' +
+      '{ grid-column: span ' + (k[1] === '2' ? 2 : 1) + '; }';
+  }).join('') + '}';
+}"""
+
 # Va en el <head> para que al recargar no asomen las cifras antes de taparlas.
 # Cuándo amanece y se pone el sol en España, más o menos: con horas fijas, en junio
 # sería de noche con sol.
@@ -10537,6 +10581,9 @@ ANTES = (
     f"{PONER_FUERA}"
     f"var fuera = localStorage.getItem('{FUERA}');"
     "if (fuera) ponerFuera(fuera.split(' '));"
+    f"{PONER_ANCHOS}"
+    f"var anchos = localStorage.getItem('{ANCHOS}');"
+    "if (anchos) ponerAnchos(anchos.split(' '));"
     f"var apartado = localStorage.getItem('{APARTADO}');"
     "if (apartado) document.documentElement.dataset.apartado = apartado;"
     f"if (localStorage.getItem('{VISTA}') === 'velas') "
@@ -10579,6 +10626,7 @@ AJUSTES = (
     LETRA,
     ORDEN,
     FUERA,
+    ANCHOS,
     APARTADO,
     PLEGADAS,
     VISTA,
@@ -11931,7 +11979,8 @@ JS = f"""
       [d.compacto ? 'Más separado' : 'Más junto', 'compacto apretado', cambiarCompacto,
         true],
       ['Modo tele', 'pantalla completa grande', ponerTele, true],
-      ['Elegir tarjetas', 'quitar esconder poner', elegirTarjetas, true],
+      ['Elegir tarjetas', 'quitar esconder poner ancho ancha estrecha',
+        elegirTarjetas, true],
       [(todasPlegadas() ? 'Desplegar' : 'Plegar') + ' todas',
         'plegar cerrar abrir tarjetas', plegarTodas, true],
       ['Orden de siempre', 'tarjetas ordenar', volverAlDeSiempre,
@@ -12619,6 +12668,41 @@ JS = f"""
       return n.nodeType === 3 ? n.textContent : '';
     }}).join('').split('·')[0].trim();
   }}
+  function anchos() {{
+    var v = document.documentElement.dataset.anchos;
+    return v ? v.split(' ') : [];
+  }}
+  function esAncha(t) {{
+    var suyo = anchos().filter(function (v) {{
+      return v.split('-')[0] === t.dataset.tarjeta;
+    }})[0];
+    return suyo ? suyo.slice(-1) === '2' : t.classList.contains('tarjeta--ancha');
+  }}
+  function cambiarAncho(t) {{
+    var clave = t.dataset.tarjeta, ancha = !esAncha(t);
+    var lista = anchos().filter(function (v) {{ return v.split('-')[0] !== clave; }});
+    // Si vuelve a como viene, no hay nada que recordar.
+    if (ancha !== t.classList.contains('tarjeta--ancha')) {{
+      lista.push(clave + (ancha ? '-2' : '-1'));
+    }}
+    ponerAnchos(lista);
+    if (lista.length) localStorage.setItem('{ANCHOS}', lista.join(' '));
+    else localStorage.removeItem('{ANCHOS}');
+  }}
+  function botonAncho(t) {{
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'elige__ancho';
+    b.textContent = '↔';
+    b.title = 'Más ancha o más estrecha';
+    b.setAttribute('aria-label', nombreTarjeta(t) + ', ancha');
+    b.setAttribute('aria-pressed', esAncha(t));
+    b.addEventListener('click', function () {{
+      cambiarAncho(t);
+      b.setAttribute('aria-pressed', esAncha(t));
+    }});
+    return b;
+  }}
   function elegirTarjetas() {{
     if (elige.open) return elige.close();
     var quitadas = fuera();
@@ -12634,6 +12718,8 @@ JS = f"""
       caja.checked = quitadas.indexOf(t.dataset.tarjeta) < 0;
       fila.append(nombreTarjeta(t), caja);
       li.append(fila);
+      // La gráfica siempre va entera: en medio hueco no se lee.
+      if (t.dataset.tarjeta !== 'grafica') li.append(botonAncho(t));
       lista.append(li);
     }});
     guardarFuera(quitadas);
